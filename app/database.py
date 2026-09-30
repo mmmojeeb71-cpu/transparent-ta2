@@ -1,14 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import (create_engine, event, inspect, text, Column, Integer, String, Text,
                         DateTime, ForeignKey, UniqueConstraint)
 from sqlalchemy.orm import declarative_base, sessionmaker
 from . import config as C
 
 _sqlite = C.DATABASE_URL.startswith("sqlite")
+
+# ضبط خيارات المحرك حسب نوع قاعدة البيانات (Local SQLite أم Cloud Database)
 engine = create_engine(
     C.DATABASE_URL,
-    **({"connect_args": {"check_same_thread": False, "timeout": 30}} if _sqlite else {"pool_pre_ping": True}),
+    **({"connect_args": {"check_same_thread": False, "timeout": 30}} if _sqlite else {"pool_pre_ping": True, "pool_recycle": 1800}),
 )
+
 if _sqlite:
     @event.listens_for(engine, "connect")
     def _wal(conn, _):
@@ -18,7 +21,11 @@ if _sqlite:
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 Base = declarative_base()
-now = datetime.utcnow
+
+def get_utc_now():
+    return datetime.now(timezone.utc)
+
+now = get_utc_now
 
 
 class Batch(Base):                                       # الدفعات / الشعب
