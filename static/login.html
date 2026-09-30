@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transparent TA — تسجيل الدخول</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<main class="center">
+  <form class="card login" id="f" autocomplete="on">
+    <div id="b" style="margin-bottom:18px"></div>
+    <label for="u">اسم المستخدم</label><input id="u" name="username" autocomplete="username" required>
+    <label for="p">كلمة السر</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn pri" style="width:100%;margin-top:18px" id="go">دخول</button>
+    <p class="muted" style="margin-top:14px">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
+  </form>
+</main>
+<script src="/static/js/common.js"></script>
+<script>
+$('#b').innerHTML = brand();
+$('#f').onsubmit = async e => {
+  e.preventDefault(); $('#go').disabled = true;
+  try {
+    const r = await api('/api/login', { method: 'POST', body: { username: $('#u').value, password: $('#p').value, device_id: deviceId() } });
+    localStorage.setItem('tta_token', r.token);
+    location.href = r.role === 'admin' ? '/admin' : '/student';
+  } catch (err) { toast(err.message, true); $('#go').disabled = false; }
+};
+</script>
+</body>
+</html>

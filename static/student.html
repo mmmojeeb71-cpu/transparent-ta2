@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transparent TA — الطالب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div id="brand"></div>
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-t="lab" id="tlab">المعمل</button>
+      <button class="tab" data-t="rec">سجلّي</button>
+      <button class="tab" data-t="mat" id="tmat">المواد التعليمية</button>
+      <a class="tab hide" id="tadmin" href="/admin" style="text-decoration:none">لوحة الإدارة</a>
+      <button class="tab" onclick="logout()">خروج</button>
+    </nav>
+  </header>
+  <p class="muted" style="margin:-8px 0 16px">مرحباً <b id="who"></b></p>
+
+  <section id="lab">
+    <div class="card" style="text-align:center">
+      <h2 id="atitle">لا توجد محاضرة الآن</h2>
+      <div id="aring"></div>
+      <button class="btn pri" id="abtn" style="min-width:200px;margin-top:10px" disabled>تسجيل الحضور</button>
+      <p class="muted" id="amsg" style="margin-top:8px"></p>
+    </div>
+    <div class="card hide" id="qcard" style="text-align:center">
+      <h2 id="qtitle"></h2>
+      <p class="muted" id="qmeta"></p>
+      <button class="btn amber" id="qbtn" style="min-width:200px;margin-top:10px">بدء الكويز</button>
+    </div>
+  </section>
+
+  <section id="rec" class="hide"><div class="card scroll"><table><thead><tr><th>المحاضرة</th><th>التاريخ</th><th>الحضور</th><th>الكويز</th></tr></thead><tbody id="rtb"></tbody></table></div></section>
+  <section id="mat" class="hide"><div class="grid" id="mgrid"></div></section>
+
+  <!-- شاشة الامتحان -->
+  <section id="exam" class="hide">
+    <div class="card">
+      <div class="row"><b class="grow" id="etitle"></b><span class="badge warn" id="etimer" style="font-size:1rem"></span></div>
+      <div class="bar"><i id="ebar" style="width:0"></i></div>
+      <p class="muted" id="ecount"></p>
+      <div class="q-text" id="eq"></div>
+      <div id="eopts"></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <button class="btn" id="eprev">السابق</button>
+        <button class="btn pri" id="enext">التالي</button>
+        <button class="btn amber hide" id="esubmit">تسليم الإجابات</button>
+      </div>
+      <p class="muted" id="ewarn" style="margin-top:10px"></p>
+    </div>
+  </section>
+</div>
+
+<script src="/static/js/common.js"></script>
+<script>
+$('#brand').innerHTML = brand();
+const TAB = Math.random().toString(36).slice(2, 12);
+let ST = null, stAt = 0, EX = null;
+
+document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => {
+  if (EX) return;
+  document.querySelectorAll('.tab[data-t]').forEach(x => x.classList.toggle('on', x === b));
+  ['lab', 'rec', 'mat'].forEach(s => $('#' + s).classList.toggle('hide', s !== b.dataset.t));
+  if (b.dataset.t === 'rec') loadRec(); if (b.dataset.t === 'mat') loadMat();
+});
+
+// ── حالة المعمل
+async function poll() {
+  if (EX) return;
+  try { ST = await api('/api/student/state'); stAt = Date.now(); } catch (e) { return; }
+  $('#who').textContent = ST.name; render();
+}
+function render() {
+  if (!ST || EX) return; const el = (Date.now() - stAt) / 1000, a = ST.attendance;
+  if (a) {
+    const r = Math.max(0, a.remaining - el);
+    $('#atitle').textContent = a.title;
+    ring($('#aring'), r, a.total, a.done ? 'تم تسجيلك' : r > 0 ? 'وقت التحضير' : 'مغلقة');
+    const bad = !a.channel_ok;
+    $('#abtn').disabled = a.done || r <= 0 || bad;
+    $('#abtn').textContent = a.done ? (a.status === 'late' ? 'تم تسجيلك (متأخر)' : a.status === 'excused' ? 'معذور' : 'تم تسجيل حضورك ✓') : 'تسجيل الحضور';
+    $('#amsg').textContent = a.done ? '' : bad ? (a.mode === 'local' ? 'التحضير لهذه المحاضرة داخل المعمل فقط: اتصل بشبكة المعمل وافتح الرابط المحلي.' : 'التحضير لهذه المحاضرة عبر الإنترنت فقط: افتح الموقع السحابي.')
+      : r > 0 ? 'اضغط الزر قبل انتهاء الوقت' : 'أُغلقت البوابة. تواصل مع المعيد إن كان لديك عذر.';
+  }
+  const q = ST.quiz; $('#qcard').classList.toggle('hide', !q);
+  if (q) {
+    const j = Math.max(0, q.join_remaining - el);
+    $('#qtitle').textContent = q.title;
+    $('#qmeta').textContent = q.submitted ? (q.show ? `تم التسليم — درجتك ${q.score} من ${q.total}` : 'تم التسليم — ستُعلن النتيجة لاحقاً') : q.needs_attendance ? 'سجّل حضورك أولاً لتتمكن من دخول الكويز' :
+      q.in_progress ? 'لديك محاولة قيد التنفيذ' : j > 0 ? `المدة ${q.minutes} دقيقة • متبقي للدخول ${fmt(j)}` : 'انتهت مهلة الدخول';
+    $('#qbtn').classList.toggle('hide', q.submitted); $('#qbtn').disabled = q.needs_attendance || (!q.in_progress && j <= 0);
+    $('#qbtn').textContent = q.in_progress ? 'متابعة الكويز' : 'بدء الكويز';
+  }
+}
+setInterval(render, 1000); setInterval(poll, 3000);
+$('#abtn').onclick = async () => { if (await act(() => api('/api/student/attendance/' + ST.attendance.session_id, { method: 'POST' }), 'تم تسجيل حضورك')) poll(); };
+
+// ── الكويز
+$('#qbtn').onclick = async () => {
+  if (!confirm('سيبدأ العدّاد فور الدخول ولا يمكن إيقافه. هل أنت جاهز؟')) return;
+  const r = await act(() => api(`/api/student/quiz/${ST.quiz.id}/start`, { method: 'POST', body: { tab_id: TAB } })); if (!r) return poll();
+  EX = { id: ST.quiz.id, qs: r.questions, ans: r.answers || {}, i: 0, end: Date.now() + r.remaining * 1000, total: r.remaining, warns: r.leaves || 0, max: r.max_leaves, done: false, dirty: false };
+  ['lab', 'rec', 'mat'].forEach(s => $('#' + s).classList.add('hide')); $('#tabs').classList.add('hide');
+  $('#exam').classList.remove('hide'); $('#etitle').textContent = ST.quiz.title; showQ();
+  try { document.documentElement.requestFullscreen?.(); } catch (e) {}
+};
+function showQ() {
+  const q = EX.qs[EX.i], last = EX.i === EX.qs.length - 1;
+  $('#ecount').textContent = `السؤال ${EX.i + 1} من ${EX.qs.length} • أُجيب ${Object.keys(EX.ans).length}`;
+  $('#eq').textContent = q.q;
+  $('#eopts').innerHTML = q.options.map(o => `<button class="opt ${EX.ans[q.id] === o.k ? 'on' : ''}" data-k="${o.k}">${esc(o.t)}</button>`).join('');
+  $('#eopts').querySelectorAll('.opt').forEach(b => b.onclick = () => { EX.ans[q.id] = +b.dataset.k; EX.dirty = true; showQ(); });
+  $('#eprev').disabled = EX.i === 0; $('#enext').classList.toggle('hide', last); $('#esubmit').classList.toggle('hide', !last);
+}
+$('#eprev').onclick = () => { EX.i--; showQ(); };
+$('#enext').onclick = () => { EX.i++; showQ(); };
+$('#esubmit').onclick = () => { if (confirm('تسليم الإجابات الآن؟')) submitExam(); };
+
+setInterval(() => {
+  if (!EX || EX.done) return; const r = (EX.end - Date.now()) / 1000;
+  $('#etimer').textContent = fmt(r); $('#ebar').style.width = (100 * Math.max(0, r) / EX.total) + '%';
+  if (r <= 0) submitExam(true);
+}, 500);
+
+// كل مخالفة تُسجَّل في الخادم فوراً (وهو من يقرر التسليم التلقائي حسب حد الكويز)
+async function report(type) {
+  if (!EX || EX.done) return;
+  try {
+    const r = await api(`/api/student/quiz/${EX.id}/event`, { method: 'POST', body: { tab_id: TAB, type } });
+    if (type === 'leave') {
+      EX.warns = r.leaves;
+      $('#ewarn').textContent = EX.max ? `⚠ تنبيه ${r.leaves}/${EX.max}: مغادرة صفحة الكويز مسجّلة عند المعيد. عند ${EX.max} مخالفات يُسلَّم الكويز تلقائياً.` : '⚠ مغادرة صفحة الكويز مسجّلة عند المعيد.';
+      if (r.auto_submit) submitExam(true, 'leaves');
+    }
+  } catch (e) {}
+}
+let lastLeave = 0;
+function leave() { if (Date.now() - lastLeave > 1500) { lastLeave = Date.now(); report('leave'); } }
+document.addEventListener('visibilitychange', () => document.hidden && leave());
+window.addEventListener('blur', () => setTimeout(() => !document.hasFocus() && leave(), 300));
+document.addEventListener('fullscreenchange', () => { if (EX && !EX.done && !document.fullscreenElement) report('fullscreen_exit'); });
+document.addEventListener('contextmenu', e => { if (EX) { e.preventDefault(); report('contextmenu'); } });
+['copy', 'paste', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (EX) { e.preventDefault(); report(ev); } }));
+window.addEventListener('beforeprint', () => report('print'));
+window.addEventListener('beforeunload', e => { if (EX && !EX.done) { e.preventDefault(); e.returnValue = ''; } });
+// حفظ الإجابات دورياً في الخادم: إن أُغلق المتصفح تُحتسب آخر إجابات محفوظة
+setInterval(() => { if (EX && !EX.done && EX.dirty) { EX.dirty = false; api(`/api/student/quiz/${EX.id}/save`, { method: 'POST', body: { tab_id: TAB, answers: EX.ans } }).catch(() => { EX.dirty = true; }); } }, 4000);
+
+async function submitExam(auto, reason) {
+  if (EX.done) return; EX.done = true;
+  try {
+    const r = await api(`/api/student/quiz/${EX.id}/submit`, { method: 'POST', body: { tab_id: TAB, answers: EX.ans, reason: reason || (auto ? 'time' : '') } });
+    toast(auto ? 'تم التسليم تلقائياً' : 'تم التسليم');
+    $('#exam').innerHTML = `<div class="card" style="text-align:center"><h2>تم تسليم الكويز</h2>` + (r.show ? `<div class="ringbox"><div class="rc"><b>${r.score}/${r.total}</b><span>درجتك</span></div></div><p>${r.passed ? '<span class="badge ok">ناجح</span>' : '<span class="badge bad">راسب</span>'} ${r.percent}%</p>` : '<p class="muted">ستُعلن نتيجتك لاحقاً من المعيد.</p>') + `<button class="btn pri" onclick="location.reload()">العودة</button></div>`;
+  } catch (e) {
+    $('#exam').innerHTML = `<div class="card" style="text-align:center"><h2>تعذّر التسليم</h2><p class="muted">${esc(e.message)}</p><button class="btn" onclick="location.reload()">العودة</button></div>`;
+  }
+  EX.done = true; if (document.fullscreenElement) document.exitFullscreen?.();
+}
+
+// ── السجل والمواد
+async function loadRec() {
+  const d = await act(() => api('/api/student/records')); if (!d) return;
+  const bd = { 'حاضر': 'ok', 'متأخر': 'warn', 'معذور': 'info', 'غائب': 'bad' };
+  $('#rtb').innerHTML = d.map(s => `<tr><td>${esc(s.title)}</td><td class="muted">${s.date}</td>
+    <td><span class="badge ${bd[s.status] || ''}">${esc(s.status)}</span></td>
+    <td>${s.quizzes.map(q => `${esc(q.title)}: ` + (q.score === null ? '<span class="muted">قيد الإعلان</span>' : `<b>${q.score}/${q.total}</b> <span class="badge ${q.passed ? 'ok' : 'bad'}">${q.passed ? 'ناجح' : 'راسب'}</span>`)).join('<br>') || '—'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">لا توجد سجلات بعد</td></tr>';
+}
+async function loadMat() {
+  const d = await act(() => api('/api/materials')); if (!d) return;
+  $('#mgrid').innerHTML = d.map(m => `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${m.date}</span>${m.status === 'pending' ? ' <span class="badge warn">بانتظار الموافقة</span>' : ''}` +
+    (m.description ? `<p class="muted">${esc(m.description)}</p>` : '') +
+    (m.kind === 'youtube' ? `<iframe class="yt" src="${esc(m.url)}" allowfullscreen loading="lazy"></iframe><p style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="${esc(m.url.replace('/embed/', '/watch?v='))}">مشاهدة خارجية</a></p>` :
+      m.kind === 'link' ? `<p style="margin-top:8px"><a class="btn sm pri" href="${esc(m.url)}" target="_blank" rel="noopener">فتح الرابط</a></p>` :
+      m.can_download ? `<p style="margin-top:8px"><button class="btn sm pri" onclick="download('/api/materials/${m.id}/download','file')">تنزيل الملف${m.size_kb ? ` (${m.size_kb} KB)` : ''}</button></p>` : '<p class="muted" style="margin-top:8px">التنزيل غير متاح لك</p>') + '</div>').join('') || '<p class="muted">لم تُرفع مواد بعد</p>';
+}
+
+(async () => {
+  try { const me = await api('/api/me'); if (me.manager) $('#tadmin').classList.remove('hide'); } catch (e) {}
+  poll();
+})();
+</script>
+</body>
+</html>
