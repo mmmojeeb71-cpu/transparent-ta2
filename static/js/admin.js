@@ -1,0 +1,251 @@
+let ME, META, BATCHES = [], timers = [], LIVE = null, liveAt = 0, SID = null, QDRAFT = [], ROWS = [], CUR = '';
+const VIEWS = {};
+const has = p => ME.role === 'admin' || ME.perms.includes(p);
+const V = () => $('#view');
+const mine = (fn, ms) => every(fn, ms, timers);
+const html = h => { V().innerHTML = h; a11y(V()); };
+const TABS = [
+  ['dash', 'لوحة القيادة', 'home', () => has('reports.view')],
+  ['students', 'الطلاب والدفعات', 'users', () => has('students.manage')],
+  ['att', 'التحضير', 'check', () => has('attendance.manage')],
+  ['quiz', 'الكويزات', 'quiz', () => has('quiz.manage')],
+  ['lms', 'المواد والمجتمع', 'book', () => has('materials.upload'), 1],
+  ['rep', 'التقارير', 'chart', () => has('reports.view'), 1],
+  ['perm', 'الصلاحيات', 'key', () => ME.role === 'admin', 1],
+  ['sec', 'الأمان والتدقيق', 'shield', () => ME.role === 'admin', 1],
+  ['set', 'الإعدادات', 'gear', () => ME.role === 'admin', 1],
+];
+
+async function go(id, focus) {
+  timers.forEach(clearInterval); timers = []; LIVE = null; CUR = id;
+  setActive(id); const t = TABS.find(x => x[0] === id); document.title = t[1] + ' — Transparent TA';
+  html(SKEL);
+  try { await VIEWS[id](); a11y(V()); } catch (e) { toast(e.message, true); }
+  if (focus) V().focus({ preventScroll: true });
+}
+ACT.nav = d => go(d.id, true);
+
+const evRow = e => `<div class="ev ${e.severity}${e.read ? ' dim' : ''}"><b>${esc(e.label)}</b> — ${esc(e.actor || e.target || '—')}${e.actor && e.target ? ' ← ' + esc(e.target) : ''}<br><span class="muted">${esc(e.detail)} • ${esc(e.at)} • ${ltr(e.ip)} ${e.node === 'cloud' ? '• سحابة' : ''}</span></div>`;
+
+/* ───── مؤشرات الحالة الحيّة في الشريط ───── */
+async function pollStatus() {
+  let s; try { s = await api('/api/admin/status'); } catch (e) { setStatus('mode', 'غير متصل', 'bad'); return; }
+  window.STATUS = s;
+  setStatus('mode', (s.mode === 'cloud' ? 'سحابي' : 'محلي') + ' · ' + s.version, 'ok');
+  if (s.sync) setStatus('sync', s.sync.error ? 'خطأ' : !s.sync.configured ? 'غير مضبوطة' : s.sync.pending ? 'بانتظار الرفع' : 'محدّثة', s.sync.error ? 'bad' : !s.sync.configured ? 'warn' : s.sync.pending ? 'warn' : 'ok');
+  else setStatus('sync', 'تُدار من اللابتوب', '');
+  const m = s.mail; setStatus('mail', m.provider === 'none' ? 'غير مضبوط' : m.failed ? `${m.failed} فاشلة` : m.pending ? `${m.pending} بالطابور` : 'جاهز', m.provider === 'none' || m.failed ? 'bad' : m.pending ? 'warn' : 'ok');
+  setStatus('alerts', s.alerts.count ? `${s.alerts.count} جديد` : 'لا جديد', s.alerts.high ? 'bad' : s.alerts.count ? 'warn' : 'ok');
+  setStatus('att', s.attendance ? 'مفتوح ' + fmt(s.attendance.remaining) : 'مغلق', s.attendance ? 'live' : '');
+  setStatus('quiz', s.quiz ? 'شغّال ' + fmt(s.quiz.remaining) : 'متوقف', s.quiz ? 'live' : '');
+  const nb = $('#nb-sec'); if (nb) { nb.textContent = s.alerts.count; nb.classList.toggle('hide', !s.alerts.count); }
+}
+
+/* ───── لوحة القيادة ───── */
+VIEWS.dash = async () => {
+  const adm = ME.role === 'admin';
+  const [ov, ev, sy] = await Promise.all([api('/api/reports/overview'), adm ? api('/api/admin/events?min=warn&unread=1&limit=6') : { rows: [] }, adm ? api('/api/admin/sync/status') : null]);
+  const lab = (window.STATUS && STATUS.lab) || {};
+  html(`<div class="page-head"><h1>لوحة القيادة</h1></div>
+  <div class="kpis">${ov.rows.map(r => `<div class="kpi"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`).join('')}</div>
+  <div class="dual"><div class="card"><h2>آخر التنبيهات غير المقروءة</h2>${ev.rows.map(evRow).join('') || '<p class="muted">لا توجد تنبيهات.</p>'}</div>
+  <div class="stack">${sy ? `<div class="card"><h2>المزامنة مع السحابة</h2>${sy.mode === 'cloud' ? '<p class="muted">هذه هي النسخة السحابية. المزامنة تُدار من اللابتوب.</p>' :
+      `<p>الرابط: ${ltr(sy.cloud_url || 'غير مضبوط')}</p><p>آخر مزامنة: <b>${esc(sy.last_sync || '—')}</b> ${sy.pending ? '<span class="badge warn">تغييرات بانتظار الرفع</span>' : '<span class="badge ok">محدّث</span>'}</p>
+      ${sy.url_problem ? `<p class="badge bad">${esc(sy.url_problem)}</p>` : ''}${sy.error ? `<p class="badge bad">${esc(sy.error)}</p>` : ''}<button class="btn pri mt-3" data-a="syncnow">مزامنة الآن</button>`}</div>` : ''}
+  ${lab.local_url || lab.site_url || lab.ssid ? `<div class="card"><h2>بيانات المعمل للطلاب</h2>${lab.ssid ? copyRow('شبكة Wi-Fi', lab.ssid) : ''}${lab.local_url ? copyRow('رابط المعمل (داخل الشبكة)', lab.local_url) : ''}${lab.site_url ? copyRow('رابط المنصّة (من أي مكان)', lab.site_url) : ''}</div>` : ''}</div></div>`);
+};
+ACT.syncnow = async (d, b) => { b.disabled = true; await act(() => api('/api/admin/sync/now', { method: 'POST' }), 'تمت المزامنة'); go('dash'); };
+
+/* ───── الطلاب والدفعات ───── */
+VIEWS.students = async () => {
+  html(`<div class="page-head"><h1>الطلاب والدفعات</h1></div><div class="grid">
+   <div class="card"><h2>الدفعات</h2><div class="chips" id="bch"></div><div class="row mt-3"><input id="bname" class="grow" placeholder="اسم دفعة جديدة"><button class="btn" data-a="addbatch">إضافة دفعة</button></div></div>
+   <div class="card"><h2>إضافة طلاب</h2><textarea id="emails" dir="ltr" placeholder="email@example.com, الاسم" aria-label="قائمة الإيميلات، سطر لكل طالب"></textarea>
+     <div class="row mt-2"><select id="abatch" class="grow" aria-label="الدفعة"></select><input type="file" id="csvf" accept=".csv,.txt" class="grow" aria-label="ملف CSV"><button class="btn pri" data-a="addst">إضافة</button></div></div>
+   <div class="card"><h2>بيانات الدخول</h2><p class="muted">تُوضع الرسائل في طابور البريد وتُرسل تلقائياً عند توفر الإنترنت. كلمات السر تُمسح بعد وضعها في الطابور.</p>
+     <div class="row mt-3"><button class="btn amber" data-a="sendcred">إرسال بيانات الحسابات</button><button class="btn" data-a="showcred">عرض الجديدة ونسخها</button><button class="btn" data-a="csvcred">تنزيل CSV</button></div></div></div>
+  <div class="card mt-4"><div class="row"><select id="fb" class="sm-in" aria-label="تصفية بالدفعة"></select><select id="fs" class="sm-in" aria-label="تصفية بالحالة"></select><input id="fq" class="grow" placeholder="بحث بالاسم أو المستخدم أو الإيميل" type="search"></div>
+   <div class="row my-2"><select id="bulk" class="sm-in" aria-label="إجراء جماعي"><option value="">إجراء جماعي…</option><option value="suspend">إيقاف</option><option value="activate">تفعيل</option><option value="set_batch">نقل لدفعة</option>${ME.role === 'admin' ? '<option value="delete">حذف نهائي</option>' : ''}</select>
+   <select id="bbatch" class="sm-in" aria-label="الدفعة المستهدفة"></select><button class="btn sm" data-a="bulk">تطبيق على المحدد</button><span class="muted" id="cnt" role="status"></span></div>
+   <div class="scroll" id="stt"></div></div>`);
+  const fillBatches = () => {
+    $('#bch').innerHTML = BATCHES.map(([id, n]) => `<span class="chip">${esc(n)}<button class="btn sm" data-a="delbatch" data-id="${id}" aria-label="حذف الدفعة ${esc(n)}">${ic('x')}</button></span>`).join('') || '<span class="muted">لا توجد دفعات</span>';
+    $('#abatch').innerHTML = opts(BATCHES, '', 'بدون دفعة'); $('#bbatch').innerHTML = opts(BATCHES, '', 'الدفعة المستهدفة');
+    const v = $('#fb').value; $('#fb').innerHTML = opts(BATCHES, v, 'كل الدفعات');
+    $('#fs').innerHTML = opts([['active', 'نشط'], ['suspended', 'موقوف']], $('#fs').value, 'كل الحالات');
+  };
+  const load = async () => {
+    ROWS = await api('/api/admin/students?' + qs({ batch_id: $('#fb').value, status: $('#fs').value, q: $('#fq').value }));
+    $('#cnt').textContent = `${ROWS.length} طالب`;
+    $('#stt').innerHTML = tableHtml(['#sel', 'الاسم', 'المستخدم', 'الإيميل', 'الدفعة', 'الحالة', 'الجهاز', 'آخر دخول', 'حضور', ''], ROWS.map(s => [
+      `<input type="checkbox" class="ck" value="${s.id}" aria-label="تحديد ${esc(s.name || s.username)}">`, esc(s.name), ltr(s.username), ltr(s.email), esc(s.batch),
+      cell(s.status === 'active' ? 'نشط' : 'موقوف'), (s.bound ? cell('مربوط') : '<span class="badge">غير مربوط</span>') + (s.pending ? ' <span class="badge warn">لم تُرسل بياناته</span>' : ''),
+      `<span class="muted">${esc(s.last_login)} ${ltr(s.last_ip)}</span>`, s.present,
+      `<div class="row"><button class="btn sm" data-a="stedit" data-id="${s.id}">تعديل</button><button class="btn sm" data-a="stpw" data-id="${s.id}">كلمة سر</button><button class="btn sm" data-a="stdev" data-id="${s.id}">إعادة الجهاز</button><a class="btn sm" href="/report?name=student_full&user_id=${s.id}" target="_blank" rel="noopener">ملف</a></div>`]), true);
+    a11y(V());
+  };
+  window.reloadStudents = async () => { BATCHES = (await api('/api/batches')).map(b => [b.id, b.name]); fillBatches(); await load(); };
+  fillBatches(); await load();
+  ['fb', 'fs'].forEach(i => $('#' + i).onchange = load); let tm; $('#fq').oninput = () => { clearTimeout(tm); tm = setTimeout(load, 300); };
+  V().onchange = e => { if (e.target.id === 'all') $$('.ck').forEach(c => (c.checked = e.target.checked)); };
+  $('#csvf').onchange = async e => { const f = e.target.files[0]; if (f) $('#emails').value += '\n' + await f.text(); };
+};
+ACT.addbatch = async () => { if (await act(() => api('/api/admin/batches', { method: 'POST', body: { name: $('#bname').value } }), 'أُضيفت الدفعة')) reloadStudents(); };
+ACT.delbatch = async d => { if (await ask('حذف الدفعة؟ (لن يُحذف طلابها)', { danger: true, ok: 'حذف' })) { await act(() => api('/api/admin/batches/' + d.id, { method: 'DELETE' })); reloadStudents(); } };
+ACT.addst = async () => {
+  const r = await act(() => api('/api/admin/students', { method: 'POST', body: { emails: $('#emails').value.split('\n').filter(x => x.trim()), batch_id: +$('#abatch').value || null } })); if (!r) return;
+  toast(`أُضيف ${r.created} طالب` + (r.skipped.length ? ` — تخطّي ${r.skipped.length} (غير صالح أو مكرر)` : '')); $('#emails').value = ''; reloadStudents();
+  if (r.created) ACT.showcred();
+};
+ACT.sendcred = async () => { const r = await act(() => api('/api/admin/send-credentials', { method: 'POST' })); if (r) { toast(`وُضع ${r.queued} إيميل في الطابور`); reloadStudents(); } };
+ACT.csvcred = () => download('/api/admin/credentials.csv', 'credentials.csv');
+ACT.showcred = async () => {
+  const d = await act(() => api('/api/admin/credentials')); if (!d) return;
+  const lab = (window.STATUS && STATUS.lab) || {};
+  modal(`<p class="muted">حسابات لم تُرسل بياناتها بعد. القيم تُنسخ بنقرة واحدة.</p>
+   ${lab.ssid ? copyRow('شبكة المعمل (Wi-Fi)', lab.ssid) : ''}${lab.local_url ? copyRow('رابط المعمل', lab.local_url) : ''}${lab.site_url ? copyRow('رابط المنصّة', lab.site_url) : ''}
+   ${d.map(u => `<div class="divider-row"><b>${esc(u.name || u.username)}</b>${copyRow('اسم المستخدم', u.username)}${copyRow('كلمة السر', u.password)}</div>`).join('') || '<p class="muted">لا توجد حسابات بانتظار الإرسال.</p>'}`, { title: 'بيانات الدخول الجديدة' });
+};
+ACT.bulk = async () => {
+  const ids = $$('.ck:checked').map(c => +c.value), a = $('#bulk').value;
+  if (!ids.length || !a) return toast('حدّد طلاباً واختر إجراءً', true);
+  if (a === 'delete' && !(await ask(`حذف ${ids.length} طالب وكل سجلاتهم نهائياً؟`, { danger: true, ok: 'حذف نهائي' }))) return;
+  if (await act(() => api('/api/admin/students/bulk', { method: 'POST', body: { ids, action: a, batch_id: +$('#bbatch').value || null } }), 'تم التنفيذ')) reloadStudents();
+};
+ACT.stdev = async d => { if (await ask('إعادة ضبط جهاز الطالب؟')) { await act(() => api(`/api/admin/students/${d.id}/reset-device`, { method: 'POST' }), 'تمت إعادة الضبط'); reloadStudents(); } };
+ACT.stpw = async d => {
+  if (!(await ask('توليد كلمة سر جديدة؟ ستنتهي جلسة الطالب الحالية.'))) return;
+  const send = await ask('هل تريد أيضاً إرسالها للطالب بالإيميل؟', { ok: 'نعم، أرسلها' });
+  const r = await act(() => api(`/api/admin/students/${d.id}/reset-password`, { method: 'POST', body: { send } })); if (!r) return;
+  modal(`${copyRow('اسم المستخدم', r.username)}${copyRow('كلمة السر الجديدة', r.password)}<p class="muted">تظهر هذه المرة فقط.</p>`, { title: 'كلمة سر جديدة' });
+};
+ACT.stedit = d => {
+  const s = ROWS.find(x => x.id === +d.id);
+  const m = modal(`<label for="en">الاسم</label><input id="en" value="${esc(s.name)}"><label for="ee">الإيميل</label><input id="ee" dir="ltr" value="${esc(s.email)}">
+   <label for="eb">الدفعة</label><select id="eb">${opts(BATCHES, s.batch_id, 'بدون دفعة')}</select><label for="es">الحالة</label><select id="es">${opts([['active', 'نشط'], ['suspended', 'موقوف']], s.status)}</select>
+   <div class="row mt-4"><button class="btn pri" id="esave">حفظ</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'تعديل الطالب' });
+  $('#esave', m).onclick = async () => { if (await act(() => api('/api/admin/students/' + d.id, { method: 'PUT', body: { name: $('#en', m).value, email: $('#ee', m).value, batch_id: +$('#eb', m).value || null, status: $('#es', m).value } }), 'تم الحفظ')) { m.close(); reloadStudents(); } };
+};
+
+/* ───── التحضير ───── */
+VIEWS.att = async () => {
+  const [ses, subs] = await Promise.all([api('/api/admin/sessions'), soft('/api/subjects')]);
+  html(`<div class="page-head"><h1>التحضير</h1></div><div class="card"><div class="row"><select id="ssel" class="grow" aria-label="المحاضرة"></select><button class="btn danger sm" data-a="sdel">حذف المحاضرة</button></div>
+   <div class="row mt-3"><input id="stitle" class="grow" placeholder="عنوان محاضرة جديدة، مثال: معمل 5"><select id="sbatch" class="sm-in" aria-label="الدفعة">${opts(BATCHES, '', 'كل الدفعات')}</select><select id="ssub" class="sm-in" aria-label="المادة">${opts(subs.map(s => [s.id, s.name]), '', 'بدون مادة')}</select><button class="btn pri" data-a="snew">إنشاء محاضرة</button></div></div>
+  <div class="dual mt-4"><div class="stack"><div class="card"><h2>بوابة التحضير</h2><div id="aring" class="ringbox"></div><p class="muted center reserve" id="amode">&nbsp;</p>
+    <div class="row center"><button class="btn pri" data-a="aopen">فتح التحضير…</button><button class="btn" data-a="aext">+5 دقائق</button><button class="btn danger" data-a="aclose">إغلاق</button></div>
+    <p class="muted center mt-3" role="status">حاضر <b id="pc">0</b> من <b id="tc">0</b></p></div></div>
+   <div class="stack"><div class="card"><h2>الحاضرون</h2><div class="list minh" id="plist"></div></div><div class="card"><h2>لم يحضروا بعد</h2><div class="list minh" id="mlist"></div></div></div></div>`);
+  $('#ssel').innerHTML = ses.map(s => `<option value="${s.id}">${esc(s.title)} — ${esc(s.date)} (${esc(s.batch)})</option>`).join('') || '<option value="">أنشئ محاضرة أولاً</option>';
+  if (SID && ses.some(s => s.id === +SID)) $('#ssel').value = SID; SID = $('#ssel').value || null;
+  $('#ssel').onchange = () => { SID = $('#ssel').value; pollAtt(); };
+  ring($('#aring'), 0, 0, '—');
+  pollAtt(); mine(pollAtt, 3000); mine(tickAtt, 1000);
+};
+async function pollAtt() {
+  if (!SID || CUR !== 'att') return; try { LIVE = await api(`/api/admin/sessions/${SID}/live`); liveAt = Date.now(); } catch (e) { return; }
+  $('#pc').textContent = LIVE.present.length; $('#tc').textContent = LIVE.eligible;
+  $('#amode').textContent = LIVE.att_total ? 'النمط: ' + ({ local: 'محلي', online: 'أونلاين', both: 'محلي + أونلاين' }[LIVE.mode] || '') : 'لم يُفتح بعد';
+  $('#plist').innerHTML = LIVE.present.map(p => `<div><span>${esc(p.name)} ${cell(p.status)}</span><span class="muted">${esc(p.at)} • ${p.method === 'manual' ? 'يدوي' : p.source === 'cloud' ? 'أونلاين' : 'محلي'} <button class="btn sm danger" data-a="mk" data-u="${p.id}" data-s="none" aria-label="إلغاء حضور ${esc(p.name)}">${ic('x')}</button></span></div>`).join('') || '<p class="muted">لا أحد بعد</p>';
+  $('#mlist').innerHTML = LIVE.missing.map(m => `<div><span>${esc(m.name)} ${m.status ? cell(m.status) : ''}</span><span class="row"><button class="btn sm" data-a="mk" data-u="${m.id}" data-s="present">حاضر</button><button class="btn sm" data-a="mk" data-u="${m.id}" data-s="excused">معتذر</button></span></div>`).join('') || '<p class="muted">حضر الجميع 👌</p>';
+}
+function tickAtt() { if (!LIVE || !$('#aring')) return; const r = Math.max(0, LIVE.att_remaining - (Date.now() - liveAt) / 1000); ring($('#aring'), r, LIVE.att_total, r > 0 ? 'البوابة مفتوحة' : 'مغلقة'); }
+ACT.mk = async d => { await act(() => api('/api/admin/attendance/manual', { method: 'POST', body: { session_id: +SID, user_id: +d.u, status: d.s } })); pollAtt(); };
+ACT.snew = async () => { const r = await act(() => api('/api/admin/sessions', { method: 'POST', body: { title: $('#stitle').value, batch_id: +$('#sbatch').value || null, subject_id: +$('#ssub').value || null } })); if (r) { SID = r.id; go('att'); } };
+ACT.sdel = async () => { if (SID && await ask('حذف المحاضرة مع الحضور والكويزات المرتبطة نهائياً؟', { danger: true, ok: 'حذف نهائي' })) { await act(() => api('/api/admin/sessions/' + SID, { method: 'DELETE' }), 'تم الحذف'); SID = null; go('att'); } };
+ACT.aext = async () => { if (SID) { await act(() => api(`/api/admin/sessions/${SID}/attendance/extend`, { method: 'POST', body: { minutes: 5 } }), 'تم التمديد'); pollAtt(); } };
+ACT.aclose = async () => { if (SID) { await act(() => api(`/api/admin/sessions/${SID}/attendance/close`, { method: 'POST' }), 'أُغلقت البوابة'); pollAtt(); } };
+ACT.aopen = () => {
+  if (!SID) return toast('أنشئ محاضرة أولاً', true);
+  let mode = ME.mode === 'cloud' ? 'online' : 'local';
+  const ch = (k, t, d) => `<button type="button" class="choice" data-k="${k}" aria-pressed="${mode === k}"${ME.mode === 'cloud' && k !== 'online' ? ' disabled' : ''}><b>${t}</b><small>${d}</small></button>`;
+  const m = modal(`<div class="choices">${ch('local', 'تحضير محلي', 'على شبكة اللابتوب داخل المعمل')}${ch('online', 'تحضير أونلاين', 'على الموقع من أي مكان (يتطلب إنترنت)')}${ch('both', 'الاثنان معاً', 'محلي + أونلاين في نفس الوقت')}</div>
+   <div class="two"><div><label for="om">مدة التحضير (دقائق)</label><input id="om" type="number" min="1" value="10"></div><div><label for="ol">يُحسب «متأخراً» بعد (دقائق، 0 = بدون)</label><input id="ol" type="number" min="0" value="0"></div></div>
+   <p class="muted mt-2">التحضير المحلي يُرفع للسحابة تلقائياً ويبقى محفوظاً محلياً أيضاً.</p>
+   <div class="row mt-4"><button class="btn pri" id="ook">فتح التحضير</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'كيف تريد فتح التحضير؟' });
+  $$('.choice', m).forEach(c => c.onclick = () => { mode = c.dataset.k; $$('.choice', m).forEach(x => x.setAttribute('aria-pressed', x === c)); });
+  $('#ook', m).onclick = async () => {
+    $('#ook', m).disabled = true;
+    const r = await act(() => api(`/api/admin/sessions/${SID}/attendance/open`, { method: 'POST', body: { mode, minutes: +$('#om', m).value, late_after: +$('#ol', m).value } }));
+    m.close(); if (!r) return;
+    if (r.cloud && !r.cloud.ok) toast('فُتح محلياً لكن تعذّر فتحه أونلاين: ' + r.cloud.msg, true); else toast('فُتحت البوابة');
+    pollAtt(); pollStatus();
+  };
+};
+
+/* ───── الكويزات ───── */
+const optsForm = (o, p) => `<div class="two"><div><label for="${p}_tm">نمط الوقت</label><select id="${p}_tm">${opts([['total', 'وقت إجمالي للكويز'], ['per_question', 'وقت متساوٍ لكل سؤال']], o.time_mode)}</select></div>
+ <div><label for="${p}_sr">عرض النتيجة للطالب</label><select id="${p}_sr">${opts([['immediate', 'فور التسليم'], ['after_close', 'بعد إيقاف الكويز'], ['never', 'لا تُعرض']], o.show_result)}</select></div>
+ <div><label for="${p}_pp">نسبة النجاح %</label><input id="${p}_pp" type="number" min="0" max="100" value="${o.pass_percent}"></div>
+ <div><label for="${p}_mv">مخالفات قبل التسليم التلقائي</label><input id="${p}_mv" type="number" min="1" value="${o.max_violations}"></div>
+ <div><label for="${p}_jm">مهلة الدخول (دقائق، 0 = بقدر المدة)</label><input id="${p}_jm" type="number" min="0" value="${o.join_minutes}"></div></div>
+ ${[['sq', 'خلط ترتيب الأسئلة', o.shuffle_q], ['so', 'خلط الخيارات', o.shuffle_opts], ['ab', 'السماح بالرجوع للسؤال السابق (يُعطَّل مع وقت لكل سؤال)', o.allow_back], ['ra', 'اشتراط تسجيل الحضور قبل الكويز', o.require_attendance], ['em', 'إرسال النتيجة للطالب بالإيميل', o.email_result]].map(([k, t, v]) => `<label class="check"><input type="checkbox" id="${p}_${k}"${v ? ' checked' : ''}>${t}</label>`).join('')}`;
+const readOpts = (p, r = document) => ({ time_mode: $(`#${p}_tm`, r).value, show_result: $(`#${p}_sr`, r).value, pass_percent: +$(`#${p}_pp`, r).value, max_violations: +$(`#${p}_mv`, r).value, join_minutes: +$(`#${p}_jm`, r).value, shuffle_q: $(`#${p}_sq`, r).checked, shuffle_opts: $(`#${p}_so`, r).checked, allow_back: $(`#${p}_ab`, r).checked, require_attendance: $(`#${p}_ra`, r).checked, email_result: $(`#${p}_em`, r).checked });
+
+VIEWS.quiz = async () => {
+  const ses = await api('/api/admin/sessions'); QDRAFT = [];
+  const DEF = META.quiz_defaults;
+  html(`<div class="page-head"><h1>الكويزات</h1></div><div class="dual"><div class="card"><h2>كويز جديد</h2>
+    <label for="qs">المحاضرة</label><select id="qs">${opts(ses.map(s => [s.id, `${s.title} — ${s.date}`]), SID)}</select>
+    <div class="row"><div class="grow"><label for="qt">العنوان</label><input id="qt" value="كويز سريع"></div><div class="w-s"><label for="qd">المدة (د)</label><input id="qd" type="number" min="1" value="5"></div><div class="w-m"><label for="qc">عدد الأسئلة</label><input id="qc" type="number" min="0" value="20" title="0 = كل الأسئلة"></div></div>
+    <h2 class="mt-4">الإعدادات التفصيلية</h2>${optsForm(DEF, 'o')}</div>
+   <div class="card"><h2>الأسئلة</h2><label for="qtext">ألصق الأسئلة (JSON / CSV / نص) أو ارفع ملفاً</label><textarea id="qtext" dir="auto" placeholder="Q: ...&#10;A) ...&#10;B) ...&#10;Answer: A"></textarea>
+    <div class="row mt-2"><input type="file" id="qfile" accept=".json,.csv,.txt,.docx,.pdf" class="grow" aria-label="ملف الأسئلة"><button class="btn" data-a="qparse">إضافة من النص/الملف</button></div>
+    <h2 class="mt-4">إضافة سؤال يدوياً</h2><input id="mq" placeholder="نص السؤال">
+    <div class="two mt-2"><input id="m1" placeholder="الخيار 1"><input id="m2" placeholder="الخيار 2"><input id="m3" placeholder="الخيار 3"><input id="m4" placeholder="الخيار 4"></div>
+    <div class="row mt-2"><select id="mc" class="sm-in" aria-label="رقم الإجابة الصحيحة">${opts([[1, 'الإجابة: 1'], [2, 'الإجابة: 2'], [3, 'الإجابة: 3'], [4, 'الإجابة: 4']], 1)}</select><button class="btn" data-a="qmadd">إضافة السؤال</button></div>
+    <p class="muted">اترك الخيارات فارغة لسؤال صح/خطأ (الإجابة 1 = صح، 2 = خطأ).</p>
+    <div id="qprev" class="mt-3"></div>
+    <div class="row mt-3"><button class="btn pri" id="qsave" data-a="qsave" disabled>حفظ الكويز</button><span class="muted" id="qhint" role="status"></span></div></div></div>
+  <div class="card mt-4"><h2>كل الكويزات</h2><div id="qlist"></div></div>`);
+  ['qd', 'qc'].forEach(i => $('#' + i).oninput = qprev);
+  qprev(); loadQ(); mine(loadQ, 5000);
+};
+function qprev() {
+  if (!$('#qprev')) return;
+  $('#qprev').innerHTML = QDRAFT.length ? `<p><b>${QDRAFT.length}</b> سؤال جاهز</p><div class="list">${QDRAFT.map((q, i) => `<div><span>${i + 1}. ${esc(q.q.slice(0, 70))} <span class="badge">${q.type === 'tf' ? 'صح/خطأ' : 'متعدد'}</span></span><button class="btn sm danger" data-a="qdel" data-i="${i}" aria-label="حذف السؤال ${i + 1}">${ic('x')}</button></div>`).join('')}</div>` : '';
+  $('#qsave').disabled = !QDRAFT.length;
+  const n = +$('#qc').value || QDRAFT.length;
+  $('#qhint').textContent = QDRAFT.length ? `≈ ${Math.max(5, Math.round(+$('#qd').value * 60 / Math.max(1, n)))} ثانية لكل سؤال` : '';
+}
+ACT.qdel = d => { QDRAFT.splice(+d.i, 1); qprev(); };
+ACT.qparse = async () => {
+  const f = new FormData(); f.append('text', $('#qtext').value); if ($('#qfile').files[0]) f.append('file', $('#qfile').files[0]);
+  const r = await act(() => api('/api/admin/quiz/parse', { method: 'POST', form: f })); if (!r) return;
+  QDRAFT.push(...r.questions); $('#qtext').value = ''; $('#qfile').value = ''; toast(`أُضيف ${r.count} سؤال`); qprev();
+};
+ACT.qmadd = () => {
+  const q = $('#mq').value.trim(), o = ['m1', 'm2', 'm3', 'm4'].map(i => $('#' + i).value.trim()).filter(Boolean), a = +$('#mc').value - 1;
+  if (!q) return toast('اكتب نص السؤال', true);
+  const tf = o.length < 2; if (a >= (tf ? 2 : o.length)) return toast('رقم الإجابة الصحيحة خارج الخيارات', true);
+  QDRAFT.push({ q, type: tf ? 'tf' : 'mcq', options: tf ? ['صح', 'خطأ'] : o, answer: a });
+  ['mq', 'm1', 'm2', 'm3', 'm4'].forEach(i => ($('#' + i).value = '')); qprev();
+};
+ACT.qsave = async () => {
+  if (!$('#qs').value) return toast('اختر محاضرة', true);
+  const r = await act(() => api('/api/admin/quizzes', { method: 'POST', body: { session_id: +$('#qs').value, title: $('#qt').value, duration_min: +$('#qd').value, count: +$('#qc').value, questions: QDRAFT, opts: readOpts('o') } }), 'تم حفظ الكويز');
+  if (r) { QDRAFT = []; qprev(); loadQ(); }
+};
+async function loadQ() {
+  if (!$('#qlist')) return; const d = await api('/api/admin/quizzes'); window.QCACHE = d; if (!$('#qlist')) return;
+  $('#qlist').innerHTML = d.map(q => `<div class="divider-row"><div class="row"><b class="grow">${esc(q.title)}</b>${q.active ? '<span class="badge ok">شغّال</span>' : '<span class="badge">متوقف</span>'}</div>
+   <p class="muted">${esc(q.session)} • ${q.questions} سؤال${q.count ? ` (يظهر ${q.count})` : ''} • ${q.minutes} د • سُلّم ${q.submitted} • ${q.opts.time_mode === 'per_question' ? 'وقت لكل سؤال' : 'وقت إجمالي'} • نجاح ${q.opts.pass_percent}%${q.active ? ` • متبقي للدخول ${fmt(q.remaining)}` : ''}</p>
+   <div class="row">${q.active ? `<button class="btn sm danger" data-a="qa" data-id="${q.id}" data-x="stop">إيقاف</button>` : `<button class="btn sm pri" data-a="qa" data-id="${q.id}" data-x="start">بدء الكويز</button>`}
+   <button class="btn sm" data-a="qres" data-id="${q.id}">النتائج</button><button class="btn sm" data-a="qset" data-id="${q.id}">الإعدادات</button>
+   <a class="btn sm" href="/report?name=question_analysis&quiz_id=${q.id}" target="_blank" rel="noopener">تحليل الأسئلة</a>
+   ${ME.role === 'admin' ? `<button class="btn sm danger" data-a="qdelete" data-id="${q.id}">حذف</button>` : ''}</div></div>`).join('') || '<p class="muted">لا توجد كويزات</p>';
+}
+ACT.qa = async d => { await act(() => api(`/api/admin/quizzes/${d.id}/${d.x}`, { method: 'POST' }), d.x === 'start' ? 'بدأ الكويز' : 'توقف الكويز'); loadQ(); pollStatus(); };
+ACT.qdelete = async d => { if (await ask('حذف الكويز ونتائجه نهائياً؟', { danger: true, ok: 'حذف' })) { await act(() => api('/api/admin/quizzes/' + d.id, { method: 'DELETE' })); loadQ(); } };
+ACT.qset = d => {
+  const q = QCACHE.find(x => x.id === +d.id);
+  const m = modal(`${optsForm(q.opts, 'e')}<div class="row mt-4"><button class="btn pri" id="esv">حفظ</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'إعدادات: ' + q.title });
+  $('#esv', m).onclick = async () => { if (await act(() => api(`/api/admin/quizzes/${d.id}/opts`, { method: 'PUT', body: { opts: readOpts('e', m) } }), 'تم الحفظ')) m.close(); };
+};
+ACT.qres = async d => {
+  const r = await act(() => api(`/api/admin/quizzes/${d.id}/results`)); if (!r) return;
+  document.querySelectorAll('dialog[data-res]').forEach(x => x.close());
+  const m = modal(`<div class="scroll">${tableHtml(['الطالب', 'الدرجة', '%', 'النتيجة', 'الزمن', 'مخالفات', ''], r.map(x => [esc(x.name), `${x.score}/${x.total}`, x.percent, cell(x.passed ? 'ناجح' : 'راسب'), fmt(x.seconds), `${x.violations}${x.auto ? ' <span class="badge warn">تلقائي</span>' : ''}`, `<button class="btn sm danger" data-a="qreset" data-q="${d.id}" data-u="${x.user_id}">إعادة المحاولة</button>`]), true)}</div>`, { title: 'نتائج الكويز' });
+  m.dataset.res = 1;
+};
+ACT.qreset = async d => { if (await ask('حذف محاولة الطالب ليعيد الكويز؟', { danger: true })) { await act(() => api(`/api/admin/quizzes/${d.q}/reset/${d.u}`, { method: 'POST' }), 'تمت إعادة المحاولة'); ACT.qres({ id: d.q }); } };

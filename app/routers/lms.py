@@ -1,0 +1,221 @@
+import re, uuid
+from pathlib import Path
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from .. import config as C
+from ..core import current, get_db, has_perm, log, lt, need, setting
+from ..database import Batch, Comment, Link, Material, Subject, User
+
+router = APIRouter()
+UP = Depends(need("materials.upload"))
+MAX_MB = 50
+
+
+def _all(db, u):
+    return has_perm(db, u, "materials.upload")
+
+
+def _yt_ok(url):
+    return bool(re.search(r"(?:v=|youtu\.be/|embed/|shorts/)[\w-]{11}", url))
+
+
+# ── المواد الدراسية (Subjects)
+@router.get("/api/subjects")
+def subjects(u: User = Depends(current), db: Session = Depends(get_db)):
+    on = {x.id: (x.name or x.username) for x in db.query(User).filter_by(role="admin")}
+    on.update({x.id: (x.name or x.username) for x in db.query(User)})
+    bn = {b.id: b.name for b in db.query(Batch)}
+    return [{"id": s.id, "name": s.name, "code": s.code, "owner": on.get(s.owner_id, ""), "batch_id": s.batch_id,
+             "batch": bn.get(s.batch_id, "كل الدفعات"), "description": s.description}
+            for s in db.query(Subject).order_by(Subject.name) if _all(db, u) or not s.batch_id or s.batch_id == u.batch_id]
+
+
+class SubjectIn(BaseModel):
+    name: str
+    code: str = ""
+    batch_id: int | None = None
+    description: str = ""
+
+
+@router.post("/api/subjects")
+def add_subject(b: SubjectIn, db: Session = Depends(get_db), me=UP):
+    if not b.name.strip():
+        raise HTTPException(422, "اسم المادة مطلوب")
+    db.add(Subject(name=b.name.strip(), code=b.code.strip(), owner_id=me.id, batch_id=b.batch_id or None,
+                   description=b.description))
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/api/subjects/{sid}")
+def del_subject(sid: int, db: Session = Depends(get_db), me=UP):
+    s = db.get(Subject, sid)
+    if s and (me.role == "admin" or s.owner_id == me.id):
+        db.query(Material).filter_by(subject_id=sid).update({"subject_id": None})
+        db.delete(s)
+        db.commit()
+    return {"ok": True}
+
+
+# ── المواد والملفات
+def can_download(db, u, m):
+    if m.kind != "file":
+        return False
+    return u.role == "admin" or m.uploader_id == u.id or (bool(m.downloadable) and has_perm(db, u, "materials.download"))
+
+
+@router.get("/api/materials")
+def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Depends(get_db)):
+    subs = {s.id: s for s in db.query(Subject)}
+    up = {x.id: (x.name or x.username) for x in db.query(User)}
+    cc = {}
+    for c in db.query(Comment):
+        cc[c.material_id] = cc.get(c.material_id, 0) + 1
+    out = []
+    for m in db.query(Material).order_by(Material.id.desc()):
+        s = subs.get(m.subject_id)
+        if subject_id and m.subject_id != subject_id:
+            continue
+        if s and s.batch_id and s.batch_id != u.batch_id and not _all(db, u):
+            continue
+        out.append({"id": m.id, "title": m.title, "kind": m.kind, "url": m.url if m.kind != "file" else "",
+                    "subject_id": m.subject_id, "subject": s.name if s else "", "size": m.size,
+                    "can_download": can_download(db, u, m), "downloads": m.downloads, "uploader": up.get(m.uploader_id, ""),
+                    "comments": cc.get(m.id, 0), "date": lt(m.created_at, "%Y-%m-%d"),
+                    "mine": m.uploader_id == u.id or u.role == "admin"})
+    return out
+
+
+@router.post("/api/materials")
+async def add_material(request: Request, title: str = Form(...), kind: str = Form(...), url: str = Form(""),
+                       subject_id: int = Form(0), downloadable: int = Form(1),
+                       file: UploadFile | None = File(None), db: Session = Depends(get_db), me=UP):
+    m = Material(title=title.strip(), kind=kind, subject_id=subject_id or None, downloadable=downloadable, uploader_id=me.id)
+    if kind == "file":
+        if not file or not file.filename:
+            raise HTTPException(422, "اختر ملفاً")
+        data = await file.read()
+        if len(data) > MAX_MB * 1024 * 1024:
+            raise HTTPException(413, f"الحد الأقصى {MAX_MB} ميجابايت")
+        name = f"{uuid.uuid4().hex[:12]}_{re.sub(r'[^A-Za-z0-9._-]', '_', file.filename)}"
+        (C.UPLOAD_DIR / name).write_bytes(data)
+        m.url, m.filename, m.size = name, file.filename, len(data)
+    elif kind == "youtube":
+        if not _yt_ok(url):
+            raise HTTPException(422, "رابط يوتيوب غير صالح")
+        m.url = url.strip()
+    elif kind == "link" and url.startswith("http"):
+        m.url = url.strip()
+    else:
+        raise HTTPException(422, "نوع أو رابط غير صالح")
+    db.add(m)
+    db.commit()
+    log(db, "material_add", "info", me, target=m.title, detail=kind, request=request)
+    return {"ok": True}
+
+
+@router.delete("/api/materials/{mid}")
+def del_material(mid: int, request: Request, db: Session = Depends(get_db), me: User = Depends(current)):
+    m = db.get(Material, mid)
+    if not m:
+        return {"ok": True}
+    if not (me.role == "admin" or (m.uploader_id == me.id and has_perm(db, me, "materials.upload"))):
+        raise HTTPException(403, "لا تملك صلاحية الحذف")
+    if m.kind == "file":
+        (C.UPLOAD_DIR / Path(m.url).name).unlink(missing_ok=True)
+    db.query(Comment).filter_by(material_id=mid).delete()
+    log(db, "material_delete", "warn", me, target=m.title, request=request)
+    db.delete(m)
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/api/files/{mid}")
+def download(mid: int, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    m = db.get(Material, mid)
+    if not m or m.kind != "file":
+        raise HTTPException(404, "غير موجود")
+    if not can_download(db, u, m):
+        log(db, "permission_denied", "warn", u, target="materials.download", detail=m.title, request=request)
+        raise HTTPException(403, "التنزيل غير مسموح لك. اطلب الصلاحية من المعيد.")
+    p = C.UPLOAD_DIR / Path(m.url).name
+    if not p.exists():
+        raise HTTPException(404, "الملف غير موجود على الخادم (قد يكون حُذف عند إعادة تشغيل الاستضافة)")
+    m.downloads += 1
+    db.commit()
+    log(db, "material_download", "info", u, target=m.title, request=request)
+    return FileResponse(p, filename=m.filename or p.name)
+
+
+# ── التعليقات
+class TextIn(BaseModel):
+    text: str
+
+
+@router.get("/api/materials/{mid}/comments")
+def comments(mid: int, u: User = Depends(current), db: Session = Depends(get_db)):
+    un = {x.id: (x.name or x.username) for x in db.query(User)}
+    mod = has_perm(db, u, "comments.moderate")
+    return [{"id": c.id, "user": un.get(c.user_id, "—"), "text": c.text, "date": lt(c.created_at),
+             "can_delete": mod or c.user_id == u.id}
+            for c in db.query(Comment).filter_by(material_id=mid).order_by(Comment.id)]
+
+
+@router.post("/api/materials/{mid}/comments")
+def add_comment(mid: int, b: TextIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    if setting(db, "comments_enabled") != "1":
+        raise HTTPException(403, "التعليقات معطّلة حالياً")
+    t = b.text.strip()
+    if not t or len(t) > 1000 or not db.get(Material, mid):
+        raise HTTPException(422, "تعليق غير صالح")
+    db.add(Comment(material_id=mid, user_id=u.id, text=t))
+    db.commit()
+    log(db, "comment_add", "info", u, target=mid, detail=t[:80], request=request)
+    return {"ok": True}
+
+
+@router.delete("/api/comments/{cid}")
+def del_comment(cid: int, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    c = db.get(Comment, cid)
+    if c and (c.user_id == u.id or has_perm(db, u, "comments.moderate")):
+        log(db, "comment_delete", "info", u, target=cid, detail=c.text[:80], request=request)
+        db.delete(c)
+        db.commit()
+    return {"ok": True}
+
+
+# ── روابط التواصل (Discord / Telegram ...)
+@router.get("/api/links")
+def links(u: User = Depends(current), db: Session = Depends(get_db)):
+    sn = {s.id: s.name for s in db.query(Subject)}
+    bn = {b.id: b.name for b in db.query(Batch)}
+    return [{"id": l.id, "platform": l.platform, "title": l.title, "url": l.url, "subject": sn.get(l.subject_id, ""),
+             "batch": bn.get(l.batch_id, "")} for l in db.query(Link).order_by(Link.id.desc())
+            if _all(db, u) or not l.batch_id or l.batch_id == u.batch_id]
+
+
+class LinkIn(BaseModel):
+    platform: str = "other"
+    title: str
+    url: str
+    subject_id: int | None = None
+    batch_id: int | None = None
+
+
+@router.post("/api/links")
+def add_link(b: LinkIn, db: Session = Depends(get_db), _=UP):
+    if not b.url.startswith("http") or not b.title.strip():
+        raise HTTPException(422, "العنوان والرابط (يبدأ بـ http) مطلوبان")
+    db.add(Link(platform=b.platform, title=b.title.strip(), url=b.url.strip(),
+                subject_id=b.subject_id or None, batch_id=b.batch_id or None))
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/api/links/{lid}")
+def del_link(lid: int, db: Session = Depends(get_db), _=UP):
+    db.query(Link).filter_by(id=lid).delete()
+    db.commit()
+    return {"ok": True}

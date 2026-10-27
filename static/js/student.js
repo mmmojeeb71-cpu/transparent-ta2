@@ -1,0 +1,172 @@
+const TAB = Math.random().toString(36).slice(2, 12);
+let ME, ST = null, stAt = 0, EX = null, MODE = 'local', CUR = 'lab', timers = [];
+const V = () => $('#view');
+const VIEW = {};
+const html = h => { V().innerHTML = h; a11y(V()); };
+const TITLES = { lab: 'التحضير والكويز', mat: 'المواد التعليمية', com: 'المجتمع', rec: 'سجلّي' };
+
+(async function boot() {
+  try { ME = await api('/api/me'); } catch (e) { return; }
+  if (ME.role === 'admin') return (location.href = '/admin');
+  MODE = ME.mode;
+  const items = [{ id: 'lab', t: MODE === 'cloud' ? 'التحضير أونلاين' : 'المعمل', i: 'check' }, { id: 'mat', t: 'المواد', i: 'book' }, { id: 'com', t: 'المجتمع', i: 'link', sec: 1 }, { id: 'rec', t: 'سجلّي', i: 'chart' }];
+  const manage = ME.perms.some(p => p.endsWith('.manage') || p === 'materials.upload' || p.startsWith('reports'));
+  if (manage) items.push({ id: 'adm', t: 'لوحة الإدارة', i: 'gear', href: '/admin', sec: 1 });
+  items.push({ id: 'pw', t: 'كلمة السر', i: 'lock', sec: 1 });
+  shell({ items, who: `<b>${esc(ME.name)}</b>${esc(ME.batch || '')}`, status: true });
+  setStatus('mode', MODE === 'cloud' ? 'سحابي' : 'محلي', 'ok');
+  ['sync', 'mail', 'alerts'].forEach(k => $(`.st[data-k="${k}"]`).remove());
+  const net = () => setStatus('mode', (MODE === 'cloud' ? 'سحابي' : 'محلي') + (navigator.onLine ? '' : ' · بلا اتصال'), navigator.onLine ? 'ok' : 'bad');
+  addEventListener('online', net); addEventListener('offline', net);
+  go('lab');
+})();
+
+/* عناصر التنقل: كلمة السر نافذة، والبقية تبويبات */
+ACT.nav = d => { if (d.id === 'pw') return pwBox(); go(d.id, true); };
+function pwBox() {
+  const m = modal(`<label for="po">كلمة السر الحالية</label><input id="po" type="password" autocomplete="current-password" dir="ltr"><label for="pn">الجديدة (6 أحرف على الأقل)</label><input id="pn" type="password" autocomplete="new-password" dir="ltr">
+   <div class="row mt-4"><button class="btn pri" id="psv">تغيير</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'تغيير كلمة السر' });
+  $('#psv', m).onclick = async () => { if (await act(() => api('/api/change-password', { method: 'POST', body: { old: $('#po', m).value, new: $('#pn', m).value } }), 'تم تغيير كلمة السر')) m.close(); };
+}
+async function go(id, focus) {
+  if (EX) return; CUR = id; timers.forEach(clearInterval); timers = [];
+  setActive(id); document.title = TITLES[id] + ' — Transparent TA';
+  html(SKEL);
+  try { await VIEW[id](); a11y(V()); } catch (e) { toast(e.message, true); }
+  if (focus) V().focus({ preventScroll: true });
+}
+
+/* ── المعمل / التحضير (يعمل في الوضعين المحلي والسحابي) ── */
+VIEW.lab = async () => {
+  html(`<div class="page-head"><h1>مرحباً ${esc(ME.name)}</h1><span class="muted">${esc(ME.batch || '')}</span></div>
+   <div class="dual"><div class="card center"><h2 id="atitle">لا توجد محاضرة الآن</h2><div id="aring" class="ringbox"></div>
+   <button class="btn pri minw-btn mt-2" id="abtn" data-a="attend" disabled>تسجيل الحضور</button><p class="muted mt-2" id="amsg" role="status"></p></div>
+   <div class="card center hide" id="qcard"><h2 id="qtitle"></h2><p class="muted" id="qmeta"></p><button class="btn amber minw-btn mt-2" id="qbtn" data-a="qstart">بدء الكويز</button></div></div>`);
+  ring($('#aring'), 0, 0, '—');
+  poll(); timers.push(setInterval(() => { if (!document.hidden) poll(); }, 4000 + Math.floor(Math.random() * 800))); timers.push(setInterval(render, 1000));
+};
+ACT.attend = async () => { if (await act(() => api('/api/student/attendance/' + ST.attendance.session_id, { method: 'POST' }), 'تم تسجيل حضورك')) poll(); };
+async function poll() { if (EX || CUR !== 'lab') return; try { ST = await api('/api/student/state'); stAt = Date.now(); render(); } catch (e) {} }
+function render() {
+  if (!ST || EX || CUR !== 'lab' || !$('#aring')) return; const el = (Date.now() - stAt) / 1000, a = ST.attendance;
+  const live = a ? Math.max(0, a.remaining - el) : 0;
+  setStatus('att', a ? (live > 0 ? 'مفتوح ' + fmt(live) : 'مغلق') : 'مغلق', a && live > 0 ? 'live' : '');
+  setStatus('quiz', ST.quiz ? 'متاح' : 'لا يوجد', ST.quiz ? 'live' : '');
+  if (a) {
+    $('#atitle').textContent = a.title;
+    ring($('#aring'), live, a.total, a.done ? a.status : live > 0 ? 'وقت التحضير' : 'مغلقة');
+    $('#abtn').disabled = a.done || live <= 0; $('#abtn').textContent = a.done ? `تم تسجيل حضورك ✓ (${a.status})` : 'تسجيل الحضور';
+    $('#amsg').textContent = a.done ? '' : live > 0 ? 'اضغط الزر قبل انتهاء الوقت' : 'البوابة مغلقة. تواصل مع المعيد إن كان لديك عذر.';
+  }
+  const q = ST.quiz; $('#qcard').classList.toggle('hide', !q);
+  if (q) {
+    const j = Math.max(0, q.join_remaining - el); $('#qtitle').textContent = q.title;
+    $('#qmeta').textContent = q.submitted ? (q.score != null ? `تم التسليم — درجتك ${q.score} من ${q.total}` : 'تم التسليم — ستظهر النتيجة لاحقاً') :
+      q.needs_attendance ? 'سجّل حضورك أولاً لتتمكن من دخول الكويز' : q.in_progress ? 'لديك محاولة قيد التنفيذ' :
+      j > 0 ? `المدة ${q.minutes} دقيقة${q.time_mode === 'per_question' ? ' • وقت متساوٍ لكل سؤال بدون رجوع' : ''} • متبقي للدخول ${fmt(j)}` : 'انتهت مهلة الدخول';
+    $('#qbtn').classList.toggle('hide', q.submitted); $('#qbtn').disabled = q.needs_attendance || (!q.in_progress && j <= 0);
+    $('#qbtn').textContent = q.in_progress ? 'متابعة الكويز' : 'بدء الكويز';
+  }
+}
+
+/* ── الكويز ── */
+ACT.qstart = async () => {
+  if (!(await ask('سيبدأ العدّاد فور الدخول ولا يمكن إيقافه. هل أنت جاهز؟', { ok: 'نعم، ابدأ' }))) return;
+  const r = await act(() => api(`/api/student/quiz/${ST.quiz.id}/start`, { method: 'POST', body: { tab_id: TAB } })); if (!r) return poll();
+  EX = { id: ST.quiz.id, qs: r.questions, ans: {}, i: 0, end: Date.now() + r.remaining * 1000, total: r.remaining, warns: r.violations, o: r.opts, qend: 0, done: false };
+  $('#main > .container > #view').classList.add('hide'); $('.nav').classList.add('hide'); $('#exam').classList.remove('hide'); $('.main').classList.add('exam-mode');
+  $('#etitle').textContent = ST.quiz.title; $('#ebar').max = EX.total * 1000; showQ();
+  try { document.documentElement.requestFullscreen?.(); } catch (e) {}
+};
+function showQ() {
+  const q = EX.qs[EX.i], last = EX.i === EX.qs.length - 1, pq = EX.o.time_mode === 'per_question';
+  if (pq) EX.qend = Math.min(EX.end, Date.now() + EX.o.per_q * 1000);
+  $('#ecount').textContent = `السؤال ${EX.i + 1} من ${EX.qs.length} • أُجيب ${Object.keys(EX.ans).length}` + (pq ? ` • ${EX.o.per_q} ثانية لكل سؤال` : '');
+  $('#eq').textContent = q.q;
+  $('#eopts').innerHTML = q.options.map(o => `<button type="button" class="opt" role="radio" aria-checked="${EX.ans[q.id] === o.k}" data-k="${o.k}">${esc(o.t)}</button>`).join('');
+  $$('.opt', $('#eopts')).forEach(b => b.onclick = () => { EX.ans[q.id] = +b.dataset.k; $$('.opt', $('#eopts')).forEach(x => x.setAttribute('aria-checked', x === b)); $('#ecount').textContent = $('#ecount').textContent.replace(/أُجيب \d+/, 'أُجيب ' + Object.keys(EX.ans).length); });
+  $('#eprev').classList.toggle('hide', !EX.o.allow_back); $('#eprev').disabled = EX.i === 0;
+  $('#enext').classList.toggle('hide', last); $('#esubmit').classList.toggle('hide', !last);
+  $('#eq').focus({ preventScroll: true });
+}
+$('#eprev').onclick = () => { EX.i--; showQ(); };
+$('#enext').onclick = () => { EX.i++; showQ(); };
+$('#esubmit').onclick = async () => { if (await ask('تسليم الإجابات الآن؟', { ok: 'تسليم' })) submitExam(false); };
+let _announced = 0;
+setInterval(() => {
+  if (!EX || EX.done) return; const r = (EX.end - Date.now()) / 1000;
+  const shown = EX.o.time_mode === 'per_question' ? Math.max(0, (EX.qend - Date.now()) / 1000) : r;
+  const t = fmt(shown); if ($('#etimer').textContent !== t) $('#etimer').textContent = t;
+  $('#ebar').value = Math.max(0, r) * 1000;
+  if (r <= 60 && !_announced) { _announced = 1; toast('تبقّت دقيقة واحدة'); }
+  if (r <= 0) return submitExam(true);
+  if (EX.o.time_mode === 'per_question' && Date.now() >= EX.qend) { if (EX.i < EX.qs.length - 1) { EX.i++; showQ(); } else submitExam(true); }
+}, 300);
+
+function report(type) {
+  if (!EX || EX.done) return;
+  api(`/api/student/quiz/${EX.id}/event`, { method: 'POST', body: { tab_id: TAB, type } }).then(r => {
+    if (!r || !['hidden', 'blur', 'fullscreen_exit'].includes(type)) return; EX.warns = r.violations;
+    $('#ewarn').textContent = `⚠ مخالفة ${r.violations}/${EX.o.max_violations}: مغادرة صفحة الكويز مسجّلة. عند بلوغ الحد يُسلَّم الكويز تلقائياً.`;
+    if (r.violations >= EX.o.max_violations) submitExam(true);
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => document.hidden && report('hidden'));
+window.addEventListener('blur', () => setTimeout(() => EX && !EX.done && !document.hasFocus() && !document.hidden && report('blur'), 400));
+document.addEventListener('fullscreenchange', () => EX && !EX.done && !document.fullscreenElement && report('fullscreen_exit'));
+document.addEventListener('contextmenu', e => { if (EX) { e.preventDefault(); report('contextmenu'); } });
+['copy', 'paste', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (EX && !EX.done) { e.preventDefault(); report(ev); } }));
+window.addEventListener('beforeunload', e => { if (EX && !EX.done) { e.preventDefault(); e.returnValue = ''; } });
+
+async function submitExam(auto) {
+  if (EX.done) return; EX.done = true;
+  let body;
+  try {
+    const r = await api(`/api/student/quiz/${EX.id}/submit`, { method: 'POST', body: { tab_id: TAB, answers: EX.ans, auto } });
+    body = r.score != null ? `<div class="ringbox"><div class="rc"><b>${r.score}/${r.total}</b><span>${r.passed ? 'ناجح' : 'راسب'} • ${r.percent}%</span></div></div>` : '<p>تم استلام إجاباتك. ستظهر النتيجة لاحقاً حسب إعداد المعيد.</p>';
+    body = `<h2>تم تسليم الكويز ${auto ? '(تلقائياً)' : ''}</h2>` + body;
+  } catch (e) { body = `<h2>تعذّر التسليم</h2><p class="muted">${esc(e.message)}</p>`; }
+  $('#exam').innerHTML = `<div class="card center" role="alert">${body}<button class="btn pri mt-3" data-a="reload">العودة</button></div>`;
+  if (document.fullscreenElement) document.exitFullscreen?.();
+}
+ACT.reload = () => location.reload();
+
+/* ── المواد ── */
+const ytId = u => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+VIEW.mat = async () => {
+  const subs = await api('/api/subjects');
+  html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="grid mt-4" id="mgrid" aria-live="polite"></div>`);
+  const load = async () => {
+    const d = await api('/api/materials?' + qs({ subject_id: $('#sf').value }));
+    $('#mgrid').innerHTML = d.map(m => `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
+     <div class="row mt-2">${m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">تشغيل داخل الموقع</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">فتح في يوتيوب</a>` :
+       m.kind === 'link' ? `<a class="btn sm pri" href="${esc(m.url)}" target="_blank" rel="noopener">فتح الرابط</a>` :
+       m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">تنزيل الملف</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>'}
+     <button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">التعليقات (${m.comments})</button></div><div id="cm${m.id}"></div></div>`).join('') || '<p class="muted">لا توجد مواد بعد</p>';
+  };
+  $('#sf').onchange = load; await load();
+};
+ACT.playin = d => { $('#pl' + d.id).innerHTML = d.v ? `<iframe class="yt" title="مشغّل الفيديو" src="https://www.youtube.com/embed/${esc(d.v)}" allowfullscreen loading="lazy"></iframe>` : '<p class="muted">رابط غير صالح</p>'; };
+ACT.dl = d => download('/api/files/' + d.id, d.t);
+ACT.cm = async (d, btn) => {
+  const box = $('#cm' + d.id); if (box.innerHTML) { box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); return; }
+  const r = await act(() => api(`/api/materials/${d.id}/comments`)); if (!r) return; btn.setAttribute('aria-expanded', 'true');
+  box.innerHTML = `<div class="mt-2">${r.map(c => `<div class="ev"><b>${esc(c.user)}</b> <span class="muted">${esc(c.date)}</span>${c.can_delete ? ` <button class="btn sm danger" data-a="rmc" data-c="${c.id}" data-id="${d.id}">حذف</button>` : ''}<br>${esc(c.text)}</div>`).join('')}
+   <div class="row"><input id="ct${d.id}" class="grow" placeholder="اكتب ملاحظتك أو استفسارك…" maxlength="1000" aria-label="تعليق جديد"><button class="btn sm pri" data-a="sendc" data-id="${d.id}">إرسال</button></div></div>`;
+};
+ACT.sendc = async d => { const t = $('#ct' + d.id).value; if (t.trim() && await act(() => api(`/api/materials/${d.id}/comments`, { method: 'POST', body: { text: t } }))) { $('#cm' + d.id).innerHTML = ''; ACT.cm(d, $(`[data-a="cm"][data-id="${d.id}"]`)); } };
+ACT.rmc = async d => { await act(() => api('/api/comments/' + d.c, { method: 'DELETE' })); $('#cm' + d.id).innerHTML = ''; ACT.cm(d, $(`[data-a="cm"][data-id="${d.id}"]`)); };
+
+/* ── المجتمع ── */
+VIEW.com = async () => {
+  const d = await api('/api/links');
+  html(`<div class="page-head"><h1>المجتمع</h1></div><div class="grid">${d.map(l => `<div class="card"><h2>${esc(l.title)} <span class="badge">${esc(l.platform)}</span></h2><p class="muted">${esc(l.subject)} ${esc(l.batch)}</p><a class="btn pri" href="${esc(l.url)}" target="_blank" rel="noopener">انضمام</a></div>`).join('') || '<p class="muted">لم تُضف روابط بعد</p>'}</div>`);
+};
+
+/* ── السجل ── */
+VIEW.rec = async () => {
+  const d = await api('/api/student/records');
+  const att = d.filter(s => s.status === 'حاضر' || s.status === 'متأخر').length;
+  html(`<div class="page-head"><h1>سجلّي</h1></div><div class="kpis"><div class="kpi"><b>${d.length ? Math.round(100 * att / d.length) : 0}%</b><span>نسبة حضورك</span></div><div class="kpi"><b>${att}/${d.length}</b><span>محاضرات حضرتها</span></div></div>
+   <div class="card scroll">${tableHtml(['المحاضرة', 'التاريخ', 'الحضور', 'الكويز'], d.map(s => [s.title, s.date, s.status, s.quizzes.map(q => q.score != null ? `${q.title}: ${q.score}/${q.total} (${q.percent}%)` : `${q.title}: بانتظار النتيجة`).join(' | ') || '—']))}</div>`);
+};

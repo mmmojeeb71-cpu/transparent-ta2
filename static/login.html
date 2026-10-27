@@ -1,32 +1,62 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Transparent TA — تسجيل الدخول</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>تسجيل الدخول — Transparent TA</title>
+<script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__">
 </head>
 <body>
-<main class="center">
-  <form class="card login" id="f" autocomplete="on">
-    <div id="b" style="margin-bottom:18px"></div>
-    <label for="u">اسم المستخدم</label><input id="u" name="username" autocomplete="username" required>
-    <label for="p">كلمة السر</label><input id="p" name="password" type="password" autocomplete="current-password" required>
-    <button class="btn pri" style="width:100%;margin-top:18px" id="go">دخول</button>
-    <p class="muted" style="margin-top:14px">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
+<main class="auth" id="view">
+  <form class="card" id="f" method="post" action="#" autocomplete="on">
+    <div class="auth-brand"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="#090d16" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 25l7 7 13-15" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>
+    <h1 class="fs-lg mb-3">تسجيل الدخول</h1>
+    <label for="u">اسم المستخدم</label>
+    <input id="u" name="username" class="ltr-in" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+    <label for="p">كلمة السر</label>
+    <input id="p" name="password" type="password" dir="ltr" autocomplete="current-password" required>
+    <button class="btn pri block mt-4" id="go">دخول</button>
+    <p class="tx-danger mt-3 hide" id="diag" role="alert"></p>
+    <p class="muted mt-3">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
+    <p class="mt-2"><button type="button" class="btn sm" id="thm" aria-pressed="false">تبديل المظهر</button></p>
   </form>
 </main>
-<script src="/static/js/common.js"></script>
 <script>
-$('#b').innerHTML = brand();
-$('#f').onsubmit = async e => {
-  e.preventDefault(); $('#go').disabled = true;
-  try {
-    const r = await api('/api/login', { method: 'POST', body: { username: $('#u').value, password: $('#p').value, device_id: deviceId() } });
-    localStorage.setItem('tta_token', r.token);
-    location.href = r.role === 'admin' ? '/admin' : '/student';
-  } catch (err) { toast(err.message, true); $('#go').disabled = false; }
-};
+/* صفحة الدخول مستقلة تماماً (لا تعتمد على أي ملف JS آخر) كي لا يتعطل الدخول لأي سبب */
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var diag = function (m) { var d = $('#diag'); d.textContent = m; d.classList.remove('hide'); };
+  window.addEventListener('error', function (e) {
+    var t = e.target || {};
+    if (t.src || t.href) diag('تعذّر تحميل ملف: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — تأكد أن الخادم يعمل وحدّث الصفحة (Ctrl+F5).');
+  }, true);
+  $('#thm').addEventListener('click', function () {
+    var n = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    if (window.setTheme) window.setTheme(n);
+  });
+  function deviceId() {
+    var m = document.cookie.match(/tta_dev=([\w-]+)/), id = null;
+    try { id = localStorage.getItem('tta_dev'); } catch (e) {}
+    id = id || (m && m[1]);
+    if (!id) { var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); id = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+    try { localStorage.setItem('tta_dev', id); } catch (e) {}
+    document.cookie = 'tta_dev=' + id + ';max-age=315360000;path=/;SameSite=Lax';
+    return id;
+  }
+  $('#f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var b = $('#go'); b.disabled = true; $('#diag').classList.add('hide');
+    fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: $('#u').value.trim(), password: $('#p').value, device_id: deviceId() }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(typeof x.d.detail === 'string' ? x.d.detail : 'فشل تسجيل الدخول');
+        try { localStorage.setItem('tta_token', x.d.token); } catch (e) { throw new Error('المتصفح يمنع التخزين المحلي؛ عطّل وضع الخصوصية'); }
+        location.href = x.d.role === 'admin' ? '/admin' : '/student';
+      })
+      .catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); b.disabled = false; });
+  });
+})();
 </script>
 </body>
 </html>

@@ -1,116 +1,96 @@
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Header
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config as C, syncer
-from .core import seed_permissions
-from .database import Base, SessionLocal, User, engine, migrate
-from .routers import auth, insights, live, materials, people, student
+from . import config as C
+from . import worker
+from .core import _TZ, set_setting, setting
+from .database import Base, SessionLocal, Setting, User, engine
+from .mailer import provider
+from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, sync
+from .routers.sync import key_ok
 from .security import hash_pw
 
+# ويندوز قد يربط .js بنوع خاطئ (text/plain) من السجل، ومع nosniff يرفض المتصفح تشغيل السكربت
+for _ext, _t in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"), (".json", "application/json")):
+    mimetypes.add_type(_t, _ext)
+
 STATIC = Path(__file__).resolve().parent.parent / "static"
+# معرّف إصدار يتغير بتغيّر الملفات: يجبر المتصفح على تحميل JS/CSS الجديدة بدل نسخة قديمة من الكاش
+BUILD = C.VERSION + "." + str(int(max((f.stat().st_mtime for f in STATIC.rglob("*") if f.is_file()), default=0)))
+
+
+def init():
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        adm = db.query(User).filter_by(username=C.ADMIN_USER).first()
+        if not adm:
+            adm = User(username=C.ADMIN_USER, name="المعيد", role="admin", pw_hash=hash_pw(C.ADMIN_PASS))
+            db.add(adm)
+        if C.ADMIN_EMAIL and not adm.email:
+            adm.email = C.ADMIN_EMAIL
+        db.commit()
+        # قيم أولية للتنبيهات من ملف .env (تُطبَّق مرة واحدة فقط، بعدها تُدار من لوحة الإعدادات)
+        for key, val in (("alert_email_enabled", "1" if C.NOTIFY else "0"),
+                         ("alert_recipient", C.ALERT_RECIPIENT),
+                         ("login_alerts_mode", "always" if C.NOTIFY else "off")):
+            if db.get(Setting, key) is None and (val != "" or key != "alert_recipient"):
+                set_setting(db, key, val)
+        try:
+            _TZ["v"] = float(setting(db, "tz_offset"))
+        except ValueError:
+            pass
+    print(f"[Transparent TA {C.VERSION}] mode={C.MODE} db={'postgres' if not C.DATABASE_URL.startswith('sqlite') else 'sqlite'} mail={provider()}")
+    for w in C.warnings():
+        print("[تحذير إعداد]", w)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # إعداد قاعدة البيانات والبيانات الأولية عند بدء التطبيق
-    Base.metadata.create_all(engine)
-    migrate()
-    with SessionLocal() as db:
-        admin_user = db.query(User).filter_by(username=C.ADMIN_USER).first()
-        if not admin_user:
-            db.add(User(
-                username=C.ADMIN_USER,
-                name="المعيد الرئيسي",
-                role="admin",
-                email=C.ADMIN_EMAIL,
-                pw_hash=hash_pw(C.ADMIN_PASS)
-            ))
-            db.commit()
-        else:
-            if admin_user.role != "admin":
-                admin_user.role = "admin"
-            if C.ADMIN_EMAIL and not admin_user.email:
-                admin_user.email = C.ADMIN_EMAIL
-            db.commit()
-        seed_permissions(db)
-    
-    # تشغيل العامل الخلفي للمزامنة
-    syncer.start_worker()
-    
-    yield  # السيرفر يعمل الآن
+    init()
+    worker.start()
+    yield
 
-app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan)
 
-# ربط الـ Routers الأساسية
-for r in (auth, people, live, materials, insights, student):
+# التوثيق التلقائي مُعطَّل عمداً: لا نكشف قائمة مسارات الإدارة للعموم
+app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student):
     app.include_router(r.router)
 
-# ربط المجلدات الإستاتيكية
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    resp = await call_next(request)
+    h = resp.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")      # يلزم لتشغيل فيديوهات يوتيوب المضمّنة
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/"):
+        h["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/api/health", include_in_schema=False)
+def health(x_api_key: str = Header(default="")):
+    """فحص عام بلا بيانات حساسة؛ يرجع key_ok فقط إذا طابق المفتاح المرسل مفتاح الاستضافة."""
+    return {"ok": True, "version": C.VERSION, "mode": C.MODE, "key_ok": key_ok(x_api_key) if x_api_key else False,
+            "db_persistent": not C.DATABASE_URL.startswith("sqlite"), "mail": provider()}
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
-# المسارات الرئيسية للواجهات
-@app.get("/")
-def page_login():
-    return FileResponse(STATIC / "login.html")
 
-@app.get("/admin")
-def page_admin():
-    return FileResponse(STATIC / "admin.html")
-
-@app.get("/student")
-def page_student():
-    return FileResponse(STATIC / "student.html")
+def _page(name):
+    def view():
+        html = (STATIC / name).read_text(encoding="utf-8").replace("__V__", BUILD)
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+    return view
 
 
-def build_email_template(title: str, recipient_name: str, body_content: str, action_url: str = "", action_text: str = "") -> str:
-    """توليد قالب رسالة بريد إلكتروني فخم وتفاعلي يدعم اللغة العربية بتصميم فاخر."""
-    btn_html = ""
-    if action_url and action_text:
-        btn_html = f"""
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="{action_url}" style="background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: bold; font-size: 15px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
-                {action_text}
-            </a>
-        </div>
-        """
-        
-    return f"""
-    <!DOCTYPE html>
-    <html dir="rtl" lang="ar">
-    <head>
-        <meta charset="UTF-8">
-        <style>
-            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; margin: 0; padding: 0; direction: rtl; color: #1e293b; }}
-            .container {{ max-width: 600px; margin: 30px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; }}
-            .header {{ background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #ffffff; padding: 30px; text-align: center; border-bottom: 3px solid #3b82f6; }}
-            .header h1 {{ margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }}
-            .header p {{ margin: 5px 0 0; font-size: 13px; color: #94a3b8; }}
-            .content {{ padding: 35px 30px; line-height: 1.8; font-size: 15px; }}
-            .greeting {{ font-size: 17px; font-weight: 600; color: #0f172a; margin-bottom: 15px; }}
-            .footer {{ background-color: #f1f5f9; padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }}
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <div class="header">
-                <h1>{C.SITE_NAME}</h1>
-                <p>نظام إدارة المعامل والأربطة التفاعلية</p>
-            </div>
-            <div class="content">
-                <div class="greeting">مرحباً {recipient_name}،</div>
-                <div style="color: #334155;">
-                    {body_content}
-                </div>
-                {btn_html}
-            </div>
-            <div class="footer">
-                <p>هذه الرسالة تم إرسالها تلقائياً بواسطة منصة {C.SITE_NAME}.</p>
-                <p style="margin-top: 5px; color: #94a3b8;">جميع الحقوق محفوظة &copy;</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
+for path, f in (("/", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"), ("/report", "report.html")):
+    app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")

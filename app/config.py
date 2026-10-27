@@ -1,51 +1,67 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from .netutil import clean_secret, normalize_url, url_problem
 
-# تحديد المسار الرئيسي للمشروع وتحميل ملف .env
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
+VERSION = "2.2"
 SITE_NAME = "Transparent TA"
-VERSION = "2.0"
-
-# الوضع المعتمد: local أو cloud
-MODE = os.getenv("APP_MODE", "local").lower()
-
-# إنشاء المجلدات الأساسية
+MODE = os.getenv("APP_MODE", "local").strip().lower()          # local | cloud
 (BASE / "data").mkdir(exist_ok=True)
 UPLOAD_DIR = BASE / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
-FONT_DIR = Path(__file__).resolve().parent / "fonts"
 
-# معالجة رابط قاعدة البيانات ليتوافق مع SQLite أو PostgreSQL (خاصة على الاستضافات السحابية)
-_db = os.getenv("DATABASE_URL", "").strip()
+_db = os.getenv("DATABASE_URL", "").strip().strip("'\"")
 if _db.startswith("postgres://"):
     _db = _db.replace("postgres://", "postgresql://", 1)
-
 DATABASE_URL = _db or f"sqlite:///{BASE / 'data' / ('local.db' if MODE == 'local' else 'cloud.db')}"
 
-# إعدادات حساب المسؤول والتنبيهات
-ADMIN_USER = os.getenv("ADMIN_USER", "admin").lower()
+ADMIN_USER = os.getenv("ADMIN_USER", "admin").strip().lower()
 ADMIN_PASS = os.getenv("ADMIN_PASS", "ChangeMe123")
-ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip()
-ADMIN_ALERT_EMAIL = os.getenv("ADMIN_ALERT_EMAIL", "").strip()  # يستلم تنبيهات الاحتيال والأمان
-
-# إعدادات الربط والمزامنة بين البيئة المحلية والاستضافة
-SYNC_API_KEY = os.getenv("SYNC_API_KEY", "TaizLab2026SecureKey")
-CLOUD_URL = os.getenv("CLOUD_URL", "").rstrip("/")
-SITE_URL = os.getenv("SITE_URL", "")
-LOCAL_URL = os.getenv("LOCAL_URL", "http://192.168.137.1:8000")
+ADMIN_EMAIL = (os.getenv("ADMIN_EMAIL") or os.getenv("RECIPIENT_EMAIL") or "").strip().lower()
+ALERT_RECIPIENT = (os.getenv("RECIPIENT_EMAIL") or "").strip().lower()      # بريد استقبال التنبيهات الأمنية
+NOTIFY = os.getenv("EMAIL_NOTIFICATIONS_ENABLED", "True").strip().lower() in ("1", "true", "yes", "on")
+SYNC_API_KEY = clean_secret(os.getenv("SYNC_API_KEY", "change-me"))
+CLOUD_URL = normalize_url(os.getenv("CLOUD_URL", ""))
+SITE_URL = normalize_url(os.getenv("SITE_URL", ""))
+LOCAL_URL = os.getenv("LOCAL_URL", "http://192.168.137.1:8000").strip()
 HOTSPOT_SSID = os.getenv("HOTSPOT_SSID", "")
+REQUIRE_ATT = os.getenv("REQUIRE_ATTENDANCE_FOR_QUIZ", "1").strip() in ("1", "true", "True")
 
-# إعدادات النظام العامة
-REQUIRE_ATT = os.getenv("REQUIRE_ATTENDANCE_FOR_QUIZ", "1") == "1"
-TZ_OFFSET_HOURS = float(os.getenv("TZ_OFFSET_HOURS", "3") or 3)  # فرق التوقيت عن UTC للعرض في التقارير
-ORG_NAME = os.getenv("ORG_NAME", "")
-
-# إعدادات خادم البريد الإلكتروني (SMTP)
-SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587") or 587)
-SMTP_USER = os.getenv("SMTP_USER", "")
-SMTP_PASS = os.getenv("SMTP_PASS", "")
-SMTP_FROM = os.getenv("SMTP_FROM", "")
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASS = clean_secret(os.getenv("SMTP_PASS", ""))
+SMTP_FROM = os.getenv("SMTP_FROM", "").strip()
+BREVO_API_KEY = clean_secret(os.getenv("BREVO_API_KEY", ""))   # بريد عبر HTTPS (يعمل على Render المجاني)
+MAIL_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL", "").strip()
+MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", SITE_NAME).strip()
+
+
+def warnings() -> list[str]:
+    """مشاكل إعداد واضحة تُعرض في لوحة المعيد وفي سجل التشغيل."""
+    w = []
+    if MODE not in ("local", "cloud"):
+        w.append(f"APP_MODE='{MODE}' غير صالح: يجب أن يكون local أو cloud")
+    if SYNC_API_KEY in ("", "change-me") or len(SYNC_API_KEY) < 16:
+        w.append("SYNC_API_KEY غير مضبوط أو قصير (استخدم 24 حرفاً عشوائياً على الأقل، ونفسه في اللابتوب والاستضافة)")
+    weak = len(ADMIN_PASS) < 10 or ADMIN_PASS.lower() in ("changeme123", "123456", "12345678", "admin", "admin123", "password")
+    if weak and MODE == "cloud":
+        w.append("ADMIN_PASS على الاستضافة ضعيفة (أقل من 10 أحرف أو شائعة) — الموقع علني على الإنترنت، استخدم كلمة سر قوية")
+    if MODE == "local":
+        p = url_problem(CLOUD_URL)
+        if p:
+            w.append(f"CLOUD_URL: {p} — المزامنة لن تعمل حتى يُصحَّح")
+    if MODE == "cloud" and DATABASE_URL.startswith("sqlite"):
+        w.append("DATABASE_URL فارغ على الاستضافة: ستُمسح البيانات عند كل إعادة تشغيل. ضع رابط Neon")
+    if SITE_URL and url_problem(SITE_URL, want_https=(MODE == "cloud")):
+        w.append(f"SITE_URL: {url_problem(SITE_URL, want_https=False)}")
+    has_brevo = bool(BREVO_API_KEY and MAIL_FROM_EMAIL)
+    has_smtp = bool(SMTP_HOST and SMTP_USER and SMTP_PASS)
+    if not has_brevo and not has_smtp:
+        w.append("البريد غير مضبوط: لن تُرسل أي رسالة (ضع BREVO_API_KEY+MAIL_FROM_EMAIL أو إعدادات SMTP)")
+    elif MODE == "cloud" and not has_brevo:
+        w.append("البريد على الاستضافة عبر SMTP لن يعمل: Render المجاني يحجب المنافذ 25/465/587. استخدم BREVO_API_KEY")
+    return w
