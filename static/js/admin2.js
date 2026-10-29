@@ -44,7 +44,7 @@ VIEWS.rep = async () => {
    <div><label for="rq">الكويز</label><select id="rq">${opts(qz.map(q => [q.id, q.title]), '', 'الكل')}</select></div>
    <div><label for="ru">الطالب</label><select id="ru">${opts(st.map(s => [s.id, s.name || s.username]), '', 'الكل')}</select></div>
    <div><label for="rf">من تاريخ</label><input type="date" id="rf"></div><div><label for="rt">إلى تاريخ</label><input type="date" id="rt"></div>
-   ${ME.role === 'admin' ? `<div><label for="rv">الخطورة (سجل الأمان)</label><select id="rv">${opts([['high', 'خطير'], ['warn', 'تحذير'], ['info', 'معلومة']], '', 'الكل')}</select></div><div><label for="rk">نوع الحدث</label><select id="rk">${opts(Object.entries(META.kinds), '', 'الكل')}</select></div>` : ''}</div>
+   ${isStaff(ME.role) ? `<div><label for="rv">الخطورة (سجل الأمان)</label><select id="rv">${opts([['high', 'خطير'], ['warn', 'تحذير'], ['info', 'معلومة']], '', 'الكل')}</select></div><div><label for="rk">نوع الحدث</label><select id="rk">${opts(Object.entries(META.kinds), '', 'الكل')}</select></div>` : ''}</div>
    <div class="row mt-4"><button class="btn pri" data-a="rshow">عرض</button>${exp ? `<button class="btn" data-a="rexp" data-f="csv">CSV</button><button class="btn" data-a="rexp" data-f="xlsx">Excel</button><button class="btn" data-a="rexp" data-f="json">JSON</button><button class="btn amber" data-a="rpdf">PDF (طباعة)</button><button class="btn" data-a="rbundle">حزمة Excel لكل التقارير</button>` : ''}</div></div>
    <div class="card mt-4" id="rout" aria-live="polite"><p class="muted">اختر تقريراً ثم اضغط عرض.</p></div>`);
 };
@@ -103,38 +103,39 @@ ACT.xpdf = () => window.open(`/report?${qs({ name: 'security_events', ...secP(),
 
 /* ───── الإعدادات ───── */
 VIEWS.set = async () => {
-  const [s, sy, dg] = await Promise.all([api('/api/admin/settings'), api('/api/admin/sync/status'), api('/api/admin/diagnostics')]);
+  const prim = ME.role === 'admin';
+  const [s, sy, dg] = await Promise.all([api('/api/admin/settings'), prim ? api('/api/admin/sync/status') : null, prim ? api('/api/admin/diagnostics') : null]);
+  const ed = k => s.editable.includes(k);
   const ck = (k, t) => `<label class="check"><input type="checkbox" id="k_${k}"${s[k] === '1' ? ' checked' : ''}>${t}</label>`;
-  const prov = { brevo: 'Brevo عبر HTTPS ✓', smtp: 'SMTP' + (dg.mode === 'cloud' ? ' (محجوب على Render المجاني)' : ''), none: 'غير مضبوط ✗' }[dg.mail_provider];
+  const prov = prim && { brevo: 'Brevo عبر HTTPS ✓', smtp: 'SMTP' + (dg.mode === 'cloud' ? ' (محجوب على Render المجاني)' : ''), none: 'غير مضبوط ✗' }[dg.mail_provider];
   html(`<div class="page-head"><h1>الإعدادات</h1></div><div class="grid">
-   <div class="card span-all"><h2>تشخيص النظام (الإصدار ${esc(dg.version)} — ${dg.mode === 'cloud' ? 'سحابية' : 'محلية'})</h2>
+   ${prim ? `<div class="card span-all"><h2>تشخيص النظام (الإصدار ${esc(dg.version)} — ${dg.mode === 'cloud' ? 'سحابية' : 'محلية'})</h2>
     ${dg.warnings.map(w => `<div class="ev high">${esc(w)}</div>`).join('') || '<div class="ev ok"><b>لا توجد مشاكل في الإعدادات ✓</b></div>'}
     <p class="muted">قاعدة البيانات: <b>${esc(dg.db)}</b> • البريد: <b>${prov}</b> • رسائل معلّقة: <b>${dg.outbox.pending}</b> • فاشلة: <b>${dg.outbox.failed}</b> • أُرسلت: <b>${dg.outbox.sent}</b></p>
     ${dg.outbox.errors.map(e => `<div class="ev warn"><b>${esc(e.subject)}</b> → ${ltr(e.to)}<br><span class="muted">${esc(e.error)} (محاولات: ${e.tries})</span></div>`).join('')}
-    <div class="row mt-3"><input id="mto" dir="ltr" class="grow" placeholder="بريد لتجربة الإرسال (اتركه فارغاً لبريد المعيد)"><button class="btn pri" id="mtest" data-a="mtest">اختبار البريد الآن</button><button class="btn" data-a="mretry">إعادة محاولة الرسائل المعلّقة/الفاشلة</button></div></div>
+    <div class="row mt-3"><input id="mto" dir="ltr" class="grow" placeholder="بريد لتجربة الإرسال (اتركه فارغاً لبريد المعيد)"><button class="btn pri" id="mtest" data-a="mtest">اختبار البريد الآن</button><button class="btn" data-a="mretry">إعادة محاولة الرسائل المعلّقة/الفاشلة</button></div></div>` : ''}
    <div class="card"><h2>الأمان والتنبيهات</h2>
     <label for="k_admin_email">بريد المعيد (حسابك)</label><input id="k_admin_email" dir="ltr" value="${esc(s.admin_email)}">
     <label for="k_alert_recipient">بريد استقبال التنبيهات (اتركه فارغاً لاستخدام بريد المعيد)</label><input id="k_alert_recipient" dir="ltr" value="${esc(s.alert_recipient)}" placeholder="name@example.com">
     <label for="k_login_alerts_mode">إيميل عند تسجيل الدخول</label><select id="k_login_alerts_mode">${opts([['always', 'عند كل دخول'], ['new_context', 'عند جهاز أو موقع جديد فقط'], ['off', 'متوقف']], s.login_alerts_mode)}</select>
     ${ck('alert_email_enabled', 'إرسال التنبيهات الأمنية المهمة إلى بريد المعيد')}
     <label for="k_alert_min_severity">أقل درجة خطورة تُرسل بالإيميل</label><select id="k_alert_min_severity">${opts([['high', 'خطير فقط'], ['warn', 'تحذير وأعلى'], ['info', 'كل الأحداث']], s.alert_min_severity)}</select>
-    ${ck('block_shared_device', 'منع دخول جهاز مرتبط بحساب طالب آخر')}${ck('same_ip_check', 'كشف التحضير من نفس IP لطالب آخر (المحلي)')}
-    <div class="two"><div><label for="k_max_login_fails">محاولات الدخول الفاشلة قبل القفل</label><input id="k_max_login_fails" type="number" min="3" value="${esc(s.max_login_fails)}"></div><div><label for="k_lockout_minutes">مدة القفل (دقائق)</label><input id="k_lockout_minutes" type="number" min="1" value="${esc(s.lockout_minutes)}"></div></div></div>
-   <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات')}
-    <label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">
+    ${ed('block_shared_device') ? ck('block_shared_device', 'منع دخول جهاز مرتبط بحساب طالب آخر') + ck('same_ip_check', 'كشف التحضير من نفس IP لطالب آخر (المحلي)') : ''}
+    ${ed('max_login_fails') ? `<div class="two"><div><label for="k_max_login_fails">محاولات الدخول الفاشلة قبل القفل</label><input id="k_max_login_fails" type="number" min="3" value="${esc(s.max_login_fails)}"></div><div><label for="k_lockout_minutes">مدة القفل (دقائق)</label><input id="k_lockout_minutes" type="number" min="1" value="${esc(s.lockout_minutes)}"></div></div>` : ''}</div>
+   <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ed('auto_sync') ? ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات') + `<label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">` : ''}
     <button class="btn pri mt-3" data-a="ksave">حفظ الإعدادات</button></div>
-   <div class="card span-all"><h2>المزامنة مع السحابة</h2>${sy.mode === 'cloud' ? '<p class="muted">هذه النسخة السحابية، والمزامنة تُشغَّل من اللابتوب.</p>' : `
+   ${prim ? `<div class="card span-all"><h2>المزامنة مع السحابة</h2>${sy.mode === 'cloud' ? '<p class="muted">هذه النسخة السحابية، والمزامنة تُشغَّل من اللابتوب.</p>' : `
      <p>الرابط: ${ltr(sy.cloud_url || 'غير مضبوط')} ${sy.url_problem ? `<span class="badge bad">${esc(sy.url_problem)}</span>` : ''}</p>
      <p>آخر مزامنة ناجحة: <b>${esc(sy.last_sync || '—')}</b> ${sy.pending ? '<span class="badge warn">تغييرات بانتظار الرفع</span>' : '<span class="badge ok">محدّث</span>'}</p>
      ${sy.error ? `<p class="badge bad">${esc(sy.error)}</p>` : ''}
      <div class="row"><button class="btn" id="ktest" data-a="ktest">اختبار الاتصال بالسحابة</button><button class="btn pri" id="ksync" data-a="ksync">مزامنة الآن</button></div><div id="ksteps" class="mt-3" aria-live="polite"></div>
-     <div class="scroll mt-3">${tableHtml(['الوقت', 'النوع', 'النتيجة', 'التفاصيل'], sy.log.map(r => [r.at, { push: 'رفع', pull: 'سحب', test: 'اختبار' }[r.direction] || r.direction, r.ok ? 'ناجح' : 'فشل', r.detail]))}</div>`}</div>
+     <div class="scroll mt-3">${tableHtml(['الوقت', 'النوع', 'النتيجة', 'التفاصيل'], sy.log.map(r => [r.at, { push: 'رفع', pull: 'سحب', test: 'اختبار' }[r.direction] || r.direction, r.ok ? 'ناجح' : 'فشل', r.detail]))}</div>`}</div>` : ''}
    <div class="card"><h2>تغيير كلمة سر المعيد</h2><label for="po">الحالية</label><input id="po" type="password" autocomplete="current-password"><label for="pn">الجديدة</label><input id="pn" type="password" autocomplete="new-password"><button class="btn mt-3" data-a="pchg">تغيير</button></div></div>`);
 };
 ACT.ksave = async () => {
   const b = { admin_email: $('#k_admin_email').value, alert_recipient: $('#k_alert_recipient').value };
-  ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'auto_sync'].forEach(k => (b[k] = $('#k_' + k).checked ? '1' : '0'));
-  ['login_alerts_mode', 'alert_min_severity', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => (b[k] = $('#k_' + k).value));
+  ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'auto_sync'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.checked ? '1' : '0'; });
+  ['login_alerts_mode', 'alert_min_severity', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };
 ACT.mtest = async (d, b) => { b.disabled = true; const r = await act(() => api('/api/admin/mail/test', { method: 'POST', body: { to: $('#mto').value } })); b.disabled = false; if (r) toast('وصلت رسالة الاختبار ✓ (تحقق من البريد وصندوق السبام)'); go('set'); };

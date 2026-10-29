@@ -1,6 +1,6 @@
 let ME, META, BATCHES = [], timers = [], LIVE = null, liveAt = 0, SID = null, QDRAFT = [], ROWS = [], CUR = '';
 const VIEWS = {};
-const has = p => ME.role === 'admin' || ME.perms.includes(p);
+const has = p => isStaff(ME.role) || ME.perms.includes(p);
 const V = () => $('#view');
 const mine = (fn, ms) => every(fn, ms, timers);
 const html = h => { V().innerHTML = h; a11y(V()); };
@@ -11,9 +11,9 @@ const TABS = [
   ['quiz', 'الكويزات', 'quiz', () => has('quiz.manage')],
   ['lms', 'المواد والمجتمع', 'book', () => has('materials.upload'), 1],
   ['rep', 'التقارير', 'chart', () => has('reports.view'), 1],
-  ['perm', 'الصلاحيات', 'key', () => ME.role === 'admin', 1],
-  ['sec', 'الأمان والتدقيق', 'shield', () => ME.role === 'admin', 1],
-  ['set', 'الإعدادات', 'gear', () => ME.role === 'admin', 1],
+  ['perm', 'الصلاحيات', 'key', () => isStaff(ME.role), 1],
+  ['sec', 'الأمان والتدقيق', 'shield', () => isStaff(ME.role), 1],
+  ['set', 'الإعدادات', 'gear', () => isStaff(ME.role), 1],
 ];
 
 async function go(id, focus) {
@@ -34,7 +34,7 @@ async function pollStatus() {
   setStatus('mode', (s.mode === 'cloud' ? 'سحابي' : 'محلي') + ' · ' + s.version, 'ok');
   if (s.sync) setStatus('sync', s.sync.error ? 'خطأ' : !s.sync.configured ? 'غير مضبوطة' : s.sync.pending ? 'بانتظار الرفع' : 'محدّثة', s.sync.error ? 'bad' : !s.sync.configured ? 'warn' : s.sync.pending ? 'warn' : 'ok');
   else setStatus('sync', 'تُدار من اللابتوب', '');
-  const m = s.mail; setStatus('mail', m.provider === 'none' ? 'غير مضبوط' : m.failed ? `${m.failed} فاشلة` : m.pending ? `${m.pending} بالطابور` : 'جاهز', m.provider === 'none' || m.failed ? 'bad' : m.pending ? 'warn' : 'ok');
+  const m = s.mail; if (!m) setStatus('mail', 'تُدار من المنصة', ''); else setStatus('mail', m.provider === 'none' ? 'غير مضبوط' : m.failed ? `${m.failed} فاشلة` : m.pending ? `${m.pending} بالطابور` : 'جاهز', m.provider === 'none' || m.failed ? 'bad' : m.pending ? 'warn' : 'ok');
   setStatus('alerts', s.alerts.count ? `${s.alerts.count} جديد` : 'لا جديد', s.alerts.high ? 'bad' : s.alerts.count ? 'warn' : 'ok');
   setStatus('att', s.attendance ? 'مفتوح ' + fmt(s.attendance.remaining) : 'مغلق', s.attendance ? 'live' : '');
   setStatus('quiz', s.quiz ? 'شغّال ' + fmt(s.quiz.remaining) : 'متوقف', s.quiz ? 'live' : '');
@@ -43,8 +43,8 @@ async function pollStatus() {
 
 /* ───── لوحة القيادة ───── */
 VIEWS.dash = async () => {
-  const adm = ME.role === 'admin';
-  const [ov, ev, sy] = await Promise.all([api('/api/reports/overview'), adm ? api('/api/admin/events?min=warn&unread=1&limit=6') : { rows: [] }, adm ? api('/api/admin/sync/status') : null]);
+  const adm = isStaff(ME.role), prim = ME.role === 'admin';
+  const [ov, ev, sy] = await Promise.all([api('/api/reports/overview'), adm ? api('/api/admin/events?min=warn&unread=1&limit=6') : { rows: [] }, prim ? api('/api/admin/sync/status') : null]);
   const lab = (window.STATUS && STATUS.lab) || {};
   html(`<div class="page-head"><h1>لوحة القيادة</h1></div>
   <div class="kpis">${ov.rows.map(r => `<div class="kpi"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`).join('')}</div>
@@ -134,7 +134,8 @@ VIEWS.att = async () => {
    <div class="row mt-3"><input id="stitle" class="grow" placeholder="عنوان محاضرة جديدة، مثال: معمل 5"><select id="sbatch" class="sm-in" aria-label="الدفعة">${opts(BATCHES, '', 'كل الدفعات')}</select><select id="ssub" class="sm-in" aria-label="المادة">${opts(subs.map(s => [s.id, s.name]), '', 'بدون مادة')}</select><button class="btn pri" data-a="snew">إنشاء محاضرة</button></div></div>
   <div class="dual mt-4"><div class="stack"><div class="card"><h2>بوابة التحضير</h2><div id="aring" class="ringbox"></div><p class="muted center reserve" id="amode">&nbsp;</p>
     <div class="row center"><button class="btn pri" data-a="aopen">فتح التحضير…</button><button class="btn" data-a="aext">+5 دقائق</button><button class="btn danger" data-a="aclose">إغلاق</button></div>
-    <p class="muted center mt-3" role="status">حاضر <b id="pc">0</b> من <b id="tc">0</b></p></div></div>
+    <p class="muted center mt-3" role="status">حاضر <b id="pc">0</b> من <b id="tc">0</b></p></div>
+   <div class="card hide" id="codecard"><h2>رمز التحضير الحالي</h2><p class="muted">اعرضه على الشاشة فقط ولا ترسله للطلاب؛ يتغيّر كل 30 ثانية.</p><div class="codebox"><p class="bigcode" id="bigcode" aria-live="off">----</p><progress id="codebar" max="30" value="30" aria-label="الوقت المتبقي لتغيّر الرمز"></progress><span class="muted" id="codeleft"></span></div></div></div>
    <div class="stack"><div class="card"><h2>الحاضرون</h2><div class="list minh" id="plist"></div></div><div class="card"><h2>لم يحضروا بعد</h2><div class="list minh" id="mlist"></div></div></div></div>`);
   $('#ssel').innerHTML = ses.map(s => `<option value="${s.id}">${esc(s.title)} — ${esc(s.date)} (${esc(s.batch)})</option>`).join('') || '<option value="">أنشئ محاضرة أولاً</option>';
   if (SID && ses.some(s => s.id === +SID)) $('#ssel').value = SID; SID = $('#ssel').value || null;
@@ -144,12 +145,15 @@ VIEWS.att = async () => {
 };
 async function pollAtt() {
   if (!SID || CUR !== 'att') return; try { LIVE = await api(`/api/admin/sessions/${SID}/live`); liveAt = Date.now(); } catch (e) { return; }
+  const cc = $('#codecard'); if (cc) { cc.classList.toggle('hide', !LIVE.code); if (LIVE.code) { $('#bigcode').textContent = LIVE.code.code; } }
   $('#pc').textContent = LIVE.present.length; $('#tc').textContent = LIVE.eligible;
   $('#amode').textContent = LIVE.att_total ? 'النمط: ' + ({ local: 'محلي', online: 'أونلاين', both: 'محلي + أونلاين' }[LIVE.mode] || '') : 'لم يُفتح بعد';
   $('#plist').innerHTML = LIVE.present.map(p => `<div><span>${esc(p.name)} ${cell(p.status)}</span><span class="muted">${esc(p.at)} • ${p.method === 'manual' ? 'يدوي' : p.source === 'cloud' ? 'أونلاين' : 'محلي'} <button class="btn sm danger" data-a="mk" data-u="${p.id}" data-s="none" aria-label="إلغاء حضور ${esc(p.name)}">${ic('x')}</button></span></div>`).join('') || '<p class="muted">لا أحد بعد</p>';
   $('#mlist').innerHTML = LIVE.missing.map(m => `<div><span>${esc(m.name)} ${m.status ? cell(m.status) : ''}</span><span class="row"><button class="btn sm" data-a="mk" data-u="${m.id}" data-s="present">حاضر</button><button class="btn sm" data-a="mk" data-u="${m.id}" data-s="excused">معتذر</button></span></div>`).join('') || '<p class="muted">حضر الجميع 👌</p>';
 }
-function tickAtt() { if (!LIVE || !$('#aring')) return; const r = Math.max(0, LIVE.att_remaining - (Date.now() - liveAt) / 1000); ring($('#aring'), r, LIVE.att_total, r > 0 ? 'البوابة مفتوحة' : 'مغلقة'); }
+function tickAtt() {
+  if (!LIVE || !$('#aring')) return;
+  if (LIVE.code) { const l = Math.max(0, LIVE.code.left - Math.floor((Date.now() - liveAt) / 1000)); $('#codebar').value = l; $('#codeleft').textContent = 'يتغيّر خلال ' + l + ' ث'; if (l <= 0 && Date.now() - liveAt > 1500) pollAtt(); } const r = Math.max(0, LIVE.att_remaining - (Date.now() - liveAt) / 1000); ring($('#aring'), r, LIVE.att_total, r > 0 ? 'البوابة مفتوحة' : 'مغلقة'); }
 ACT.mk = async d => { await act(() => api('/api/admin/attendance/manual', { method: 'POST', body: { session_id: +SID, user_id: +d.u, status: d.s } })); pollAtt(); };
 ACT.snew = async () => { const r = await act(() => api('/api/admin/sessions', { method: 'POST', body: { title: $('#stitle').value, batch_id: +$('#sbatch').value || null, subject_id: +$('#ssub').value || null } })); if (r) { SID = r.id; go('att'); } };
 ACT.sdel = async () => { if (SID && await ask('حذف المحاضرة مع الحضور والكويزات المرتبطة نهائياً؟', { danger: true, ok: 'حذف نهائي' })) { await act(() => api('/api/admin/sessions/' + SID, { method: 'DELETE' }), 'تم الحذف'); SID = null; go('att'); } };
@@ -161,12 +165,13 @@ ACT.aopen = () => {
   const ch = (k, t, d) => `<button type="button" class="choice" data-k="${k}" aria-pressed="${mode === k}"${ME.mode === 'cloud' && k !== 'online' ? ' disabled' : ''}><b>${t}</b><small>${d}</small></button>`;
   const m = modal(`<div class="choices">${ch('local', 'تحضير محلي', 'على شبكة اللابتوب داخل المعمل')}${ch('online', 'تحضير أونلاين', 'على الموقع من أي مكان (يتطلب إنترنت)')}${ch('both', 'الاثنان معاً', 'محلي + أونلاين في نفس الوقت')}</div>
    <div class="two"><div><label for="om">مدة التحضير (دقائق)</label><input id="om" type="number" min="1" value="10"></div><div><label for="ol">يُحسب «متأخراً» بعد (دقائق، 0 = بدون)</label><input id="ol" type="number" min="0" value="0"></div></div>
+   <label class="check"><input type="checkbox" id="orc" checked> اشتراط رمز التحضير المتغيّر (موصى به لمنع التحضير بالإنابة)</label>
    <p class="muted mt-2">التحضير المحلي يُرفع للسحابة تلقائياً ويبقى محفوظاً محلياً أيضاً.</p>
    <div class="row mt-4"><button class="btn pri" id="ook">فتح التحضير</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'كيف تريد فتح التحضير؟' });
   $$('.choice', m).forEach(c => c.onclick = () => { mode = c.dataset.k; $$('.choice', m).forEach(x => x.setAttribute('aria-pressed', x === c)); });
   $('#ook', m).onclick = async () => {
     $('#ook', m).disabled = true;
-    const r = await act(() => api(`/api/admin/sessions/${SID}/attendance/open`, { method: 'POST', body: { mode, minutes: +$('#om', m).value, late_after: +$('#ol', m).value } }));
+    const r = await act(() => api(`/api/admin/sessions/${SID}/attendance/open`, { method: 'POST', body: { mode, minutes: +$('#om', m).value, late_after: +$('#ol', m).value, req_code: $('#orc', m).checked } }));
     m.close(); if (!r) return;
     if (r.cloud && !r.cloud.ok) toast('فُتح محلياً لكن تعذّر فتحه أونلاين: ' + r.cloud.msg, true); else toast('فُتحت البوابة');
     pollAtt(); pollStatus();
@@ -231,9 +236,9 @@ async function loadQ() {
   $('#qlist').innerHTML = d.map(q => `<div class="divider-row"><div class="row"><b class="grow">${esc(q.title)}</b>${q.active ? '<span class="badge ok">شغّال</span>' : '<span class="badge">متوقف</span>'}</div>
    <p class="muted">${esc(q.session)} • ${q.questions} سؤال${q.count ? ` (يظهر ${q.count})` : ''} • ${q.minutes} د • سُلّم ${q.submitted} • ${q.opts.time_mode === 'per_question' ? 'وقت لكل سؤال' : 'وقت إجمالي'} • نجاح ${q.opts.pass_percent}%${q.active ? ` • متبقي للدخول ${fmt(q.remaining)}` : ''}</p>
    <div class="row">${q.active ? `<button class="btn sm danger" data-a="qa" data-id="${q.id}" data-x="stop">إيقاف</button>` : `<button class="btn sm pri" data-a="qa" data-id="${q.id}" data-x="start">بدء الكويز</button>`}
-   <button class="btn sm" data-a="qres" data-id="${q.id}">النتائج</button><button class="btn sm" data-a="qset" data-id="${q.id}">الإعدادات</button>
+   <button class="btn sm" data-a="qres" data-id="${q.id}">النتائج</button><button class="btn sm" data-a="qmon" data-id="${q.id}">المراقبة والخطر</button><button class="btn sm" data-a="qset" data-id="${q.id}">الإعدادات</button>
    <a class="btn sm" href="/report?name=question_analysis&quiz_id=${q.id}" target="_blank" rel="noopener">تحليل الأسئلة</a>
-   ${ME.role === 'admin' ? `<button class="btn sm danger" data-a="qdelete" data-id="${q.id}">حذف</button>` : ''}</div></div>`).join('') || '<p class="muted">لا توجد كويزات</p>';
+   ${isStaff(ME.role) ? `<button class="btn sm danger" data-a="qdelete" data-id="${q.id}">حذف</button>` : ''}</div></div>`).join('') || '<p class="muted">لا توجد كويزات</p>';
 }
 ACT.qa = async d => { await act(() => api(`/api/admin/quizzes/${d.id}/${d.x}`, { method: 'POST' }), d.x === 'start' ? 'بدأ الكويز' : 'توقف الكويز'); loadQ(); pollStatus(); };
 ACT.qdelete = async d => { if (await ask('حذف الكويز ونتائجه نهائياً؟', { danger: true, ok: 'حذف' })) { await act(() => api('/api/admin/quizzes/' + d.id, { method: 'DELETE' })); loadQ(); } };
@@ -245,7 +250,21 @@ ACT.qset = d => {
 ACT.qres = async d => {
   const r = await act(() => api(`/api/admin/quizzes/${d.id}/results`)); if (!r) return;
   document.querySelectorAll('dialog[data-res]').forEach(x => x.close());
-  const m = modal(`<div class="scroll">${tableHtml(['الطالب', 'الدرجة', '%', 'النتيجة', 'الزمن', 'مخالفات', ''], r.map(x => [esc(x.name), `${x.score}/${x.total}`, x.percent, cell(x.passed ? 'ناجح' : 'راسب'), fmt(x.seconds), `${x.violations}${x.auto ? ' <span class="badge warn">تلقائي</span>' : ''}`, `<button class="btn sm danger" data-a="qreset" data-q="${d.id}" data-u="${x.user_id}">إعادة المحاولة</button>`]), true)}</div>`, { title: 'نتائج الكويز' });
+  const m = modal(`<div class="scroll">${tableHtml(['الطالب', 'الدرجة', '%', 'النتيجة', 'الزمن', 'مخالفات', 'الخطر', ''], r.map(x => [esc(x.name), `${x.score}/${x.total}`, x.percent, cell(x.passed ? 'ناجح' : 'راسب'), fmt(x.seconds), `${x.violations}${x.auto ? ' <span class="badge warn">تلقائي</span>' : ''}`, `<span class="risk ${x.level}">${x.risk}</span>${x.invalid ? ' <span class="badge bad">مُبطلة</span>' : ''}`, `<div class="row"><button class="btn sm danger" data-a="qreset" data-q="${d.id}" data-u="${x.user_id}">إعادة المحاولة</button>${x.invalid ? '' : `<button class="btn sm" data-a="qinv" data-q="${d.id}" data-u="${x.user_id}">إبطال</button>`}</div>`]), true)}</div>`, { title: 'نتائج الكويز' });
   m.dataset.res = 1;
 };
 ACT.qreset = async d => { if (await ask('حذف محاولة الطالب ليعيد الكويز؟', { danger: true })) { await act(() => api(`/api/admin/quizzes/${d.q}/reset/${d.u}`, { method: 'POST' }), 'تمت إعادة المحاولة'); ACT.qres({ id: d.q }); } };
+
+ACT.qinv = async d => { if (await ask('إبطال محاولة الطالب؟ تُصفَّر درجته ويبقى السجل للمراجعة.', { danger: true, ok: 'إبطال' })) { await act(() => api(`/api/admin/quizzes/${d.q}/invalidate/${d.u}`, { method: 'POST' }), 'أُبطلت المحاولة'); ACT.qres({ id: d.q }); } };
+
+/* مراقبة حيّة: من يجيب الآن، آخر نبض، درجة الخطر وأسبابها، وأزواج تشابه الإجابات الخاطئة */
+ACT.qmon = async d => {
+  const m = modal('<div id="monb">' + SKEL + '</div>', { title: 'مراقبة الكويز' });
+  const draw = async () => {
+    const x = await api(`/api/admin/quizzes/${d.id}/monitor`); const b = $('#monb', m); if (!b) return;
+    b.innerHTML = `<p class="muted">${x.active ? 'الكويز شغّال — يتحدّث كل 6 ثوانٍ' : 'الكويز متوقف'}. الخطر مؤشر وليس حكماً: راجع الأسباب قبل أي إجراء.</p>
+    <div class="scroll">${tableHtml(['الطالب', 'الحالة', 'أجاب', 'آخر نبض', 'مخالفات', 'الخطر', ''], x.rows.map(t => [esc(t.name), t.invalid ? '<span class="badge bad">مُبطلة</span>' : t.done ? 'سلّم' : 'يجيب', String(t.answered), t.ping_ago == null ? '—' : t.ping_ago + ' ث', String(t.violations), `<span class="risk ${t.level}">${t.risk}</span>${t.flags.length ? `<ul class="flags">${t.flags.map(f => `<li>${esc(f.why)} (+${f.pts})</li>`).join('')}</ul>` : ''}`, t.invalid ? '' : `<button class="btn sm danger" data-a="qinv" data-q="${d.id}" data-u="${t.user_id}">إبطال</button>`]), true)}</div>
+    <h3 class="mt-4">تشابه الإجابات الخاطئة</h3>${x.pairs.length ? `<div class="scroll">${tableHtml(['الطالب أ', 'الطالب ب', 'أخطاء مشتركة', 'النسبة %', 'تسليم متقارب', 'نفس الشبكة'], x.pairs.map(p => [esc(p.a_name), esc(p.b_name), String(p.shared), String(p.ratio), p.close_submit ? 'نعم' : 'لا', p.same_ip ? 'نعم' : 'لا']), true)}</div>` : '<p class="muted">لا تشابه مريب حتى الآن (يظهر بعد تسليم الطلاب).</p>'}`;
+  };
+  await draw(); const iv = setInterval(() => { if (!document.hidden) draw().catch(() => {}); }, 6000); m.addEventListener('close', () => clearInterval(iv));
+};

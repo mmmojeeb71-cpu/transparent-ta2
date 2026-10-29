@@ -1,4 +1,6 @@
 const TAB = Math.random().toString(36).slice(2, 12);
+const FP = () => (window.ttaFp ? window.ttaFp() : '');
+const ADH = n => (window.TTAds ? TTAds.html(n) : '');
 let ME, ST = null, stAt = 0, EX = null, MODE = 'local', CUR = 'lab', timers = [];
 const V = () => $('#view');
 const VIEW = {};
@@ -7,7 +9,8 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
 
 (async function boot() {
   try { ME = await api('/api/me'); } catch (e) { return; }
-  if (ME.role === 'admin') return (location.href = '/admin');
+  if (isStaff(ME.role)) return (location.href = '/admin');
+  if (ME.role === 'super') return (location.href = '/super');
   MODE = ME.mode;
   const items = [{ id: 'lab', t: MODE === 'cloud' ? 'التحضير أونلاين' : 'المعمل', i: 'check' }, { id: 'mat', t: 'المواد', i: 'book' }, { id: 'com', t: 'المجتمع', i: 'link', sec: 1 }, { id: 'rec', t: 'سجلّي', i: 'chart' }];
   const manage = ME.perms.some(p => p.endsWith('.manage') || p === 'materials.upload' || p.startsWith('reports'));
@@ -40,12 +43,17 @@ async function go(id, focus) {
 VIEW.lab = async () => {
   html(`<div class="page-head"><h1>مرحباً ${esc(ME.name)}</h1><span class="muted">${esc(ME.batch || '')}</span></div>
    <div class="dual"><div class="card center"><h2 id="atitle">لا توجد محاضرة الآن</h2><div id="aring" class="ringbox"></div>
+   <div class="hide mt-3" id="codewrap"><label for="acode">رمز التحضير (4 أرقام من شاشة المعيد)</label><input id="acode" class="codein" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" dir="ltr"></div>
    <button class="btn pri minw-btn mt-2" id="abtn" data-a="attend" disabled>تسجيل الحضور</button><p class="muted mt-2" id="amsg" role="status"></p></div>
    <div class="card center hide" id="qcard"><h2 id="qtitle"></h2><p class="muted" id="qmeta"></p><button class="btn amber minw-btn mt-2" id="qbtn" data-a="qstart">بدء الكويز</button></div></div>`);
   ring($('#aring'), 0, 0, '—');
   poll(); timers.push(setInterval(() => { if (!document.hidden) poll(); }, 4000 + Math.floor(Math.random() * 800))); timers.push(setInterval(render, 1000));
 };
-ACT.attend = async () => { if (await act(() => api('/api/student/attendance/' + ST.attendance.session_id, { method: 'POST' }), 'تم تسجيل حضورك')) poll(); };
+ACT.attend = async () => {
+  const code = ($('#acode') || {}).value || '';
+  if (await act(() => api('/api/student/attendance/' + ST.attendance.session_id, { method: 'POST', body: { code, fp: FP() } }), 'تم تسجيل حضورك')) { if ($('#acode')) $('#acode').value = ''; poll(); }
+};
+document.addEventListener('input', e => { if (e.target.id === 'acode') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); render(); } });
 async function poll() { if (EX || CUR !== 'lab') return; try { ST = await api('/api/student/state'); stAt = Date.now(); render(); } catch (e) {} }
 function render() {
   if (!ST || EX || CUR !== 'lab' || !$('#aring')) return; const el = (Date.now() - stAt) / 1000, a = ST.attendance;
@@ -55,7 +63,8 @@ function render() {
   if (a) {
     $('#atitle').textContent = a.title;
     ring($('#aring'), live, a.total, a.done ? a.status : live > 0 ? 'وقت التحضير' : 'مغلقة');
-    $('#abtn').disabled = a.done || live <= 0; $('#abtn').textContent = a.done ? `تم تسجيل حضورك ✓ (${a.status})` : 'تسجيل الحضور';
+    const needCode = a.req_code && !a.done; $('#codewrap').classList.toggle('hide', !needCode);
+    $('#abtn').disabled = a.done || live <= 0 || (needCode && ($('#acode').value || '').length !== 4); $('#abtn').textContent = a.done ? `تم تسجيل حضورك ✓ (${a.status})` : 'تسجيل الحضور';
     $('#amsg').textContent = a.done ? '' : live > 0 ? 'اضغط الزر قبل انتهاء الوقت' : 'البوابة مغلقة. تواصل مع المعيد إن كان لديك عذر.';
   }
   const q = ST.quiz; $('#qcard').classList.toggle('hide', !q);
@@ -72,19 +81,33 @@ function render() {
 /* ── الكويز ── */
 ACT.qstart = async () => {
   if (!(await ask('سيبدأ العدّاد فور الدخول ولا يمكن إيقافه. هل أنت جاهز؟', { ok: 'نعم، ابدأ' }))) return;
-  const r = await act(() => api(`/api/student/quiz/${ST.quiz.id}/start`, { method: 'POST', body: { tab_id: TAB } })); if (!r) return poll();
-  EX = { id: ST.quiz.id, qs: r.questions, ans: {}, i: 0, end: Date.now() + r.remaining * 1000, total: r.remaining, warns: r.violations, o: r.opts, qend: 0, done: false };
+  const r = await act(() => api(`/api/student/quiz/${ST.quiz.id}/start`, { method: 'POST', body: { tab_id: TAB, fp: FP() } })); if (!r) return poll();
+  EX = { id: ST.quiz.id, qs: r.questions, ans: r.saved || {}, i: 0, t0: Date.now() - (r.elapsed || 0) * 1000, end: Date.now() + r.remaining * 1000, total: r.remaining, warns: r.violations, o: r.opts, qend: 0, done: false };
   $('#main > .container > #view').classList.add('hide'); $('.nav').classList.add('hide'); $('#exam').classList.remove('hide'); $('.main').classList.add('exam-mode');
-  $('#etitle').textContent = ST.quiz.title; $('#ebar').max = EX.total * 1000; showQ();
+  $('#etitle').textContent = ST.quiz.title; $('#ebar').max = EX.total * 1000; document.body.dataset.noads = '1';
+  if (EX.o.time_mode === 'per_question') EX.i = Math.min(EX.qs.length - 1, Math.floor((r.elapsed || 0) / EX.o.per_q));
+  showQ(); EX.hb = setInterval(heartbeat, 10000);
   try { document.documentElement.requestFullscreen?.(); } catch (e) {}
 };
+/* كل إجابة تُحفظ فوراً على الخادم (المرجع عند التسليم هو المحفوظ هناك) */
+function saveAns(id, k, prev) {
+  const pos = EX.i;
+  api(`/api/student/quiz/${EX.id}/answer`, { method: 'POST', body: { tab_id: TAB, fp: FP(), id, k, pos, t: Date.now() - EX.t0 } }).then(r => {
+    if (r && r.late) { toast('انتهى وقت هذا السؤال؛ لم تُحفظ الإجابة', true); if (prev === undefined) delete EX.ans[id]; else EX.ans[id] = prev; }
+    if (r && r.kept && prev !== undefined) EX.ans[id] = prev;
+  }).catch(e => { $('#ewarn').textContent = '⚠ ' + e.message; });
+}
+function heartbeat() {
+  if (!EX || EX.done) return;
+  api(`/api/student/quiz/${EX.id}/ping`, { method: 'POST', body: { tab_id: TAB, fp: FP() } }).catch(e => { $('#ewarn').textContent = '⚠ ' + e.message; });
+}
 function showQ() {
   const q = EX.qs[EX.i], last = EX.i === EX.qs.length - 1, pq = EX.o.time_mode === 'per_question';
-  if (pq) EX.qend = Math.min(EX.end, Date.now() + EX.o.per_q * 1000);
+  if (pq) EX.qend = Math.min(EX.end, EX.t0 + (EX.i + 1) * EX.o.per_q * 1000);
   $('#ecount').textContent = `السؤال ${EX.i + 1} من ${EX.qs.length} • أُجيب ${Object.keys(EX.ans).length}` + (pq ? ` • ${EX.o.per_q} ثانية لكل سؤال` : '');
   $('#eq').textContent = q.q;
   $('#eopts').innerHTML = q.options.map(o => `<button type="button" class="opt" role="radio" aria-checked="${EX.ans[q.id] === o.k}" data-k="${o.k}">${esc(o.t)}</button>`).join('');
-  $$('.opt', $('#eopts')).forEach(b => b.onclick = () => { EX.ans[q.id] = +b.dataset.k; $$('.opt', $('#eopts')).forEach(x => x.setAttribute('aria-checked', x === b)); $('#ecount').textContent = $('#ecount').textContent.replace(/أُجيب \d+/, 'أُجيب ' + Object.keys(EX.ans).length); });
+  $$('.opt', $('#eopts')).forEach(b => b.onclick = () => { const k = +b.dataset.k, prev = EX.ans[q.id]; EX.ans[q.id] = k; $$('.opt', $('#eopts')).forEach(x => x.setAttribute('aria-checked', x === b)); saveAns(q.id, k, prev); $('#ecount').textContent = $('#ecount').textContent.replace(/أُجيب \d+/, 'أُجيب ' + Object.keys(EX.ans).length); });
   $('#eprev').classList.toggle('hide', !EX.o.allow_back); $('#eprev').disabled = EX.i === 0;
   $('#enext').classList.toggle('hide', last); $('#esubmit').classList.toggle('hide', !last);
   $('#eq').focus({ preventScroll: true });
@@ -108,21 +131,26 @@ function report(type) {
   api(`/api/student/quiz/${EX.id}/event`, { method: 'POST', body: { tab_id: TAB, type } }).then(r => {
     if (!r || !['hidden', 'blur', 'fullscreen_exit'].includes(type)) return; EX.warns = r.violations;
     $('#ewarn').textContent = `⚠ مخالفة ${r.violations}/${EX.o.max_violations}: مغادرة صفحة الكويز مسجّلة. عند بلوغ الحد يُسلَّم الكويز تلقائياً.`;
-    if (r.violations >= EX.o.max_violations) submitExam(true);
+    if (r.closed || r.violations >= EX.o.max_violations) submitExam(true);
   }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => document.hidden && report('hidden'));
 window.addEventListener('blur', () => setTimeout(() => EX && !EX.done && !document.hasFocus() && !document.hidden && report('blur'), 400));
 document.addEventListener('fullscreenchange', () => EX && !EX.done && !document.fullscreenElement && report('fullscreen_exit'));
+document.addEventListener('keydown', e => {
+  if (!EX || EX.done) return;
+  const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+  if (k === 'f12' || k === 'printscreen' || (c && ['c', 'v', 'x', 'u', 's', 'p', 'a'].includes(k)) || (c && e.shiftKey && ['i', 'j', 'c'].includes(k))) { e.preventDefault(); report('blocked_key'); }
+});
 document.addEventListener('contextmenu', e => { if (EX) { e.preventDefault(); report('contextmenu'); } });
 ['copy', 'paste', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (EX && !EX.done) { e.preventDefault(); report(ev); } }));
 window.addEventListener('beforeunload', e => { if (EX && !EX.done) { e.preventDefault(); e.returnValue = ''; } });
 
 async function submitExam(auto) {
-  if (EX.done) return; EX.done = true;
+  if (EX.done) return; EX.done = true; clearInterval(EX.hb); delete document.body.dataset.noads;
   let body;
   try {
-    const r = await api(`/api/student/quiz/${EX.id}/submit`, { method: 'POST', body: { tab_id: TAB, answers: EX.ans, auto } });
+    const r = await api(`/api/student/quiz/${EX.id}/submit`, { method: 'POST', body: { tab_id: TAB, fp: FP(), answers: EX.ans, auto } });
     body = r.score != null ? `<div class="ringbox"><div class="rc"><b>${r.score}/${r.total}</b><span>${r.passed ? 'ناجح' : 'راسب'} • ${r.percent}%</span></div></div>` : '<p>تم استلام إجاباتك. ستظهر النتيجة لاحقاً حسب إعداد المعيد.</p>';
     body = `<h2>تم تسليم الكويز ${auto ? '(تلقائياً)' : ''}</h2>` + body;
   } catch (e) { body = `<h2>تعذّر التسليم</h2><p class="muted">${esc(e.message)}</p>`; }
@@ -138,7 +166,7 @@ VIEW.mat = async () => {
   html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="grid mt-4" id="mgrid" aria-live="polite"></div>`);
   const load = async () => {
     const d = await api('/api/materials?' + qs({ subject_id: $('#sf').value }));
-    $('#mgrid').innerHTML = d.map(m => `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
+    $('#mgrid').innerHTML = d.map((m, n) => (n % 3 === 2 ? ADH('materials_inline') : '') + `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
      <div class="row mt-2">${m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">تشغيل داخل الموقع</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">فتح في يوتيوب</a>` :
        m.kind === 'link' ? `<a class="btn sm pri" href="${esc(m.url)}" target="_blank" rel="noopener">فتح الرابط</a>` :
        m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">تنزيل الملف</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>'}
@@ -151,7 +179,7 @@ ACT.dl = d => download('/api/files/' + d.id, d.t);
 ACT.cm = async (d, btn) => {
   const box = $('#cm' + d.id); if (box.innerHTML) { box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); return; }
   const r = await act(() => api(`/api/materials/${d.id}/comments`)); if (!r) return; btn.setAttribute('aria-expanded', 'true');
-  box.innerHTML = `<div class="mt-2">${r.map(c => `<div class="ev"><b>${esc(c.user)}</b> <span class="muted">${esc(c.date)}</span>${c.can_delete ? ` <button class="btn sm danger" data-a="rmc" data-c="${c.id}" data-id="${d.id}">حذف</button>` : ''}<br>${esc(c.text)}</div>`).join('')}
+  box.innerHTML = `<div class="mt-2">${ADH('comments_inline')}${r.map(c => `<div class="ev"><b>${esc(c.user)}</b> <span class="muted">${esc(c.date)}</span>${c.can_delete ? ` <button class="btn sm danger" data-a="rmc" data-c="${c.id}" data-id="${d.id}">حذف</button>` : ''}<br>${esc(c.text)}</div>`).join('')}
    <div class="row"><input id="ct${d.id}" class="grow" placeholder="اكتب ملاحظتك أو استفسارك…" maxlength="1000" aria-label="تعليق جديد"><button class="btn sm pri" data-a="sendc" data-id="${d.id}">إرسال</button></div></div>`;
 };
 ACT.sendc = async d => { const t = $('#ct' + d.id).value; if (t.trim() && await act(() => api(`/api/materials/${d.id}/comments`, { method: 'POST', body: { text: t } }))) { $('#cm' + d.id).innerHTML = ''; ACT.cm(d, $(`[data-a="cm"][data-id="${d.id}"]`)); } };

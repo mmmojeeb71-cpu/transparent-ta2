@@ -3,17 +3,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Header
-from fastapi.responses import HTMLResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config as C
 from . import worker
 from .core import _TZ, set_setting, setting
-from .database import Base, SessionLocal, Setting, User, engine
+from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, sync
+from . import ads
+from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, sync
 from .routers.sync import key_ok
-from .security import hash_pw
+from .security import hash_pw, verify_pw
 
 # ويندوز قد يربط .js بنوع خاطئ (text/plain) من السجل، ومع nosniff يرفض المتصفح تشغيل السكربت
 for _ext, _t in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"), (".json", "application/json")):
@@ -26,6 +28,10 @@ BUILD = C.VERSION + "." + str(int(max((f.stat().st_mtime for f in STATIC.rglob("
 
 def init():
     Base.metadata.create_all(engine)
+    try:
+        migrate()
+    except Exception as e:                                # noqa: BLE001
+        print("[تحذير ترقية القاعدة]", str(e)[:200])
     with SessionLocal() as db:
         adm = db.query(User).filter_by(username=C.ADMIN_USER).first()
         if not adm:
@@ -33,6 +39,32 @@ def init():
             db.add(adm)
         if C.ADMIN_EMAIL and not adm.email:
             adm.email = C.ADMIN_EMAIL
+        db.commit()
+        if adm.owner_id != adm.id:                       # المعيد الأصل «مستأجر» يملك بياناته؛ ويُسند إليه كل ما كان بلا مالك (ترقية من نسخة قديمة)
+            adm.owner_id = adm.id
+            db.commit()
+        db.tenant = None
+        for model in HasOwner.__subclasses__():
+            q = db.query(model).filter(model.owner_id == None)                                                       # noqa: E711
+            if model is User:
+                q = q.filter(User.role != "super")                                                                   # مدير النظام بلا مالك عمداً
+            q.update({"owner_id": adm.id}, synchronize_session=False)
+        db.commit()
+        if C.MODE == "cloud" and C.SUPER_PASS and len(C.SUPER_PASS) >= 8:
+            sup = db.query(User).filter_by(username=C.SUPER_USER).first()
+            if not sup:
+                sup = User(username=C.SUPER_USER, name="مدير النظام", role="super", pw_hash=hash_pw(C.SUPER_PASS), email=C.SUPER_EMAIL)
+                db.add(sup)
+            else:
+                sup.role, sup.status = "super", "active"
+                if not verify_pw(C.SUPER_PASS, sup.pw_hash):
+                    sup.pw_hash, sup.token = hash_pw(C.SUPER_PASS), ""
+                if C.SUPER_EMAIL:
+                    sup.email = C.SUPER_EMAIL
+            sup.owner_id = None
+            db.commit()
+        # حذف طلبات التسجيل التي لم تُؤكَّد خلال 3 أيام
+        db.query(User).filter(User.status == "pending", User.role == "teacher", User.created_at < now() - __import__("datetime").timedelta(days=3)).delete(synchronize_session=False)
         db.commit()
         # قيم أولية للتنبيهات من ملف .env (تُطبَّق مرة واحدة فقط، بعدها تُدار من لوحة الإعدادات)
         for key, val in (("alert_email_enabled", "1" if C.NOTIFY else "0"),
@@ -58,7 +90,8 @@ async def lifespan(app: FastAPI):
 
 # التوثيق التلقائي مُعطَّل عمداً: لا نكشف قائمة مسارات الإدارة للعموم
 app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student):
+app.add_middleware(GZipMiddleware, minimum_size=800)
+for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, ads):
     app.include_router(r.router)
 
 
@@ -69,6 +102,8 @@ async def security_headers(request, call_next):
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")      # يلزم لتشغيل فيديوهات يوتيوب المضمّنة
+    if request.url.path.startswith("/static/"):
+        h.setdefault("Cache-Control", "public, max-age=31536000, immutable")      # الروابط تحمل ?v=BUILD فتتجدد عند أي تعديل
     h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if request.url.path.startswith("/api/"):
         h["Cache-Control"] = "no-store"
@@ -92,5 +127,17 @@ def _page(name):
     return view
 
 
-for path, f in (("/", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"), ("/report", "report.html")):
+for path, f in (("/", "landing.html" if C.MODE == "cloud" else "login.html"), ("/welcome", "landing.html"), ("/login", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"),
+                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html")):
     app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")
+
+
+@app.get("/ads.txt", include_in_schema=False)
+def ads_txt():
+    with SessionLocal() as db:
+        return PlainTextResponse(ads.ads_txt(db))
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /api/\n")

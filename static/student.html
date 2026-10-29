@@ -4,13 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>بوابة الطالب — Transparent TA</title>
 <script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__">
 </head>
-<body>
+<body data-page="student">
 <p id="diag" class="tx-danger hide" role="alert"></p>
 <script>
 window.addEventListener('error', function (e) {
-  var d = document.getElementById('diag'), t = e.target || {}; if (!d) return;
+  var d = document.getElementById('diag'), t = e.target || {}; if (!d || /fonts\.g/.test(t.href || '')) return;
   d.textContent = (t.src || t.href) ? 'تعذّر تحميل: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — حدّث الصفحة بـ Ctrl+F5' : 'خطأ في الصفحة: ' + e.message;
   d.classList.remove('hide');
 }, true);
@@ -32,6 +33,8 @@ window.addEventListener('error', function (e) {
   </div>
 </main>
 <script src="/static/js/common.js?v=__V__"></script>
+<script src="/static/js/fp.js?v=__V__"></script>
+<script src="/static/js/ads.js?v=__V__"></script>
 <script src="/static/js/student.js?v=__V__"></script>
 </body>
 </html>

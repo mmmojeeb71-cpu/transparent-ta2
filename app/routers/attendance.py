@@ -1,15 +1,22 @@
+import time
 import uuid
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import STATUS_AR, admin_only, get_db, log, lt, need, secs
+from ..core import STAFF, STATUS_AR, admin_only, get_db, log, lt, need, secs
+from .. import antifraud as AF
 from ..database import Attempt, Attendance, Batch, LabSession, Quiz, Subject, User, now
 from .sync import push_now
 
 router = APIRouter()
 A = Depends(need("attendance.manage"))
+
+
+def _secret(s) -> str:
+    """سرّ الرمز المتغيّر: مشتق من سرّ التطبيق ومعرّف المحاضرة؛ لا يُخزَّن ولا يُرسل للطالب."""
+    return f"{C.APP_SECRET}|{s.uid}"
 
 
 def _eligible(db, s):
@@ -70,6 +77,7 @@ class OpenIn(BaseModel):
     mode: str = "local"               # local | online | both
     minutes: float = 10
     late_after: float = 0
+    req_code: bool = False            # رمز متغيّر من 4 أرقام يتغيّر كل 30 ثانية ويُعرض على شاشة المعيد فقط
 
 
 @router.post("/api/admin/sessions/{sid}/attendance/open")
@@ -83,6 +91,7 @@ def open_att(sid: int, b: OpenIn, request: Request, db: Session = Depends(get_db
     s.att_mode, s.att_total = b.mode, int(b.minutes * 60)
     s.att_opened_at, s.att_until = now(), now() + timedelta(seconds=int(b.minutes * 60))
     s.late_after = int(b.late_after * 60)
+    s.req_code = 1 if b.req_code else 0
     db.commit()
     log(db, "attendance_open", "info", me, target=s.title,
         detail=f"النمط: {b.mode} — المدة {b.minutes} د — التأخير بعد {b.late_after} د", request=request)
@@ -135,9 +144,13 @@ def live(sid: int, db: Session = Depends(get_db), _=A):
     quizzes = []
     for q in db.query(Quiz).filter_by(session_id=sid):
         quizzes.append({"id": q.id, "title": q.title, "active": bool(q.active)})
-    return {"att_remaining": secs(s.att_until), "att_total": s.att_total, "mode": s.att_mode, "batch": s.batch_id,
+    code = None
+    if s.req_code and secs(s.att_until) > 0:
+        code = {"code": AF.totp_code(_secret(s), time.time()), "left": AF.code_left(time.time())}
+    return {"code": code, "req_code": bool(s.req_code), "att_remaining": secs(s.att_until), "att_total": s.att_total, "mode": s.att_mode, "batch": s.batch_id,
             "present": [{"id": a.user_id, "name": users[a.user_id].name or users[a.user_id].username,
-                         "at": lt(a.at, "%H:%M:%S"), "status": STATUS_AR[a.status], "method": a.method, "source": a.source}
+                         "at": lt(a.at, "%H:%M:%S"), "status": STATUS_AR[a.status], "method": a.method, "source": a.source,
+                         "code": bool(a.via_code)}
                         for a in present if a.user_id in users],
             "missing": [{"id": u.id, "name": u.name or u.username,
                          "status": STATUS_AR.get(att[u.id].status, "") if u.id in att else ""}

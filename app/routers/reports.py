@@ -4,7 +4,7 @@ from statistics import median
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
-from ..core import KIND_AR, STATUS_AR, admin_only, current, get_db, has_perm, log, lt, setting
+from ..core import KIND_AR, STATUS_AR, admin_only, is_staff, current, get_db, has_perm, log, lt, setting
 from ..database import (Attempt, Attendance, Batch, Comment, Event, Grant, LabSession, Material, Outbox, Quiz,
                         Subject, User)
 from .quizzes import _selected, qopts
@@ -183,10 +183,11 @@ def r_quiz_results(db, p):
         pct = _pct(a.score, a.total)
         rows.append([q.title, u.name or u.username, bn.get(u.batch_id, ""), a.score, a.total, pct,
                      "ناجح" if pct >= qopts(q)["pass_percent"] else "راسب", int((a.submitted_at - a.started_at).total_seconds()),
-                     a.violations, "نعم" if a.auto else "لا", lt(a.submitted_at, "%Y-%m-%d %H:%M:%S")])
+                     a.violations, "نعم" if a.auto else "لا", lt(a.submitted_at, "%Y-%m-%d %H:%M:%S"),
+                     a.risk or 0, "مُبطلة" if a.invalid else ""])
     return {"title": "نتائج الكويزات التفصيلية",
             "columns": ["الكويز", "الطالب", "الدفعة", "الدرجة", "من", "النسبة %", "النتيجة", "الزمن (ث)", "المخالفات",
-                        "تسليم تلقائي", "وقت التسليم"], "rows": rows}
+                        "تسليم تلقائي", "وقت التسليم", "درجة الخطر", "ملاحظة"], "rows": rows}
 
 
 def r_question_analysis(db, p):
@@ -372,7 +373,7 @@ def to_xlsx(datas):
 def list_reports(u: User = Depends(current), db: Session = Depends(get_db)):
     if not has_perm(db, u, "reports.view"):
         raise HTTPException(403, "لا تملك صلاحية التقارير")
-    return [{"name": k, "title": TITLES[k], "group": v[1]} for k, v in REPORTS.items() if u.role == "admin" or not v[2]]
+    return [{"name": k, "title": TITLES[k], "group": v[1]} for k, v in REPORTS.items() if is_staff(u) or not v[2]]
 
 
 @router.get("/api/reports-bundle.xlsx")
@@ -381,7 +382,7 @@ def bundle(request: Request, u: User = Depends(current), db: Session = Depends(g
         raise HTTPException(403, "لا تملك صلاحية التصدير")
     datas = []
     for k, (fn, _, adm) in REPORTS.items():
-        if k in ("student_full", "question_analysis") or (adm and u.role != "admin"):
+        if k in ("student_full", "question_analysis") or (adm and not is_staff(u)):
             continue
         datas.append(fn(db, dict(request.query_params)))
     log(db, "export", "info", u, target="bundle", detail="حزمة كل التقارير Excel", request=request)
@@ -394,7 +395,7 @@ def report(name: str, request: Request, fmt: str = "json", u: User = Depends(cur
     if name not in REPORTS:
         raise HTTPException(404, "تقرير غير موجود")
     fn, _, adm = REPORTS[name]
-    if adm and u.role != "admin":
+    if adm and not is_staff(u):
         raise HTTPException(403, "هذا التقرير للمعيد فقط")
     if not has_perm(db, u, "reports.view" if fmt == "json" else "reports.export"):
         raise HTTPException(403, "لا تملك صلاحية هذا الإجراء")

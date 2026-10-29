@@ -1,4 +1,4 @@
-"""النواة: الجلسة، الصلاحيات، سجل التدقيق والتنبيهات، الإعدادات، طابور البريد."""
+"""النواة: الجلسة، الأدوار والصلاحيات، سجل التدقيق والتنبيهات، الإعدادات، طابور البريد، تحديد المعدل."""
 import time
 import uuid
 from datetime import timedelta
@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from . import config as C
 from .database import Event, Grant, Outbox, SessionLocal, Setting, User, now
 
+STAFF = ("admin", "teacher")          # admin = المعيد الأصل (لابتوب + سحابة) ، teacher = معيد/دكتور سحابي
 PERMS = {
     "students.manage": "إدارة الطلاب والدفعات",
     "attendance.manage": "إدارة التحضير",
@@ -24,9 +25,12 @@ KIND_AR = {
     "login_new_ip": "دخول من IP جديد", "session_replaced": "استبدال جلسة سابقة", "logout": "تسجيل خروج",
     "attendance_mark": "تسجيل حضور", "attendance_denied": "تحضير مرفوض", "attendance_same_ip": "تحضير من IP طالب آخر",
     "attendance_open": "فتح التحضير", "attendance_close": "إغلاق التحضير", "attendance_manual": "تعديل حضور يدوي",
+    "attendance_code_fail": "رمز تحضير خاطئ", "fp_shared": "بصمة جهاز مشابهة لحساب آخر", "fp_mismatch": "تغيّر بصمة الجهاز",
     "quiz_start": "بدء كويز", "quiz_stop": "إيقاف كويز", "quiz_submit": "تسليم كويز", "quiz_violation": "مخالفة أثناء الكويز",
     "multi_tab": "تعدد تبويبات في الكويز", "late_submit": "تسليم متأخر", "quiz_create": "إنشاء كويز",
     "quiz_reset": "إعادة محاولة كويز", "permission_denied": "محاولة بلا صلاحية",
+    "quiz_gap": "انقطاع اتصال أثناء الكويز", "quiz_risk_high": "كويز بدرجة خطر عالية", "late_answer": "إجابة بعد انتهاء وقت السؤال",
+    "quiz_blocked_key": "محاولة نسخ/اختصار محظور", "quiz_invalidate": "إبطال محاولة كويز",
     "student_add": "إضافة طلاب", "student_edit": "تعديل طالب", "student_delete": "حذف طالب",
     "device_reset": "إعادة ضبط جهاز", "password_reset": "كلمة سر جديدة", "password_change": "تغيير كلمة السر",
     "grant_add": "منح صلاحية", "grant_revoke": "سحب صلاحية", "material_add": "إضافة مادة",
@@ -34,15 +38,22 @@ KIND_AR = {
     "comment_delete": "حذف تعليق", "settings_change": "تغيير الإعدادات", "sync_ok": "مزامنة ناجحة",
     "sync_failed": "فشل المزامنة", "export": "تصدير تقرير", "email_failed": "فشل إرسال بريد",
     "session_create": "إنشاء محاضرة", "session_delete": "حذف محاضرة",
+    "register": "طلب تسجيل معيد/دكتور", "email_verified": "تأكيد بريد حساب جديد", "teacher_status": "تغيير حالة معيد/دكتور",
+    "teacher_delete": "حذف حساب معيد/دكتور", "ads_change": "تغيير إعدادات الإعلانات", "adfree_grant": "منح اشتراك بلا إعلانات",
+    "platform_settings": "تغيير إعدادات المنصة",
 }
+# إعدادات على مستوى كل معيد (باقي الإعدادات عامة للمنصة). المعيد يرى ويعدّل هذه فقط.
+TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled")
 DEFAULTS = {
-    "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high", "max_login_fails": "5",
-    "lockout_minutes": "10", "block_shared_device": "1", "same_ip_check": "1", "auto_sync": "1",
+    "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high",
+    "max_login_fails": "5", "lockout_minutes": "10", "block_shared_device": "1", "same_ip_check": "1", "auto_sync": "1",
     "comments_enabled": "1", "tz_offset": "3",
+    "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
 }
 SEV = {"info": 0, "warn": 1, "high": 2}
 _ALERT_SEEN: dict = {}          # منع تكرار نفس التنبيه بالإيميل خلال 10 دقائق
 _TZ = {"v": 3.0}
+_RL: dict = {}                  # تحديد المعدل (لكل عملية)
 
 
 def get_db():
@@ -53,23 +64,50 @@ def get_db():
         db.close()
 
 
-def setting(db, key):
+def is_staff(u) -> bool:
+    return u is not None and u.role in STAFF
+
+
+def setting(db, key, owner="auto"):
+    """قراءة إعداد. إعدادات المعيد (TENANT_KEYS) تُقرأ من نطاقه أولاً ثم من القيمة العامة."""
+    if owner == "auto":
+        owner = getattr(db, "tenant", None)
+    if owner and key in TENANT_KEYS:
+        r = db.get(Setting, f"t{owner}:{key}")
+        if r is not None:
+            return r.value
     r = db.get(Setting, key)
     return r.value if r is not None else DEFAULTS.get(key, "")
 
 
-def set_setting(db, key, val):
-    r = db.get(Setting, key)
+def set_setting(db, key, val, owner="auto"):
+    if owner == "auto":
+        owner = getattr(db, "tenant", None)
+    k = f"t{owner}:{key}" if (owner and key in TENANT_KEYS) else key
+    r = db.get(Setting, k)
     if r:
         r.value = str(val)
     else:
-        db.add(Setting(key=key, value=str(val)))
+        db.add(Setting(key=k, value=str(val)))
     if key == "tz_offset":
         try:
             _TZ["v"] = float(val)
         except ValueError:
             pass
     db.commit()
+
+
+def rate(key: str, limit: int, window: int, msg: str = "محاولات كثيرة، حاول بعد قليل"):
+    t = time.time()
+    arr = [x for x in _RL.get(key, []) if t - x < window]
+    if len(arr) >= limit:
+        _RL[key] = arr
+        raise HTTPException(429, msg)
+    arr.append(t)
+    _RL[key] = arr
+    if len(_RL) > 30000:                                   # تنظيف دوري لمنع تضخم الذاكرة
+        for k in [k for k, v in _RL.items() if not v or t - v[-1] > 3600]:
+            _RL.pop(k, None)
 
 
 def lt(dt, f="%Y-%m-%d %H:%M"):
@@ -108,19 +146,21 @@ def enqueue(db, to, subject, html):
         db.commit()
 
 
-def log(db, kind, severity="info", actor=None, target="", detail="", request=None, ip="", ua=""):
+def log(db, kind, severity="info", actor=None, target="", detail="", request=None, ip="", ua="", owner="auto"):
     if request is not None:
         ip, ua = client(request)
-    ev = Event(uid=uuid.uuid4().hex, severity=severity, kind=kind, actor_id=actor.id if actor else None,
+    if owner == "auto":
+        owner = actor.owner_id if actor is not None else None
+    ev = Event(uid=uuid.uuid4().hex, severity=severity, kind=kind, actor_id=actor.id if actor else None, owner_id=owner,
                actor_name=((actor.name or actor.username) if actor else ""), target=str(target)[:200],
                detail=str(detail)[:1000], ip=ip, ua=ua_short(ua) if ua else "", node=C.MODE)
     db.add(ev)
     db.commit()
-    if SEV[severity] >= SEV.get(setting(db, "alert_min_severity"), 2) and setting(db, "alert_email_enabled") == "1":
-        key, nowt = (kind, actor.id if actor else target), time.time()
+    if owner and SEV[severity] >= SEV.get(setting(db, "alert_min_severity", owner), 2) and setting(db, "alert_email_enabled", owner) == "1":
+        key, nowt = (kind, owner, actor.id if actor else target), time.time()
         if nowt - _ALERT_SEEN.get(key, 0) > 600:
-            adm = db.query(User).filter_by(role="admin").first()
-            to = setting(db, "alert_recipient") or (adm.email if adm else "")
+            adm = db.get(User, owner)
+            to = setting(db, "alert_recipient", owner) or (adm.email if adm else "")
             if to:
                 _ALERT_SEEN[key] = nowt
                 enqueue(db, to, f"[تنبيه أمني] {KIND_AR.get(kind, kind)}",
@@ -133,9 +173,9 @@ def log(db, kind, severity="info", actor=None, target="", detail="", request=Non
 
 
 def has_perm(db, u: User, perm: str) -> bool:
-    if u.role == "admin":
+    if u.role in STAFF or u.role == "super":
         return True
-    for g in db.query(Grant).filter(Grant.perm == perm):
+    for g in db.query(Grant).filter(Grant.perm == perm):          # مقيّدة تلقائياً بمعيد هذا الطالب
         if g.expires_at and g.expires_at < now():
             continue
         if g.user_id == u.id or (g.batch_id and g.batch_id == u.batch_id) or (g.user_id is None and g.batch_id is None):
@@ -147,13 +187,18 @@ def perms_of(db, u: User):
     return [p for p in PERMS if has_perm(db, u, p)]
 
 
+def ad_free(u: User) -> bool:
+    return bool(u.ad_free_until and u.ad_free_until > now()) or u.role == "super"
+
+
 def current(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> User:
     t = authorization.replace("Bearer ", "").strip()
-    u = db.query(User).filter(User.token == t).first() if t else None
+    u = db.query(User).filter(User.token == t).first() if (t and len(t) > 16) else None
     if not u:
         raise HTTPException(401, "انتهت الجلسة، سجّل الدخول من جديد")
-    if u.status != "active" and u.role != "admin":
+    if u.status != "active" and u.role not in ("admin", "super"):
         raise HTTPException(403, "الحساب موقوف، تواصل مع المعيد")
+    db.tenant = u.owner_id          # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
     return u
 
 
@@ -167,7 +212,41 @@ def need(perm: str):
 
 
 def admin_only(request: Request, u: User = Depends(current), db: Session = Depends(get_db)) -> User:
-    if u.role != "admin":
+    """المعيد/الدكتور صاحب الحساب (وليس الطالب المفوَّض)."""
+    if u.role not in STAFF:
         log(db, "permission_denied", "high", u, target="admin", detail=request.url.path, request=request)
         raise HTTPException(403, "هذا الإجراء للمعيد فقط")
     return u
+
+
+def primary_only(request: Request, u: User = Depends(current), db: Session = Depends(get_db)) -> User:
+    """المعيد الأصل فقط (المزامنة مع اللابتوب والتشخيص العام)."""
+    if u.role != "admin":
+        raise HTTPException(403, "هذا الإجراء للمعيد الأصل فقط")
+    return u
+
+
+def super_only(request: Request, u: User = Depends(current), db: Session = Depends(get_db)) -> User:
+    if u.role != "super":
+        log(db, "permission_denied", "high", u, target="super", detail=request.url.path, request=request)
+        raise HTTPException(403, "هذا الإجراء لمدير النظام فقط")
+    return u
+
+
+def username_taken(username: str) -> bool:
+    """اسم المستخدم فريد على مستوى المنصة كلها (يُفحص بجلسة غير مقيّدة بمعيد)."""
+    a = SessionLocal()
+    try:
+        return a.query(User.id).filter(User.username == username).first() is not None
+    finally:
+        a.close()
+
+
+def primary_id(db) -> int | None:
+    """رقم حساب المعيد الأصل (صاحب بيانات اللابتوب المتزامنة)."""
+    a = SessionLocal()
+    try:
+        r = a.query(User.id).filter(User.role == "admin").order_by(User.id).first()
+        return r[0] if r else None
+    finally:
+        a.close()

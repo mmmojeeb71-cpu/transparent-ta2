@@ -6,7 +6,7 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "2.2"
+VERSION = "3.0"
 SITE_NAME = "Transparent TA"
 MODE = os.getenv("APP_MODE", "local").strip().lower()          # local | cloud
 (BASE / "data").mkdir(exist_ok=True)
@@ -23,6 +23,12 @@ ADMIN_PASS = os.getenv("ADMIN_PASS", "ChangeMe123")
 ADMIN_EMAIL = (os.getenv("ADMIN_EMAIL") or os.getenv("RECIPIENT_EMAIL") or "").strip().lower()
 ALERT_RECIPIENT = (os.getenv("RECIPIENT_EMAIL") or "").strip().lower()      # بريد استقبال التنبيهات الأمنية
 NOTIFY = os.getenv("EMAIL_NOTIFICATIONS_ENABLED", "True").strip().lower() in ("1", "true", "yes", "on")
+# مدير النظام الكامل (حساب منفصل عن المعيد الأصل): يُنشأ على الاستضافة فقط عند ضبط SUPER_PASS
+SUPER_USER = os.getenv("SUPER_USER", "owner").strip().lower()
+SUPER_PASS = os.getenv("SUPER_PASS", "")
+SUPER_EMAIL = (os.getenv("SUPER_EMAIL") or os.getenv("ADMIN_EMAIL") or "").strip().lower()
+# مفتاح داخلي لاشتقاق رموز التحضير المتغيّرة (يُشتق من أسرارك إن لم يُضبط)
+APP_SECRET = clean_secret(os.getenv("APP_SECRET", "")) or (os.getenv("SYNC_API_KEY", "") + "|" + os.getenv("ADMIN_PASS", "") + "|ttA")
 SYNC_API_KEY = clean_secret(os.getenv("SYNC_API_KEY", "change-me"))
 CLOUD_URL = normalize_url(os.getenv("CLOUD_URL", ""))
 SITE_URL = normalize_url(os.getenv("SITE_URL", ""))
@@ -50,6 +56,10 @@ def warnings() -> list[str]:
     weak = len(ADMIN_PASS) < 10 or ADMIN_PASS.lower() in ("changeme123", "123456", "12345678", "admin", "admin123", "password")
     if weak and MODE == "cloud":
         w.append("ADMIN_PASS على الاستضافة ضعيفة (أقل من 10 أحرف أو شائعة) — الموقع علني على الإنترنت، استخدم كلمة سر قوية")
+    if MODE == "cloud" and not SUPER_PASS:
+        w.append("SUPER_PASS غير مضبوط: لن يوجد حساب «مدير النظام» (لوحة /super للتسجيل والإعلانات). ضع SUPER_USER و SUPER_PASS")
+    elif MODE == "cloud" and (len(SUPER_PASS) < 12):
+        w.append("SUPER_PASS قصيرة: استخدم 12 حرفاً على الأقل لحساب مدير النظام")
     if MODE == "local":
         p = url_problem(CLOUD_URL)
         if p:

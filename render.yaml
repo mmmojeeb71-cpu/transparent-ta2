@@ -21,6 +21,14 @@ services:
         sync: false
       - key: ADMIN_EMAIL
         sync: false
+      - key: SUPER_USER
+        value: owner
+      - key: SUPER_PASS
+        sync: false
+      - key: SUPER_EMAIL
+        sync: false
+      - key: APP_SECRET
+        generateValue: true
       - key: SITE_URL
         sync: false
       - key: BREVO_API_KEY

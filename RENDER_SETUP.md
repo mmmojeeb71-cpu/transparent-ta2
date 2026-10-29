@@ -1,4 +1,4 @@
-# إعداد Render خطوة بخطوة (النسخة 2.2)
+# إعداد Render خطوة بخطوة (النسخة 3.0)
 
 ## 1) إعدادات الخدمة
 | الحقل | القيمة |
@@ -11,6 +11,8 @@
 
 ## 2) Environment: المتغيرات المطلوبة (راجع render.env.example)
 `APP_MODE=cloud` • `PYTHON_VERSION=3.11.9` • `DATABASE_URL` • `SYNC_API_KEY` • `ADMIN_USER` • `ADMIN_PASS` • `ADMIN_EMAIL` • `SITE_URL` • `BREVO_API_KEY` • `MAIL_FROM_EMAIL`
+
+**جديد في 3.0:** `SUPER_USER` (مثل owner) • `SUPER_PASS` (12+ حرفاً، حساب مدير النظام ولوحة `/super`) • `SUPER_EMAIL` • `APP_SECRET` (اختياري). التسجيل يحتاج Brevo ليصل بريد التأكيد (أو يرحّله اللابتوب عند المزامنة).
 
 بعد أي تعديل في Environment اضغط Save وانتظر إعادة النشر (Deploy) حتى يظهر Live.
 

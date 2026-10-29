@@ -5,12 +5,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import current, get_db, has_perm, log, lt, need, setting
+from ..core import STAFF, current, get_db, has_perm, log, lt, need, rate, setting
 from ..database import Batch, Comment, Link, Material, Subject, User
 
 router = APIRouter()
 UP = Depends(need("materials.upload"))
-MAX_MB = 50
+BLOCKED_EXT = {".exe", ".bat", ".cmd", ".com", ".scr", ".msi", ".js", ".vbs", ".ps1", ".sh", ".html", ".htm", ".svg", ".php", ".jar", ".dll"}
 
 
 def _all(db, u):
@@ -24,8 +24,7 @@ def _yt_ok(url):
 # ── المواد الدراسية (Subjects)
 @router.get("/api/subjects")
 def subjects(u: User = Depends(current), db: Session = Depends(get_db)):
-    on = {x.id: (x.name or x.username) for x in db.query(User).filter_by(role="admin")}
-    on.update({x.id: (x.name or x.username) for x in db.query(User)})
+    on = {x.id: (x.name or x.username) for x in db.query(User).filter(User.role.in_(STAFF))}
     bn = {b.id: b.name for b in db.query(Batch)}
     return [{"id": s.id, "name": s.name, "code": s.code, "owner": on.get(s.owner_id, ""), "batch_id": s.batch_id,
              "batch": bn.get(s.batch_id, "كل الدفعات"), "description": s.description}
@@ -43,7 +42,7 @@ class SubjectIn(BaseModel):
 def add_subject(b: SubjectIn, db: Session = Depends(get_db), me=UP):
     if not b.name.strip():
         raise HTTPException(422, "اسم المادة مطلوب")
-    db.add(Subject(name=b.name.strip(), code=b.code.strip(), owner_id=me.id, batch_id=b.batch_id or None,
+    db.add(Subject(name=b.name.strip(), code=b.code.strip(), batch_id=b.batch_id or None,
                    description=b.description))
     db.commit()
     return {"ok": True}
@@ -52,7 +51,7 @@ def add_subject(b: SubjectIn, db: Session = Depends(get_db), me=UP):
 @router.delete("/api/subjects/{sid}")
 def del_subject(sid: int, db: Session = Depends(get_db), me=UP):
     s = db.get(Subject, sid)
-    if s and (me.role == "admin" or s.owner_id == me.id):
+    if s:
         db.query(Material).filter_by(subject_id=sid).update({"subject_id": None})
         db.delete(s)
         db.commit()
@@ -63,7 +62,7 @@ def del_subject(sid: int, db: Session = Depends(get_db), me=UP):
 def can_download(db, u, m):
     if m.kind != "file":
         return False
-    return u.role == "admin" or m.uploader_id == u.id or (bool(m.downloadable) and has_perm(db, u, "materials.download"))
+    return u.role in STAFF or m.uploader_id == u.id or (bool(m.downloadable) and has_perm(db, u, "materials.download"))
 
 
 @router.get("/api/materials")
@@ -84,7 +83,7 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
                     "subject_id": m.subject_id, "subject": s.name if s else "", "size": m.size,
                     "can_download": can_download(db, u, m), "downloads": m.downloads, "uploader": up.get(m.uploader_id, ""),
                     "comments": cc.get(m.id, 0), "date": lt(m.created_at, "%Y-%m-%d"),
-                    "mine": m.uploader_id == u.id or u.role == "admin"})
+                    "mine": m.uploader_id == u.id or u.role in STAFF})
     return out
 
 
@@ -92,13 +91,17 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
 async def add_material(request: Request, title: str = Form(...), kind: str = Form(...), url: str = Form(""),
                        subject_id: int = Form(0), downloadable: int = Form(1),
                        file: UploadFile | None = File(None), db: Session = Depends(get_db), me=UP):
+    rate(f"upl:{me.id}", 30, 600, "رفع كثير في وقت قصير")
     m = Material(title=title.strip(), kind=kind, subject_id=subject_id or None, downloadable=downloadable, uploader_id=me.id)
     if kind == "file":
         if not file or not file.filename:
             raise HTTPException(422, "اختر ملفاً")
-        data = await file.read()
-        if len(data) > MAX_MB * 1024 * 1024:
-            raise HTTPException(413, f"الحد الأقصى {MAX_MB} ميجابايت")
+        if Path(file.filename).suffix.lower() in BLOCKED_EXT:
+            raise HTTPException(422, "هذا النوع من الملفات غير مسموح (ملفات تنفيذية أو صفحات ويب)")
+        max_mb = int(setting(db, "max_upload_mb") or 25)
+        data = await file.read(max_mb * 1024 * 1024 + 1)
+        if len(data) > max_mb * 1024 * 1024:
+            raise HTTPException(413, f"الحد الأقصى {max_mb} ميجابايت")
         name = f"{uuid.uuid4().hex[:12]}_{re.sub(r'[^A-Za-z0-9._-]', '_', file.filename)}"
         (C.UPLOAD_DIR / name).write_bytes(data)
         m.url, m.filename, m.size = name, file.filename, len(data)
@@ -121,7 +124,7 @@ def del_material(mid: int, request: Request, db: Session = Depends(get_db), me: 
     m = db.get(Material, mid)
     if not m:
         return {"ok": True}
-    if not (me.role == "admin" or (m.uploader_id == me.id and has_perm(db, me, "materials.upload"))):
+    if not (me.role in STAFF or (m.uploader_id == me.id and has_perm(db, me, "materials.upload"))):
         raise HTTPException(403, "لا تملك صلاحية الحذف")
     if m.kind == "file":
         (C.UPLOAD_DIR / Path(m.url).name).unlink(missing_ok=True)
@@ -165,6 +168,7 @@ def comments(mid: int, u: User = Depends(current), db: Session = Depends(get_db)
 
 @router.post("/api/materials/{mid}/comments")
 def add_comment(mid: int, b: TextIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    rate(f"cmt:{u.id}", 12, 60, "تعليقات كثيرة، انتظر قليلاً")
     if setting(db, "comments_enabled") != "1":
         raise HTTPException(403, "التعليقات معطّلة حالياً")
     t = b.text.strip()

@@ -17,6 +17,13 @@ def process_outbox(limit=10):
     with SessionLocal() as db:
         rows = db.query(Outbox).filter(Outbox.sent_at == None, Outbox.tries < MAX_TRIES).order_by(Outbox.id).limit(limit).all()   # noqa: E711
         for m in rows:
+            # حجز ذري: عملية واحدة فقط تأخذ الرسالة (يمنع الإرسال المكرر لو تعدّدت العمليات)
+            if db.query(Outbox).filter(Outbox.id == m.id, Outbox.sent_at == None, Outbox.tries == m.tries).update(      # noqa: E711
+                    {"tries": m.tries + 1}, synchronize_session=False) != 1:
+                db.rollback()
+                continue
+            db.commit()
+            db.refresh(m)
             try:
                 send_mail(m.to_addr, m.subject, m.html)
                 m.sent_at, m.html, m.last_error = now(), "", ""
@@ -24,12 +31,12 @@ def process_outbox(limit=10):
             except MailError as e:
                 m.last_error = str(e)[:240]
                 if e.offline:
+                    m.tries = max(0, m.tries - 1)
                     db.commit()
                     break                                         # لا إنترنت: توقف وأعد المحاولة لاحقاً دون حرق المحاولات
-                m.tries = MAX_TRIES if e.permanent else m.tries + 1
+                m.tries = MAX_TRIES if e.permanent else m.tries
                 failed += 1
             except Exception as e:                                # noqa: BLE001
-                m.tries += 1
                 m.last_error = str(e)[:240]
                 failed += 1
             db.commit()

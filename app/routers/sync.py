@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import get_db, log, lt, set_setting, setting
+from ..core import get_db, log, lt, primary_id, set_setting, setting, username_taken
 from ..database import (Attempt, Attendance, Batch, Event, LabSession, Outbox, Quiz, SessionLocal, SyncLog, User, now)
 from ..mailer import MailError, mail_configured, provider, send_mail
 from ..netutil import explain_exc, url_problem
@@ -26,7 +26,17 @@ def _iso(s):
 
 
 # ───────── جهة اللابتوب
+def _scope(db):
+    """كل المزامنة تخص المعيد الأصل فقط؛ المعيدون السحابيون الآخرون لا يظهرون هنا إطلاقاً."""
+    pid = primary_id(db)
+    if pid is None:
+        raise HTTPException(503, "لا يوجد حساب معيد أصل بعد")
+    db.tenant = pid
+    return pid
+
+
 def build_payload(db):
+    _scope(db)
     bn = {b.id: b.name for b in db.query(Batch)}
     sess = db.query(LabSession).all()
     suid = {s.id: s.uid for s in sess}
@@ -114,6 +124,7 @@ def push_now(db: Session, force=False):
     """رفع التغييرات (إن وُجدت) ثم السحب دائماً: تحضير الطلاب الأونلاين وأحداث السحابة، ثم ترحيل بريد السحابة إن لزم."""
     if C.MODE != "local":
         return False, "المزامنة تُشغَّل من اللابتوب (APP_MODE=local)"
+    _scope(db)
     bad = url_problem(C.CLOUD_URL)
     if bad:
         set_setting(db, "sync_error", f"CLOUD_URL: {bad}")
@@ -168,6 +179,7 @@ def lt_now():
 
 
 def pull(db: Session) -> dict:
+    _scope(db)
     since = int(setting(db, "cloud_event_cursor") or 0)
     d = _call(f"/api/sync/pull?since={since}")
     sess = {s.uid: s for s in db.query(LabSession)}
@@ -218,6 +230,8 @@ def relay_outbox(db: Session) -> int:
 
 
 def sync_status(db):
+    if C.MODE == "local":
+        _scope(db)
     pending = False
     if C.MODE == "local" and C.CLOUD_URL:
         payload = build_payload(db)
@@ -255,6 +269,7 @@ class SyncIn(BaseModel):
 @router.post("/api/sync/receive")
 def receive(b: SyncIn, x_api_key: str = Header(default=""), db: Session = Depends(get_db)):
     _key(x_api_key)
+    _scope(db)
 
     def batch_id(name):
         if not name:
@@ -268,6 +283,8 @@ def receive(b: SyncIn, x_api_key: str = Header(default=""), db: Session = Depend
     umap = {}
     for s in b.students:
         u = db.query(User).filter_by(username=s["username"]).first()
+        if not u and username_taken(s["username"]):
+            continue                                             # الاسم محجوز لمعيد آخر على المنصة
         if not u:
             u = User(username=s["username"], role="student", pw_hash=s["pw_hash"])
             db.add(u)
@@ -324,6 +341,7 @@ def receive(b: SyncIn, x_api_key: str = Header(default=""), db: Session = Depend
 @router.get("/api/sync/pull")
 def pull_ep(since: int = 0, x_api_key: str = Header(default=""), db: Session = Depends(get_db)):
     _key(x_api_key)
+    _scope(db)
     users = {u.id: u.username for u in db.query(User)}
     ses = {s.id: s for s in db.query(LabSession)}
     bn = {b.id: b.name for b in db.query(Batch)}

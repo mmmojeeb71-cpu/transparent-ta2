@@ -5,7 +5,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import (PERMS, admin_only, current, enqueue, get_db, log, lt, need)
+from ..core import (PERMS, STAFF, admin_only, current, enqueue, get_db, log, lt, need, setting, username_taken)
 from ..emailtpl import render
 from ..database import Attempt, Attendance, Batch, Comment, Grant, User, now
 from ..security import gen_password, hash_pw
@@ -72,16 +72,18 @@ class EmailsIn(BaseModel):
 @router.post("/api/admin/students")
 def add_students(b: EmailsIn, request: Request, db: Session = Depends(get_db), me=S):
     made, skipped = 0, []
+    cap = int(setting(db, "max_students") or 500)
+    have = db.query(User).filter_by(role="student").count()
     for raw in b.emails:
         parts = [p.strip() for p in re.split(r"[,;\t]", raw) if p.strip()]
         email = next((p for p in parts if "@" in p), "").lower()
         name = next((p for p in parts if "@" not in p), "")
-        if not EMAIL_RE.match(email) or db.query(User).filter_by(email=email).first():
+        if not EMAIL_RE.match(email) or db.query(User).filter_by(email=email).first() or have + made >= cap:
             skipped.append(raw.strip())
             continue
         base = re.sub(r"[^a-z0-9._]", "", email.split("@")[0]) or "student"
         un, n = base, 1
-        while db.query(User).filter_by(username=un).first():
+        while username_taken(un) or un in (C.ADMIN_USER, C.SUPER_USER):
             n += 1
             un = f"{base}{n}"
         pw = gen_password()
@@ -161,7 +163,7 @@ def bulk(b: BulkIn, request: Request, db: Session = Depends(get_db), me=S):
         elif b.action == "set_batch":
             u.batch_id = b.batch_id or None
         elif b.action == "delete":
-            if me.role != "admin":
+            if me.role not in STAFF:
                 raise HTTPException(403, "الحذف للمعيد فقط")
             db.query(Attendance).filter_by(user_id=u.id).delete()
             db.query(Attempt).filter_by(user_id=u.id).delete()
@@ -178,10 +180,12 @@ def _queue_credentials(db, u, pw):
     codes = [("اسم المستخدم", u.username), ("كلمة السر", pw)]
     if C.SITE_URL:
         codes.append(("رابط المنصّة (من أي مكان)", C.SITE_URL))
-    if C.HOTSPOT_SSID:
-        codes.append(("شبكة المعمل (Wi-Fi)", C.HOTSPOT_SSID))
-    if C.LOCAL_URL:
-        codes.append(("رابط المعمل (داخل الشبكة)", C.LOCAL_URL))
+    owner = db.get(User, u.owner_id) if u.owner_id else None
+    if owner is not None and owner.role == "admin":              # شبكة المعمل المحلية تخص المعيد الأصل فقط
+        if C.HOTSPOT_SSID:
+            codes.append(("شبكة المعمل (Wi-Fi)", C.HOTSPOT_SSID))
+        if C.LOCAL_URL:
+            codes.append(("رابط المعمل (داخل الشبكة)", C.LOCAL_URL))
     html = render(f"مرحباً {u.name or u.username}، هذه بيانات دخولك", preheader="بيانات الدخول إلى منصّة المعمل",
                   intro="تم إنشاء حسابك في منصّة <b>Transparent TA</b>. استخدم البيانات التالية لتسجيل الدخول:",
                   codes=codes, button=("فتح المنصّة", C.SITE_URL) if C.SITE_URL else None,

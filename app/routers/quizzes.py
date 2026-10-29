@@ -1,10 +1,12 @@
 import json, random, uuid
+import re
 from datetime import timedelta
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import admin_only, current, enqueue, get_db, log, mail_html, need, secs
+from .. import antifraud as AF
+from ..core import admin_only, client, current, enqueue, get_db, log, lt, mail_html, need, rate, secs
 from ..database import Attempt, Attendance, Batch, LabSession, Quiz, User, now
 from ..quizparse import extract_text, parse_questions
 
@@ -153,8 +155,9 @@ def results(qid: int, db: Session = Depends(get_db), _=Q):
     for a, u in rows:
         pct = round(100 * a.score / a.total, 1) if a.total else 0
         out.append({"user_id": u.id, "name": u.name or u.username, "score": a.score, "total": a.total, "percent": pct,
-                    "passed": pct >= pp, "violations": a.violations, "auto": bool(a.auto),
-                    "seconds": int((a.submitted_at - a.started_at).total_seconds())})
+                    "passed": pct >= pp and not a.invalid, "violations": a.violations, "auto": bool(a.auto),
+                    "seconds": int((a.submitted_at - a.started_at).total_seconds()),
+                    "risk": a.risk or 0, "level": _level(a.risk or 0), "invalid": bool(a.invalid)})
     return out
 
 
@@ -167,9 +170,100 @@ def reset_attempt(qid: int, uid: int, request: Request, db: Session = Depends(ge
     return {"ok": True}
 
 
+def _level(score: int) -> str:
+    return "high" if score >= 50 else "medium" if score >= 25 else "low"
+
+
+def _flags(at) -> dict:
+    try:
+        d = json.loads(at.flags or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _log_items(at) -> list:
+    try:
+        return json.loads(at.answers_log or "[]")
+    except ValueError:
+        return []
+
+
+def _answers(at) -> dict:
+    try:
+        d = json.loads(at.answers or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def score_risk(at, similar=0) -> dict:
+    fl = _flags(at)
+    r = AF.risk(violations=at.violations or 0, gaps=at.gaps or 0, fast=AF.fast_ratio(_log_items(at)),
+                tab_switches=at.tab_switches or 0, blocked=at.blocked or 0, ip_changes=at.ip_changes or 0,
+                fp_changed=1 if fl.get("fp_changed") else 0, similar=similar)
+    at.risk, fl["list"] = r["score"], r["flags"]
+    at.flags = json.dumps(fl, ensure_ascii=False)
+    return r
+
+
+def _similar(db, q, o):
+    items = []
+    for at in db.query(Attempt).filter(Attempt.quiz_id == q.id, Attempt.submitted_at != None):   # noqa: E711
+        qs, _, idx = _selected(q, at, o)
+        ans = _answers(at)
+        wrong = {i: ans[str(i)] for i in idx if str(i) in ans and ans[str(i)] != qs[i]["answer"]}
+        u = db.get(User, at.user_id)
+        items.append({"id": at.user_id, "name": (u.name or u.username) if u else str(at.user_id), "wrong": wrong,
+                      "at": at.submitted_at.timestamp(), "ip": at.ip})
+    return AF.similar_pairs(items)
+
+
+@router.get("/api/admin/quizzes/{qid}/monitor")
+def monitor(qid: int, db: Session = Depends(get_db), _=Q):
+    """مراقبة حيّة: من يجيب الآن، آخر نبض، المخالفات، درجة الخطر، وأزواج التشابه المشبوهة."""
+    q = db.get(Quiz, qid)
+    if not q:
+        raise HTTPException(404, "غير موجود")
+    o = qopts(q)
+    pairs = _similar(db, q, o)
+    sim = {}
+    for p in pairs:
+        for k in ("a", "b"):
+            sim[p[k]] = sim.get(p[k], 0) + 1
+    rows = []
+    for at, u in db.query(Attempt, User).join(User, User.id == Attempt.user_id).filter(Attempt.quiz_id == qid):
+        r = score_risk(at, sim.get(u.id, 0))
+        rows.append({"user_id": u.id, "name": u.name or u.username, "done": bool(at.submitted_at), "invalid": bool(at.invalid),
+                     "answered": len(_answers(at)), "ping_ago": int((now() - at.last_ping).total_seconds()) if at.last_ping else None,
+                     "violations": at.violations, "gaps": at.gaps, "blocked": at.blocked, "risk": r["score"], "level": r["level"],
+                     "flags": r["flags"]})
+    db.commit()
+    rows.sort(key=lambda x: (-x["risk"], x["name"]))
+    return {"active": bool(q.active), "remaining": secs(q.started_at + timedelta(seconds=q.duration)) if q.active and q.started_at else 0,
+            "rows": rows, "pairs": pairs}
+
+
+@router.post("/api/admin/quizzes/{qid}/invalidate/{uid}")
+def invalidate(qid: int, uid: int, request: Request, db: Session = Depends(get_db), me=Q):
+    at = db.query(Attempt).filter_by(quiz_id=qid, user_id=uid).first()
+    u = db.get(User, uid)
+    if not at or not u:
+        raise HTTPException(404, "غير موجود")
+    fl = _flags(at)
+    fl["orig_score"] = at.score
+    at.invalid, at.score, at.flags = 1, 0, json.dumps(fl, ensure_ascii=False)
+    if not at.submitted_at:
+        at.submitted_at, at.total = now(), at.total or 0
+    db.commit()
+    log(db, "quiz_invalidate", "warn", me, target=u.username, detail=f"كويز #{qid}", request=request)
+    return {"ok": True}
+
+
 # ───────── الطالب
 class TabIn(BaseModel):
     tab_id: str
+    fp: str = ""
 
 
 class SubmitIn(TabIn):
@@ -179,6 +273,53 @@ class SubmitIn(TabIn):
 
 class EvIn(TabIn):
     type: str
+
+
+class AnsIn(TabIn):
+    id: int                 # رقم السؤال الأصلي
+    k: int                  # مفتاح الخيار الأصلي
+    pos: int                # ترتيب السؤال في قائمة هذا الطالب
+    t: int = 0              # ms منذ بدء الكويز حسب ساعة المتصفح (للكشف عن السرعة غير البشرية فقط)
+
+
+def _per_q(q, n):
+    return max(5, q.duration // max(1, n))
+
+
+def _fp(b) -> str:
+    return re.sub(r"[^0-9a-f]", "", (b.fp or "").lower())[:64]
+
+
+def _attempt(db, qid, u, b, request=None):
+    q = db.get(Quiz, qid)
+    at = db.query(Attempt).filter_by(quiz_id=qid, user_id=u.id).first()
+    if not q or not at:
+        raise HTTPException(404, "لا توجد محاولة")
+    if at.tab_id != b.tab_id and not at.submitted_at:
+        raise HTTPException(409, "تم فتح الكويز في تبويب آخر، وهذا التبويب لم يعد صالحاً")
+    return q, at
+
+
+def _touch(db, at, b, request):
+    """نبض: يحدّث آخر اتصال، ويرصد الانقطاع وتغيّر IP وبصمة الجهاز."""
+    n = now()
+    if at.last_ping and (n - at.last_ping).total_seconds() > 25:
+        at.gaps = (at.gaps or 0) + 1
+    at.last_ping = n
+    ip = request.client.host if request.client else ""
+    xf = request.headers.get("x-forwarded-for", "")
+    if C.MODE == "cloud" and xf:
+        ip = xf.split(",")[0].strip()
+    if ip and at.ip and ip != at.ip:
+        at.ip_changes = (at.ip_changes or 0) + 1
+        at.ip = ip
+    fp = _fp(b)
+    if fp:
+        if at.fp and at.fp != fp:
+            fl = _flags(at)
+            fl["fp_changed"] = 1
+            at.flags = json.dumps(fl)
+        at.fp = at.fp or fp
 
 
 @router.post("/api/student/quiz/{qid}/start")
@@ -197,17 +338,20 @@ def start(qid: int, b: TabIn, request: Request, u: User = Depends(current), db: 
     if not at:
         if secs(q.started_at + timedelta(minutes=o["join_minutes"] or q.duration / 60)) == 0:
             raise HTTPException(403, "انتهت مهلة الدخول للكويز")
-        at = Attempt(quiz_id=qid, user_id=u.id, ip=request.client.host if request.client else "")
+        ip, _ = client(request)
+        at = Attempt(quiz_id=qid, user_id=u.id, ip=ip, fp=_fp(b), last_ping=now())
         db.add(at)
         db.flush()
         log(db, "quiz_start", "info", u, target=q.title, request=request)
     elif at.tab_id and at.tab_id != b.tab_id:
+        at.tab_switches = (at.tab_switches or 0) + 1
         log(db, "multi_tab", "high", u, target=q.title, detail="فتح الكويز في تبويب/نافذة ثانية أثناء محاولة قائمة", request=request)
     at.tab_id = b.tab_id
+    _touch(db, at, b, request)
     db.commit()
     left = q.duration - int((now() - at.started_at).total_seconds())
     if left <= 0:
-        _finalize(db, q, at, {}, o, True)
+        _finalize(db, q, at, _answers(at), o, True)
         raise HTTPException(409, "انتهى وقتك")
     qs, rnd, idx = _selected(q, at, o)
     out = []
@@ -216,24 +360,90 @@ def start(qid: int, b: TabIn, request: Request, u: User = Depends(current), db: 
         if qs[i]["type"] != "tf" and o["shuffle_opts"]:
             rnd.shuffle(opts)
         out.append({"id": i, "q": qs[i]["q"], "options": [{"k": k, "t": t} for k, t in opts]})
-    return {"remaining": left, "questions": out, "violations": at.violations,
+    return {"remaining": left, "elapsed": int((now() - at.started_at).total_seconds()), "questions": out,
+            "violations": at.violations, "saved": _answers(at),
             "opts": {"time_mode": o["time_mode"], "allow_back": o["allow_back"], "max_violations": o["max_violations"],
-                     "per_q": max(5, q.duration // max(1, len(idx)))}}
+                     "per_q": _per_q(q, len(idx))}}
+
+
+@router.post("/api/student/quiz/{qid}/answer")
+def answer(qid: int, b: AnsIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    """حفظ فوري لكل إجابة على الخادم: لا يمكن تغيير سؤال انتهت نافذته، ولا يعتمد الخادم على ما يرسله المتصفح عند التسليم."""
+    rate(f"ans:{u.id}", 90, 60, "إرسال سريع جداً")
+    q, at = _attempt(db, qid, u, b)
+    if at.submitted_at:
+        raise HTTPException(409, "تم تسليم الكويز")
+    o = qopts(q)
+    qs, _, idx = _selected(q, at, o)
+    elapsed = (now() - at.started_at).total_seconds()
+    if elapsed > q.duration + 3:
+        _finalize(db, q, at, _answers(at), o, True)
+        raise HTTPException(409, "انتهى الوقت")
+    if b.pos < 0 or b.pos >= len(idx) or idx[b.pos] != b.id or b.k < 0 or b.k >= len(qs[b.id]["options"]):
+        raise HTTPException(422, "إجابة غير صالحة")
+    if o["time_mode"] == "per_question" and elapsed > (b.pos + 1) * _per_q(q, len(idx)) + 4:
+        log(db, "late_answer", "warn", u, target=q.title, detail=f"إجابة السؤال {b.pos + 1} بعد انتهاء وقته", request=request)
+        return {"ok": False, "late": True}
+    ans = _answers(at)
+    if o["time_mode"] == "per_question" and str(b.id) in ans:
+        return {"ok": True, "kept": True}                    # لا تعديل مع الوقت لكل سؤال
+    ans[str(b.id)] = b.k
+    lg = _log_items(at)
+    lg.append([b.pos, b.k, max(0, int(b.t))])
+    at.answers, at.answers_log = json.dumps(ans), json.dumps(lg[-400:])
+    _touch(db, at, b, request)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/api/student/quiz/{qid}/ping")
+def ping(qid: int, b: TabIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    rate(f"ping:{u.id}", 30, 60, "نبضات كثيرة")
+    q, at = _attempt(db, qid, u, b)
+    if at.submitted_at:
+        return {"done": True}
+    _touch(db, at, b, request)
+    db.commit()
+    left = q.duration - int((now() - at.started_at).total_seconds())
+    return {"remaining": max(0, left), "active": bool(q.active), "violations": at.violations}
+
+
+COUNTED = ("hidden", "blur", "fullscreen_exit")
+BLOCKED = ("copy", "paste", "cut", "contextmenu", "blocked_key", "print", "devtools")
 
 
 @router.post("/api/student/quiz/{qid}/event")
 def event(qid: int, b: EvIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    rate(f"ev:{u.id}", 60, 60, "أحداث كثيرة")
     q = db.get(Quiz, qid)
     at = db.query(Attempt).filter_by(quiz_id=qid, user_id=u.id).first()
     if not q or not at or at.submitted_at:
         return {"violations": 0}
-    counted = b.type in ("hidden", "blur", "fullscreen_exit")
+    counted = b.type in COUNTED
     if counted:
         at.violations += 1
+    elif b.type in BLOCKED:
+        at.blocked = (at.blocked or 0) + 1
     db.commit()
-    log(db, "quiz_violation", "warn" if counted else "info", u, target=q.title,
-        detail=f"{b.type} (مجموع المخالفات {at.violations})", request=request)
-    return {"violations": at.violations}
+    if counted or at.blocked <= 3:
+        log(db, "quiz_violation" if counted else "quiz_blocked_key", "warn" if counted else "info", u, target=q.title,
+            detail=f"{b.type} (مجموع المخالفات {at.violations})", request=request)
+    o = qopts(q)
+    closed = False
+    if counted and o["max_violations"] and at.violations >= o["max_violations"]:
+        _close(db, q, at, u, o, request, "تجاوز الحد الأقصى للمخالفات")
+        closed = True
+    return {"violations": at.violations, "closed": closed}
+
+
+def _close(db, q, at, u, o, request, why):
+    _finalize(db, q, at, _answers(at), o, True)
+    r = score_risk(at)
+    db.commit()
+    pct = round(100 * at.score / at.total, 1) if at.total else 0
+    log(db, "quiz_submit", "info", u, target=q.title, detail=f"{at.score}/{at.total} ({pct}%) — {why}", request=request)
+    if r["level"] == "high":
+        log(db, "quiz_risk_high", "high", u, target=q.title, detail="درجة الخطر " + str(r["score"]) + ": " + "، ".join(f["why"] for f in r["flags"]), request=request)
 
 
 @router.post("/api/student/quiz/{qid}/submit")
@@ -249,11 +459,20 @@ def submit(qid: int, b: SubmitIn, request: Request, u: User = Depends(current), 
             raise HTTPException(409, "تم فتح الكويز في تبويب آخر، وهذا التبويب لم يعد صالحاً")
         late = (now() - at.started_at).total_seconds() > q.duration + 10
         if late:
-            log(db, "late_submit", "warn", u, target=q.title, detail="تسليم بعد انتهاء الوقت — لم تُحتسب الإجابات", request=request)
-        _finalize(db, q, at, {} if late else b.answers, o, b.auto)
+            log(db, "late_submit", "warn", u, target=q.title, detail="تسليم بعد انتهاء الوقت — اعتُمد المحفوظ على الخادم فقط", request=request)
+        final = _answers(at)                                  # المرجع هو المحفوظ على الخادم
+        if not late and o["time_mode"] == "total":
+            for k, v in (b.answers or {}).items():            # إجابات لم يصل حفظها (انقطاع شبكة): تُقبل في وضع الوقت الكلي فقط
+                if str(k) not in final and isinstance(v, int):
+                    final[str(k)] = v
+        _finalize(db, q, at, final, o, b.auto)
+        r = score_risk(at)
+        db.commit()
         pct = round(100 * at.score / at.total, 1) if at.total else 0
         log(db, "quiz_submit", "info", u, target=q.title,
-            detail=f"{at.score}/{at.total} ({pct}%) — مخالفات: {at.violations}{' — تسليم تلقائي' if b.auto else ''}", request=request)
+            detail=f"{at.score}/{at.total} ({pct}%) — مخالفات: {at.violations} — خطر {r['score']}{' — تسليم تلقائي' if b.auto else ''}", request=request)
+        if r["level"] == "high":
+            log(db, "quiz_risk_high", "high", u, target=q.title, detail="درجة الخطر " + str(r["score"]) + ": " + "، ".join(f["why"] for f in r["flags"]), request=request)
         if o["email_result"] and u.email:
             rows = [("الكويز", q.title)]
             if o["show_result"] == "immediate":

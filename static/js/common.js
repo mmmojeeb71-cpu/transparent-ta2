@@ -3,6 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const isStaff = r => r === 'admin' || r === 'teacher';
 const ltr = s => `<span class="ltr">${esc(s)}</span>`;
 
 /* ───── أيقونات SVG (sprite) ───── */
@@ -29,7 +30,7 @@ const ICONS = {
 };
 const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"/></svg>`;
 
-const LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="#090d16" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 25l7 7 13-15" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="#090d16" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 25l7 7 13-15" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const brand = cls => `<div class="${cls || 'nav-brand'}">${LOGO}<div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>`;
 
 /* ───── إشعارات (منطقة حيّة) ───── */
@@ -55,6 +56,7 @@ async function api(path, { method = 'GET', body, form } = {}) {
   if (r.status === 401 && !path.includes('/login')) { logout(true); return new Promise(() => {}); }
   let d = null; try { d = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع');
+  if (window.TTAds) TTAds.hook(method, path.split('?')[0]);
   return d;
 }
 async function act(fn, ok) { try { const r = await fn(); if (ok) toast(ok); return r === undefined ? true : r; } catch (e) { toast(e.message, true); } }
@@ -63,6 +65,7 @@ const soft = async (path, d = []) => { try { return await api(path); } catch (e)
 async function download(path, name) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
   if (!r.ok) return toast('تعذّر التنزيل', true);
+  if (window.TTAds) TTAds.hook('GET', path.split('?')[0]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
@@ -82,7 +85,7 @@ function ring(el, rem, total, label) {
   const p = total > 0 ? Math.max(0, Math.min(1, rem / total)) : 0, off = (RING_C * (1 - p)).toFixed(1);
   const cls = 'ringbox ' + (rem <= 0 ? 'ended' : rem <= 30 ? 'warn' : '');
   if (!el.firstChild) {
-    el.innerHTML = `<svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="54" class="rt"/><circle cx="60" cy="60" r="54" class="rp" stroke="#10b981" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="${RING_C.toFixed(1)}"/></svg><div class="rc"><b></b><span></span></div>`;
+    el.innerHTML = `<svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="54" class="rt"/><circle cx="60" cy="60" r="54" class="rp" stroke="#a855f7" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="${RING_C.toFixed(1)}"/></svg><div class="rc"><b></b><span></span></div>`;
   }
   el.className = cls;
   el.querySelector('.rp').setAttribute('stroke-dashoffset', off);

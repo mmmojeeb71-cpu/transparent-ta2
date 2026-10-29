@@ -1,25 +1,18 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark light">
-
-<!-- إضافات تحسين محركات البحث (SEO) والظهور بالاسمين العربي والإنجليزي -->
-<title>Transparent TA | المجيب للتحضير - نظام إدارة المعامل والتحضير الأكاديمي</title>
-<meta name="description" content="منصة Transparent TA أو نظام المجيب للتحضير لإدارة المعامل الجامعية والأكاديمية بكفاءة عالية.">
-<meta name="keywords" content="Transparent TA, المجيب للتحضير, نظام التحضير الجامعي, مجيب عادل, lab management, attendance system">
-
 <!-- كود إثبات الملكية الخاص بـ Google Search Console -->
 <meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" />
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>تسجيل الدخول — Transparent TA</title>
 <script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__">
 </head>
-<body>
+<body data-page="login">
 <main class="auth" id="view">
   <form class="card" id="f" method="post" action="#" autocomplete="on">
-    <div class="auth-brand"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="#090d16" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 25l7 7 13-15" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>
+    <div class="auth-brand"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="#090d16" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 25l7 7 13-15" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>
     <h1 class="fs-lg mb-3">تسجيل الدخول</h1>
     <label for="u">اسم المستخدم</label>
     <input id="u" name="username" class="ltr-in" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required>
@@ -28,7 +21,10 @@
     <button class="btn pri block mt-4" id="go">دخول</button>
     <p class="tx-danger mt-3 hide" id="diag" role="alert"></p>
     <p class="muted mt-3">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
-    <p class="mt-2"><button type="button" class="btn sm" id="thm" aria-pressed="false">تبديل المظهر</button></p>
+    <p class="mt-2 row"><button type="button" class="btn sm" id="thm" aria-pressed="false">تبديل المظهر</button><a class="btn sm" href="/welcome">الصفحة الرئيسية</a></p>
+    <p class="muted mt-3">معيد أو دكتور جديد؟ <a href="/welcome">سجّل من الصفحة الرئيسية</a>.</p>
+    <aside class="ad-slot hide" data-ad="login_side" aria-label="إعلان"></aside>
+    <aside class="ad-slot hide" data-ad="login_bottom" aria-label="إعلان"></aside>
   </form>
 </main>
 <script>
@@ -38,7 +34,7 @@
   var diag = function (m) { var d = $('#diag'); d.textContent = m; d.classList.remove('hide'); };
   window.addEventListener('error', function (e) {
     var t = e.target || {};
-    if (t.src || t.href) diag('تعذّر تحميل ملف: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — تأكد أن الخادم يعمل وحدّث الصفحة (Ctrl+F5).');
+    if ((t.src || t.href) && !/fonts\.g/.test(t.href || '')) diag('تعذّر تحميل ملف: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — تأكد أن الخادم يعمل وحدّث الصفحة (Ctrl+F5).');
   }, true);
   $('#thm').addEventListener('click', function () {
     var n = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
@@ -57,16 +53,19 @@
     e.preventDefault();
     var b = $('#go'); b.disabled = true; $('#diag').classList.add('hide');
     fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: $('#u').value.trim(), password: $('#p').value, device_id: deviceId() }) })
+      body: JSON.stringify({ username: $('#u').value.trim(), password: $('#p').value, device_id: deviceId(), fp: (window.ttaFp ? window.ttaFp() : '') }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
         if (!x.ok) throw new Error(typeof x.d.detail === 'string' ? x.d.detail : 'فشل تسجيل الدخول');
         try { localStorage.setItem('tta_token', x.d.token); } catch (e) { throw new Error('المتصفح يمنع التخزين المحلي؛ عطّل وضع الخصوصية'); }
-        location.href = x.d.role === 'admin' ? '/admin' : '/student';
+        try { sessionStorage.setItem('tta_login_ad', '1'); } catch (e) {}
+        location.href = x.d.role === 'super' ? '/super' : (x.d.role === 'admin' || x.d.role === 'teacher') ? '/admin' : '/student';
       })
       .catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); b.disabled = false; });
   });
 })();
 </script>
+<script src="/static/js/fp.js?v=__V__" async></script>
+<script src="/static/js/ads.js?v=__V__" async></script>
 </body>
 </html>

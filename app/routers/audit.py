@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import (DEFAULTS, KIND_AR, SEV, admin_only, get_db, log, lt, set_setting, setting)
+from ..core import (DEFAULTS, KIND_AR, SEV, TENANT_KEYS, admin_only, get_db, log, lt, primary_only, set_setting, setting)
 from ..database import Event, Outbox, User
 from ..emailtpl import render
 from ..mailer import MailError, mail_configured, provider, send_mail
@@ -11,6 +11,7 @@ from .sync import check_cloud, push_now, record, sync_status
 
 router = APIRouter()
 A = Depends(admin_only)
+P = Depends(primary_only)
 
 
 @router.get("/api/admin/events")
@@ -60,14 +61,20 @@ def mark_read(b: ReadIn, db: Session = Depends(get_db), _=A):
     return {"ok": True}
 
 
-SETTING_KEYS = list(DEFAULTS.keys())
+NODE_KEYS = ("max_login_fails", "lockout_minutes", "block_shared_device", "same_ip_check", "auto_sync", "tz_offset")
+
+
+def _editable(me):
+    """المعيد السحابي يضبط تنبيهاته فقط. المعيد الأصل على اللابتوب يضبط أيضاً إعدادات العقدة المحلية."""
+    return list(TENANT_KEYS) + (list(NODE_KEYS) if (me.role == "admin" and C.MODE == "local") else [])
 
 
 @router.get("/api/admin/settings")
 def get_settings(db: Session = Depends(get_db), me=A):
-    d = {k: setting(db, k) for k in SETTING_KEYS}
+    d = {k: setting(db, k) for k in _editable(me)}
+    d["editable"] = _editable(me)
     d["admin_email"] = me.email
-    d["pending_mail"] = db.query(Outbox).filter(Outbox.sent_at == None).count()      # noqa: E711
+    d["pending_mail"] = db.query(Outbox).filter(Outbox.sent_at == None).count() if me.role == "admin" else 0      # noqa: E711
     return d
 
 
@@ -79,7 +86,7 @@ def put_settings(b: dict, request: Request, db: Session = Depends(get_db), me=A)
             me.email = str(v).strip().lower()
             db.commit()
             changed.append(k)
-        elif k in SETTING_KEYS:
+        elif k in _editable(me):
             set_setting(db, k, v)
             changed.append(k)
     log(db, "settings_change", "warn", me, detail=", ".join(changed), request=request)
@@ -87,12 +94,12 @@ def put_settings(b: dict, request: Request, db: Session = Depends(get_db), me=A)
 
 
 @router.get("/api/admin/sync/status")
-def status(db: Session = Depends(get_db), _=A):
+def status(db: Session = Depends(get_db), _=P):
     return sync_status(db)
 
 
 @router.post("/api/admin/sync/now")
-def sync_now(db: Session = Depends(get_db), _=A):
+def sync_now(db: Session = Depends(get_db), _=P):
     ok, msg = push_now(db, force=True)
     if not ok:
         raise HTTPException(502, f"تعذّرت المزامنة: {msg}")
@@ -100,7 +107,7 @@ def sync_now(db: Session = Depends(get_db), _=A):
 
 
 @router.post("/api/admin/sync/test")
-def sync_test(_=A):
+def sync_test(_=P):
     if C.MODE != "local":
         raise HTTPException(400, "اختبار الاتصال يُجرى من اللابتوب")
     steps = check_cloud()
@@ -115,7 +122,7 @@ class MailTestIn(BaseModel):
 
 
 @router.post("/api/admin/mail/test")
-def mail_test(b: MailTestIn, request: Request, db: Session = Depends(get_db), me=A):
+def mail_test(b: MailTestIn, request: Request, db: Session = Depends(get_db), me=P):
     to = (b.to or me.email or "").strip()
     if "@" not in to:
         raise HTTPException(422, "اكتب بريد المستلم (أو احفظ بريد المعيد في الإعدادات)")
@@ -132,7 +139,7 @@ def mail_test(b: MailTestIn, request: Request, db: Session = Depends(get_db), me
 
 
 @router.post("/api/admin/mail/retry")
-def mail_retry(db: Session = Depends(get_db), _=A):
+def mail_retry(db: Session = Depends(get_db), _=P):
     db.query(Outbox).filter(Outbox.sent_at == None).update({"tries": 0, "last_error": ""})     # noqa: E711
     db.commit()
     sent, failed = process_outbox(50)
@@ -140,7 +147,7 @@ def mail_retry(db: Session = Depends(get_db), _=A):
 
 
 @router.get("/api/admin/diagnostics")
-def diagnostics(db: Session = Depends(get_db), _=A):
+def diagnostics(db: Session = Depends(get_db), _=P):
     pend = db.query(Outbox).filter(Outbox.sent_at == None)       # noqa: E711
     return {"version": C.VERSION, "mode": C.MODE, "warnings": C.warnings(), "mail_provider": provider(),
             "db": "PostgreSQL" if not C.DATABASE_URL.startswith("sqlite") else "SQLite",
@@ -152,7 +159,7 @@ def diagnostics(db: Session = Depends(get_db), _=A):
 
 
 @router.get("/api/admin/status")
-def live_status(db: Session = Depends(get_db), _=A):
+def live_status(db: Session = Depends(get_db), me=A):
     """مؤشرات الشريط الجانبي الحيّة (تُستعلم كل ~15 ثانية)."""
     from datetime import timedelta
     from ..core import secs
@@ -161,12 +168,14 @@ def live_status(db: Session = Depends(get_db), _=A):
     pend = db.query(Outbox).filter(Outbox.sent_at == None)       # noqa: E711
     ses = next((s for s in db.query(LabSession).order_by(LabSession.id.desc()).limit(10) if secs(s.att_until) > 0), None)
     quiz = db.query(Quiz).filter(Quiz.active == 1).first()
-    sy = sync_status(db)
+    prim = me.role == "admin"
+    sy = sync_status(db) if (prim and C.MODE == "local") else None
     return {"mode": C.MODE, "version": C.VERSION,
             "alerts": {"count": unread.count(), "high": unread.filter(Event.severity == "high").count()},
-            "mail": {"provider": provider(), "pending": pend.filter(Outbox.tries < 8).count(), "failed": pend.filter(Outbox.tries >= 8).count()},
+            "mail": {"provider": provider(), "pending": pend.filter(Outbox.tries < 8).count(), "failed": pend.filter(Outbox.tries >= 8).count()} if prim else None,
+            "role": me.role, "kind": me.kind,
             "sync": {"configured": bool(C.CLOUD_URL) and not sy["url_problem"], "pending": sy["pending"], "error": sy["error"],
-                     "last": sy["last_sync"]} if C.MODE == "local" else None,
-            "lab": {"local_url": C.LOCAL_URL, "ssid": C.HOTSPOT_SSID, "site_url": C.SITE_URL},
+                     "last": sy["last_sync"]} if sy else None,
+            "lab": {"local_url": C.LOCAL_URL, "ssid": C.HOTSPOT_SSID, "site_url": C.SITE_URL} if prim else {"site_url": C.SITE_URL},
             "attendance": {"title": ses.title, "remaining": secs(ses.att_until)} if ses else None,
             "quiz": {"title": quiz.title, "remaining": secs(quiz.started_at + timedelta(seconds=quiz.duration))} if quiz else None}

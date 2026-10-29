@@ -1,12 +1,14 @@
+import hashlib
+import re
 import secrets
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import (KIND_AR, PERMS, STATUS_AR, client, current, enqueue, get_db, log, lt, mail_html,
-                    perms_of, secs, setting, ua_short)
-from ..database import Batch, User, now
+from ..core import (KIND_AR, PERMS, STATUS_AR, ad_free, client, current, enqueue, get_db, log, lt, mail_html,
+                    perms_of, rate, secs, setting, ua_short)
+from ..database import Batch, Setting, User, now
 from ..security import hash_pw, verify_pw
 from .quizzes import DEFAULT_OPTS
 
@@ -17,16 +19,18 @@ class LoginIn(BaseModel):
     username: str
     password: str
     device_id: str = ""
+    fp: str = ""
 
 
 @router.get("/api/config")
-def config():
-    return {"mode": C.MODE, "name": C.SITE_NAME}
+def config(db: Session = Depends(get_db)):
+    return {"mode": C.MODE, "name": C.SITE_NAME, "register": C.MODE == "cloud" and setting(db, "reg_open", None) != "0"}
 
 
 @router.post("/api/login")
 def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
     ip, ua = client(request)
+    rate(f"login:{ip}", 40, 300, "محاولات دخول كثيرة من نفس الشبكة، انتظر دقائق")
     uname = b.username.strip().lower()
     u = db.query(User).filter_by(username=uname).first()
     if u and u.locked_until and u.locked_until > now():
@@ -43,9 +47,12 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
             db.commit()
         log(db, "login_fail", "warn", u, target=uname, detail="كلمة سر خاطئة" if u else "اسم مستخدم غير موجود", request=request)
         raise HTTPException(401, "اسم المستخدم أو كلمة السر غير صحيحة")
-    if u.status != "active" and u.role != "admin":
+    if u.status == "pending":
+        raise HTTPException(403, "لم يُؤكَّد بريدك بعد. افتح رسالة التفعيل في بريدك (أو اطلب إرسالها من جديد من الصفحة الترحيبية).")
+    if u.status != "active" and u.role not in ("admin", "super"):
         log(db, "login_fail", "warn", u, target=uname, detail="حساب موقوف", request=request)
-        raise HTTPException(403, "الحساب موقوف، تواصل مع المعيد")
+        raise HTTPException(403, "الحساب موقوف، تواصل مع المعيد" if u.role == "student" else "الحساب موقوف، تواصل مع مدير المنصة")
+    db.tenant = u.owner_id
     if u.role == "student":
         if not b.device_id:
             raise HTTPException(400, "تعذّر تعريف الجهاز")
@@ -58,6 +65,14 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
             log(db, "device_mismatch", "high", u, target=uname, detail="محاولة دخول من جهاز غير المسجّل", request=request)
             raise HTTPException(403, "هذا الحساب مقيّد بجهاز آخر. اطلب من المعيد إعادة ضبط الجهاز.")
         u.device_id = u.device_id or b.device_id
+        fp = re.sub(r"[^0-9a-f]", "", b.fp.lower())[:64]
+        if fp:
+            if u.fp and u.fp != fp:
+                log(db, "fp_mismatch", "warn", u, target=uname, detail="تغيّرت بصمة الجهاز مع بقاء المعرّف نفسه", request=request)
+            u.fp = u.fp or fp
+            twin = db.query(User).filter(User.fp == fp, User.id != u.id, User.role == "student").first()
+            if twin:
+                log(db, "fp_shared", "warn", u, target=uname, detail=f"بصمة الجهاز مطابقة لحساب: {twin.username}", request=request)
     replaced, prev_ip, prev_ua = bool(u.token), u.last_ip, u.last_ua
     u.token = secrets.token_urlsafe(24)
     u.fail_count, u.locked_until, u.last_login, u.last_ip, u.last_ua = 0, None, now(), ip, ua_short(ua)
@@ -75,7 +90,7 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
                     ("الوقت", lt(now(), "%Y-%m-%d %H:%M:%S")), ("عنوان IP", ip or "—"),
                     ("المتصفح / الجهاز", ua_short(ua)), ("النسخة", "محلية (داخل المعمل)" if C.MODE == "local" else "سحابية (الموقع)")],
                     "إن لم تكن أنت من سجّل الدخول فأبلغ المعيد فوراً.", level="verify"))
-    return {"token": u.token, "role": u.role, "name": u.name or u.username}
+    return {"token": u.token, "role": u.role, "name": u.name or u.username, "ad_free": ad_free(u)}
 
 
 @router.post("/api/logout")
@@ -90,7 +105,8 @@ def logout(request: Request, u: User = Depends(current), db: Session = Depends(g
 def me(u: User = Depends(current), db: Session = Depends(get_db)):
     b = db.get(Batch, u.batch_id) if u.batch_id else None
     return {"id": u.id, "name": u.name or u.username, "username": u.username, "role": u.role,
-            "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE}
+            "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE, "kind": u.kind,
+            "ad_free": ad_free(u), "ad_free_until": lt(u.ad_free_until) if u.ad_free_until else "", "email": u.email}
 
 
 @router.get("/api/meta")
@@ -113,3 +129,121 @@ def change_pw(b: PwIn, request: Request, u: User = Depends(current), db: Session
     db.commit()
     log(db, "password_change", "info", u, request=request)
     return {"ok": True}
+
+
+# ───────────── تسجيل معيد / دكتور جديد (سحابي فقط) ─────────────
+USER_RE = re.compile(r"^[a-z0-9_.]{3,32}$")
+MAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,120}\.[^@\s]{2,}$")
+
+
+class RegIn(BaseModel):
+    kind: str = "معيد"                 # معيد | دكتور
+    name: str
+    username: str
+    email: str
+    password: str
+    institution: str = ""
+    website: str = ""                  # فخّ للروبوتات (حقل مخفي): يجب أن يبقى فارغاً
+
+
+def _base(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}"
+
+
+def _vhash(t: str) -> str:
+    return hashlib.sha256(t.encode()).hexdigest()
+
+
+def _send_verify(db, u: User, request: Request):
+    tok = secrets.token_urlsafe(32)
+    u.verify_hash, u.verify_exp = _vhash(tok), now() + __import__("datetime").timedelta(hours=24)
+    db.commit()
+    url = f"{_base(request)}/verify?t={tok}"
+    enqueue(db, u.email, f"فعّل حسابك في {C.SITE_NAME}",
+            mail_html("أكّد بريدك لتفعيل الحساب", [("الاسم", u.name), ("اسم المستخدم", u.username, True), ("النوع", u.kind)],
+                      "الرابط صالح 24 ساعة. إن لم تطلب هذا الحساب فتجاهل الرسالة وسيُحذف الطلب تلقائياً.", level="verify",
+                      intro="شكراً لتسجيلك. اضغط الزر التالي لتأكيد بريدك وتفعيل حسابك مباشرة.", button=("تأكيد البريد وتفعيل الحساب", url)))
+
+
+@router.post("/api/register")
+def register(b: RegIn, request: Request, db: Session = Depends(get_db)):
+    if C.MODE != "cloud":
+        raise HTTPException(403, "التسجيل متاح على الموقع السحابي فقط")
+    if setting(db, "reg_open", None) == "0":
+        raise HTTPException(403, "التسجيل مغلق حالياً")
+    ip, _ = client(request)
+    rate(f"reg:{ip}", 5, 3600, "طلبات تسجيل كثيرة من نفس الشبكة، حاول لاحقاً")
+    if b.website:                                          # روبوت: نُرجع نجاحاً شكلياً بلا أي أثر
+        return {"ok": True}
+    kind = b.kind if b.kind in ("معيد", "دكتور") else "معيد"
+    name, uname, email = b.name.strip()[:120], b.username.strip().lower(), b.email.strip().lower()
+    if len(name) < 3:
+        raise HTTPException(422, "اكتب الاسم الكامل")
+    if not USER_RE.match(uname):
+        raise HTTPException(422, "اسم المستخدم: 3–32 حرفاً إنجليزياً صغيراً أو أرقاماً أو _ أو .")
+    if uname in (C.ADMIN_USER, C.SUPER_USER) or uname in ("admin", "root", "owner", "super", "system"):
+        raise HTTPException(409, "اسم المستخدم محجوز، اختر غيره")
+    if not MAIL_RE.match(email):
+        raise HTTPException(422, "البريد الإلكتروني غير صالح")
+    if len(b.password) < 8 or b.password.lower() == uname:
+        raise HTTPException(422, "كلمة السر 8 أحرف على الأقل")
+    rate(f"regmail:{email}", 3, 3600, "تم إرسال طلبات كثيرة لهذا البريد")
+    old = db.query(User).filter(User.username == uname).first()
+    if old and not (old.status == "pending" and old.email == email):
+        raise HTTPException(409, "اسم المستخدم مستخدم، اختر غيره")
+    if not old and db.query(User).filter(User.email == email, User.role.in_(("teacher", "admin"))).first():
+        raise HTTPException(409, "هذا البريد مسجّل مسبقاً")
+    if old:                                                # طلب سابق لم يُؤكَّد: نحدّثه ونعيد إرسال الرسالة
+        old.name, old.kind, old.institution, old.pw_hash = name, kind, b.institution.strip()[:160], hash_pw(b.password)
+        u = old
+    else:
+        u = User(username=uname, email=email, name=name, kind=kind, institution=b.institution.strip()[:160],
+                 role="teacher", status="pending", pw_hash=hash_pw(b.password), created_ip=ip)
+        db.add(u)
+        db.flush()
+        u.owner_id = u.id                                  # كل معيد «مستأجر» يملك بياناته
+    db.commit()
+    _send_verify(db, u, request)
+    log(db, "register", "info", u, target=uname, detail=f"{kind} — {email}", request=request)
+    return {"ok": True}
+
+
+class ResendIn(BaseModel):
+    email: str
+
+
+@router.post("/api/register/resend")
+def resend(b: ResendIn, request: Request, db: Session = Depends(get_db)):
+    ip, _ = client(request)
+    rate(f"resend:{ip}", 5, 3600)
+    email = b.email.strip().lower()
+    rate(f"resendm:{email}", 3, 3600)
+    u = db.query(User).filter(User.email == email, User.status == "pending", User.role == "teacher").first()
+    if u:
+        _send_verify(db, u, request)
+    return {"ok": True}                                    # نفس الرد دائماً كي لا نكشف البريدات المسجلة
+
+
+class VerifyIn(BaseModel):
+    token: str
+
+
+@router.post("/api/verify")
+def verify(b: VerifyIn, request: Request, db: Session = Depends(get_db)):
+    """التأكيد يتم بطلب POST من صفحة /verify (وليس بمجرد فتح الرابط) كي لا تفعّل برامج فحص البريد الحساب تلقائياً."""
+    ip, _ = client(request)
+    rate(f"verify:{ip}", 20, 600)
+    h = _vhash(b.token.strip())
+    u = db.query(User).filter(User.verify_hash == h).first() if len(b.token) > 20 else None
+    if not u or not u.verify_exp or u.verify_exp < now():
+        raise HTTPException(400, "الرابط غير صالح أو انتهت صلاحيته. اطلب رسالة تفعيل جديدة.")
+    u.status, u.verify_hash, u.verify_exp = "active", "", None
+    db.commit()
+    log(db, "email_verified", "info", u, target=u.username, request=request)
+    enqueue(db, u.email, f"تم تفعيل حسابك في {C.SITE_NAME}",
+            mail_html("حسابك جاهز", [("اسم المستخدم", u.username, True), ("النوع", u.kind)],
+                      "سجّل الدخول من الصفحة الرئيسية. يمكنك إضافة طلابك ودفعاتك وبدء التحضير والكويزات مباشرة.",
+                      button=("الدخول إلى حسابي", _base(request) + "/login")))
+    return {"ok": True, "username": u.username}

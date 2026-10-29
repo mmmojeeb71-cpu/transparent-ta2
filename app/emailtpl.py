@@ -10,7 +10,7 @@ import re
 from . import config as C
 
 TECH = re.compile(r"^(https?://\S+|[\w.+-]+@[\w-]+(\.[\w-]+)+|\d{1,3}(\.\d{1,3}){3}(:\d+)?|[A-Za-z0-9_.:/#@%+=~-]+)$")
-ACCENT = {"info": "#10b981", "verify": "#7c3aed", "danger": "#f43f5e"}
+ACCENT = {"info": "#6b21a8", "verify": "#7e22ce", "danger": "#f43f5e"}
 FONT = "'Segoe UI','Noto Sans Arabic','Noto Sans',Tahoma,Arial,sans-serif"
 MONO = "ui-monospace,'Cascadia Mono',Consolas,Menlo,monospace"
 
@@ -47,8 +47,8 @@ def _codes(codes) -> str:
         out.append(
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px">'
             f'<tr><td class="tx-mute" style="padding:0 0 6px;color:#475569;font-size:13px">{esc(label)}</td></tr>'
-            '<tr><td class="code" style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:12px;padding:12px 14px;'
-            f'font-family:{MONO};font-size:16px;line-height:1.5;color:#064e3b;direction:ltr;text-align:left;'
+            '<tr><td class="code" style="background:#f5f0ff;border:1px solid #c4b5fd;border-radius:12px;padding:12px 14px;'
+            f'font-family:{MONO};font-size:16px;line-height:1.5;color:#3b0764;direction:ltr;text-align:left;'
             'user-select:all;-webkit-user-select:all;-moz-user-select:all;word-break:break-all">'
             f'<span dir="ltr" style="user-select:all;-webkit-user-select:all;-moz-user-select:all">{esc(value)}</span></td></tr></table>')
     out.append('<p class="tx-mute" style="margin:0 0 6px;color:#475569;font-size:12.5px">'
@@ -58,9 +58,9 @@ def _codes(codes) -> str:
 
 def _button(label, url) -> str:
     return ('<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 6px"><tr>'
-            '<td align="center" bgcolor="#10b981" style="border-radius:12px;background:#10b981">'
+            '<td align="center" bgcolor="#6b21a8" style="border-radius:12px;background:#6b21a8">'
             f'<a href="{esc(url)}" style="display:inline-block;padding:14px 28px;font-family:{FONT};font-size:16px;font-weight:700;'
-            f'color:#03140e;text-decoration:none;border-radius:12px">{esc(label)}</a></td></tr></table>')
+            f'color:#ffffff;text-decoration:none;border-radius:12px">{esc(label)}</a></td></tr></table>')
 
 
 def render(title, *, preheader="", intro="", rows=None, codes=None, button=None, note="", level="info") -> str:
@@ -86,20 +86,20 @@ def render(title, *, preheader="", intro="", rows=None, codes=None, button=None,
 @media (prefers-color-scheme:dark){{
  .bg-page{{background:#030712!important}} .bg-card{{background:#090d16!important;border-color:#1f2a3a!important}}
  .tx{{color:#f1f5f9!important}} .tx-mute{{color:#b6c2d1!important}} .rl{{border-color:#1f2a3a!important}}
- .code{{background:#030712!important;border-color:#1f6f55!important;color:#6ee7b7!important}} .code span{{color:#6ee7b7!important}}
- .note{{background:#0f172a!important;color:#cbd5e1!important}} .seal{{background:#0f172a!important;color:#a7f3d0!important;border-color:#1f6f55!important}}
+ .code{{background:#030712!important;border-color:#6b21a8!important;color:#d8b4fe!important}} .code span{{color:#d8b4fe!important}}
+ .note{{background:#0f172a!important;color:#cbd5e1!important}} .seal{{background:#0f172a!important;color:#e9d5ff!important;border-color:#6b21a8!important}}
 }}
 @media (max-width:480px){{ .px{{padding-left:18px!important;padding-right:18px!important}} }}
 </style></head>
 <body class="bg-page" style="margin:0;padding:0;background:#eef2f6;font-family:{FONT}">{pre}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg-page" style="background:#eef2f6"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%">
-<tr><td bgcolor="#10b981" style="background:#10b981;background-image:linear-gradient(135deg,#10b981 0%,#06b6d4 100%);border-radius:20px 20px 0 0;padding:26px 28px">
- <div style="font-family:{FONT};font-size:13px;font-weight:700;color:#03140e">AL-MUJEEB &nbsp;·&nbsp; المجيب</div>
- <div style="font-family:{FONT};font-size:24px;font-weight:800;color:#03140e;margin-top:4px">Transparent TA</div>
- <div style="font-family:{FONT};font-size:14px;color:#03140e;margin-top:2px">تحضير المعيد الشفاف</div></td></tr>
+<tr><td bgcolor="#6b21a8" style="background:#6b21a8;background-image:linear-gradient(135deg,#6b21a8 0%,#7e22ce 100%);border-radius:20px 20px 0 0;padding:26px 28px">
+ <div style="font-family:{FONT};font-size:13px;font-weight:700;color:#ffffff">AL-MUJEEB &nbsp;·&nbsp; المجيب</div>
+ <div style="font-family:{FONT};font-size:24px;font-weight:800;color:#ffffff;margin-top:4px">Transparent TA</div>
+ <div style="font-family:{FONT};font-size:14px;color:#ffffff;margin-top:2px">تحضير المعيد الشفاف</div></td></tr>
 <tr><td class="bg-card px" style="background:#ffffff;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 20px 20px;padding:26px 30px 30px;font-family:{FONT}">
- <div class="seal" style="display:inline-block;margin:0 0 16px;padding:5px 14px;border-radius:999px;border:1px solid #6ee7b7;background:#ecfdf5;color:#064e3b;font-size:12.5px;font-weight:700">🔒 رسالة مؤمّنة · لا تشارك بياناتك مع أحد</div>
+ <div class="seal" style="display:inline-block;margin:0 0 16px;padding:5px 14px;border-radius:999px;border:1px solid #c4b5fd;background:#f5f0ff;color:#3b0764;font-size:12.5px;font-weight:700">🔒 رسالة مؤمّنة · لا تشارك بياناتك مع أحد</div>
  <h1 class="tx" style="margin:0 0 14px;color:#0f172a;font-size:21px;line-height:1.5;border-inline-start:5px solid {accent};padding-inline-start:12px">{esc(title)}</h1>
  {"".join(body)}
 </td></tr>
