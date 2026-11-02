@@ -423,7 +423,7 @@ dialog.modal[open] { animation: rise var(--dur-3) var(--ease); }
 .auth { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: var(--s-4); }
 .auth .card { width: min(440px, 100%); padding: var(--s-6) var(--s-5); }
 .auth-brand { display: flex; align-items: center; gap: var(--s-3); margin-block-end: var(--s-5); }
-.auth-brand svg { width: 56px; height: 56px; flex: none; }
+.auth-brand img,.auth-brand svg { width: 56px; height: 56px; flex: none; }
 .auth-brand b { display: block; font-size: 1.4rem; line-height: 1.3; }
 .auth-brand small { color: var(--tx-mute); }
 
@@ -649,3 +649,30 @@ html.i18n-wait body{visibility:hidden}
 
 .brand-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; background: #fff; flex: none; }
 .nav-more svg { stroke-width: 3; }
+
+/* نوافذ الجوال: النموذج يتمرّر بالكامل وزر الإرسال يبقى ظاهراً دائماً */
+dialog.modal { max-height: calc(100vh - 24px); max-height: calc(100svh - 24px); }
+.mbox { max-height: calc(100vh - 24px); max-height: calc(100svh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sticky-act { position: sticky; inset-block-end: 0; z-index: 3; box-shadow: 0 0 0 10px var(--surface); }
+:root[data-theme="light"] .sticky-act { box-shadow: 0 0 0 10px #ffffff; }
+@media (max-width: 479.98px) {
+  dialog.modal { max-height: 92vh; max-height: 92svh; margin-block-end: 0; }
+  dialog.modal .mbox { max-height: 92vh; max-height: 92svh; padding-block-end: max(12px, env(safe-area-inset-bottom)); }
+  .mbox .card { padding-block-end: var(--s-6); }
+  .mbox input, .mbox select, .mbox textarea { font-size: 16px; }
+}
+
+/* ترويسة الصفحة الترحيبية على الجوال: الشعار ظاهر دائماً والأزرار مرتّبة */
+.lp-brand { display: flex; }
+@media (max-width: 479.98px) {
+  .lp-head .lp-brand { display: flex; }
+  .lp-head .lp-brand small { display: none; }
+  .lp-head .lp-brand b { font-size: 1rem; }
+  .lp-head .lp-wrap { gap: var(--s-2); }
+  .lp-head nav { width: 100%; justify-content: flex-start; gap: var(--s-2); flex-wrap: wrap; }
+  .lp-head nav .btn { flex: 1 1 auto; justify-content: center; }
+  .lp-head nav .btn.icon { flex: 0 0 auto; }
+  .lp-head .lang-sel { min-height: 44px; }
+}
+
+@media (max-width: 479.98px) { .lp-wrap .row.mt-5 > .btn.lg { flex: 1 1 100%; justify-content: center; text-align: center; } }

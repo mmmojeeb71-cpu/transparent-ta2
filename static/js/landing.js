@@ -54,7 +54,7 @@
     <label for="rp2">تأكيد كلمة السر</label><input id="rp2" type="password" dir="ltr" autocomplete="new-password" required>
     <div class="visually-hidden" aria-hidden="true"><label for="rw">اترك هذا الحقل فارغاً</label><input id="rw" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="tx-danger mt-3 hide" id="rerr" role="alert"></p>
-    <button class="btn pri block mt-4" id="rgo" type="submit">إنشاء الحساب</button>
+    <button class="btn pri block mt-4 sticky-act" id="rgo" type="submit">إنشاء الحساب</button>
     <p class="muted mt-3">بتسجيلك تؤكد أنك معيد أو دكتور وأنك مسؤول عن طلابك وبياناتهم. ستصلك رسالة تفعيل على بريدك.</p></form>`;
 
   ACT.reg = () => {
