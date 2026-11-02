@@ -30,7 +30,7 @@ const ICONS = {
 };
 const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"/></svg>`;
 
-const LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="#090d16" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 25l7 7 13-15" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LOGO = '<img class="brand-logo" src="/static/img/icon-192.png" width="44" height="44" alt="" decoding="async">';
 const brand = cls => `<div class="${cls || 'nav-brand'}">${LOGO}<div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>`;
 
 /* ───── إشعارات (منطقة حيّة) ───── */
@@ -181,8 +181,9 @@ const STATUS_ROWS = [['mode', 'النظام'], ['sync', 'المزامنة'], ['m
 function shell({ items, foot = '', who = '', status = true }) {
   const nav = document.createElement('nav'); nav.className = 'nav'; nav.setAttribute('aria-label', 'التنقل الرئيسي');
   const prim = items.filter(i => !i.sec), more = items.filter(i => i.sec);
-  const item = i => `<${i.href ? 'a href="' + esc(i.href) + '"' : 'button type="button"'} class="nav-item" data-id="${i.id}"${i.sec ? ' data-sec="1"' : ''} data-tip="${esc(i.t)}" ${i.href ? '' : 'data-a="nav"'}>${ic(i.i)}<span class="nav-label">${esc(i.t)}</span>${i.badge ? `<span class="nav-badge hide" id="nb-${i.id}" aria-live="polite">0</span>` : ''}</${i.href ? 'a' : 'button'}>`;
-  nav.innerHTML = `${brand()}<div class="nav-list">${items.map(item).join('')}${more.length ? `<button type="button" class="nav-item nav-more" data-a="more" data-tip="المزيد" aria-haspopup="dialog">${ic('more')}<span class="nav-label">المزيد</span></button>` : ''}</div>
+  let pr = 0;
+  const item = i => `<${i.href ? 'a href="' + esc(i.href) + '"' : 'button type="button"'} class="nav-item${!i.sec && pr++ >= 3 ? ' nav-x' : ''}" data-id="${i.id}"${i.sec ? ' data-sec="1"' : ''} data-tip="${esc(i.t)}" ${i.href ? '' : 'data-a="nav"'}>${ic(i.i)}<span class="nav-label">${esc(i.t)}</span>${i.badge ? `<span class="nav-badge hide" id="nb-${i.id}" aria-live="polite">0</span>` : ''}</${i.href ? 'a' : 'button'}>`;
+  nav.innerHTML = `${brand()}<div class="nav-list">${items.map(item).join('')}${items.length > 3 ? `<button type="button" class="nav-item nav-more" data-a="more" data-tip="المزيد" aria-haspopup="dialog">${ic('more')}<span class="nav-label">المزيد</span></button>` : ''}</div>
    ${status ? `<div class="nav-status"><p class="nav-h" id="sth">حالة النظام الآن</p><ul class="st-list" aria-labelledby="sth">${STATUS_ROWS.map(([k, t]) => `<li class="st" data-k="${k}" data-s=""><span class="dot" aria-hidden="true"></span><span class="st-k">${t}</span><span class="st-v">—</span></li>`).join('')}</ul></div>` : ''}
    <div class="nav-foot">${who ? `<p class="who">${who}</p>` : ''}${foot}<button type="button" class="nav-item" data-a="theme" data-tip="الوضع الفاتح/الداكن" aria-pressed="false">${ic('sun')}<span class="nav-label">تبديل المظهر</span></button><button type="button" class="nav-item" data-a="logout" data-tip="تسجيل الخروج">${ic('out')}<span class="nav-label">خروج</span></button></div>`;
   document.body.prepend(nav);

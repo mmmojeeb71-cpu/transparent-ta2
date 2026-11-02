@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config as C
@@ -184,8 +184,8 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 def _page(name):
-    def view():
-        html = (STATIC / name).read_text(encoding="utf-8").replace("__V__", BUILD)
+    def view(request: Request):
+        html = (STATIC / name).read_text(encoding="utf-8").replace("__V__", BUILD).replace("__ORIGIN__", site.base(request))
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
     return view
 
@@ -193,6 +193,11 @@ def _page(name):
 for path, f in (("/", "landing.html" if C.MODE == "cloud" else "login.html"), ("/welcome", "landing.html"), ("/login", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"),
                 ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html")):
     app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(STATIC / "favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})
 
 
 @app.get("/ads.txt", include_in_schema=False)

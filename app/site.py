@@ -71,9 +71,7 @@ def base(request: Request) -> str:
     return f"{proto}://{request.headers.get('x-forwarded-host') or request.headers.get('host') or request.url.netloc}"
 
 
-LOGO = ('<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lgs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/>'
-        '<stop offset="1" stop-color="#6b21a8"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="12" fill="none" stroke="url(#lgs)" stroke-width="3"/>'
-        '<path d="M14 25l7 7 13-15" fill="none" stroke="url(#lgs)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+LOGO = '<img class="brand-logo" src="/static/img/icon-192.png" width="40" height="40" alt="" decoding="async">'
 ICONS = {
     "start": "M5 3l14 9-14 9z", "book": "M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14zM20 17v4H6.5A2.5 2.5 0 014 18.5",
     "users": "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
@@ -120,13 +118,13 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
     return f"""<!doctype html>
 <html lang="{lang}" dir="{meta['dir']}" data-ok="{ui('c_ok')}">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<meta charset="utf-8"><meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" /><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/static/img/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png"><link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png"><meta name="theme-color" content="#6B21A8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 {'<meta name="robots" content="noindex">' if noindex else '<meta name="robots" content="index,follow,max-image-preview:large">'}
 <link rel="canonical" href="{canon}">{alts}
 <meta property="og:type" content="{kind}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="Transparent TA"><meta property="og:locale" content="{meta['locale']}">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="{b}/static/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="{b}/static/img/og.png"><script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"Transparent TA","url":"{b}/","logo":"{b}/static/img/logo.png"}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <script src="/static/js/theme.js?v={BUILD['v']}"></script>
 <link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}">
@@ -366,11 +364,11 @@ router.add_api_route("/blog/{slug}", _post_view, methods=["GET"], include_in_sch
 
 
 @router.get("/{lang}", include_in_schema=False)
-def lang_home(lang: str):
+def lang_home(request: Request, lang: str):
     """الصفحة الترحيبية بلغة محددة (اللغة تُقرأ من المسار في i18n.js)."""
     if lang not in LANGS or lang == DEFAULT:
         raise HTTPException(404)
-    page = (Path(__file__).resolve().parent.parent / "static" / "landing.html").read_text(encoding="utf-8").replace("__V__", BUILD["v"])
+    page = (Path(__file__).resolve().parent.parent / "static" / "landing.html").read_text(encoding="utf-8").replace("__V__", BUILD["v"]).replace("__ORIGIN__", base(request))
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
