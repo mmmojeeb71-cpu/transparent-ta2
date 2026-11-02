@@ -1,0 +1,308 @@
+{
+ "honest-online-quizzes": {
+  "icon": "shield",
+  "art": "shield",
+  "cat": "Cuestionarios",
+  "date": "20 de octubre de 2026",
+  "iso": "2026-10-20",
+  "title": "Cómo diseñar un cuestionario breve honesto y justo",
+  "desc": "Reglas prácticas para redactar buenas preguntas, ajustar el tiempo y mezclar el contenido de modo que se reduzcan las copias y se perjudique lo mínimo posible al estudiante honesto.",
+  "read": "Lectura de 6 minutos",
+  "sections": [
+   {
+    "h": "Empieza con un objetivo claro",
+    "id": "goal",
+    "p": [
+     "El cuestionario breve es una herramienta de evaluación formativa: su finalidad es que el estudiante y su profesor descubran dónde están las lagunas, no agobiar al estudiante. Antes de escribir, define qué quieres medir (comprensión de un concepto, seguimiento de un código, memorización de un término) y redacta cada pregunta para que sirva únicamente a ese objetivo."
+    ]
+   },
+   {
+    "h": "Escribe preguntas difíciles de copiar",
+    "id": "write",
+    "p": [
+     "Las preguntas que se responden con una búsqueda rápida se copian con facilidad. Prefiere preguntas de aplicación y de seguimiento: «¿Cuál es el resultado de este fragmento?» o «¿Cuál de las opciones corrige el error de aquí?». Y cambia los números de los ejemplos de un cuatrimestre a otro."
+    ],
+    "list": [
+     "Redacta distractores (opciones incorrectas) verosímiles, no ingenuos.",
+     "Evita «todas las anteriores» y «ninguna de las anteriores».",
+     "Mantén el enunciado breve y concreto."
+    ]
+   },
+   {
+    "h": "Ajusta el tiempo con justicia",
+    "id": "time",
+    "p": [
+     "Haz tú mismo el cuestionario, mide tu tiempo y multiplícalo por 2 o 3 para el estudiante. Un tiempo demasiado justo penaliza al estudiante honesto pero lento y beneficia a quien recurre a otra persona. Usa «tiempo por pregunta» en las pruebas sensibles y «tiempo total» en los ejercicios de práctica."
+    ]
+   },
+   {
+    "h": "Da a cada estudiante una versión distinta",
+    "id": "variants",
+    "p": [
+     "Con un banco de preguntas un 50 % mayor que el número que se muestra, y con las preguntas y las opciones mezcladas, el efecto de la copia disminuye mucho, incluso entre quienes se sientan juntos. Es más barato y más eficaz que cualquier vigilancia adicional."
+    ]
+   },
+   {
+    "h": "Lee los datos después de la prueba",
+    "id": "review",
+    "p": [
+     "Revisa el análisis de las preguntas: una pregunta que todos fallaron probablemente está mal redactada. Y examina con cautela los pares similares: la coincidencia en las respuestas correctas es normal, pero repetir una y otra vez el mismo error es lo que merece una conversación con el estudiante."
+    ]
+   },
+   {
+    "h": "Sé transparente con tus estudiantes",
+    "id": "transparent",
+    "p": [
+     "Explícales de antemano las reglas de la prueba, qué se considera una infracción y cómo se revisan las pruebas. La claridad disuade más que la amenaza y tranquiliza al estudiante honesto."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "attendance-habits": {
+  "icon": "check",
+  "art": "code",
+  "cat": "Pase de lista",
+  "date": "17 de octubre de 2026",
+  "iso": "2026-10-17",
+  "title": "Hábitos que hacen que el pase de lista del laboratorio sea rápido y preciso",
+  "desc": "Prácticas sencillas que te ahorran minutos valiosos en cada clase y reducen los errores de ausencias y retrasos.",
+  "read": "Lectura de 5 minutos",
+  "sections": [
+   {
+    "h": "Prepara todo antes de que lleguen los estudiantes",
+    "id": "prep",
+    "p": [
+     "Crea con antelación todas las clases de la semana, con títulos correlativos, para no perder tiempo creándolas durante la sesión. Comprueba que las listas están actualizadas y que el grupo correcto está vinculado a cada clase."
+    ]
+   },
+   {
+    "h": "Abre el portal en el momento oportuno",
+    "id": "open",
+    "p": [
+     "Ábrelo cuando los estudiantes ya estén sentados, no antes. Una duración de entre 5 y 10 minutos es suficiente; amplíala si hace falta. Un portal abierto demasiado tiempo fomenta los retrasos y debilita la disciplina."
+    ]
+   },
+   {
+    "h": "Usa siempre el código cambiante",
+    "id": "code",
+    "p": [
+     "Es la protección más sencilla: solo lo ven quienes están en el aula. Escríbelo en la pizarra digital o proyéctalo en la pantalla, y no lo envíes a los grupos de mensajería."
+    ]
+   },
+   {
+    "h": "Configura los retrasos",
+    "id": "late",
+    "p": [
+     "Fija un tiempo de retraso, por ejemplo 10 minutos, y comunica tu política con claridad a los estudiantes. La plataforma registra «tarde» automáticamente, de modo que no hay lugar a discusión."
+    ]
+   },
+   {
+    "h": "Revisa antes de cerrar",
+    "id": "review",
+    "p": [
+     "Mira la lista de «aún no han asistido» y nombra a quienes faltan: puede que el estudiante esté presente y no haya logrado entrar por un problema del dispositivo o de la red. Registra a mano lo necesario y después cierra."
+    ]
+   },
+   {
+    "h": "Archiva cada semana",
+    "id": "archive",
+    "p": [
+     "Exporta la tabla de asistencia a Excel cada semana y consérvala. Así te proteges ante cualquier imprevisto y te resultará más fácil preparar los avisos."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "student-study-habits": {
+  "icon": "book",
+  "art": "materials",
+  "cat": "Para estudiantes",
+  "date": "14 de octubre de 2026",
+  "iso": "2026-10-14",
+  "title": "Cómo aprovechar el laboratorio de programación y aprobar los cuestionarios breves",
+  "desc": "Un plan semanal para el estudiante: preparación antes del laboratorio, concentración durante la sesión y repaso después, con consejos para afrontar el cuestionario con calma.",
+  "read": "Lectura de 5 minutos",
+  "sections": [
+   {
+    "h": "Antes del laboratorio",
+    "id": "before",
+    "p": [
+     "Lee la hoja del ejercicio y prueba su parte más sencilla. Anota tus dudas en un papel. Y entra en la plataforma unos minutos antes de la clase para asegurarte de que tu cuenta y tu dispositivo funcionan bien."
+    ]
+   },
+   {
+    "h": "Durante el laboratorio",
+    "id": "during",
+    "p": [
+     "Registra tu asistencia en cuanto se abra el portal y después cierra las demás aplicaciones. Comenta con tu compañero la idea, no la respuesta. Pregunta al ayudante cuando te atasques: una pregunta a tiempo sale más barata que un error acumulado."
+    ]
+   },
+   {
+    "h": "Prepárate para el cuestionario",
+    "id": "quiz",
+    "p": [
+     "Los cuestionarios breves miden lo esencial. Repasa el último ejercicio y los ejemplos de la clase, y duerme bien. Antes del cuestionario, carga el móvil, comprueba la red y silencia las notificaciones."
+    ],
+    "list": [
+     "No salgas de la página del cuestionario: abandonarla es una infracción.",
+     "Lee la pregunta completa antes de ver las opciones.",
+     "Si no sabes la respuesta, descarta primero las opciones incorrectas."
+    ]
+   },
+   {
+    "h": "Después del laboratorio",
+    "id": "after",
+    "p": [
+     "Revisa tu registro y tus resultados, anota los errores que cometiste y vuelve a resolverlos. Descarga los materiales que subió tu ayudante y repásalos en las siguientes 24 horas: un repaso rápido multiplica la retención."
+    ]
+   },
+   {
+    "h": "La honestidad antes que la nota",
+    "id": "honest",
+    "p": [
+     "La nota cambia, pero la habilidad permanece. Copiar puede darte un número ahora, pero te priva de la base sobre la que se construye el resto de las asignaturas, y los sistemas actuales detectan con facilidad los patrones sospechosos."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "organize-course": {
+  "icon": "users",
+  "art": "students",
+  "cat": "Organización",
+  "date": "10 de octubre de 2026",
+  "iso": "2026-10-10",
+  "title": "Organizar la asignatura de forma digital: grupos, materiales y horarios en una hora",
+  "desc": "Un modelo práctico para configurar un período lectivo completo en la plataforma: nombres de los grupos, orden de los materiales, programación de las clases y definición de permisos.",
+  "read": "Lectura de 6 minutos",
+  "sections": [
+   {
+    "h": "Empieza por el mapa",
+    "id": "map",
+    "p": [
+     "Anota en una hoja: el número de grupos, los nombres de las asignaturas, el número previsto de clases y quién te ayuda. Este mapa te guía para configurar el sistema de una sola vez."
+    ]
+   },
+   {
+    "h": "Pon nombres con criterio",
+    "id": "names",
+    "p": [
+     "Elige un patrón de nombres fijo: «Curso-Sección-Grupo» para los grupos, «CS101 – Introducción a la programación» para las asignaturas y «Laboratorio 1: nombre del tema» para las clases. Un buen nombre ahorra mucha búsqueda más adelante."
+    ]
+   },
+   {
+    "h": "Importa a los estudiantes de una vez",
+    "id": "import",
+    "p": [
+     "Prepara un archivo CSV con dos columnas (correo y nombre) para cada grupo, súbelo, envía los datos de acceso y comprueba con los dos primeros estudiantes mediante un inicio de sesión de prueba."
+    ]
+   },
+   {
+    "h": "Sube los materiales pronto",
+    "id": "materials",
+    "p": [
+     "Sube los resúmenes de las primeras semanas y los enlaces de vídeo antes de que empiece el período. Si los archivos son grandes, es preferible un enlace de Drive a la subida directa."
+    ]
+   },
+   {
+    "h": "Delega con cautela",
+    "id": "delegate",
+    "p": [
+     "Si tienes un delegado de grupo, concédele únicamente el permiso de «subir materiales» durante un tiempo determinado y revisa de vez en cuando el registro de auditoría."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "privacy-in-education": {
+  "icon": "lock",
+  "art": "lock",
+  "cat": "Privacidad",
+  "date": "6 de octubre de 2026",
+  "iso": "2026-10-06",
+  "title": "Proteger la privacidad de los estudiantes en las herramientas de educación en línea",
+  "desc": "Lo que todo profesor debería preguntar sobre cualquier plataforma que use: ¿qué datos recopila?, ¿por qué?, ¿quién los ve? y ¿cómo se eliminan?",
+  "read": "Lectura de 5 minutos",
+  "sections": [
+   {
+    "h": "¿Por qué importa la privacidad en la educación?",
+    "id": "why",
+    "p": [
+     "Los datos de los estudiantes incluyen su nombre, su correo, sus notas y sus registros de asistencia. Son datos sensibles y un profesor los tiene a su cargo como una responsabilidad de confianza. Cualquier filtración afecta al estudiante durante años."
+    ]
+   },
+   {
+    "h": "Preguntas antes de elegir una plataforma",
+    "id": "ask",
+    "list": [
+     "¿Qué datos se recopilan exactamente?",
+     "¿Se usan la cámara, la ubicación o el micrófono?",
+     "¿Están mis datos aislados de los de otros usuarios?",
+     "¿Se venden los datos o se comparten con terceros publicitarios?",
+     "¿Cómo elimino los datos de mis estudiantes cuando me lo piden?"
+    ]
+   },
+   {
+    "h": "Principios que seguimos en Transparent TA",
+    "id": "ours",
+    "p": [
+     "Recopilar el mínimo de datos, no usar la cámara, el audio ni la ubicación, cifrar las contraseñas, aislar el espacio de cada ayudante y llevar un registro de auditoría que muestre quién hizo qué. Los detalles están en la [política de privacidad](/privacy)."
+    ]
+   },
+   {
+    "h": "¿Qué haces tú como profesor?",
+    "id": "you",
+    "p": [
+     "No compartas públicamente los datos de acceso, elimina a los estudiantes que se hayan dado de baja al terminar el período, revisa los permisos concedidos e informa a tus estudiantes de qué se recopila sobre ellos y por qué."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "remote-labs-tips": {
+  "icon": "link",
+  "art": "sync",
+  "cat": "Laboratorios",
+  "date": "2 de octubre de 2026",
+  "iso": "2026-10-02",
+  "title": "Gestionar un laboratorio que a veces funciona sin internet: guía práctica",
+  "desc": "Ideas para que el pase de lista y los cuestionarios sigan funcionando en el laboratorio cuando la conexión es débil, y para sincronizar los resultados después.",
+  "read": "Lectura de 4 minutos",
+  "sections": [
+   {
+    "h": "El problema",
+    "id": "problem",
+    "p": [
+     "Muchos laboratorios sufren una conexión intermitente. Si toda la clase depende de la conexión, cada corte hace perder tiempo y desconcierta a los estudiantes."
+    ]
+   },
+   {
+    "h": "La solución: la red local del laboratorio",
+    "id": "local",
+    "art": "sync",
+    "p": [
+     "Ejecuta la plataforma en el ordenador del laboratorio y activa un punto de acceso (Hotspot). Los estudiantes se conectan a él y abren un enlace local, con lo que el pase de lista y el cuestionario funcionan por completo sin internet. Cuando vuelve la conexión, los datos se sincronizan automáticamente con el sitio."
+    ]
+   },
+   {
+    "h": "Lista de preparación",
+    "id": "check",
+    "list": [
+     "Un ordenador conectado a la corriente y actualizado.",
+     "Comprueba el nombre de la red y el enlace local en el mensaje con los datos de acceso.",
+     "Prueba con un móvil antes de que lleguen los estudiantes.",
+     "Conserva una copia CSV de las listas."
+    ]
+   },
+   {
+    "h": "Después de la clase",
+    "id": "after",
+    "p": [
+     "Conéctate a internet y deja que la sincronización se ejecute; comprueba el indicador de éxito en los ajustes. Después exporta los informes. Así, los datos del día no se pierden pase lo que pase."
+    ]
+   }
+  ],
+  "related": []
+ }
+}

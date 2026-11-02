@@ -1,0 +1,414 @@
+{
+ "how-it-works": {
+  "group": "intro",
+  "icon": "help",
+  "art": "roles",
+  "title": "Cómo funciona el sistema: visión general de la plataforma",
+  "desc": "Conoce la idea de Transparent TA, quién la usa, cómo circulan los datos entre el profesor, el ayudante y el estudiante, y qué distingue al pase de lista y a los exámenes de la plataforma.",
+  "read": "Lectura de 8 minutos",
+  "related": [
+   "quick-start",
+   "doctor-register",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "¿Qué es la plataforma Transparent TA?",
+    "id": "what",
+    "art": "roles",
+    "p": [
+     "**Transparent TA** (pase de lista transparente del ayudante) es una plataforma web en árabe que ayuda al profesor y al ayudante a organizar los laboratorios y las clases: registrar la asistencia de los estudiantes, realizar cuestionarios breves, distribuir material didáctico y generar informes listos para exportar. Funciona desde cualquier navegador, en ordenador o en móvil, sin instalar ninguna aplicación.",
+     "La idea sobre la que se construyó la plataforma es la **transparencia**: cada acción realizada en ella queda registrada con su hora y su autor. Así, el ayudante ve quién asistió, cuándo y desde qué dispositivo; el estudiante ve su historial de asistencia y sus resultados; y los intentos de copia y de trampa se detectan en lugar de pasar en silencio."
+    ]
+   },
+   {
+    "h": "¿Quién usa la plataforma?",
+    "id": "who",
+    "p": [
+     "La plataforma tiene tres tipos de usuarios, cada uno con una interfaz y unos permisos adecuados:"
+    ],
+    "list": [
+     "**El profesor (miembro del cuerpo docente):** crea su propia cuenta, añade a sus estudiantes y grupos, abre el pase de lista, crea cuestionarios, consulta los informes y concede permisos.",
+     "**El ayudante (asistente docente):** se registra del mismo modo y obtiene un espacio de trabajo totalmente independiente, desde el que gestiona sus laboratorios, sus estudiantes, su pase de lista y sus cuestionarios.",
+     "**El estudiante:** entra con los datos que su ayudante o su profesor le envía a su correo, registra su asistencia, realiza los cuestionarios, consulta los materiales y revisa su historial."
+    ],
+    "tip": "Cada profesor o ayudante dispone de un espacio de datos **completamente aislado**: nadie ve los estudiantes, los cuestionarios ni los informes de otra persona."
+   },
+   {
+    "h": "El recorrido de uso de principio a fin",
+    "id": "journey",
+    "art": "flow",
+    "p": [
+     "Aprovechar la plataforma pasa por cinco etapas consecutivas, y en este centro encontrarás una guía detallada para cada una:"
+    ],
+    "steps": [
+     {
+      "t": "1. Crear y activar la cuenta",
+      "d": "Te registras desde la página de inicio, recibes un correo de confirmación y con un solo clic se activa tu cuenta."
+     },
+     {
+      "t": "2. Preparar a los estudiantes",
+      "d": "Creas los grupos y añades la lista de estudiantes (pegándola o con un archivo CSV); se crean sus cuentas y se les envían los datos de acceso."
+     },
+     {
+      "t": "3. Pase de lista",
+      "d": "Creas una sesión y abres el portal de asistencia; los estudiantes introducen el código cambiante que aparece en tu pantalla y registran su asistencia."
+     },
+     {
+      "t": "4. Cuestionario",
+      "d": "Subes las preguntas, ajustas las opciones e inicias el cuestionario, y supervisas a los estudiantes en tiempo real con un nivel de riesgo para cada uno."
+     },
+     {
+      "t": "5. Informes",
+      "d": "Abres el centro de informes y exportas la asistencia y los resultados en formato Excel, CSV o PDF."
+     }
+    ]
+   },
+   {
+    "h": "Dos versiones que funcionan juntas: el laboratorio y el sitio web",
+    "id": "modes",
+    "art": "sync",
+    "p": [
+     "Para el ayudante principal, la plataforma funciona en dos modos complementarios: una **versión local** en el ordenador del laboratorio, que opera en la red wifi interna aunque se corte internet, y una **versión en el sitio web** a la que los estudiantes acceden desde cualquier lugar. Los datos se sincronizan automáticamente entre ambas versiones en cuanto hay conexión, de modo que no se pierde ningún pase de lista ni ningún resultado.",
+     "En cambio, el profesor o el ayudante que crea una cuenta nueva desde el sitio web trabaja directamente en la versión en la nube, y sus datos se conservan guardados y aislados de los de los demás."
+    ]
+   },
+   {
+    "h": "¿Qué distingue al pase de lista y a los exámenes?",
+    "id": "features",
+    "p": [
+     "La plataforma no se limita a un simple formulario de asistencia, sino que añade capas de protección que hacen que hacer trampas resulte costoso y quede al descubierto:"
+    ],
+    "list": [
+     "Un **código de asistencia cambiante** de cuatro dígitos que se renueva cada 30 segundos y aparece únicamente en la pantalla del ayudante, de modo que un estudiante ausente no puede registrar su asistencia desde fuera del aula.",
+     "**Vinculación de la cuenta a un único dispositivo** y bloqueo del uso del mismo dispositivo para dos cuentas.",
+     "**Guardado de cada respuesta en el servidor en el momento en que se elige**, de modo que las respuestas no se pierden si se corta la conexión y no se puede modificar lo que ya ha vencido.",
+     "**Supervisión en directo y un nivel de riesgo** de 0 a 100 para cada estudiante, además de la detección de similitudes en las respuestas incorrectas entre compañeros.",
+     "**Registro de auditoría completo** y alertas por correo ante eventos graves."
+    ],
+    "warn": "No existe ningún sistema web que impida las trampas al 100 %. El objetivo de la plataforma es encarecer las trampas y documentarlas, para que la decisión final siga siendo tuya tras revisar las pruebas."
+   },
+   {
+    "h": "¿Adónde ir a continuación?",
+    "id": "next",
+    "p": [
+     "Si eres profesor o ayudante, empieza por la guía de [inicio rápido](/learn/quick-start) y después [registro y activación de la cuenta](/learn/doctor-register). Si eres estudiante, lee [primer acceso](/learn/student-first-login). Y para entender el mecanismo de protección, lee [cómo protegemos la integridad del examen](/learn/anti-cheat)."
+    ]
+   }
+  ]
+ },
+ "quick-start": {
+  "group": "intro",
+  "icon": "start",
+  "art": "flow",
+  "title": "Inicio rápido: de la cuenta al primer pase de lista en 10 minutos",
+  "desc": "Pasos breves y ordenados que te llevan desde la creación de la cuenta hasta el registro de la primera asistencia y la realización del primer cuestionario, con enlaces a la explicación detallada de cada paso.",
+  "read": "Lectura de 6 minutos",
+  "related": [
+   "doctor-register",
+   "doctor-students",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "Antes de empezar",
+    "id": "before",
+    "p": [
+     "Solo necesitas un correo electrónico al que puedas acceder, una lista con los nombres de los estudiantes y el correo de cada uno, y un navegador actual. No hace falta ningún programa adicional."
+    ],
+    "list": [
+     "Un correo electrónico activo para recibir el mensaje de activación.",
+     "La lista de estudiantes (nombre y correo) en un archivo de texto o en una tabla que se pueda copiar.",
+     "Un teléfono o un ordenador para mostrar la pantalla del pase de lista frente a los estudiantes."
+    ]
+   },
+   {
+    "h": "Los diez pasos",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Abre la página de inicio",
+      "d": "Pulsa «Registrarse» y elige ayudante o profesor."
+     },
+     {
+      "t": "Rellena el formulario",
+      "d": "Nombre completo, nombre de usuario en inglés, correo, universidad (opcional) y una contraseña de 8 caracteres o más."
+     },
+     {
+      "t": "Activa la cuenta",
+      "d": "Abre el mensaje de confirmación en tu correo, pulsa el enlace y después el botón «Activar cuenta»."
+     },
+     {
+      "t": "Inicia sesión",
+      "d": "Entra desde la página de inicio de sesión con tu nombre de usuario y tu contraseña."
+     },
+     {
+      "t": "Crea un grupo",
+      "d": "En «Estudiantes» añade un grupo con un nombre como «Primer curso – sección A»."
+     },
+     {
+      "t": "Añade a los estudiantes",
+      "d": "Pega una línea por estudiante con el formato correo y después nombre, o sube un archivo CSV, y pulsa «Añadir»."
+     },
+     {
+      "t": "Envía los datos de acceso",
+      "d": "Pulsa «Enviar datos de las cuentas» y cada estudiante recibirá un mensaje con su nombre de usuario y su contraseña."
+     },
+     {
+      "t": "Crea una sesión",
+      "d": "En «Pase de lista» crea una sesión y selecciona el grupo."
+     },
+     {
+      "t": "Abre el pase de lista",
+      "d": "Ajusta la duración y activa «Exigir código»; después muestra el código cambiante en la pantalla del aula."
+     },
+     {
+      "t": "Revisa los informes",
+      "d": "Al terminar la sesión abre «Informes» y exporta la tabla de asistencia."
+     }
+    ]
+   },
+   {
+    "h": "Tu primer cuestionario",
+    "id": "firstquiz",
+    "art": "quiz",
+    "p": [
+     "En «Cuestionarios» elige la sesión, escribe el título y la duración, pega las preguntas en el formato establecido o sube un archivo, revisa la vista previa y pulsa «Guardar cuestionario» y después «Iniciar». Los detalles de los formatos y las opciones están en la [guía de creación de cuestionarios](/learn/doctor-quizzes)."
+    ],
+    "tip": "La primera vez, prueba con un cuestionario de tres preguntas y con dos estudiantes de prueba antes de confiar en él para un examen real."
+   },
+   {
+    "h": "Errores habituales de los principiantes",
+    "id": "mistakes",
+    "list": [
+     "Olvidar elegir el grupo al crear la sesión, con lo que el pase de lista solo aparece para quienes pertenecen a ese grupo.",
+     "Cerrar el portal de asistencia demasiado pronto, antes de que los estudiantes terminen; puedes ampliarlo desde la pantalla del pase de lista en directo.",
+     "No comprobar que ha llegado el correo con los datos de acceso; pide a los estudiantes que revisen la carpeta de correo no deseado.",
+     "Iniciar el cuestionario con estudiantes que no han registrado su asistencia mientras la opción «Exigir asistencia» está activada."
+    ]
+   }
+  ]
+ },
+ "doctor-register": {
+  "group": "doctor",
+  "icon": "user",
+  "art": "flow",
+  "title": "Registro del profesor, activación de la cuenta y configuración del perfil",
+  "desc": "Explicación detallada de cómo crear una cuenta de profesor o de ayudante, los requisitos del formulario, la activación del correo, el primer inicio de sesión y el cambio de contraseña.",
+  "read": "Lectura de 7 minutos",
+  "related": [
+   "doctor-courses",
+   "doctor-students",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "¿Quién puede registrarse?",
+    "id": "who",
+    "p": [
+     "Cualquier profesor, ayudante o docente puede crear una cuenta gratuita desde la página de inicio. No se exige subir documentos ni acreditaciones; basta con un correo electrónico activo que confirmes, y la cuenta se activa automáticamente después. Cada persona registrada obtiene un espacio de trabajo independiente para sus estudiantes y sus datos."
+    ]
+   },
+   {
+    "h": "Cómo rellenar el formulario de registro",
+    "id": "form",
+    "p": [
+     "Pulsa el botón **Registrarse** en la parte superior de la página de inicio y aparecerá la ventana del formulario. Los campos obligatorios son:"
+    ],
+    "table": {
+     "head": [
+      "Campo",
+      "Qué escribir",
+      "Observaciones"
+     ],
+     "rows": [
+      [
+       "Soy",
+       "Ayudante o profesor",
+       "Aparece solo en tu correo y en tus informes, y no cambia los permisos."
+      ],
+      [
+       "Nombre completo",
+       "Tu nombre tal como quieres que lo vean los estudiantes",
+       "Mínimo 3 caracteres."
+      ],
+      [
+       "Nombre de usuario",
+       "De 3 a 32 caracteres: letras inglesas minúsculas, números, `_` o `.`",
+       "No puede repetirse entre los usuarios de la plataforma y no se pueden usar nombres reservados como admin."
+      ],
+      [
+       "Correo electrónico",
+       "Un correo al que puedas acceder ahora mismo",
+       "Recibirás en él el mensaje de activación y las alertas de seguridad."
+      ],
+      [
+       "Universidad o institución",
+       "Opcional",
+       "Solo con fines de identificación."
+      ],
+      [
+       "Contraseña",
+       "8 caracteres o más",
+       "Escríbela dos veces para confirmarla y no uses el propio nombre de usuario."
+      ]
+     ]
+    },
+    "tip": "Elige un nombre de usuario corto y claro: aparece en tu panel de control y lo necesitarás en cada inicio de sesión."
+   },
+   {
+    "h": "Activar la cuenta desde el correo",
+    "id": "verify",
+    "art": "flow",
+    "steps": [
+     {
+      "t": "Abre tu correo",
+      "d": "En aproximadamente un minuto te llegará un mensaje con el asunto «Activa tu cuenta de Transparent TA»."
+     },
+     {
+      "t": "Pulsa el botón de confirmación",
+      "d": "El enlace abre una página de activación específica. El enlace es válido durante **24 horas**."
+     },
+     {
+      "t": "Pulsa «Activar cuenta»",
+      "d": "La cuenta no se activa por el simple hecho de abrir el enlace, sino al pulsar el botón; esto protege tu cuenta de los programas de análisis de correo que abren los enlaces automáticamente."
+     },
+     {
+      "t": "Inicia sesión",
+      "d": "Tras el mensaje «Tu cuenta se ha activado», pulsa «Iniciar sesión» e introduce tus datos."
+     }
+    ],
+    "warn": "Las solicitudes que no se confirman en tres días se eliminan automáticamente, y puedes volver a registrarte con los mismos datos."
+   },
+   {
+    "h": "Si no te llega el mensaje",
+    "id": "nomail",
+    "list": [
+     "Revisa la carpeta de correo no deseado (spam) o la de «Promociones».",
+     "Comprueba que has escrito el correo sin errores; si te equivocaste, vuelve a registrarte con el correo correcto.",
+     "Pulsa «Reenviar mensaje» en la ventana de éxito; se permiten tres intentos por hora.",
+     "Si el sitio acaba de salir del modo de reposo, el envío puede tardar un minuto, y después el mensaje llegará."
+    ]
+   },
+   {
+    "h": "Primer inicio de sesión y configuración de tu cuenta",
+    "id": "first",
+    "p": [
+     "Al entrar se abre tu panel de control personal. Te recomendamos dos pasos inmediatos:"
+    ],
+    "steps": [
+     {
+      "t": "Cambiar la contraseña",
+      "d": "En Ajustes elige «Cambiar contraseña del ayudante» y pon una contraseña robusta que no uses en otros sitios."
+     },
+     {
+      "t": "Configurar las alertas",
+      "d": "En Ajustes define el correo que recibirá las alertas de seguridad, el nivel mínimo de gravedad y si quieres recibir un mensaje cada vez que se inicie sesión en tu cuenta."
+     }
+    ]
+   },
+   {
+    "h": "Inicio de sesión protegido y seguridad",
+    "id": "secure",
+    "p": [
+     "Tras cinco intentos fallidos, la cuenta se bloquea temporalmente durante diez minutos. Cada nuevo inicio de sesión cierra la sesión anterior, y las direcciones de acceso y los tipos de dispositivo se anotan en el registro de seguridad. Encontrarás más detalles en la [guía de seguridad y alertas](/learn/doctor-security)."
+    ]
+   }
+  ]
+ },
+ "doctor-courses": {
+  "group": "doctor",
+  "icon": "book",
+  "art": "materials",
+  "title": "Gestión de asignaturas y sesiones",
+  "desc": "Cómo crear las asignaturas y las sesiones y vincularlas a los grupos, y cómo organizar el cuatrimestre para mantener tus datos en orden.",
+  "read": "Lectura de 6 minutos",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "doctor-materials"
+  ],
+  "sections": [
+   {
+    "h": "Conceptos básicos",
+    "id": "concepts",
+    "p": [
+     "La plataforma se basa en tres elementos relacionados entre sí que facilitan la organización:"
+    ],
+    "table": {
+     "head": [
+      "Elemento",
+      "Significado",
+      "Dónde se crea"
+     ],
+     "rows": [
+      [
+       "Grupo",
+       "Conjunto de estudiantes (curso, sección, grupo de laboratorio)",
+       "Página «Estudiantes»"
+      ],
+      [
+       "Asignatura",
+       "Nombre de la asignatura, su código y su descripción, con archivos y enlaces adjuntos",
+       "Página «Materiales»"
+      ],
+      [
+       "Sesión",
+       "Un único encuentro con su pase de lista y sus cuestionarios",
+       "Página «Pase de lista»"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Crear una asignatura",
+    "id": "subject",
+    "steps": [
+     {
+      "t": "Abre la página de materiales",
+      "d": "En el menú lateral elige «Materiales» y después la sección «Asignaturas»."
+     },
+     {
+      "t": "Introduce los datos",
+      "d": "El nombre de la asignatura, su código (por ejemplo CS101), el grupo asignado si lo hay y una breve descripción."
+     },
+     {
+      "t": "Guarda",
+      "d": "La asignatura aparece en la lista y podrás vincularle cualquier archivo o enlace al subirlo."
+     }
+    ],
+    "tip": "Si defines un grupo para la asignatura, solo los estudiantes de ese grupo verán sus materiales; si lo dejas vacío, los verán todos tus estudiantes."
+   },
+   {
+    "h": "Crear una sesión",
+    "id": "session",
+    "steps": [
+     {
+      "t": "Abre la página de pase de lista",
+      "d": "Elige «Pase de lista» en el menú."
+     },
+     {
+      "t": "Escribe el título de la sesión",
+      "d": "Por ejemplo «Laboratorio 3: matrices». Si lo dejas vacío, se llamará «Sesión de laboratorio»."
+     },
+     {
+      "t": "Elige la asignatura y el grupo",
+      "d": "El grupo determina quién puede pasar lista; dejar el grupo vacío significa todos los estudiantes."
+     },
+     {
+      "t": "Crea la sesión",
+      "d": "Aparece en la lista de sesiones y podrás abrir el portal de asistencia para ella o adjuntarle un cuestionario."
+     }
+    ]
+   },
+   {
+    "h": "Organizar el cuatrimestre",
+    "id": "organize",
+    "p": [
+     "Crea una sesión para cada encuentro y no reutilices la misma sesión, porque eso es lo que hace que la tabla de asistencias y ausencias sea precisa. Haz que los títulos de las sesiones sean secuenciales y claros, y crea un grupo independiente para cada sección. Si eliminas una sesión, se eliminan con ella sus registros de asistencia, sus cuestionarios y sus resultados, así que elimina solo lo que tengas completamente claro."
+    ],
+    "warn": "La eliminación de una sesión es definitiva y no se puede deshacer; solo está disponible para el ayudante titular de la cuenta y no para los estudiantes con permisos delegados."
+   }
+  ]
+ }
+}

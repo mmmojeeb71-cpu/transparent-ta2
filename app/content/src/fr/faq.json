@@ -1,0 +1,137 @@
+[
+ {
+  "g": "À propos de la plateforme",
+  "q": "Qu'est-ce que Transparent TA ?",
+  "a": "Une plateforme web pour prendre la présence des étudiants, organiser des quiz, diffuser des supports de cours et produire des rapports, destinée aux enseignants, aux assistants et aux moniteurs de travaux dirigés. Elle fonctionne dans le navigateur, sur ordinateur comme sur téléphone, sans rien installer."
+ },
+ {
+  "g": "À propos de la plateforme",
+  "q": "La plateforme est-elle gratuite ?",
+  "a": "Oui, la création d'un compte assistant ou enseignant est gratuite. Des publicités peuvent s'afficher pour aider à couvrir les frais de fonctionnement ; elles peuvent être désactivées pour les abonnés à l'option « sans publicité », lorsqu'elle est disponible."
+ },
+ {
+  "g": "À propos de la plateforme",
+  "q": "Qui peut s'inscrire ?",
+  "a": "Tout enseignant, assistant ou formateur, depuis la page d'accueil. Les étudiants, eux, ne s'inscrivent pas eux-mêmes : leurs comptes sont créés par leur assistant."
+ },
+ {
+  "g": "À propos de la plateforme",
+  "q": "Dois-je installer un logiciel ?",
+  "a": "Non. Un navigateur récent comme Chrome, Edge, Safari ou Firefox suffit."
+ },
+ {
+  "g": "À propos de la plateforme",
+  "q": "Mes données sont-elles visibles par d'autres assistants ?",
+  "a": "Non. Chaque assistant ou enseignant dispose d'un espace de données totalement isolé : personne ne peut voir vos étudiants, vos quiz ni vos rapports."
+ },
+ {
+  "g": "Compte et inscription",
+  "q": "Comment activer mon compte ?",
+  "a": "Après l'inscription, vous recevez un e-mail contenant un lien d'activation valable 24 heures. Ouvrez-le et cliquez sur « Activer le compte ». Les détails sont dans le [guide d'inscription](/learn/doctor-register)."
+ },
+ {
+  "g": "Compte et inscription",
+  "q": "Je n'ai pas reçu l'e-mail d'activation, que faire ?",
+  "a": "Vérifiez votre dossier de courriers indésirables, puis cliquez sur « Renvoyer l'e-mail ». Le message peut arriver avec une minute de retard si le site vient de sortir de veille."
+ },
+ {
+  "g": "Compte et inscription",
+  "q": "J'ai oublié mon mot de passe, comment le récupérer ?",
+  "a": "L'étudiant demande un nouveau mot de passe à son assistant. L'assistant ou l'enseignant nous contacte via la page [Nous contacter](/contact) afin que l'adresse e-mail du compte soit vérifiée."
+ },
+ {
+  "g": "Compte et inscription",
+  "q": "Puis-je me connecter depuis plusieurs appareils ?",
+  "a": "Pour un compte assistant, oui, mais avec une seule session à la fois : une nouvelle connexion met fin à la précédente. Le compte étudiant, lui, est lié à un seul appareil."
+ },
+ {
+  "g": "Étudiants",
+  "q": "Comment ajouter mes étudiants ?",
+  "a": "Dans la page « Étudiants », collez une ligne par étudiant (e-mail et nom) ou importez un fichier CSV, puis cliquez sur « Ajouter ». Envoyez ensuite les identifiants de connexion par e-mail. Voir le [guide d'ajout des étudiants](/learn/doctor-students)."
+ },
+ {
+  "g": "Étudiants",
+  "q": "Combien d'étudiants puis-je ajouter ?",
+  "a": "La limite par défaut est de 500 étudiants par compte."
+ },
+ {
+  "g": "Étudiants",
+  "q": "Un étudiant a changé de téléphone et ne peut plus se connecter",
+  "a": "Cliquez sur « Réinitialiser l'appareil » en face de son nom dans la page Étudiants ; il pourra alors se connecter depuis son nouvel appareil."
+ },
+ {
+  "g": "Prise de présence",
+  "q": "Qu'est-ce que le code dynamique ?",
+  "a": "Un code à 4 chiffres qui se renouvelle toutes les 30 secondes et s'affiche uniquement sur l'écran de l'assistant. L'étudiant le saisit pour prouver qu'il est bien dans la salle. Voir le [guide de la prise de présence](/learn/doctor-attendance)."
+ },
+ {
+  "g": "Prise de présence",
+  "q": "Peut-on prendre la présence sans Internet ?",
+  "a": "Oui, avec la version locale du laboratoire, réservée à l'assistant principal, via le réseau Wi-Fi interne ; les résultats sont synchronisés avec le site dès que la connexion revient."
+ },
+ {
+  "g": "Prise de présence",
+  "q": "Comment enregistrer un absent ou un étudiant excusé ?",
+  "a": "Depuis la modification manuelle dans l'écran de la séance, choisissez l'étudiant puis le statut ; vous pouvez aussi ajouter une note."
+ },
+ {
+  "g": "Prise de présence",
+  "q": "Un étudiant peut-il pointer à la place d'un camarade ?",
+  "a": "La plateforme rend la chose difficile grâce au code dynamique, à la liaison de l'appareil et à l'empreinte du navigateur, et vous alerte en cas de soupçon ; mais aucun système ne peut l'empêcher totalement sans surveillance de la salle."
+ },
+ {
+  "g": "Quiz",
+  "q": "Quels formats de fichiers de questions sont pris en charge ?",
+  "a": "TXT, CSV, JSON, Word (DOCX) et PDF textuel, ainsi que le collage direct."
+ },
+ {
+  "g": "Quiz",
+  "q": "Que se passe-t-il si la connexion Internet de l'étudiant est coupée ?",
+  "a": "Les réponses déjà enregistrées restent sur le serveur, et l'étudiant reprend à son retour dans le temps restant."
+ },
+ {
+  "g": "Quiz",
+  "q": "Les questions peuvent-elles différer d'un étudiant à l'autre ?",
+  "a": "Oui : en mélangeant les questions et les choix, et en tirant au hasard pour chaque étudiant un nombre réduit de questions dans la banque de questions."
+ },
+ {
+  "g": "Quiz",
+  "q": "Comment réagir face à un étudiant soupçonné de tricher ?",
+  "a": "Ouvrez la surveillance et examinez le score de risque, ses raisons et les paires de similarité, puis invalidez la tentative, rouvrez-la ou contentez-vous de l'alerte. Voir le [guide de la surveillance](/learn/doctor-monitoring)."
+ },
+ {
+  "g": "Sécurité et confidentialité",
+  "q": "Utilisez-vous la caméra ou la position de l'étudiant ?",
+  "a": "Non. Ni la caméra, ni le microphone, ni la géolocalisation ne sont jamais utilisés."
+ },
+ {
+  "g": "Sécurité et confidentialité",
+  "q": "Quelles données collectez-vous ?",
+  "a": "Les données du compte, les registres de présence et les résultats, ainsi que des données techniques limitées (type de navigateur, adresse IP et empreinte approximative) à des fins de sécurité. Les détails figurent dans la [politique de confidentialité](/privacy)."
+ },
+ {
+  "g": "Sécurité et confidentialité",
+  "q": "Comment les mots de passe sont-ils protégés ?",
+  "a": "Ils sont stockés sous forme chiffrée avec un algorithme robuste, personne ne peut les lire, et ils ne sont plus jamais affichés une fois envoyés."
+ },
+ {
+  "g": "Sécurité et confidentialité",
+  "q": "Puis-je faire supprimer mes données ?",
+  "a": "Oui, contactez-nous via la page [Nous contacter](/contact) et nous supprimerons votre compte et vos données après vérification de votre identité."
+ },
+ {
+  "g": "Assistance technique",
+  "q": "Le site est lent à la première ouverture",
+  "a": "L'hébergement est peut-être en veille après une période d'inactivité ; la première requête prend environ une minute, puis le site fonctionne rapidement."
+ },
+ {
+  "g": "Assistance technique",
+  "q": "Dans quelles langues le site est-il disponible ?",
+  "a": "Arabe, anglais, français, espagnol, turc, russe, chinois simplifié et ourdou, avec changement automatique du sens d'écriture de la page."
+ },
+ {
+  "g": "Assistance technique",
+  "q": "Comment contacter l'assistance ?",
+  "a": "Via la page [Nous contacter](/contact), en indiquant votre nom d'utilisateur, l'heure du problème et le texte du message."
+ }
+]

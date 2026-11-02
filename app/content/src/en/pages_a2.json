@@ -1,0 +1,313 @@
+{
+ "doctor-students": {
+  "group": "doctor",
+  "icon": "users",
+  "art": "students",
+  "title": "Adding Students, Managing Cohorts, and Sign-In Details",
+  "desc": "A complete guide to creating cohorts, adding students by pasting a list or uploading a CSV file, sending sign-in details, suspending accounts, and resetting devices and passwords.",
+  "read": "11 min read",
+  "related": [
+   "doctor-attendance",
+   "student-first-login",
+   "doctor-permissions"
+  ],
+  "sections": [
+   {
+    "h": "Overview of the Students page",
+    "id": "overview",
+    "art": "students",
+    "p": [
+     "The **Students and Cohorts** page brings together everything you need to manage your students in one place: cohorts, adding students, sign-in details, and the student table with search, filtering, and bulk actions. Everything you add here belongs to you alone and is not visible to any other TA."
+    ]
+   },
+   {
+    "h": "Creating cohorts",
+    "id": "batches",
+    "p": [
+     "A cohort is a group of students treated together: a year group, a section, or a lab group. Cohorts help you control who sees attendance, materials, and links."
+    ],
+    "steps": [
+     {
+      "t": "Enter the cohort name",
+      "d": "In the \"Cohorts\" card, type a clear name such as \"Year 2 – Group B\"."
+     },
+     {
+      "t": "Click \"Add cohort\"",
+      "d": "The cohort appears immediately as a chip, and duplicate names are not allowed."
+     },
+     {
+      "t": "To delete a cohort",
+      "d": "Click the × on the chip. Its students are moved to \"No cohort\" and are not deleted."
+     }
+    ]
+   },
+   {
+    "h": "Adding students by pasting a list",
+    "id": "paste",
+    "p": [
+     "In the \"Add students\" card, paste the student list, **one line per student**. The system accepts commas, semicolons, or tabs, recognizes the email by the presence of an `@` sign, and treats the rest as the name:"
+    ],
+    "steps": [
+     {
+      "t": "Copy the list from Excel",
+      "d": "Select the email column and the name column, copy them, then paste them straight into the box."
+     },
+     {
+      "t": "Choose the cohort",
+      "d": "From the drop-down list, choose the cohort the students will join."
+     },
+     {
+      "t": "Click \"Add\"",
+      "d": "The number of accounts created is shown, along with a list of skipped lines and the reason each was skipped."
+     }
+    ],
+    "list": [
+     "`ahmed@example.com, Ahmed Ali`",
+     "`Sarah Mohamed; sara@example.com`",
+     "`Khaled Youssef [Tab] khaled@example.com`"
+    ],
+    "tip": "The platform automatically skips any line with an invalid email or an email you have already added, so do not worry about duplicates."
+   },
+   {
+    "h": "Adding students from a CSV or text file",
+    "id": "csv",
+    "p": [
+     "Instead of pasting, you can choose a file with a `.csv` or `.txt` extension from the dedicated field; its contents are added to the box so you can review them before clicking \"Add\". Save your Excel file as CSV (UTF-8) so that Arabic names display correctly."
+    ]
+   },
+   {
+    "h": "How are accounts created?",
+    "id": "accounts",
+    "p": [
+     "An account is created automatically for every student added:"
+    ],
+    "list": [
+     "**Username:** the part before the `@` in the email after removing symbols; if it is reserved, a number is appended (such as `ahmed2`).",
+     "**Password:** eight random, strong characters, stored encrypted and temporarily visible to you until it is sent to the student.",
+     "**Maximum:** 500 students per account by default."
+    ]
+   },
+   {
+    "h": "Sending sign-in details to students",
+    "id": "credentials",
+    "p": [
+     "After adding the students, click **Send account details**. A message for each student is placed in the email queue and sent automatically, containing the username, the password, and the platform link. Once the message is queued, the temporary password is erased from the system, so it is not left stored in readable text."
+    ],
+    "list": [
+     "**Show and copy new ones:** shows the details of accounts not yet sent so you can copy and distribute them manually (for example in the student group chat).",
+     "**Download CSV:** a file with the same details, to print or send by another means."
+    ],
+    "warn": "Save the sign-in details before leaving the page if you have not sent them by email, because the password is not shown to you again once it has been sent."
+   },
+   {
+    "h": "The student table, search, and filtering",
+    "id": "table",
+    "p": [
+     "The table shows each student with their cohort, status, whether they have bound a device, last sign-in, IP address, and number of times attended. Filter by cohort or status (active/suspended), or search by name, username, or email."
+    ]
+   },
+   {
+    "h": "Actions on a single student",
+    "id": "actions",
+    "table": {
+     "head": [
+      "Action",
+      "When to use it",
+      "What happens"
+     ],
+     "rows": [
+      [
+       "Edit",
+       "Correct a name or email, or move to a cohort",
+       "The new details are saved and the edit is recorded in the audit log."
+      ],
+      [
+       "Suspend",
+       "A withdrawn student or a suspicious account",
+       "Their session ends and they cannot sign in until you reactivate them."
+      ],
+      [
+       "Reset device",
+       "The student changed phones or signed in from a different device and was blocked",
+       "The account is unlinked from the old device, and binds to the first device it signs in from."
+      ],
+      [
+       "New password",
+       "The student forgot their password",
+       "A new password is generated and shown to you, and you can send it by email."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Bulk actions",
+    "id": "bulk",
+    "p": [
+     "Select several students using the checkboxes, then choose an action from the menu: suspend, activate, move to a cohort, or delete. Deleting removes the student along with their attendance records, results, and comments, and is available only to the account owner."
+    ],
+    "tip": "Before each semester starts, move the new students to their cohorts in one go instead of editing each student individually."
+   },
+   {
+    "h": "Common questions about managing students",
+    "id": "faq",
+    "p": [
+     "**Can a student change their own password?** Yes, from the \"Password\" menu after signing in.",
+     "**What if I typed the wrong email?** Edit the student's email, then request a new password and send it.",
+     "**Can I add a student to two cohorts?** Each student belongs to one cohort, and you can move them at any time."
+    ]
+   }
+  ]
+ },
+ "doctor-attendance": {
+  "group": "doctor",
+  "icon": "check",
+  "art": "code",
+  "title": "The Attendance System: The Rotating Code and Live Monitoring",
+  "desc": "Everything about attendance: opening the gate, setting the duration and late threshold, the code that rotates every 30 seconds, live monitoring, extending and closing, manual edits, and rejection cases.",
+  "read": "12 min read",
+  "related": [
+   "student-attendance",
+   "anti-cheat",
+   "doctor-reports"
+  ],
+  "sections": [
+   {
+    "h": "How does attendance work?",
+    "id": "how",
+    "art": "code",
+    "p": [
+     "Attendance relies on a **gate** that you open for a set period. During this period, the students in the lecture's cohort can record their attendance from their phones. To prevent proxy attendance or attendance from outside the room, the platform adds a **four-digit code that changes every 30 seconds** and appears only on your screen; an absent student cannot know it."
+    ]
+   },
+   {
+    "h": "Opening the attendance gate",
+    "id": "open",
+    "steps": [
+     {
+      "t": "Create the lecture",
+      "d": "On the \"Attendance\" page, create a lecture and choose the cohort (see [managing lectures](/learn/doctor-courses))."
+     },
+     {
+      "t": "Click \"Open attendance\"",
+      "d": "The settings window appears."
+     },
+     {
+      "t": "Choose the attendance mode",
+      "d": "On the cloud website, attendance is \"Online\". On the local lab version you choose: **Local** (inside the lab network), **Online**, or **Both**."
+     },
+     {
+      "t": "Set the duration",
+      "d": "The number of minutes the gate stays open; between 5 and 10 minutes is recommended."
+     },
+     {
+      "t": "Set the late threshold",
+      "d": "If you enter 5, anyone who records attendance more than 5 minutes after opening is marked \"Late\". Leave it at 0 to disable lateness."
+     },
+     {
+      "t": "Enable \"Require code\"",
+      "d": "Always recommended. Attendance becomes impossible without the code shown on your screen."
+     },
+     {
+      "t": "Click \"Open\"",
+      "d": "The timers start and the live attendance screen appears."
+     }
+    ]
+   },
+   {
+    "h": "The rotating code",
+    "id": "code",
+    "p": [
+     "The code appears in the **Current attendance code** card with a circular countdown of the seconds remaining before it changes. Show your screen on a projector or read the code aloud. When a student enters the code, the system accepts the current code **and the previous one**, giving them enough time to type it without benefiting anyone who receives it late."
+    ],
+    "list": [
+     "The code is derived from a secret students do not know and from the lecture ID, so it cannot be predicted.",
+     "Every wrong code attempt is recorded in the security log under the student's name.",
+     "There is a limit on the number of attempts a student can make in five minutes."
+    ],
+    "tip": "Do not photograph the code or send it to the student group; the goal is for only those inside the room to see it."
+   },
+   {
+    "h": "Live monitoring",
+    "id": "live",
+    "p": [
+     "The attendance screen updates automatically and shows:"
+    ],
+    "list": [
+     "The time remaining for the gate and the number of eligible students present.",
+     "The **Present** list with registration time, status (present/late), registration method, and a mark if it was done with the code.",
+     "The **Not yet present** list so you can call them or record them manually.",
+     "A link to the quizzes attached to the lecture, to start them after attendance."
+    ]
+   },
+   {
+    "h": "Extending and closing",
+    "id": "extend",
+    "p": [
+     "If students are running late, click **Extend** and add minutes. When you are done, click **Close** and the gate locks immediately. No student can record attendance after closing, and the opening and closing are recorded in the audit log."
+    ]
+   },
+   {
+    "h": "Manual attendance and editing",
+    "id": "manual",
+    "p": [
+     "To record a status yourself, open the lecture and choose the student, then the status: **Present**, **Late**, **Absent**, or **Excused**. You can add a note, or choose \"Cancel\" to delete the record. The entry is marked as manual and appears in reports as such."
+    ],
+    "warn": "A manual edit replaces the student's own attendance, so it is recorded under your name in the audit log."
+   },
+   {
+    "h": "When is a student's attendance rejected?",
+    "id": "denied",
+    "table": {
+     "head": [
+      "Reason",
+      "Message to the student",
+      "What is logged for you"
+     ],
+     "rows": [
+      [
+       "The gate is closed or the lecture is for another cohort",
+       "The attendance gate is closed",
+       "Warning: attendance rejected"
+      ],
+      [
+       "Wrong or expired code",
+       "The code is incorrect or has expired",
+       "Warning: wrong code"
+      ],
+      [
+       "A device not registered to their account",
+       "This account is bound to another device",
+       "Danger: sign-in from an unregistered device"
+      ],
+      [
+       "Many consecutive attempts",
+       "Too many attempts, please wait a moment",
+       "—"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Cheating alert signals in attendance",
+    "id": "alerts",
+    "p": [
+     "Even if attendance succeeds, you may see alerts worth reviewing:"
+    ],
+    "list": [
+     "**Similar device fingerprint:** if two students record attendance from a device with the same fingerprint.",
+     "**Same IP address on the local version:** a possibility that a single device is recording for several students."
+    ]
+   },
+   {
+    "h": "Best practices",
+    "id": "best",
+    "list": [
+     "Open the gate after students have sat down, not long before.",
+     "Keep the duration short (5–10 minutes) and extend it when needed rather than opening it for half an hour.",
+     "Show the code on the screen in front of the room, and change the seating arrangement if you suspect proxy attendance.",
+     "Review the \"Not yet present\" list before closing to fix any problems."
+    ]
+   }
+  ]
+ }
+}

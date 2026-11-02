@@ -1,0 +1,349 @@
+{
+ "about": {
+  "title": "Quiénes somos",
+  "desc": "Conoce la visión y la misión de Transparent TA, lo que creemos sobre la educación transparente y cómo construimos herramientas al servicio del profesor, el ayudante y el estudiante.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Nuestra visión",
+    "id": "vision",
+    "art": "roles",
+    "p": [
+     "Creemos que la buena educación se basa en la confianza y que la confianza necesita transparencia. **Transparent TA** se diseñó para que las tareas diarias del laboratorio (pasar lista, las evaluaciones breves y el seguimiento) sean más rápidas, más claras y más justas, de modo que los docentes dediquen su tiempo a enseñar en lugar de a papeles y tablas, y los estudiantes tengan la tranquilidad de que sus registros son exactos."
+    ]
+   },
+   {
+    "h": "Nuestra misión",
+    "id": "mission",
+    "list": [
+     "Simplificar el pase de lista y los cuestionarios para el ayudante y el profesor con herramientas que priorizan el árabe.",
+     "Elevar la integridad de las pruebas breves sin perjudicar la privacidad del estudiante.",
+     "Ofrecer la plataforma en varios idiomas para servir a docentes y estudiantes de todo el mundo.",
+     "Transparencia: cada acción deja un registro y cada decisión tiene una prueba que se puede revisar."
+    ]
+   },
+   {
+    "h": "¿Qué ofrecemos?",
+    "id": "what",
+    "p": [
+     "Una plataforma integral que incluye: cuentas para ayudantes y profesores con espacios aislados, pase de lista con código cambiante, cuestionarios protegidos con supervisión en vivo y nivel de riesgo, materiales didácticos y comentarios, informes exportables, registro de auditoría y alertas de seguridad. Para las guías detalladas, consulta el [centro de aprendizaje](/learn)."
+    ]
+   },
+   {
+    "h": "Nuestros principios",
+    "id": "principles",
+    "list": [
+     "**La privacidad primero:** sin cámara, sin micrófono y sin ubicación geográfica.",
+     "**Equidad:** los indicadores de sospecha son pruebas para revisar, no veredictos automáticos.",
+     "**Sencillez:** funciona desde el navegador en cualquier móvil.",
+     "**Franqueza:** indicamos con claridad los límites de cada función."
+    ]
+   },
+   {
+    "h": "Contacto",
+    "id": "contact",
+    "p": [
+     "Nos encantará conocer tus comentarios y sugerencias. Escríbenos desde la página de [contacto](/contact)."
+    ]
+   }
+  ]
+ },
+ "contact": {
+  "title": "Contacto",
+  "desc": "Escribe al equipo de Transparent TA para soporte técnico, sugerencias, solicitudes de eliminación de datos o cualquier otra consulta.",
+  "art": "",
+  "sections": [
+   {
+    "h": "¿Cómo podemos ayudarte?",
+    "id": "how",
+    "art": "globe",
+    "p": [
+     "Agradecemos tus preguntas, sugerencias y avisos. Escríbenos desde el formulario de abajo y responderemos a tu correo lo antes posible, normalmente en un plazo de dos días laborables."
+    ]
+   },
+   {
+    "h": "Antes de escribirnos",
+    "id": "before",
+    "list": [
+     "Consulta las [preguntas frecuentes](/faq) y la [resolución de problemas](/learn/troubleshooting); quizá encuentres la respuesta de inmediato.",
+     "Indica tu nombre de usuario (nunca escribas la contraseña), la hora del problema y el texto del mensaje que te apareció.",
+     "En las solicitudes de eliminación de datos, escribe el correo registrado en la cuenta para que podamos verificar tu identidad."
+    ]
+   },
+   {
+    "h": "Formulario",
+    "id": "form",
+    "p": [
+     "Rellena los siguientes campos y pulsa «Enviar»."
+    ]
+   }
+  ]
+ },
+ "privacy": {
+  "title": "Política de privacidad",
+  "desc": "Esta política explica qué datos recopila Transparent TA, por qué, cómo los protegemos y tus derechos de acceso, rectificación y eliminación.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Introducción",
+    "id": "intro",
+    "p": [
+     "Transparent TA respeta tu privacidad. Esta política explica qué datos recopilamos cuando usas la plataforma, cómo los utilizamos, con quién los compartimos y qué opciones tienes. Al usar la plataforma, aceptas lo aquí expuesto. Si no estás de acuerdo, no la utilices."
+    ]
+   },
+   {
+    "h": "Datos que recopilamos",
+    "id": "collect",
+    "table": {
+     "head": [
+      "Categoría",
+      "Ejemplos",
+      "Finalidad"
+     ],
+     "rows": [
+      [
+       "Datos de la cuenta",
+       "Nombre, nombre de usuario, correo, institución, contraseña cifrada",
+       "Crear la cuenta, iniciar sesión y comunicarnos contigo."
+      ],
+      [
+       "Datos de los estudiantes (los introduce el ayudante)",
+       "Nombre, correo, grupo",
+       "Gestionar la asignatura y enviar los datos de acceso."
+      ],
+      [
+       "Datos de uso educativo",
+       "Estado y hora de la asistencia, respuestas y notas de los cuestionarios, comentarios",
+       "Prestar el servicio y generar los informes."
+      ],
+      [
+       "Datos técnicos",
+       "Dirección IP, tipo de navegador y de sistema, identificador del dispositivo, huella aproximada del navegador, horas de actividad",
+       "Seguridad, prevención del fraude y diagnóstico de fallos."
+      ],
+      [
+       "Registros de errores",
+       "Detalles técnicos de los errores, sin contenido sensible",
+       "Corregir problemas."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Lo que no recopilamos",
+    "id": "notcollect",
+    "list": [
+     "No usamos la cámara, el micrófono ni la ubicación geográfica.",
+     "No recopilamos datos de pago bancarios dentro de la plataforma.",
+     "No vendemos tus datos personales."
+    ]
+   },
+   {
+    "h": "Cómo usamos los datos",
+    "id": "use",
+    "list": [
+     "Hacer funcionar la plataforma y ofrecer el pase de lista, los cuestionarios y los informes.",
+     "Proteger las cuentas y detectar el uso indebido y el fraude.",
+     "Enviar mensajes del servicio (activación, datos de acceso, resultados y alertas de seguridad).",
+     "Mejorar el rendimiento y corregir errores."
+    ]
+   },
+   {
+    "h": "Cookies y almacenamiento local",
+    "id": "cookies",
+    "p": [
+     "Usamos tecnologías de almacenamiento en tu navegador para que la plataforma funcione: el token de sesión, el identificador del dispositivo y las preferencias de aspecto e idioma. Además, las redes publicitarias pueden usar sus propias cookies para mostrar anuncios y medir su rendimiento (véase más abajo). Puedes borrar estos datos desde los ajustes de tu navegador, pero algunas funciones (como el inicio de sesión) podrían dejar de funcionar."
+    ]
+   },
+   {
+    "h": "Publicidad y terceros",
+    "id": "third",
+    "p": [
+     "La plataforma puede mostrar anuncios a través de redes publicitarias de terceros, que pueden usar cookies e identificadores para mostrar anuncios adecuados y medir el rendimiento, conforme a sus propias políticas. No compartimos con ellas datos de los estudiantes, sus notas ni datos de las cuentas. Los anuncios no se muestran durante el pase de lista ni durante el cuestionario."
+    ],
+    "list": [
+     "El proveedor de alojamiento y de la base de datos, para almacenar tus datos.",
+     "El proveedor de correo, para enviar los mensajes.",
+     "Las redes publicitarias, para mostrar anuncios (si se activan)."
+    ]
+   },
+   {
+    "h": "Cómo compartimos los datos",
+    "id": "share",
+    "p": [
+     "No compartimos tus datos personales salvo: (1) con los proveedores de servicios que hacen funcionar la plataforma en nuestro nombre y en la medida necesaria, (2) si la ley nos lo exige, (3) para proteger nuestros derechos y la seguridad de los usuarios. Los datos de los estudiantes solo los ve el ayudante titular de su espacio."
+    ]
+   },
+   {
+    "h": "Conservación y eliminación",
+    "id": "retention",
+    "p": [
+     "Conservamos los datos de la cuenta mientras esta permanezca activa. Puedes solicitar la eliminación de tu cuenta y tus datos (y los de tus estudiantes, si eres ayudante) desde la página de [contacto](/contact), y atenderemos la solicitud en un plazo razonable tras verificar tu identidad. Es posible que conservemos copias de seguridad durante un breve período o lo que exija la ley."
+    ]
+   },
+   {
+    "h": "Seguridad",
+    "id": "security",
+    "p": [
+     "Protegemos tus datos con el cifrado de contraseñas, una conexión cifrada (HTTPS), el aislamiento de los datos de cada ayudante, límites de intentos y un registro de auditoría. Aun así, ningún medio de transmisión o almacenamiento es totalmente seguro; te recomendamos una contraseña robusta y cerrar la sesión en los dispositivos públicos."
+    ]
+   },
+   {
+    "h": "Tus derechos",
+    "id": "rights",
+    "list": [
+     "Acceder a tus datos y rectificarlos.",
+     "Solicitar su eliminación o la limitación de su uso.",
+     "Oponerte a determinados tratamientos.",
+     "Retirar tu consentimiento en cualquier momento."
+    ]
+   },
+   {
+    "h": "Menores",
+    "id": "children",
+    "p": [
+     "La plataforma está dirigida a instituciones de educación superior, institutos y similares. Si tus estudiantes son menores de edad, la responsabilidad de obtener el consentimiento de los tutores conforme a la legislación local recae en la institución educativa y en el docente."
+    ]
+   },
+   {
+    "h": "Cambios y contacto",
+    "id": "changes",
+    "p": [
+     "Podemos actualizar esta política y mostraremos abajo la fecha de la última actualización. Para cualquier consulta, escríbenos desde la página de [contacto](/contact)."
+    ],
+    "tip": "Última actualización: 1 de octubre de 2026."
+   }
+  ]
+ },
+ "terms": {
+  "title": "Condiciones del servicio",
+  "desc": "Las condiciones que rigen el uso de Transparent TA: cuentas, uso aceptable, responsabilidades del docente y del estudiante, exención de garantías y límites de responsabilidad.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Aceptación",
+    "id": "accept",
+    "p": [
+     "Al usar la plataforma o crear una cuenta en ella, declaras que has leído estas condiciones y que las aceptas. Si la usas en nombre de una institución, declaras que tienes facultades para obligarla."
+    ]
+   },
+   {
+    "h": "Cuentas",
+    "id": "accounts",
+    "list": [
+     "Tus datos deben ser veraces, debes mantener la confidencialidad de tu contraseña y eres responsable de lo que se haga con tu cuenta.",
+     "El ayudante crea las cuentas de los estudiantes y asume la responsabilidad de la exactitud y la distribución de los datos.",
+     "Nos reservamos el derecho de suspender las cuentas que infrinjan las condiciones."
+    ]
+   },
+   {
+    "h": "Uso aceptable",
+    "id": "acceptable",
+    "p": [
+     "Queda prohibido: intentar vulnerar o inutilizar la plataforma, usar la cuenta de otra persona, pasar lista por otro, copiar en las pruebas o ayudar a hacerlo, subir contenido dañino, ilegal o que vulnere los derechos de terceros, o hacer un uso indebido de los comentarios. Las infracciones se registran y las cuentas pueden ser suspendidas."
+    ]
+   },
+   {
+    "h": "Responsabilidades del docente",
+    "id": "teacher",
+    "list": [
+     "Obtener los consentimientos necesarios para tratar los datos de tus estudiantes conforme a las leyes de tu país y de tu institución.",
+     "Revisar con equidad los indicadores de sospecha antes de cualquier medida disciplinaria: son pruebas de apoyo, no una decisión definitiva.",
+     "Subir únicamente contenido que tengas derecho a publicar."
+    ]
+   },
+   {
+    "h": "Contenido",
+    "id": "content",
+    "p": [
+     "Los derechos sobre el contenido que subas siguen siendo tuyos. Nos concedes una licencia limitada para alojarlo y mostrarlo únicamente a los usuarios de tu espacio con el fin de prestar el servicio. Los derechos sobre la plataforma, su diseño y su código siguen perteneciendo a sus titulares."
+    ]
+   },
+   {
+    "h": "Publicidad",
+    "id": "ads",
+    "p": [
+     "La plataforma puede mostrar anuncios de terceros. No somos responsables del contenido de los anuncios ni de los sitios a los que dirigen."
+    ]
+   },
+   {
+    "h": "Disponibilidad del servicio",
+    "id": "availability",
+    "p": [
+     "Procuramos una disponibilidad continua, pero no garantizamos que el servicio no se interrumpa ni que esté libre de errores, y puede detenerse por mantenimiento. Te aconsejamos exportar tus informes periódicamente."
+    ]
+   },
+   {
+    "h": "Exención de garantías y límite de responsabilidad",
+    "id": "liability",
+    "p": [
+     "La plataforma se ofrece «tal cual», sin garantías expresas ni implícitas. En la medida que permita la ley, no asumimos responsabilidad por daños indirectos o consecuentes ni por la pérdida de datos o de notas derivada del uso de la plataforma."
+    ]
+   },
+   {
+    "h": "Cancelación de la cuenta",
+    "id": "termination",
+    "p": [
+     "Puedes dejar de usar la plataforma y solicitar la eliminación de la cuenta en cualquier momento. Podemos suspender o cancelar una cuenta que infrinja las condiciones."
+    ]
+   },
+   {
+    "h": "Modificaciones y legislación",
+    "id": "changes",
+    "p": [
+     "Podemos modificar estas condiciones, y el hecho de que sigas usando la plataforma después de la modificación se considerará aceptación. Estas condiciones se rigen por las leyes aplicables en el país del operador de la plataforma. Para contactar: [contacto](/contact)."
+    ],
+    "tip": "Última actualización: 1 de octubre de 2026."
+   }
+  ]
+ },
+ "disclaimer": {
+  "title": "Aviso legal",
+  "desc": "Aclaraciones importantes sobre los límites de las herramientas antifraude, la exactitud de los informes, y los contenidos, los enlaces externos y los anuncios de Transparent TA.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Herramientas de apoyo, no sustitutos",
+    "id": "tool",
+    "p": [
+     "Transparent TA es una herramienta para ayudar al docente en el pase de lista y la evaluación breve. No sustituye el criterio profesional del docente ni las políticas académicas de la institución."
+    ]
+   },
+   {
+    "h": "Límites de la detección del fraude",
+    "id": "cheat",
+    "p": [
+     "Los indicadores antifraude, el nivel de riesgo y la detección de similitud son **pruebas orientativas** que pueden generar falsas alarmas (por ejemplo, por una mala conexión a internet) o pasar por alto casos de fraude. No debe adoptarse ninguna sanción a partir de un solo indicador sin una revisión humana y sin escuchar al estudiante. No garantizamos evitar el fraude al 100 %."
+    ]
+   },
+   {
+    "h": "Exactitud de los informes y las notas",
+    "id": "accuracy",
+    "p": [
+     "Nos esforzamos por la exactitud de la corrección y de los informes, pero el docente es responsable de revisar los resultados antes de darlos por oficiales y de conservar copias de seguridad de sus datos."
+    ]
+   },
+   {
+    "h": "Contenido didáctico y enlaces",
+    "id": "links",
+    "p": [
+     "Los materiales y los enlaces los suben los propios docentes, y no somos responsables de su exactitud, de sus derechos de autor ni de los sitios externos a los que dirigen."
+    ]
+   },
+   {
+    "h": "Publicidad",
+    "id": "ads",
+    "p": [
+     "Pueden aparecer anuncios de terceros. Su presencia no implica que respaldemos lo anunciado, y no controlamos su contenido."
+    ]
+   },
+   {
+    "h": "Sin asesoramiento profesional",
+    "id": "advice",
+    "p": [
+     "El contenido del centro de aprendizaje y del blog es información general y no constituye asesoramiento jurídico ni pedagógico oficial."
+    ]
+   }
+  ]
+ }
+}

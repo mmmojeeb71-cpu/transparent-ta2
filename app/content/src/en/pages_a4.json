@@ -1,0 +1,347 @@
+{
+ "doctor-reports": {
+  "group": "doctor",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Reports and Export: Attendance, Results, and Question Analysis",
+  "desc": "Learn about all the platform's reports, how to open, filter, and export them to Excel, CSV, and PDF, and when to use each report.",
+  "read": "8 min read",
+  "related": [
+   "doctor-security",
+   "doctor-permissions",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "The Reports Center",
+    "id": "center",
+    "art": "reports",
+    "p": [
+     "The **Reports Center** contains ready-made reports generated from your data the moment you request them, so there is no need to calculate anything by hand. Choose the report, set the filters (cohort, lecture, quiz, or student), then view or export it."
+    ]
+   },
+   {
+    "h": "List of reports",
+    "id": "list",
+    "table": {
+     "head": [
+      "Report",
+      "What it shows",
+      "When to use it"
+     ],
+     "rows": [
+      [
+       "System overview",
+       "Counts of students and lectures, and attendance rates",
+       "A quick look at the semester."
+      ],
+      [
+       "Comprehensive table",
+       "Each student's attendance and quizzes in one table",
+       "Tracking final grades."
+      ],
+      [
+       "Full student data",
+       "Names, cohorts, statuses, and last sign-in",
+       "Reviewing rosters."
+      ],
+      [
+       "Student file",
+       "Everything about a single student",
+       "A meeting with a student or a complaint."
+      ],
+      [
+       "Attendance and absence table",
+       "A matrix of students by lectures",
+       "Absence rates and warnings."
+      ],
+      [
+       "Detailed attendance log",
+       "The time and method of each registration",
+       "Verifying specific cases."
+      ],
+      [
+       "Quiz summary",
+       "Averages and pass rates for each quiz",
+       "Assessing the level of the section."
+      ],
+      [
+       "Detailed quiz results",
+       "Score, time, violations, and risk of each attempt",
+       "Reviewing a quiz and handling objections."
+      ],
+      [
+       "Question analysis",
+       "The percentage of correct answers for each question",
+       "Spotting difficult or faulty questions."
+      ],
+      [
+       "Learning materials activity",
+       "Downloads and comments for each material",
+       "Measuring student engagement."
+      ],
+      [
+       "Security log, sign-in log, and permissions",
+       "Security events, sign-ins, and granted permissions",
+       "Auditing and review."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Filtering and viewing",
+    "id": "filter",
+    "p": [
+     "Choose the report and the filters suited to it will appear. Click \"View\" to see it in a scrollable table; on mobile, the rows turn into readable cards."
+    ]
+   },
+   {
+    "h": "Export",
+    "id": "export",
+    "steps": [
+     {
+      "t": "Excel",
+      "d": "A formatted .xlsx file with frozen headers and ready-made filters, ready for editing."
+     },
+     {
+      "t": "CSV",
+      "d": "Comma-separated text that opens in any program, in UTF-8 encoding so Arabic displays correctly."
+     },
+     {
+      "t": "PDF / Print",
+      "d": "Open the report page and click \"Print / Save as PDF\" from the browser."
+     },
+     {
+      "t": "All-reports bundle",
+      "d": "A single Excel file with multiple sheets, one for each report."
+     }
+    ]
+   },
+   {
+    "h": "Report privacy",
+    "id": "privacy",
+    "p": [
+     "Only the account owner can see the security, sign-in, and permissions reports. A student who has been delegated the \"View reports\" permission sees only the general reports."
+    ],
+    "tip": "Every export is recorded in the audit log, so you can tell who exported which report and when."
+   }
+  ]
+ },
+ "doctor-permissions": {
+  "group": "doctor",
+  "icon": "key",
+  "art": "roles",
+  "title": "Granting Permissions to Students and Assistants",
+  "desc": "How to delegate specific, time-limited permissions to students or cohorts, such as uploading materials, downloading files, or moderating comments, and how to revoke them.",
+  "read": "6 min read",
+  "related": [
+   "doctor-security",
+   "doctor-materials",
+   "doctor-students"
+  ],
+  "sections": [
+   {
+    "h": "Why permissions?",
+    "id": "why",
+    "p": [
+     "You may want an outstanding student or the cohort representative to help you, or to allow an entire cohort to download specific files. The **Permissions** page makes this possible without giving anyone your full account."
+    ]
+   },
+   {
+    "h": "Available permissions",
+    "id": "list",
+    "table": {
+     "head": [
+      "Permission",
+      "What it allows"
+     ],
+     "rows": [
+      [
+       "Manage students and cohorts",
+       "Adding, editing, suspending, and moving students"
+      ],
+      [
+       "Manage attendance",
+       "Creating lectures, opening attendance, and editing attendance records"
+      ],
+      [
+       "Manage quizzes",
+       "Creating, starting, and monitoring quizzes"
+      ],
+      [
+       "Upload materials and links",
+       "Adding files, videos, and links"
+      ],
+      [
+       "Download files",
+       "Downloading downloadable materials"
+      ],
+      [
+       "Delete comments",
+       "Moderating comments"
+      ],
+      [
+       "View reports",
+       "Seeing the general reports"
+      ],
+      [
+       "Export reports",
+       "Downloading reports"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Granting a permission",
+    "id": "grant",
+    "steps": [
+     {
+      "t": "Open the Permissions page",
+      "d": "Choose \"Grant permission\"."
+     },
+     {
+      "t": "Choose the permission",
+      "d": "From the list."
+     },
+     {
+      "t": "Set the scope",
+      "d": "A specific student, a cohort, or all students."
+     },
+     {
+      "t": "Set the duration",
+      "d": "In hours (for example, 24 for one day) or leave it permanent."
+     },
+     {
+      "t": "Add a note",
+      "d": "Optional, so you remember why you granted it."
+     },
+     {
+      "t": "Save",
+      "d": "It appears under \"Current permissions\"."
+     }
+    ]
+   },
+   {
+    "h": "Revoking and reviewing",
+    "id": "revoke",
+    "p": [
+     "You can revoke any permission with one click from the list, and temporary ones expire automatically. Every grant or revocation is recorded in the security log with a \"Warning\" severity so you can review it later."
+    ],
+    "warn": "Sensitive permissions (managing students, attendance, and quizzes) mean the student can affect your data. Grant them for the shortest time possible and to someone you trust."
+   }
+  ]
+ },
+ "doctor-security": {
+  "group": "doctor",
+  "icon": "lock",
+  "art": "lock",
+  "title": "Security, Alerts, and the Audit Log",
+  "desc": "Understand account protection, the event log and how to filter it, email alerts, and how to review and handle suspicious sign-ins.",
+  "read": "9 min read",
+  "related": [
+   "doctor-reports",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Layers of protection",
+    "id": "layers",
+    "art": "lock",
+    "p": [
+     "Several layers work together to protect your account and your students' data:"
+    ],
+    "list": [
+     "Passwords are stored encrypted with a strong algorithm and are never displayed again.",
+     "A temporary account lock for 10 minutes after 5 failed attempts.",
+     "One active session per account: a new sign-in ends the previous one.",
+     "Complete isolation between TAs' data.",
+     "Request rate limits protect against guessing and flooding.",
+     "Browser security headers prevent embedding and file-type sniffing."
+    ]
+   },
+   {
+    "h": "The security and audit log",
+    "id": "log",
+    "p": [
+     "The **Security and Audit** page opens a timeline of everything that happens: sign-ins and sign-outs, attendance, quizzes, student edits, permission grants, file downloads, and settings changes. Each event has a severity: **Info**, **Warning**, or **Danger**, along with the user, the target, the details, the IP address, and the device."
+    ],
+    "steps": [
+     {
+      "t": "Filter by severity or type",
+      "d": "To focus on what matters to you."
+     },
+     {
+      "t": "Read the details",
+      "d": "Such as the reason for a block or the offending device."
+     },
+     {
+      "t": "Mark as read",
+      "d": "To clear the alerts counter."
+     }
+    ]
+   },
+   {
+    "h": "Email alerts",
+    "id": "alerts",
+    "p": [
+     "From Settings you control:"
+    ],
+    "list": [
+     "**Notification when your account is signed in to:** always, only on a new context (a different IP or device), or off.",
+     "**Alert recipient email:** it can be different from your registration email.",
+     "**Minimum severity:** Danger only, or Warning and above.",
+     "Identical repeated alerts are merged within 10 minutes so your inbox does not fill up."
+    ]
+   },
+   {
+    "h": "Situations that call for your attention",
+    "id": "events",
+    "table": {
+     "head": [
+      "Event",
+      "What it means",
+      "What you do"
+     ],
+     "rows": [
+      [
+       "Device shared between two accounts",
+       "Two students used the same device",
+       "Review both students and reset the device for the legitimate owner."
+      ],
+      [
+       "Sign-in from an unregistered device",
+       "A student account tried another device",
+       "If it is a phone change, reset the device."
+      ],
+      [
+       "Repeated wrong attendance code",
+       "An attempt to record attendance from outside the room",
+       "Keep an eye on the student."
+      ],
+      [
+       "Quiz with a high risk score",
+       "Multiple cheating indicators",
+       "Open monitoring and review the reasons."
+      ],
+      [
+       "Similar device fingerprint",
+       "One device may be registering several students",
+       "Compare with live attendance."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Tips for protecting your account",
+    "id": "tips",
+    "list": [
+     "Use a long, unique password and change it periodically.",
+     "Do not sign in from public devices, and sign out after use.",
+     "Turn on the sign-in notification so you know about any strange sign-in immediately.",
+     "Do not share the attendance code or your account details with anyone."
+    ]
+   }
+  ]
+ }
+}

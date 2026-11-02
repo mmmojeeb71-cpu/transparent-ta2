@@ -1,0 +1,308 @@
+{
+ "honest-online-quizzes": {
+  "icon": "shield",
+  "art": "shield",
+  "cat": "Assessment",
+  "date": "October 20, 2026",
+  "iso": "2026-10-20",
+  "title": "How to Design a Short, Honest, and Fair Quiz",
+  "desc": "Practical rules for writing good questions and setting time limits and shuffling so that cheating drops and honest students are penalized as little as possible.",
+  "read": "6 min read",
+  "sections": [
+   {
+    "h": "Start with a clear goal",
+    "id": "goal",
+    "p": [
+     "A short quiz is a formative assessment tool: its purpose is for the student and the instructor to see where the gaps are, not to wear the student out. Before writing, decide what you want to measure (understanding a concept, tracing code, recalling a term) and write each question to serve that goal alone."
+    ]
+   },
+   {
+    "h": "Write questions that resist copying",
+    "id": "write",
+    "p": [
+     "Questions that can be answered with a quick search are easy to copy. Favor application and tracing questions: \"What does this snippet output?\" or \"Which option fixes the error here?\" And change the numbers in your examples from one semester to the next."
+    ],
+    "list": [
+     "Write distractors (wrong options) that are plausible, not naive.",
+     "Avoid \"all of the above\" and \"none of the above\".",
+     "Keep the wording of each question short and specific."
+    ]
+   },
+   {
+    "h": "Set the time fairly",
+    "id": "time",
+    "p": [
+     "Take the quiz yourself and time it, then multiply by 2 to 3 for the student. A time limit that is too tight penalizes the honest but slower student and rewards the one who gets help from others. Use \"time per question\" for high-stakes tests and \"total time\" for practice quizzes."
+    ]
+   },
+   {
+    "h": "Give every student a different version",
+    "id": "variants",
+    "p": [
+     "With a question bank 50% larger than the number of questions shown, plus shuffled questions and choices, the benefit of copying drops sharply, even among students sitting side by side. This is cheaper and more effective than any extra monitoring."
+    ]
+   },
+   {
+    "h": "Read the data after the quiz",
+    "id": "review",
+    "p": [
+     "Review the question analysis: a question that everyone answered incorrectly was probably written incorrectly. And review similar pairs with care; similarity in correct answers is natural, but the same wrong answer matching again and again is what deserves a conversation with the student."
+    ]
+   },
+   {
+    "h": "Be transparent with your students",
+    "id": "transparent",
+    "p": [
+     "Tell them in advance the rules of the quiz, what counts as a violation, and how the evidence is reviewed. Clarity deters more than threats do, and it gives the honest student peace of mind."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "attendance-habits": {
+  "icon": "check",
+  "art": "code",
+  "cat": "Attendance",
+  "date": "October 17, 2026",
+  "iso": "2026-10-17",
+  "title": "Habits That Make Lab Attendance Fast and Accurate",
+  "desc": "Simple practices that save you precious minutes in every session and reduce mistakes in absences and late arrivals.",
+  "read": "5 min read",
+  "sections": [
+   {
+    "h": "Prepare before students arrive",
+    "id": "prep",
+    "p": [
+     "Create all of the week's sessions in advance with sequential titles, so you do not waste class time creating them. And make sure the rosters are up to date and that the right cohort is linked to each session."
+    ]
+   },
+   {
+    "h": "Open the gate at the right moment",
+    "id": "open",
+    "p": [
+     "Open it after students have sat down, not before. A window of 5 to 10 minutes is enough, and you can extend it when needed. A long window encourages lateness and weakens discipline."
+    ]
+   },
+   {
+    "h": "Always use the rotating code",
+    "id": "code",
+    "p": [
+     "It is the simplest protection: only those in the room can see it. Write it on the smart board or show it on the screen, and do not send it in group chats."
+    ]
+   },
+   {
+    "h": "Set the late threshold",
+    "id": "late",
+    "p": [
+     "Define a late time, such as 10 minutes, and tell students your policy clearly. The platform marks \"late\" automatically, so there is no room for dispute."
+    ]
+   },
+   {
+    "h": "Review before closing",
+    "id": "review",
+    "p": [
+     "Look at the \"Not yet present\" list and call the names, since a student may be in the room but unable to get in because of a device or network issue. Record manually what is needed, then close."
+    ]
+   },
+   {
+    "h": "Archive weekly",
+    "id": "archive",
+    "p": [
+     "Export the attendance sheet to Excel every week and keep it. This protects you against any mishap and makes it easier to prepare warnings."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "student-study-habits": {
+  "icon": "book",
+  "art": "materials",
+  "cat": "For Students",
+  "date": "October 14, 2026",
+  "iso": "2026-10-14",
+  "title": "How to Get the Most from the Programming Lab and Succeed in Short Quizzes",
+  "desc": "A weekly plan for students: preparing before the lab, staying focused during it, and reviewing afterward, with tips for taking quizzes calmly.",
+  "read": "5 min read",
+  "sections": [
+   {
+    "h": "Before the lab",
+    "id": "before",
+    "p": [
+     "Read the exercise sheet and try its simplest part. Write your questions down on paper. And log in to the platform a few minutes before the session to make sure your account and device are working."
+    ]
+   },
+   {
+    "h": "During the lab",
+    "id": "during",
+    "p": [
+     "Record your attendance as soon as the gate opens, then close other apps. Discuss the idea with your classmate, not the answer. Ask the TA when you get stuck; an early question costs less than a mistake that piles up."
+    ]
+   },
+   {
+    "h": "Get ready for the quiz",
+    "id": "quiz",
+    "p": [
+     "Short quizzes measure the fundamentals. Review the last exercise and the lecture examples, and get a good night's sleep. Before the quiz, charge your phone, check the network, and turn off notifications."
+    ],
+    "list": [
+     "Do not leave the quiz page; leaving it counts as a violation.",
+     "Read the whole question before the choices.",
+     "If you do not know the answer, eliminate the wrong choices first."
+    ]
+   },
+   {
+    "h": "After the lab",
+    "id": "after",
+    "p": [
+     "Review your record and results, write down the mistakes you made, and solve them again. Download the materials your TA uploaded and review them within 24 hours; a quick review doubles retention."
+    ]
+   },
+   {
+    "h": "Honesty before grades",
+    "id": "honest",
+    "p": [
+     "Grades change, but skills stay. Cheating may give you a number now, but it deprives you of the foundation you build the rest of your courses on, and today's systems make suspicious patterns easy to spot."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "organize-course": {
+  "icon": "users",
+  "art": "students",
+  "cat": "Organization",
+  "date": "October 10, 2026",
+  "iso": "2026-10-10",
+  "title": "Organizing Your Course Digitally: Cohorts, Materials, and Schedules in One Hour",
+  "desc": "A practical model for setting up a full semester on the platform: naming cohorts, arranging materials, scheduling sessions, and setting permissions.",
+  "read": "6 min read",
+  "sections": [
+   {
+    "h": "Start with a map",
+    "id": "map",
+    "p": [
+     "Write on a sheet of paper: the number of cohorts, course names, the expected number of sessions, and who helps you. This map guides you through setting up the system in one go."
+    ]
+   },
+   {
+    "h": "Name things well",
+    "id": "names",
+    "p": [
+     "Pick a consistent naming pattern: \"Year-Section-Group\" for cohorts, \"CS101 – Intro to Programming\" for courses, and \"Lab 1: Topic Name\" for sessions. Good naming saves a lot of searching later."
+    ]
+   },
+   {
+    "h": "Import students in one batch",
+    "id": "import",
+    "p": [
+     "Prepare a CSV file with two columns (email and name) for each cohort, upload it, send the login details, and then check the first two students by logging in as a test."
+    ]
+   },
+   {
+    "h": "Upload materials early",
+    "id": "materials",
+    "p": [
+     "Upload the summaries for the first weeks and the video links before the semester starts. And if the files are large, prefer a Drive link over a direct upload."
+    ]
+   },
+   {
+    "h": "Delegate with care",
+    "id": "delegate",
+    "p": [
+     "If you have a cohort representative, give them only the \"upload materials\" permission for a set period, and review the audit log from time to time."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "privacy-in-education": {
+  "icon": "lock",
+  "art": "lock",
+  "cat": "Privacy",
+  "date": "October 6, 2026",
+  "iso": "2026-10-06",
+  "title": "Protecting Student Privacy in E-Learning Tools",
+  "desc": "What every teacher should ask about any platform they use: What data does it collect? Why? Who sees it? And how is it deleted?",
+  "read": "5 min read",
+  "sections": [
+   {
+    "h": "Why does privacy matter in education?",
+    "id": "why",
+    "p": [
+     "Student data includes their names, emails, grades, and attendance records. It is sensitive data and a trust placed in the teacher's hands. And any leak can affect the student for years."
+    ]
+   },
+   {
+    "h": "Questions to ask before choosing a platform",
+    "id": "ask",
+    "list": [
+     "What data exactly is collected?",
+     "Are the camera, location, or microphone used?",
+     "Is my data isolated from other users?",
+     "Is data sold or shared with advertising parties?",
+     "How do I delete my students' data on request?"
+    ]
+   },
+   {
+    "h": "Principles we follow at Transparent TA",
+    "id": "ours",
+    "p": [
+     "Collecting the minimum amount of data, never using the camera, audio, or location, encrypting passwords, isolating each TA's space, and keeping an audit log that shows who did what. The details are in the [Privacy Policy](/privacy)."
+    ]
+   },
+   {
+    "h": "What can you do as a teacher?",
+    "id": "you",
+    "p": [
+     "Do not share login details publicly, delete students who withdrew once the semester ends, review the permissions you have granted, and tell your students what is collected about them and why."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "remote-labs-tips": {
+  "icon": "link",
+  "art": "sync",
+  "cat": "Labs",
+  "date": "October 2, 2026",
+  "iso": "2026-10-02",
+  "title": "Running a Lab That Sometimes Works Without Internet: A Practical Guide",
+  "desc": "Ideas for keeping attendance and quizzes running in the lab when the internet is weak, and then syncing the results later.",
+  "read": "4 min read",
+  "sections": [
+   {
+    "h": "The problem",
+    "id": "problem",
+    "p": [
+     "Many labs suffer from an unreliable internet connection. If the whole session depends on connectivity, every outage wastes time and confuses students."
+    ]
+   },
+   {
+    "h": "The solution: the local lab network",
+    "id": "local",
+    "art": "sync",
+    "p": [
+     "Run the platform on the lab computer and turn on a Hotspot. Students connect to it and open a local link, so attendance and quizzes work fully without internet. When the connection returns, the data syncs automatically with the website."
+    ]
+   },
+   {
+    "h": "Setup checklist",
+    "id": "check",
+    "list": [
+     "A computer that is plugged in and up to date.",
+     "Confirm the network name and the local link in the login details message.",
+     "Test one phone before students arrive.",
+     "Keep a CSV copy of the rosters."
+    ]
+   },
+   {
+    "h": "After the session",
+    "id": "after",
+    "p": [
+     "Turn the internet on and let the sync run, and check for the success indicator in the settings. Then export the reports. That way, today's data is never lost, whatever happens."
+    ]
+   }
+  ],
+  "related": []
+ }
+}

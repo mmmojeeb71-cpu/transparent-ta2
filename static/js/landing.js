@@ -78,4 +78,5 @@
     return d;
   }
   ACT.resend = async (d, el) => { el.disabled = true; await act(() => api('/api/register/resend', { method: 'POST', body: { email: d.e } }), 'أُعيد الإرسال إن كان الطلب قائماً'); setTimeout(() => (el.disabled = false), 30000); };
+  if (/[?&]reg=1/.test(location.search)) setTimeout(() => { if (canReg !== false) ACT.reg(); }, 400);
 })();

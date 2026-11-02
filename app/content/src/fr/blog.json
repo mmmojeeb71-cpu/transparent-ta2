@@ -1,0 +1,308 @@
+{
+ "honest-online-quizzes": {
+  "icon": "shield",
+  "art": "shield",
+  "cat": "Examens",
+  "date": "20 octobre 2026",
+  "iso": "2026-10-20",
+  "title": "Comment concevoir un quiz court, intègre et équitable",
+  "desc": "Des règles pratiques pour rédiger de bonnes questions, régler le temps et mélanger les items, afin de limiter la triche tout en pénalisant le moins possible l'étudiant honnête.",
+  "read": "Lecture : 6 min",
+  "sections": [
+   {
+    "h": "Partez d'un objectif clair",
+    "id": "goal",
+    "p": [
+     "Un quiz court est un outil d'évaluation formative : son but est de permettre à l'étudiant et à son enseignant de repérer les lacunes, pas d'épuiser l'étudiant. Avant d'écrire, décidez ce que vous voulez mesurer (la compréhension d'un concept, le suivi d'un code, la mémorisation d'un terme) et rédigez chaque question pour servir cet objectif, et lui seul."
+    ]
+   },
+   {
+    "h": "Rédigez des questions difficiles à copier",
+    "id": "write",
+    "p": [
+     "Les questions auxquelles on répond par une recherche rapide se copient facilement. Privilégiez les questions d'application et de traçage : « Quel est le résultat de cet extrait ? » ou « Quelle option corrige l'erreur ici ? ». Et changez les chiffres des exemples d'un semestre à l'autre."
+    ],
+    "list": [
+     "Rédigez des distracteurs (mauvais choix) plausibles, pas naïfs.",
+     "Évitez « toutes les réponses ci-dessus » et « aucune des réponses ci-dessus ».",
+     "Gardez l'énoncé court et précis."
+    ]
+   },
+   {
+    "h": "Réglez le temps avec équité",
+    "id": "time",
+    "p": [
+     "Faites le quiz vous-même en chronométrant votre temps, puis multipliez-le par 2 ou 3 pour l'étudiant. Un temps trop serré pénalise l'étudiant honnête mais lent et récompense celui qui se fait aider. Utilisez un « temps par question » pour les examens sensibles et un « temps global » pour les exercices d'entraînement."
+    ]
+   },
+   {
+    "h": "Donnez à chaque étudiant une version différente",
+    "id": "variants",
+    "p": [
+     "Avec une banque de questions supérieure de 50 % au nombre de questions affichées, et en mélangeant les questions et les choix, l'effet de la copie diminue nettement, même entre voisins. C'est moins coûteux et plus efficace que n'importe quelle surveillance supplémentaire."
+    ]
+   },
+   {
+    "h": "Lisez les données après l'examen",
+    "id": "review",
+    "p": [
+     "Consultez l'analyse des questions : une question à laquelle tout le monde a mal répondu est souvent mal rédigée. Examinez les paires similaires avec prudence : une ressemblance dans les bonnes réponses est normale, mais la même erreur répétée à l'identique mérite une discussion avec l'étudiant."
+    ]
+   },
+   {
+    "h": "Soyez transparent avec vos étudiants",
+    "id": "transparent",
+    "p": [
+     "Annoncez-leur à l'avance les règles de l'examen, ce qui constitue une infraction et comment les preuves sont examinées. La clarté dissuade plus que la menace, et elle rassure l'étudiant honnête."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "attendance-habits": {
+  "icon": "check",
+  "art": "code",
+  "cat": "Présence",
+  "date": "17 octobre 2026",
+  "iso": "2026-10-17",
+  "title": "Les bonnes habitudes pour une prise de présence rapide et précise en laboratoire",
+  "desc": "Des pratiques simples qui vous font gagner de précieuses minutes à chaque séance et réduisent les erreurs d'absence et de retard.",
+  "read": "Lecture : 5 min",
+  "sections": [
+   {
+    "h": "Préparez avant l'arrivée des étudiants",
+    "id": "prep",
+    "p": [
+     "Créez toutes les séances de la semaine à l'avance avec des intitulés numérotés, pour ne pas perdre de temps en cours à les créer. Vérifiez que les listes sont à jour et que le bon groupe est rattaché à chaque séance."
+    ]
+   },
+   {
+    "h": "Ouvrez le portail au bon moment",
+    "id": "open",
+    "p": [
+     "Ouvrez-le une fois les étudiants installés, pas avant. Une durée de 5 à 10 minutes suffit, et vous pouvez la prolonger si besoin. Un portail ouvert trop longtemps encourage les retards et affaiblit la discipline."
+    ]
+   },
+   {
+    "h": "Utilisez toujours le code dynamique",
+    "id": "code",
+    "p": [
+     "C'est la protection la plus simple : seules les personnes présentes dans la salle le voient. Écrivez-le sur le tableau interactif ou affichez-le à l'écran, et ne l'envoyez jamais dans les groupes de discussion."
+    ]
+   },
+   {
+    "h": "Réglez la gestion des retards",
+    "id": "late",
+    "p": [
+     "Fixez un délai de retard, par exemple 10 minutes, et expliquez clairement votre politique aux étudiants. La plateforme enregistre automatiquement « en retard », ce qui ne laisse aucune place à la contestation."
+    ]
+   },
+   {
+    "h": "Vérifiez avant de clôturer",
+    "id": "review",
+    "p": [
+     "Consultez la liste « pas encore présents » et faites l'appel : un étudiant peut être dans la salle sans avoir réussi à se connecter à cause d'un appareil ou du réseau. Enregistrez manuellement ce qu'il faut, puis clôturez."
+    ]
+   },
+   {
+    "h": "Archivez chaque semaine",
+    "id": "archive",
+    "p": [
+     "Exportez le tableau de présence vers Excel chaque semaine et conservez-le. Cela vous protège en cas d'imprévu et facilite la préparation des avertissements."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "student-study-habits": {
+  "icon": "book",
+  "art": "materials",
+  "cat": "Pour les étudiants",
+  "date": "14 octobre 2026",
+  "iso": "2026-10-14",
+  "title": "Tirer le meilleur parti du laboratoire de programmation et réussir les quiz courts",
+  "desc": "Un plan hebdomadaire pour l'étudiant : se préparer avant le laboratoire, rester concentré pendant, réviser après, avec des conseils pour passer le quiz sereinement.",
+  "read": "Lecture : 5 min",
+  "sections": [
+   {
+    "h": "Avant le laboratoire",
+    "id": "before",
+    "p": [
+     "Lisez la fiche d'exercices et essayez la partie la plus simple. Notez vos questions sur une feuille. Connectez-vous à la plateforme quelques minutes avant la séance pour vérifier que votre compte et votre appareil fonctionnent."
+    ]
+   },
+   {
+    "h": "Pendant le laboratoire",
+    "id": "during",
+    "p": [
+     "Enregistrez votre présence dès l'ouverture du portail, puis fermez les autres applications. Discutez de l'idée avec votre voisin, pas de la réponse. Demandez à l'assistant dès que vous bloquez : une question posée tôt coûte moins cher qu'une erreur qui s'accumule."
+    ]
+   },
+   {
+    "h": "Préparez-vous au quiz",
+    "id": "quiz",
+    "p": [
+     "Les quiz courts évaluent les bases. Révisez le dernier exercice et les exemples du cours, et dormez bien. Avant le quiz, chargez votre téléphone, vérifiez le réseau et coupez les notifications."
+    ],
+    "list": [
+     "Ne quittez pas la page du quiz : la quitter constitue une infraction.",
+     "Lisez la question en entier avant les choix.",
+     "Si vous ne connaissez pas la réponse, éliminez d'abord les mauvais choix."
+    ]
+   },
+   {
+    "h": "Après le laboratoire",
+    "id": "after",
+    "p": [
+     "Consultez votre historique et vos résultats, notez les erreurs que vous avez faites et refaites les exercices. Téléchargez les supports mis en ligne par votre assistant et relisez-les dans les 24 heures : une révision rapide double la mémorisation."
+    ]
+   },
+   {
+    "h": "L'honnêteté avant la note",
+    "id": "honest",
+    "p": [
+     "La note passe, la compétence reste. Tricher peut vous donner un chiffre aujourd'hui, mais vous prive des bases sur lesquelles vous construirez le reste de votre cursus, et les systèmes actuels font facilement ressortir les comportements suspects."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "organize-course": {
+  "icon": "users",
+  "art": "students",
+  "cat": "Organisation",
+  "date": "10 octobre 2026",
+  "iso": "2026-10-10",
+  "title": "Organiser son cours en ligne : groupes, supports et calendrier en une heure",
+  "desc": "Un modèle pratique pour mettre en place un semestre complet sur la plateforme : nommer les groupes, classer les supports, planifier les séances et définir les permissions.",
+  "read": "Lecture : 6 min",
+  "sections": [
+   {
+    "h": "Commencez par la carte d'ensemble",
+    "id": "map",
+    "p": [
+     "Notez sur une feuille : le nombre de groupes, les noms des cours, le nombre de séances prévues et les personnes qui vous aident. Cette carte vous guide pour configurer le système en une seule fois."
+    ]
+   },
+   {
+    "h": "Soignez les noms",
+    "id": "names",
+    "p": [
+     "Adoptez une convention de nommage stable : « Année-Section-Groupe » pour les groupes, « CS101 – Introduction à la programmation » pour les cours et « Labo 1 : titre du sujet » pour les séances. Un bon nommage évite beaucoup de recherches par la suite."
+    ]
+   },
+   {
+    "h": "Importez les étudiants en une fois",
+    "id": "import",
+    "p": [
+     "Préparez un fichier CSV à deux colonnes (e-mail et nom) pour chaque groupe, importez-le, envoyez les identifiants de connexion, puis vérifiez les deux premiers étudiants avec une connexion d'essai."
+    ]
+   },
+   {
+    "h": "Mettez les supports en ligne tôt",
+    "id": "materials",
+    "p": [
+     "Publiez les résumés des premières semaines et les liens vidéo avant le début du semestre. Si les fichiers sont volumineux, préférez un lien Drive au téléversement direct."
+    ]
+   },
+   {
+    "h": "Déléguez avec prudence",
+    "id": "delegate",
+    "p": [
+     "Si vous avez un délégué de groupe, accordez-lui uniquement la permission « mettre en ligne des supports », pour une durée déterminée, et consultez de temps en temps le journal d'audit."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "privacy-in-education": {
+  "icon": "lock",
+  "art": "lock",
+  "cat": "Confidentialité",
+  "date": "6 octobre 2026",
+  "iso": "2026-10-06",
+  "title": "Protéger la vie privée des étudiants dans les outils d'enseignement en ligne",
+  "desc": "Ce que tout enseignant devrait demander à propos de toute plateforme qu'il utilise : quelles données collecte-t-elle, pourquoi, qui les voit et comment les supprimer ?",
+  "read": "Lecture : 5 min",
+  "sections": [
+   {
+    "h": "Pourquoi la confidentialité compte-t-elle dans l'éducation ?",
+    "id": "why",
+    "p": [
+     "Les données des étudiants comprennent leurs noms, leurs e-mails, leurs notes et leurs registres de présence. Elles sont sensibles et constituent une responsabilité confiée à l'enseignant. Toute fuite peut affecter l'étudiant pendant des années."
+    ]
+   },
+   {
+    "h": "Les questions à poser avant de choisir une plateforme",
+    "id": "ask",
+    "list": [
+     "Quelles données sont collectées exactement ?",
+     "La caméra, la position ou le microphone sont-ils utilisés ?",
+     "Mes données sont-elles isolées de celles des autres utilisateurs ?",
+     "Les données sont-elles vendues ou partagées avec des tiers publicitaires ?",
+     "Comment supprimer les données de mes étudiants sur demande ?"
+    ]
+   },
+   {
+    "h": "Les principes que nous suivons chez Transparent TA",
+    "id": "ours",
+    "p": [
+     "Collecte minimale de données, aucune utilisation de la caméra, du son ou de la position, chiffrement des mots de passe, isolation de l'espace de chaque assistant, et journal d'audit indiquant qui a fait quoi. Les détails figurent dans la [politique de confidentialité](/privacy)."
+    ]
+   },
+   {
+    "h": "Que pouvez-vous faire en tant qu'enseignant ?",
+    "id": "you",
+    "p": [
+     "Ne partagez pas les identifiants de connexion en public, supprimez les étudiants qui ont abandonné une fois le semestre terminé, vérifiez les permissions accordées et informez vos étudiants de ce qui est collecté à leur sujet et pourquoi."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "remote-labs-tips": {
+  "icon": "link",
+  "art": "sync",
+  "cat": "Laboratoires",
+  "date": "2 octobre 2026",
+  "iso": "2026-10-02",
+  "title": "Gérer un laboratoire parfois sans Internet : guide pratique",
+  "desc": "Des idées pour que la prise de présence et les quiz continuent en laboratoire lorsque la connexion est faible, puis synchroniser les résultats plus tard.",
+  "read": "Lecture : 4 min",
+  "sections": [
+   {
+    "h": "Le problème",
+    "id": "problem",
+    "p": [
+     "De nombreux laboratoires souffrent d'une connexion Internet intermittente. Si toute la séance dépend de la connexion, chaque coupure fait perdre du temps et déstabilise les étudiants."
+    ]
+   },
+   {
+    "h": "La solution : le réseau local du laboratoire",
+    "id": "local",
+    "art": "sync",
+    "p": [
+     "Lancez la plateforme sur l'ordinateur du laboratoire et activez un point d'accès (hotspot). Les étudiants s'y connectent et ouvrent un lien local : la prise de présence et le quiz fonctionnent alors entièrement sans Internet. Lorsque la connexion revient, les données se synchronisent automatiquement avec le site."
+    ]
+   },
+   {
+    "h": "Liste de préparation",
+    "id": "check",
+    "list": [
+     "Un ordinateur branché sur secteur et à jour.",
+     "Vérifiez le nom du réseau et le lien local indiqués dans le message d'identifiants.",
+     "Testez un téléphone avant l'arrivée des étudiants.",
+     "Conservez une copie CSV des listes."
+    ]
+   },
+   {
+    "h": "Après la séance",
+    "id": "after",
+    "p": [
+     "Connectez-vous à Internet et laissez la synchronisation se faire, puis vérifiez l'indicateur de réussite dans les paramètres. Exportez ensuite les rapports. Ainsi, les données du jour ne sont jamais perdues, quoi qu'il arrive."
+    ]
+   }
+  ],
+  "related": []
+ }
+}

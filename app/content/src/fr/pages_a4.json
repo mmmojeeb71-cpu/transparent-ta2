@@ -1,0 +1,347 @@
+{
+ "doctor-reports": {
+  "group": "doctor",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Rapports et exports : présence, résultats et analyse des questions",
+  "desc": "Découvrez tous les rapports de la plateforme, comment les ouvrir, les filtrer et les exporter en Excel, CSV et PDF, et quand utiliser chacun.",
+  "read": "Lecture : 8 min",
+  "related": [
+   "doctor-security",
+   "doctor-permissions",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "Le centre de rapports",
+    "id": "center",
+    "art": "reports",
+    "p": [
+     "Le **centre de rapports** regroupe des rapports prêts à l'emploi, générés à partir de vos données à la demande : inutile de calculer quoi que ce soit à la main. Choisissez le rapport, définissez les filtres (groupe, séance, quiz ou étudiant), puis affichez-le ou exportez-le."
+    ]
+   },
+   {
+    "h": "Liste des rapports",
+    "id": "list",
+    "table": {
+     "head": [
+      "Rapport",
+      "Ce qu'il affiche",
+      "Quand l'utiliser"
+     ],
+     "rows": [
+      [
+       "Synthèse générale du système",
+       "Nombre d'étudiants, de séances et taux de présence",
+       "Un aperçu rapide du semestre."
+      ],
+      [
+       "Tableau global",
+       "Présence et quiz de chaque étudiant dans un seul tableau",
+       "Suivre les notes finales."
+      ],
+      [
+       "Données complètes des étudiants",
+       "Noms, groupes, statuts et dernière connexion",
+       "Vérifier les listes."
+      ],
+      [
+       "Dossier d'un étudiant",
+       "Tout ce qui concerne un seul étudiant",
+       "Entretien avec un étudiant ou réclamation."
+      ],
+      [
+       "Tableau de présence et d'absence",
+       "Matrice étudiants × séances",
+       "Taux d'absence et avertissements."
+      ],
+      [
+       "Journal détaillé de présence",
+       "Heure et mode de chaque enregistrement",
+       "Vérifier des cas précis."
+      ],
+      [
+       "Synthèse des quiz",
+       "Moyennes et taux de réussite de chaque quiz",
+       "Évaluer le niveau du groupe."
+      ],
+      [
+       "Résultats détaillés des quiz",
+       "Note, durée, infractions et risque de chaque tentative",
+       "Revoir un quiz et traiter les contestations."
+      ],
+      [
+       "Analyse des questions",
+       "Pourcentage de bonnes réponses par question",
+       "Repérer les questions difficiles ou erronées."
+      ],
+      [
+       "Activité des supports pédagogiques",
+       "Téléchargements et commentaires de chaque support",
+       "Mesurer l'engagement des étudiants."
+      ],
+      [
+       "Journal de sécurité, journal de connexion et permissions",
+       "Événements de sécurité, connexions et permissions accordées",
+       "Audit et vérification."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Filtrage et affichage",
+    "id": "filter",
+    "p": [
+     "Choisissez le rapport et les outils de filtrage adaptés apparaissent. Cliquez sur « Afficher » pour le voir dans un tableau défilant ; sur mobile, les lignes se transforment en cartes lisibles."
+    ]
+   },
+   {
+    "h": "Exportation",
+    "id": "export",
+    "steps": [
+     {
+      "t": "Excel",
+      "d": "Un fichier .xlsx mis en forme, avec en-têtes figés et filtres prêts à l'emploi."
+     },
+     {
+      "t": "CSV",
+      "d": "Un texte séparé par des virgules qui s'ouvre dans n'importe quel logiciel, encodé en UTF-8 pour un affichage correct de l'arabe."
+     },
+     {
+      "t": "PDF / impression",
+      "d": "Ouvrez la page du rapport et cliquez sur « Imprimer / Enregistrer en PDF » depuis le navigateur."
+     },
+     {
+      "t": "Lot de tous les rapports",
+      "d": "Un seul fichier Excel contenant une feuille par rapport."
+     }
+    ]
+   },
+   {
+    "h": "Confidentialité des rapports",
+    "id": "privacy",
+    "p": [
+     "Seul le titulaire du compte peut voir les rapports de sécurité, de connexion et de permissions. L'étudiant disposant de la permission « Voir les rapports » ne voit que les rapports généraux."
+    ],
+    "tip": "Chaque exportation est consignée dans le journal d'audit : vous pouvez ainsi savoir qui a exporté quel rapport et quand."
+   }
+  ]
+ },
+ "doctor-permissions": {
+  "group": "doctor",
+  "icon": "key",
+  "art": "roles",
+  "title": "Accorder des permissions aux étudiants et aux assistants",
+  "desc": "Comment déléguer à des étudiants ou à des groupes des permissions précises et temporaires, comme déposer des supports, télécharger des fichiers ou modérer les commentaires, et comment les retirer.",
+  "read": "Lecture : 6 min",
+  "related": [
+   "doctor-security",
+   "doctor-materials",
+   "doctor-students"
+  ],
+  "sections": [
+   {
+    "h": "Pourquoi des permissions ?",
+    "id": "why",
+    "p": [
+     "Vous pouvez souhaiter qu'un étudiant brillant ou le délégué du groupe vous aide, ou autoriser tout un groupe à télécharger certains fichiers. La page **Permissions** le permet sans donner à quiconque l'accès complet à votre compte."
+    ]
+   },
+   {
+    "h": "Permissions disponibles",
+    "id": "list",
+    "table": {
+     "head": [
+      "Permission",
+      "Ce qu'elle permet"
+     ],
+     "rows": [
+      [
+       "Gérer les étudiants et les groupes",
+       "Ajouter, modifier, suspendre et transférer des étudiants"
+      ],
+      [
+       "Gérer la présence",
+       "Créer des séances, ouvrir la présence et modifier les présences"
+      ],
+      [
+       "Gérer les quiz",
+       "Créer, lancer et surveiller des quiz"
+      ],
+      [
+       "Déposer des supports et des liens",
+       "Ajouter des fichiers, des vidéos et des liens"
+      ],
+      [
+       "Télécharger des fichiers",
+       "Télécharger les supports téléchargeables"
+      ],
+      [
+       "Supprimer des commentaires",
+       "Modérer les commentaires"
+      ],
+      [
+       "Voir les rapports",
+       "Consulter les rapports généraux"
+      ],
+      [
+       "Exporter les rapports",
+       "Télécharger les rapports"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Accorder une permission",
+    "id": "grant",
+    "steps": [
+     {
+      "t": "Ouvrez la page Permissions",
+      "d": "Choisissez « Accorder une permission »."
+     },
+     {
+      "t": "Choisissez la permission",
+      "d": "Dans la liste."
+     },
+     {
+      "t": "Définissez la portée",
+      "d": "Un étudiant précis, un groupe ou tous les étudiants."
+     },
+     {
+      "t": "Définissez la durée",
+      "d": "En heures (par exemple 24 pour une journée) ou laissez-la permanente."
+     },
+     {
+      "t": "Ajoutez une note",
+      "d": "Facultatif, pour vous rappeler pourquoi vous l'avez accordée."
+     },
+     {
+      "t": "Enregistrez",
+      "d": "Elle apparaît dans « Permissions actuelles »."
+     }
+    ]
+   },
+   {
+    "h": "Retrait et vérification",
+    "id": "revoke",
+    "p": [
+     "Vous pouvez retirer n'importe quelle permission d'un simple clic depuis la liste, et les permissions temporaires expirent automatiquement. Chaque octroi ou retrait est consigné dans le journal de sécurité avec la gravité « Avertissement », pour que vous puissiez le revoir plus tard."
+    ],
+    "warn": "Les permissions sensibles (gestion des étudiants, de la présence et des quiz) signifient que l'étudiant agit sur vos données. Accordez-les pour la durée la plus courte possible et à une personne de confiance."
+   }
+  ]
+ },
+ "doctor-security": {
+  "group": "doctor",
+  "icon": "lock",
+  "art": "lock",
+  "title": "Sécurité, alertes et journal d'audit",
+  "desc": "Comprendre la protection du compte, le journal des événements et son filtrage, les alertes par e-mail, et comment examiner et traiter une connexion suspecte.",
+  "read": "Lecture : 9 min",
+  "related": [
+   "doctor-reports",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Les couches de protection",
+    "id": "layers",
+    "art": "lock",
+    "p": [
+     "Plusieurs couches fonctionnent ensemble pour protéger votre compte et les données de vos étudiants :"
+    ],
+    "list": [
+     "Les mots de passe sont stockés chiffrés avec un algorithme robuste et ne sont jamais réaffichés.",
+     "Verrouillage temporaire du compte pendant 10 minutes après 5 tentatives échouées.",
+     "Une seule session active par compte : une nouvelle connexion met fin à la précédente.",
+     "Isolation complète entre les données des assistants.",
+     "Des limites sur le nombre de requêtes protègent contre les tentatives de devinette et la saturation.",
+     "Des en-têtes de sécurité du navigateur empêchent l'intégration dans d'autres pages et la déduction du type de fichier."
+    ]
+   },
+   {
+    "h": "Journal de sécurité et d'audit",
+    "id": "log",
+    "p": [
+     "La page **Sécurité et audit** ouvre un journal chronologique de tout ce qui se passe : connexions et déconnexions, présence, quiz, modification d'étudiants, octroi de permissions, téléchargements de fichiers et changements de paramètres. Chaque événement a une gravité : **Information**, **Avertissement** ou **Danger**, avec l'utilisateur, la cible, les détails, l'adresse IP et l'appareil."
+    ],
+    "steps": [
+     {
+      "t": "Filtrez par gravité ou par type",
+      "d": "Pour vous concentrer sur ce qui compte pour vous."
+     },
+     {
+      "t": "Lisez les détails",
+      "d": "Comme le motif du blocage ou l'appareil en infraction."
+     },
+     {
+      "t": "Marquez comme lu",
+      "d": "Pour remettre à zéro le compteur d'alertes."
+     }
+    ]
+   },
+   {
+    "h": "Alertes par e-mail",
+    "id": "alerts",
+    "p": [
+     "Dans les paramètres, vous contrôlez :"
+    ],
+    "list": [
+     "**La notification de connexion à votre compte :** toujours, lors d'un nouveau contexte (adresse IP ou appareil différent), ou désactivée.",
+     "**L'adresse de réception des alertes :** elle peut être différente de l'adresse d'inscription.",
+     "**La gravité minimale :** danger uniquement, ou avertissement et au-dessus.",
+     "Les alertes identiques et répétées sont regroupées sur 10 minutes afin de ne pas saturer votre boîte de réception."
+    ]
+   },
+   {
+    "h": "Situations qui demandent votre attention",
+    "id": "events",
+    "table": {
+     "head": [
+      "Événement",
+      "Signification",
+      "Ce que vous faites"
+     ],
+     "rows": [
+      [
+       "Appareil partagé entre deux comptes",
+       "Deux étudiants ont utilisé le même appareil",
+       "Examinez les deux étudiants et réinitialisez l'appareil si besoin."
+      ],
+      [
+       "Connexion depuis un appareil non enregistré",
+       "Le compte d'un étudiant a essayé un autre appareil",
+       "S'il s'agit d'un changement de téléphone, réinitialisez l'appareil."
+      ],
+      [
+       "Code de présence erroné à répétition",
+       "Tentative de prise de présence depuis l'extérieur de la salle",
+       "Surveillez l'étudiant."
+      ],
+      [
+       "Quiz avec un score de risque élevé",
+       "Plusieurs indices de triche",
+       "Ouvrez la surveillance et examinez les causes."
+      ],
+      [
+       "Empreinte d'appareil similaire",
+       "Un même appareil enregistre peut-être plusieurs étudiants",
+       "Comparez avec la présence en direct."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Conseils pour protéger votre compte",
+    "id": "tips",
+    "list": [
+     "Utilisez un mot de passe long et unique, et changez-le régulièrement.",
+     "Ne vous connectez pas depuis des appareils publics et déconnectez-vous après usage.",
+     "Activez la notification de connexion pour repérer immédiatement toute connexion inhabituelle.",
+     "Ne partagez avec personne le code de présence ni les identifiants de votre compte."
+    ]
+   }
+  ]
+ }
+}

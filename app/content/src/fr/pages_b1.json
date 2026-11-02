@@ -1,0 +1,612 @@
+{
+ "ta-daily-workflow": {
+  "group": "ta",
+  "icon": "check",
+  "art": "phone",
+  "title": "Le déroulement quotidien de l'assistant en salle de TP",
+  "desc": "Un plan pratique de ce que fait l'assistant avant, pendant et après la séance : préparation, présence, quiz, suivi et clôture de la journée.",
+  "read": "Lecture : 9 min",
+  "related": [
+   "ta-lab-sync",
+   "doctor-attendance",
+   "doctor-quizzes"
+  ],
+  "sections": [
+   {
+    "h": "Le rôle de l'assistant dans la plateforme",
+    "id": "role",
+    "p": [
+     "L'assistant est celui qui dirige réellement la salle de TP : il prend la présence des étudiants, suit l'exécution des exercices, fait passer de courts quiz et dépose les supports. À l'inscription, l'assistant obtient un compte aux capacités strictement identiques à celles de l'enseignant, et son espace est isolé des autres : il gère ses groupes et ses étudiants en toute autonomie. Si deux assistants travaillent avec un même enseignant, chacun peut créer un compte propre pour ses groupes."
+    ]
+   },
+   {
+    "h": "Avant la séance (10 minutes)",
+    "id": "before",
+    "steps": [
+     {
+      "t": "Ouvrez le tableau de bord",
+      "d": "Vérifiez les alertes de sécurité non lues et l'état de la messagerie."
+     },
+     {
+      "t": "Créez la séance du jour",
+      "d": "Un titre clair et le bon groupe."
+     },
+     {
+      "t": "Préparez le quiz",
+      "d": "Si cette séance comporte un quiz, ajoutez-le et vérifiez son aperçu avant l'arrivée des étudiants."
+     },
+     {
+      "t": "Préparez l'écran d'affichage",
+      "d": "Ouvrez la page de présence sur l'appareil relié à l'écran."
+     }
+    ]
+   },
+   {
+    "h": "Pendant la séance",
+    "id": "during",
+    "art": "phone",
+    "steps": [
+     {
+      "t": "Ouvrez la présence une fois les étudiants installés",
+      "d": "Pendant 5 à 10 minutes avec « Code obligatoire »."
+     },
+     {
+      "t": "Affichez le code changeant",
+      "d": "Depuis votre seul écran, en évitant qu'il soit photographié."
+     },
+     {
+      "t": "Suivez la liste « Pas encore présents »",
+      "d": "Appelez les retardataires ou enregistrez-les manuellement si nécessaire."
+     },
+     {
+      "t": "Fermez la présence",
+      "d": "Une fois certain que tous les présents sont enregistrés."
+     },
+     {
+      "t": "Lancez le quiz et surveillez",
+      "d": "Ouvrez l'écran de surveillance et suivez la connexion et les infractions."
+     }
+    ]
+   },
+   {
+    "h": "Après la séance",
+    "id": "after",
+    "list": [
+     "Examinez les résultats du quiz et invalidez ou réinitialisez toute tentative affectée par un incident.",
+     "Déposez dans la matière les fichiers d'exercices, les corrigés ou les liens vidéo.",
+     "Exportez le tableau de présence pour en conserver une copie en dehors de la plateforme.",
+     "Lisez les alertes de sécurité et marquez-les comme lues."
+    ]
+   },
+   {
+    "h": "Gérer les situations d'urgence",
+    "id": "emergency",
+    "table": {
+     "head": [
+      "Situation",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "Un étudiant ne peut pas se connecter parce qu'il a changé de téléphone",
+       "Dans « Étudiants », cliquez sur « Réinitialiser l'appareil » pour lui."
+      ],
+      [
+       "Un étudiant a oublié son mot de passe",
+       "Cliquez sur « Nouveau mot de passe » et envoyez-le-lui par e-mail."
+      ],
+      [
+       "La connexion Internet d'un étudiant s'est coupée pendant le quiz",
+       "Ses réponses sont enregistrées ; si la connexion revient, il continue, sinon réinitialisez sa tentative."
+      ],
+      [
+       "Un étudiant absent présente une excuse",
+       "Enregistrez « Excusé » via la modification manuelle."
+      ],
+      [
+       "La présence a été fermée trop tôt",
+       "Rouvrez la présence ou enregistrez les autres manuellement."
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "ta-lab-sync": {
+  "group": "ta",
+  "icon": "link",
+  "art": "sync",
+  "title": "La version locale et la synchronisation avec le cloud",
+  "desc": "Pour l'assistant principal : comment la version locale de la salle de TP fonctionne sans Internet, comment les données se synchronisent automatiquement avec le site, et comment vérifier la connexion et résoudre les problèmes.",
+  "read": "Lecture : 8 min",
+  "related": [
+   "ta-daily-workflow",
+   "troubleshooting",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Pourquoi deux versions ?",
+    "id": "why",
+    "art": "sync",
+    "p": [
+     "Internet n'est pas toujours stable en salle de TP. C'est pourquoi la plateforme tourne sur **l'ordinateur de la salle** dans une version locale, sur un réseau Wi-Fi interne (point d'accès) auquel les étudiants accèdent par un lien local, et elle continue de fonctionner même si Internet est coupé. Dans le même temps, ses données se synchronisent avec **le site**, afin que les étudiants puissent s'y connecter de chez eux et consulter leurs dossiers et leurs résultats."
+    ]
+   },
+   {
+    "h": "Qu'est-ce qui est synchronisé ?",
+    "id": "what",
+    "list": [
+     "Les comptes des étudiants et les groupes.",
+     "Les séances et les statuts de présence, y compris la présence locale.",
+     "Les quiz et les résultats des étudiants.",
+     "Du site vers la salle : la présence enregistrée en ligne par les étudiants et les événements de sécurité.",
+     "Les e-mails non envoyés depuis le site peuvent être envoyés par la salle en son nom."
+    ]
+   },
+   {
+    "h": "Comment fonctionne la synchronisation ?",
+    "id": "how",
+    "p": [
+     "La synchronisation s'exécute **automatiquement en arrière-plan** environ chaque minute, et n'envoie des données que lorsqu'elles ont changé. À l'ouverture d'une présence en ligne, le changement est immédiatement transmis au site. Si les tentatives échouent à la suite, le système en réduit la fréquence (une tentative toutes les 10 minutes) puis revient à la normale dès qu'elles réussissent."
+    ]
+   },
+   {
+    "h": "Tester la connexion",
+    "id": "test",
+    "steps": [
+     {
+      "t": "Ouvrez les paramètres",
+      "d": "Dans la version locale."
+     },
+     {
+      "t": "Cliquez sur « Tester la connexion au cloud »",
+      "d": "Les étapes de vérification s'affichent avec une coche ✓ ou une croix ✗."
+     },
+     {
+      "t": "Lisez l'étape en échec",
+      "d": "Lien erroné ? Clé de synchronisation non conforme ? Hébergement en veille ? Base de données temporaire ?"
+     },
+     {
+      "t": "Cliquez sur « Synchroniser maintenant »",
+      "d": "Une fois les étapes réussies, pour tout transmettre immédiatement."
+     }
+    ],
+    "tip": "L'hébergement gratuit se met en veille après 15 minutes d'inactivité, et la première requête qui suit peut prendre près d'une minute. Ouvrez le site avant de synchroniser."
+   },
+   {
+    "h": "Les limites de l'assistant principal",
+    "id": "limits",
+    "p": [
+     "La synchronisation, le diagnostic général et les paramètres du réseau local sont réservés à l'assistant principal, propriétaire de la version locale. Les assistants et les enseignants qui s'inscrivent depuis le site travaillent directement sur la version cloud et n'ont pas besoin de synchronisation."
+    ]
+   }
+  ]
+ },
+ "ta-batches-groups": {
+  "group": "ta",
+  "icon": "users",
+  "art": "students",
+  "title": "Organiser les étudiants en groupes et en groupes de TP",
+  "desc": "Comment répartir les étudiants en groupes de TP et en groupes, relier chaque séance à son groupe et garder les listes en ordre tout au long du semestre.",
+  "read": "Lecture : 6 min",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "ta-daily-workflow"
+  ],
+  "sections": [
+   {
+    "h": "Le groupe est l'unité d'organisation",
+    "id": "unit",
+    "p": [
+     "La plateforme n'a pas de notion distincte de « sous-groupe » ; c'est le **groupe** qui sert à cet usage : une promotion, une section ou un groupe de TP. Tout ce qui est rattaché au groupe (séances, supports, liens) n'apparaît qu'à ses étudiants."
+    ]
+   },
+   {
+    "h": "Concevoir les noms des groupes",
+    "id": "names",
+    "list": [
+     "Utilisez un schéma constant : « 2e année – Section A – Groupe 1 ».",
+     "Créez un groupe distinct pour chaque groupe de TP qui se réunit à un horaire différent.",
+     "Créez un groupe « Auditeurs » ou « Rattrapage » pour les étudiants hors cursus régulier."
+    ]
+   },
+   {
+    "h": "Relier les séances aux groupes",
+    "id": "link",
+    "p": [
+     "Lors de la création de la séance, choisissez le bon groupe. Si la séance réunit plusieurs groupes, laissez-la sans groupe pour qu'elle apparaisse à tous. N'oubliez pas que l'étudiant ne voit le portail de présence que pour les séances de son groupe ou celles ouvertes à tous."
+    ]
+   },
+   {
+    "h": "Redistribution",
+    "id": "move",
+    "p": [
+     "Pour transférer un étudiant d'un groupe à un autre, utilisez la modification ou l'action groupée « Transférer vers un groupe ». Ses anciens enregistrements de présence ne sont pas affectés. Si vous supprimez un groupe, ses étudiants restent sans groupe et ne sont pas supprimés."
+    ]
+   }
+  ]
+ },
+ "student-first-login": {
+  "group": "student",
+  "icon": "user",
+  "art": "phone",
+  "title": "Première connexion : le compte étudiant et l'association de l'appareil",
+  "desc": "Comment l'étudiant accède à son compte, où trouver ses identifiants, comment se connecter et changer son mot de passe, pourquoi son compte est lié à un seul appareil et que faire s'il change de téléphone.",
+  "read": "Lecture : 7 min",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Comment obtenir votre compte ?",
+    "id": "get",
+    "p": [
+     "L'étudiant ne crée pas lui-même son compte. C'est **votre assistant ou votre enseignant** qui le crée, et vous recevez par e-mail un message contenant votre **nom d'utilisateur**, votre **mot de passe** et le lien de la plateforme (si la salle de TP fournit un réseau Wi-Fi et un lien local, ils figurent aussi dans le message)."
+    ],
+    "list": [
+     "Vérifiez votre boîte de réception et le dossier des courriers indésirables.",
+     "Si le message ne vous est pas parvenu, demandez à votre assistant de vous le renvoyer ou de vous communiquer les identifiants."
+    ]
+   },
+   {
+    "h": "Se connecter",
+    "id": "login",
+    "steps": [
+     {
+      "t": "Ouvrez le lien de la plateforme",
+      "d": "Depuis le message ou auprès de votre assistant, puis cliquez sur « Se connecter »."
+     },
+     {
+      "t": "Saisissez le nom d'utilisateur et le mot de passe",
+      "d": "Exactement tels que vous les avez reçus, en faisant attention aux majuscules et aux minuscules."
+     },
+     {
+      "t": "Cliquez sur « Connexion »",
+      "d": "Votre page d'accueil s'ouvre : présence, quiz, supports et dossier."
+     }
+    ]
+   },
+   {
+    "h": "Lier le compte à un seul appareil",
+    "id": "device",
+    "p": [
+     "Lors de la première connexion, votre compte est lié à l'appareil depuis lequel vous vous êtes connecté (votre téléphone, par exemple) ; vous ne pouvez pas vous connecter depuis un autre appareil, et aucun autre étudiant n'est autorisé à se connecter depuis le vôtre. Le but est d'empêcher quiconque d'enregistrer la présence d'un autre ou de passer son évaluation à sa place."
+    ],
+    "warn": "Utilisez toujours votre téléphone personnel et ne vous connectez pas depuis celui d'un ami ni depuis l'appareil partagé de la salle de TP, sinon votre connexion sera refusée et l'assistant en sera informé."
+   },
+   {
+    "h": "Vous avez changé de téléphone ou la connexion vous est refusée",
+    "id": "reset",
+    "p": [
+     "Prévenez votre assistant afin qu'il clique sur « Réinitialiser l'appareil » pour votre compte, puis connectez-vous depuis votre nouveau téléphone : le compte s'y liera."
+    ]
+   },
+   {
+    "h": "Changer le mot de passe",
+    "id": "password",
+    "p": [
+     "Après la première connexion, changez le mot de passe depuis le menu « Mot de passe » : saisissez l'actuel puis le nouveau (6 caractères ou plus). Choisissez-en un difficile à deviner et ne le partagez avec personne."
+    ],
+    "tip": "Si vous l'avez oublié, n'essayez pas de le deviner trop longtemps : après 5 tentatives erronées, le compte est verrouillé pendant 10 minutes. Demandez un nouveau mot de passe à votre assistant."
+   },
+   {
+    "h": "Une seule session à la fois",
+    "id": "session",
+    "p": [
+     "Si vous vous connectez de nouveau, votre session précédente prend fin automatiquement. C'est normal et cela protège votre compte."
+    ]
+   }
+  ]
+ },
+ "student-attendance": {
+  "group": "student",
+  "icon": "check",
+  "art": "code",
+  "title": "Enregistrer sa présence : les étapes de l'étudiant et le code changeant",
+  "desc": "Explication complète de la prise de présence en salle de TP, de la saisie du code changeant, du sens des statuts présent et en retard, et des raisons de refus de la présence avec leurs solutions.",
+  "read": "Lecture : 6 min",
+  "related": [
+   "student-quiz",
+   "student-results",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "Quand la présence apparaît-elle ?",
+    "id": "when",
+    "p": [
+     "Lorsque l'assistant ouvre le portail de présence pour une séance concernant votre groupe, la section **Présence** apparaît sur votre page d'accueil avec un compte à rebours du temps restant. Si elle n'apparaît pas, patientez un instant (la page se met à jour automatiquement) ou vérifiez que vous êtes sur le bon réseau."
+    ]
+   },
+   {
+    "h": "Les étapes de la présence",
+    "id": "steps",
+    "art": "code",
+    "steps": [
+     {
+      "t": "Vérifiez votre connexion",
+      "d": "Connectez-vous au réseau de la salle de TP ou à Internet selon les instructions de l'assistant."
+     },
+     {
+      "t": "Ouvrez votre page",
+      "d": "Connectez-vous à votre compte depuis votre téléphone."
+     },
+     {
+      "t": "Lisez le code sur l'écran de l'assistant",
+      "d": "Un code à 4 chiffres, qui change toutes les 30 secondes, s'affiche sur l'écran de l'assistant."
+     },
+     {
+      "t": "Saisissez le code",
+      "d": "Dans le champ « Code de présence », puis cliquez sur « Valider la présence »."
+     },
+     {
+      "t": "Attendez la confirmation",
+      "d": "Le message « Votre présence a été enregistrée » apparaît et votre statut passe à « Présent »."
+     }
+    ]
+   },
+   {
+    "h": "Présent ou en retard ?",
+    "id": "late",
+    "p": [
+     "Si l'assistant a fixé un délai de retard, celui qui s'enregistre après son expiration est noté **en retard**. L'assistant voit votre heure et votre statut, et ils apparaissent pour vous dans « Mon dossier »."
+    ]
+   },
+   {
+    "h": "Si la présence échoue",
+    "id": "fail",
+    "table": {
+     "head": [
+      "Message",
+      "Cause",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "Le portail de présence est fermé",
+       "Le délai est écoulé ou il a été fermé",
+       "Demandez à l'assistant de le rouvrir ou de vous enregistrer manuellement."
+      ],
+      [
+       "Le code est incorrect ou a expiré",
+       "Vous avez saisi un mauvais chiffre ou tardé",
+       "Lisez le nouveau code et saisissez-le rapidement."
+      ],
+      [
+       "Ce compte est lié à un autre appareil",
+       "Vous vous connectez depuis un appareil autre que celui enregistré",
+       "Connectez-vous depuis votre téléphone d'origine ou demandez la réinitialisation de l'appareil."
+      ],
+      [
+       "Trop de tentatives",
+       "Vous avez cliqué ou saisi trop de fois en quelques minutes",
+       "Patientez une minute puis réessayez."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Conseils",
+    "id": "tips",
+    "list": [
+     "Ne donnez pas le code à un camarade absent ; cela est enregistré et vérifié.",
+     "Enregistrez toujours votre présence vous-même depuis votre téléphone, et jamais pour quelqu'un d'autre.",
+     "Vérifiez votre dossier après la séance pour vous assurer que votre présence a bien été enregistrée."
+    ]
+   }
+  ]
+ },
+ "student-quiz": {
+  "group": "student",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Réussir son quiz : accès, navigation, rendu et règles",
+  "desc": "Tout ce dont l'étudiant a besoin pendant le quiz : comment commencer, naviguer et répondre, ce qu'il advient de ses réponses en cas de coupure d'Internet, ce qui constitue une infraction et comment rendre sa copie.",
+  "read": "Lecture : 10 min",
+  "related": [
+   "student-results",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Avant de commencer",
+    "id": "before",
+    "list": [
+     "Enregistrez d'abord votre présence si le quiz l'exige.",
+     "Chargez votre téléphone et utilisez un réseau stable.",
+     "Fermez les autres applications et coupez les notifications, car quitter la page compte comme une infraction.",
+     "Connectez-vous depuis l'appareil et le navigateur avec lesquels vous irez jusqu'au bout."
+    ]
+   },
+   {
+    "h": "Démarrer le quiz",
+    "id": "start",
+    "art": "quiz",
+    "steps": [
+     {
+      "t": "Ouvrez votre page",
+      "d": "Quand l'assistant lance le quiz, la section « Quiz » et le bouton de démarrage apparaissent."
+     },
+     {
+      "t": "Lisez les consignes",
+      "d": "La durée, le nombre de questions et le mode de chronométrage."
+     },
+     {
+      "t": "Cliquez sur « Commencer »",
+      "d": "Votre chronomètre démarre. Si vous fermez la page, le temps continue de s'écouler et vous pouvez revenir depuis cette même page."
+     },
+     {
+      "t": "Répondez aux questions",
+      "d": "Choisissez une option pour chaque question ; votre réponse est enregistrée immédiatement sur le serveur."
+     }
+    ]
+   },
+   {
+    "h": "Mode de chronométrage",
+    "id": "time",
+    "p": [
+     "L'assistant choisit l'un de deux modes : **temps global**, où vous naviguez librement entre les questions et modifiez vos réponses jusqu'au rendu, ou **temps par question**, où le temps est réparti à parts égales et où vous ne pouvez ni revenir en arrière ni modifier ce que vous avez répondu. La barre de temps indique le temps restant, et à son terme le quiz est rendu automatiquement."
+    ]
+   },
+   {
+    "h": "Et si Internet se coupe ?",
+    "id": "offline",
+    "p": [
+     "Ne vous inquiétez pas pour les réponses qui affichent la marque d'enregistrement : elles sont conservées sur le serveur. Au retour de la connexion, reprenez là où vous vous étiez arrêté, et rechargez la page si besoin. Si la coupure se prolonge jusqu'à la fin du temps, seules les réponses enregistrées sont comptées."
+    ],
+    "tip": "Les coupures de connexion sont prises en compte dans le score de risque, mais une coupure manifestement accidentelle ne suffit pas à elle seule pour vous juger."
+   },
+   {
+    "h": "Qu'est-ce qui constitue une infraction ?",
+    "id": "rules",
+    "table": {
+     "head": [
+      "Comportement",
+      "Conséquence"
+     ],
+     "rows": [
+      [
+       "Quitter la page, changer d'application ou d'onglet",
+       "Une infraction est enregistrée et un avertissement s'affiche."
+      ],
+      [
+       "Quitter le mode plein écran",
+       "Infraction."
+      ],
+      [
+       "Copier, coller, menu contextuel ou raccourcis",
+       "Bloqués et enregistrés."
+      ],
+      [
+       "Ouvrir le quiz dans deux fenêtres",
+       "La fenêtre la plus ancienne s'arrête et l'événement est enregistré."
+      ],
+      [
+       "Atteindre le nombre maximal d'infractions",
+       "Le quiz est rendu automatiquement avec vos réponses actuelles."
+      ]
+     ]
+    },
+    "warn": "Le nombre maximal d'infractions par défaut est de trois. Restez sur la page du quiz jusqu'au rendu."
+   },
+   {
+    "h": "Le rendu",
+    "id": "submit",
+    "p": [
+     "À la dernière question, le bouton **Rendre mes réponses** apparaît. Après le rendu, plus rien ne peut être modifié. Selon le paramétrage de votre assistant, le résultat peut s'afficher immédiatement, après la clôture du quiz, ou ne pas s'afficher du tout, et il peut vous être envoyé par e-mail."
+    ]
+   }
+  ]
+ },
+ "student-materials": {
+  "group": "student",
+  "icon": "book",
+  "art": "materials",
+  "title": "Supports de cours, commentaires et liens d'entraide",
+  "desc": "Comment parcourir les supports déposés par votre assistant, regarder les vidéos, télécharger les fichiers si vous y êtes autorisé, participer aux commentaires et rejoindre les groupes d'échange.",
+  "read": "Lecture : 5 min",
+  "related": [
+   "student-results",
+   "doctor-materials",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "Où trouver les supports ?",
+    "id": "find",
+    "p": [
+     "Dans le menu, choisissez **Supports**. Sélectionnez la matière dans la liste et vos supports apparaissent, du plus récent au plus ancien, avec le type de chaque support, sa taille, sa date et son nombre de commentaires."
+    ]
+   },
+   {
+    "h": "Types de supports",
+    "id": "types",
+    "list": [
+     "**Fichier :** il se télécharge si votre assistant vous y autorise.",
+     "**Vidéo :** elle se regarde directement dans la page.",
+     "**Lien :** il s'ouvre dans un nouvel onglet."
+    ]
+   },
+   {
+    "h": "Si vous ne pouvez pas télécharger",
+    "id": "nodownload",
+    "p": [
+     "Le support est peut-être en consultation seule, ou vous n'avez pas la permission de téléchargement. Demandez à votre assistant de l'accorder à vous ou à votre groupe."
+    ]
+   },
+   {
+    "h": "Les commentaires",
+    "id": "comments",
+    "p": [
+     "Écrivez votre question ou votre remarque sous le support (jusqu'à 1000 caractères). Respectez vos camarades et ne publiez ni informations personnelles ni contenus interdits : l'assistant peut supprimer n'importe quel commentaire, et les commentaires sont enregistrés à votre nom. Vous pouvez supprimer vous-même votre commentaire."
+    ]
+   },
+   {
+    "h": "Liens d'échange",
+    "id": "links",
+    "p": [
+     "Votre assistant peut ajouter des liens vers des groupes Discord, Telegram ou WhatsApp. Ils apparaissent dans la section des liens ; ne rejoignez que ceux que place votre assistant."
+    ]
+   }
+  ]
+ },
+ "student-results": {
+  "group": "student",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Mon dossier : suivre sa présence, ses résultats et son taux d'absence",
+  "desc": "Comment l'étudiant consulte sa présence à chaque séance et les notes de ses quiz, calcule son taux d'absence et réagit à une erreur dans son dossier.",
+  "read": "Lecture : 5 min",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "La page Mon dossier",
+    "id": "record",
+    "p": [
+     "La page **Mon dossier** affiche toutes les séances de votre groupe, de la plus récente à la plus ancienne, avec votre statut en face de chacune : **présent**, **en retard**, **absent** ou **excusé**, et en dessous les résultats des quiz que vous avez passés si votre assistant autorise l'affichage du résultat."
+    ]
+   },
+   {
+    "h": "Comment calculer mon taux d'absence ?",
+    "id": "absence",
+    "p": [
+     "Comptez les séances où votre statut est « absent » et divisez par le nombre total de séances. Exemple : 2 absences sur 10 séances = 20 %. Pour les séances « excusé », votre assistant décide de la façon de les compter."
+    ]
+   },
+   {
+    "h": "Il y a une erreur dans mon dossier",
+    "id": "fix",
+    "steps": [
+     {
+      "t": "Vérifiez",
+      "d": "Avez-vous bien enregistré votre présence et vu le message de réussite ?"
+     },
+     {
+      "t": "Contactez votre assistant",
+      "d": "Indiquez la séance et la date."
+     },
+     {
+      "t": "L'assistant corrige",
+      "d": "L'assistant peut modifier votre statut manuellement, et cela est consigné dans le journal d'audit."
+     }
+    ]
+   },
+   {
+    "h": "Pourquoi ma note n'apparaît-elle pas ?",
+    "id": "hidden",
+    "p": [
+     "L'assistant décide du moment où le résultat s'affiche : immédiatement, après la clôture du quiz, ou jamais. Si elle est masquée, attendez la clôture ou interrogez votre assistant."
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,414 @@
+{
+ "how-it-works": {
+  "group": "intro",
+  "icon": "help",
+  "art": "roles",
+  "title": "Sistem nasıl çalışır: Platforma genel bakış",
+  "desc": "Transparent TA'nın fikrini, kimlerin kullandığını, verilerin öğretim üyesi, asistan ve öğrenci arasında nasıl aktığını ve yoklama ile sınavlarda onu farklı kılan özellikleri öğrenin.",
+  "read": "8 dakikalık okuma",
+  "related": [
+   "quick-start",
+   "doctor-register",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "Transparent TA platformu nedir?",
+    "id": "what",
+    "art": "roles",
+    "p": [
+     "**Transparent TA** (Şeffaf Asistan Yoklaması), öğretim üyelerinin ve asistanların laboratuvarlarını ve derslerini düzenlemesine yardımcı olan bir web platformudur: öğrenci yoklaması almak, kısa quizler yapmak, ders materyallerini dağıtmak ve dışa aktarılmaya hazır raporlar oluşturmak mümkündür. Bilgisayarda ya da telefonda herhangi bir tarayıcıdan, hiçbir uygulama kurmadan çalışır.",
+     "Platformun dayandığı fikir **şeffaflıktır**: içinde yapılan her işlem zamanı ve sahibiyle kaydedilir. Asistan kimin ne zaman ve hangi cihazla katıldığını görür, öğrenci kendi yoklama kaydını ve sonuçlarını görür; kopya ve hile girişimleri sessizce geçip gitmek yerine ortaya çıkarılır."
+    ]
+   },
+   {
+    "h": "Platformu kimler kullanır?",
+    "id": "who",
+    "p": [
+     "Platformun üç tür kullanıcısı vardır; her birinin kendine uygun bir arayüzü ve yetkileri bulunur:"
+    ],
+    "list": [
+     "**Öğretim üyesi (akademik kadro üyesi):** Hesabını kendisi oluşturur, öğrencilerini ve gruplarını ekler, yoklamayı açar, quiz hazırlar, raporları inceler ve yetki verir.",
+     "**Asistan (öğretim yardımcısı):** Aynı şekilde kayıt olur ve tamamen bağımsız bir çalışma alanı edinir; laboratuvarlarını, öğrencilerini, yoklamasını ve quizlerini yönetir.",
+     "**Öğrenci:** Asistanının ya da öğretim üyesinin e-postasına gönderdiği bilgilerle giriş yapar; yoklamasını verir, quizlere girer, materyallere göz atar ve kayıtlarını gözden geçirir."
+    ],
+    "tip": "Her öğretim üyesinin veya asistanın veri alanı **tamamen yalıtılmıştır**: kimse bir başkasının öğrencilerini, quizlerini ya da raporlarını göremez."
+   },
+   {
+    "h": "Baştan sona kullanım yolculuğu",
+    "id": "journey",
+    "art": "flow",
+    "p": [
+     "Platformdan yararlanmak birbirini izleyen beş aşamadan geçer; bu merkezde her aşama için ayrıntılı bir rehber bulacaksınız:"
+    ],
+    "steps": [
+     {
+      "t": "1. Hesabı oluşturma ve etkinleştirme",
+      "d": "Ana sayfadan kayıt olursunuz, size bir onay e-postası gelir ve tek tıklamayla hesabınız etkinleşir."
+     },
+     {
+      "t": "2. Öğrencileri hazırlama",
+      "d": "Grupları oluşturur ve öğrenci listesini eklersiniz (yapıştırarak ya da CSV dosyasıyla); hesapları açılır ve giriş bilgileri kendilerine gönderilir."
+     },
+     {
+      "t": "3. Yoklama",
+      "d": "Bir ders oturumu oluşturup yoklama kapısını açarsınız; öğrenciler ekranınızda görünen değişken kodu girerek yoklamalarını verir."
+     },
+     {
+      "t": "4. Quiz",
+      "d": "Soruları yükler, seçenekleri ayarlar ve quizi başlatırsınız; her öğrencinin risk puanını görerek onları anbean izlersiniz."
+     },
+     {
+      "t": "5. Raporlar",
+      "d": "Rapor merkezini açıp yoklamayı ve sonuçları Excel, CSV ya da PDF olarak dışa aktarırsınız."
+     }
+    ]
+   },
+   {
+    "h": "Birlikte çalışan iki sürüm: Laboratuvar ve web sitesi",
+    "id": "modes",
+    "art": "sync",
+    "p": [
+     "Ana asistan için platform birbirini tamamlayan iki modda çalışır: laboratuvar bilgisayarındaki **yerel sürüm**, dahili Wi-Fi ağında internet kesilse bile çalışır; öğrencilerin her yerden eriştiği **web sitesi sürümü** ise çevrimiçidir. Bağlantı sağlanır sağlanmaz veriler iki sürüm arasında otomatik olarak eşitlenir; böylece hiçbir yoklama ya da sonuç kaybolmaz.",
+     "Siteden yeni hesap açan öğretim üyesi veya asistan ise doğrudan bulut sürümü üzerinde çalışır; verileri saklanır ve başkalarından yalıtılmış kalır."
+    ]
+   },
+   {
+    "h": "Yoklama ve sınavlarda onu farklı kılan nedir?",
+    "id": "features",
+    "p": [
+     "Platform basit bir yoklama formuyla yetinmez; kopyayı pahalı ve görünür kılan koruma katmanları ekler:"
+    ],
+    "list": [
+     "**Değişken yoklama kodu:** Dört haneli kod her 30 saniyede bir yenilenir ve yalnızca asistanın ekranında görünür; böylece derse gelmeyen bir öğrenci salonun dışından yoklamasını veremez.",
+     "**Hesabın tek bir cihaza bağlanması** ve aynı cihazın iki hesap için kullanılmasının engellenmesi.",
+     "**Her cevabın seçildiği anda sunucuya kaydedilmesi:** bağlantı koparsa cevaplar kaybolmaz, süresi dolmuş bir cevap da değiştirilemez.",
+     "**Canlı izleme ve her öğrenci için 0 ile 100 arasında risk puanı**, ayrıca arkadaşlar arasında yanlış cevapların benzerliğinin tespiti.",
+     "**Eksiksiz denetim kaydı** ve ciddi olaylarda e-posta uyarıları."
+    ],
+    "warn": "Kopyayı yüzde yüz engelleyen bir web sistemi yoktur. Platformun amacı, kopyanın maliyetini artırmak ve belgelemektir; kanıtları inceledikten sonra nihai karar size aittir."
+   },
+   {
+    "h": "Bundan sonra nereye gitmelisiniz?",
+    "id": "next",
+    "p": [
+     "Öğretim üyesi veya asistansanız [Hızlı başlangıç](/learn/quick-start) rehberiyle, ardından [Hesap kaydı ve etkinleştirme](/learn/doctor-register) rehberiyle başlayın. Öğrenciyseniz [İlk giriş](/learn/student-first-login) yazısını okuyun. Koruma mekanizmasını anlamak için [Sınav dürüstlüğünü nasıl koruyoruz](/learn/anti-cheat) yazısına göz atın."
+    ]
+   }
+  ]
+ },
+ "quick-start": {
+  "group": "intro",
+  "icon": "start",
+  "art": "flow",
+  "title": "Hızlı başlangıç: Hesaptan ilk yoklamaya 10 dakikada",
+  "desc": "Hesap oluşturmaktan ilk yoklamayı almaya ve ilk quizi yapmaya kadar sizi götüren kısa ve sıralı adımlar; her adımın ayrıntılı anlatımına bağlantılarla.",
+  "read": "6 dakikalık okuma",
+  "related": [
+   "doctor-register",
+   "doctor-students",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "Başlamadan önce",
+    "id": "before",
+    "p": [
+     "Yalnızca erişebildiğiniz bir e-posta adresine, öğrencilerin adlarını ve e-postalarını içeren bir listeye ve güncel bir tarayıcıya ihtiyacınız var. Ek bir programa gerek yok."
+    ],
+    "list": [
+     "Etkinleştirme mesajını alabileceğiniz çalışan bir e-posta adresi.",
+     "Metin dosyasında ya da kopyalanabilir bir tabloda öğrenci listesi (ad ve e-posta).",
+     "Yoklama ekranını öğrencilere göstermek için bir telefon veya bilgisayar."
+    ]
+   },
+   {
+    "h": "On adım",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Ana sayfayı açın",
+      "d": "«Yeni kayıt» düğmesine tıklayın ve asistan ya da öğretim üyesi seçeneğini seçin."
+     },
+     {
+      "t": "Formu doldurun",
+      "d": "Ad soyad, İngilizce karakterlerle bir kullanıcı adı, e-posta, üniversite (isteğe bağlı) ve en az 8 karakterlik bir şifre."
+     },
+     {
+      "t": "Hesabı etkinleştirin",
+      "d": "E-postanızdaki onay mesajını açın, bağlantıya tıklayın ve ardından «Hesabı etkinleştir» düğmesine basın."
+     },
+     {
+      "t": "Giriş yapın",
+      "d": "Giriş sayfasından kullanıcı adınız ve şifrenizle girin."
+     },
+     {
+      "t": "Bir grup oluşturun",
+      "d": "«Öğrenciler» bölümünden «1. sınıf – A şubesi» gibi bir adla grup ekleyin."
+     },
+     {
+      "t": "Öğrencileri ekleyin",
+      "d": "Her öğrenci için bir satır yapıştırın (önce e-posta, sonra ad) veya bir CSV dosyası yükleyin, ardından «Ekle» düğmesine basın."
+     },
+     {
+      "t": "Giriş bilgilerini gönderin",
+      "d": "«Hesap bilgilerini gönder» düğmesine basın; her öğrenciye kullanıcı adı ve şifresini içeren bir e-posta ulaşır."
+     },
+     {
+      "t": "Bir ders oturumu oluşturun",
+      "d": "«Yoklama» bölümünden bir oturum oluşturun ve grubu belirleyin."
+     },
+     {
+      "t": "Yoklamayı açın",
+      "d": "Süreyi ayarlayın, «Kod zorunlu» seçeneğini etkinleştirin, ardından değişken kodu salon ekranında gösterin."
+     },
+     {
+      "t": "Raporları inceleyin",
+      "d": "Ders bittikten sonra «Raporlar» bölümünü açın ve yoklama tablosunu dışa aktarın."
+     }
+    ]
+   },
+   {
+    "h": "İlk quiziniz",
+    "id": "firstquiz",
+    "art": "quiz",
+    "p": [
+     "«Quizler» bölümünden oturumu seçin, başlığı ve süreyi yazın, soruları desteklenen biçimde yapıştırın ya da bir dosya yükleyin; ardından önizlemeyi gözden geçirip «Quizi kaydet» ve «Başlat» düğmelerine basın. Biçimlerin ve seçeneklerin ayrıntıları [Quiz oluşturma rehberi](/learn/doctor-quizzes) içinde."
+    ],
+    "tip": "Gerçek bir sınavda kullanmadan önce ilk seferde üç soruluk bir quiz ve iki deneme öğrencisiyle deneyin."
+   },
+   {
+    "h": "Yeni başlayanların sık yaptığı hatalar",
+    "id": "mistakes",
+    "list": [
+     "Oturum oluştururken grubu seçmeyi unutmak; bu durumda yoklama yalnızca o gruptakilere görünür.",
+     "Yoklama kapısını öğrenciler tamamlamadan erken kapatmak; canlı yoklama ekranından süreyi uzatabilirsiniz.",
+     "Giriş bilgileri e-postasının ulaştığından emin olmamak; öğrencilerden gereksiz (spam) klasörünü kontrol etmelerini isteyin.",
+     "«Katılım zorunlu» seçeneği etkinken yoklamasını vermemiş öğrencilere quiz başlatmak."
+    ]
+   }
+  ]
+ },
+ "doctor-register": {
+  "group": "doctor",
+  "icon": "user",
+  "art": "flow",
+  "title": "Öğretim üyesi kaydı, hesabın etkinleştirilmesi ve profilin hazırlanması",
+  "desc": "Öğretim üyesi veya asistan hesabı oluşturmanın, form gereksinimlerinin, e-posta etkinleştirmesinin, ilk girişin ve şifre değiştirmenin ayrıntılı anlatımı.",
+  "read": "7 dakikalık okuma",
+  "related": [
+   "doctor-courses",
+   "doctor-students",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Kimler kayıt olabilir?",
+    "id": "who",
+    "p": [
+     "Herhangi bir öğretim üyesi, asistan veya öğretmen ana sayfadan ücretsiz hesap oluşturabilir. Belge ya da yetki yazısı yüklemek gerekmez; onayladığınız çalışan bir e-posta adresi yeterlidir ve hesap bunun ardından otomatik olarak etkinleşir. Her kayıt olan, öğrencileri ve verileri için bağımsız bir çalışma alanı edinir."
+    ]
+   },
+   {
+    "h": "Kayıt formunu doldurma",
+    "id": "form",
+    "p": [
+     "Ana sayfanın üst kısmındaki **Yeni kayıt** düğmesine tıklayın; form penceresi açılır. Gerekli alanlar:"
+    ],
+    "table": {
+     "head": [
+      "Alan",
+      "Ne yazacaksınız",
+      "Notlar"
+     ],
+     "rows": [
+      [
+       "Ben",
+       "Asistan veya öğretim üyesi",
+       "Yalnızca e-postanızda ve raporlarınızda görünür; yetkileri değiştirmez."
+      ],
+      [
+       "Ad soyad",
+       "Öğrencilere görünmesini istediğiniz adınız",
+       "En az 3 karakter."
+      ],
+      [
+       "Kullanıcı adı",
+       "3 ile 32 arasında küçük İngilizce harf, rakam, `_` veya `.`",
+       "Platform kullanıcıları arasında benzersiz olmalıdır; admin gibi ayrılmış adlar kullanılamaz."
+      ],
+      [
+       "E-posta",
+       "Şu an açabildiğiniz bir e-posta",
+       "Etkinleştirme mesajı ve güvenlik uyarıları buraya gelir."
+      ],
+      [
+       "Üniversite veya kurum",
+       "İsteğe bağlı",
+       "Yalnızca tanıtım amaçlıdır."
+      ],
+      [
+       "Şifre",
+       "En az 8 karakter",
+       "Doğrulamak için iki kez yazın ve kullanıcı adınızla aynı olmasın."
+      ]
+     ]
+    },
+    "tip": "Kısa ve net bir kullanıcı adı seçin; kontrol panelinizde görünür ve her girişte buna ihtiyaç duyarsınız."
+   },
+   {
+    "h": "Hesabı e-postadan etkinleştirme",
+    "id": "verify",
+    "art": "flow",
+    "steps": [
+     {
+      "t": "E-postanızı açın",
+      "d": "Yaklaşık bir dakika içinde «Transparent TA hesabınızı etkinleştirin» başlıklı bir mesaj gelir."
+     },
+     {
+      "t": "Onay düğmesine tıklayın",
+      "d": "Bağlantı özel bir etkinleştirme sayfası açar. Bağlantı **24 saat** geçerlidir."
+     },
+     {
+      "t": "«Hesabı etkinleştir» düğmesine basın",
+      "d": "Hesap, bağlantıyı açmanızla değil düğmeye basmanızla etkinleşir; bu, bağlantıları otomatik açan e-posta tarama programlarına karşı hesabınızı korur."
+     },
+     {
+      "t": "Giriş yapın",
+      "d": "«Hesabınız etkinleştirildi» mesajından sonra «Giriş yap» düğmesine tıklayın ve bilgilerinizi girin."
+     }
+    ],
+    "warn": "Üç gün içinde onaylanmayan talepler otomatik olarak silinir; aynı bilgilerle yeniden kayıt olabilirsiniz."
+   },
+   {
+    "h": "Mesaj size ulaşmazsa",
+    "id": "nomail",
+    "list": [
+     "Gereksiz (Spam) veya «Promosyonlar» klasörünü kontrol edin.",
+     "E-postayı hatasız yazdığınızdan emin olun; yanlış yazdıysanız doğru e-postayla yeniden kayıt olun.",
+     "Başarı penceresindeki «Mesajı yeniden gönder» düğmesine basın; saatte üç denemeye izin verilir.",
+     "Site uyku modundan yeni çıktıysa gönderim bir dakika gecikebilir, ardından mesaj gelir."
+    ]
+   },
+   {
+    "h": "İlk giriş ve hesabınızı hazırlama",
+    "id": "first",
+    "p": [
+     "Giriş yaptığınızda size özel kontrol paneli açılır. Hemen iki adım öneriyoruz:"
+    ],
+    "steps": [
+     {
+      "t": "Şifreyi değiştirin",
+      "d": "Ayarlardan «Asistan şifresini değiştir» seçeneğini seçin ve başka sitelerde kullanmadığınız güçlü bir şifre belirleyin."
+     },
+     {
+      "t": "Uyarıları ayarlayın",
+      "d": "Ayarlardan güvenlik uyarılarının alınacağı e-postayı, asgari risk düzeyini ve hesabınıza her girişte mesaj isteyip istemediğinizi belirleyin."
+     }
+    ]
+   },
+   {
+    "h": "Güvenli giriş ve güvenlik",
+    "id": "secure",
+    "p": [
+     "Beş başarısız denemeden sonra hesap on dakika boyunca geçici olarak kilitlenir. Her yeni giriş önceki oturumu sonlandırır; giriş adresleri ve cihaz türleri güvenlik kaydına işlenir. Daha fazla ayrıntı [Güvenlik ve uyarılar rehberinde](/learn/doctor-security)."
+    ]
+   }
+  ]
+ },
+ "doctor-courses": {
+  "group": "doctor",
+  "icon": "book",
+  "art": "materials",
+  "title": "Dersleri ve ders oturumlarını yönetme",
+  "desc": "Dersleri (kursları) ve ders oturumlarını nasıl oluşturacağınızı, bunları gruplara nasıl bağlayacağınızı ve verilerinizin düzenli kalması için dönemi nasıl organize edeceğinizi öğrenin.",
+  "read": "6 dakikalık okuma",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "doctor-materials"
+  ],
+  "sections": [
+   {
+    "h": "Temel kavramlar",
+    "id": "concepts",
+    "p": [
+     "Platform, düzenlemeyi kolaylaştıran birbiriyle bağlantılı üç öğeye dayanır:"
+    ],
+    "table": {
+     "head": [
+      "Öğe",
+      "Anlamı",
+      "Nerede oluşturulur"
+     ],
+     "rows": [
+      [
+       "Grup",
+       "Bir öğrenci topluluğu (sınıf, şube, laboratuvar grubu)",
+       "«Öğrenciler» sayfası"
+      ],
+      [
+       "Ders (kurs)",
+       "Dersin adı, kodu ve açıklaması; dosyalar ve bağlantılar buna eklenir",
+       "«Dersler» sayfası"
+      ],
+      [
+       "Ders oturumu",
+       "Yoklaması ve quizleri olan tek bir buluşma",
+       "«Yoklama» sayfası"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Ders (kurs) oluşturma",
+    "id": "subject",
+    "steps": [
+     {
+      "t": "Dersler sayfasını açın",
+      "d": "Yan menüden «Dersler» seçeneğini, ardından «Dersler (kurslar)» bölümünü seçin."
+     },
+     {
+      "t": "Bilgileri girin",
+      "d": "Dersin adı, kodu (örneğin CS101), varsa ona ayrılmış grup ve kısa bir açıklama."
+     },
+     {
+      "t": "Kaydedin",
+      "d": "Ders listede görünür; dosya veya bağlantı yüklerken bunları derse bağlayabilirsiniz."
+     }
+    ],
+    "tip": "Derse bir grup belirlerseniz ders materyallerini yalnızca o grubun öğrencileri görür; boş bırakırsanız tüm öğrencilerinize görünür."
+   },
+   {
+    "h": "Ders oturumu oluşturma",
+    "id": "session",
+    "steps": [
+     {
+      "t": "Yoklama sayfasını açın",
+      "d": "Menüden «Yoklama» seçeneğini seçin."
+     },
+     {
+      "t": "Oturum başlığını yazın",
+      "d": "Örneğin «Laboratuvar 3: Diziler». Boş bırakırsanız adı «Laboratuvar oturumu» olur."
+     },
+     {
+      "t": "Dersi ve grubu seçin",
+      "d": "Grup, yoklama verebilecek kişileri belirler; grubu boş bırakmak tüm öğrenciler anlamına gelir."
+     },
+     {
+      "t": "Oturumu oluşturun",
+      "d": "Oturum oturum listesinde görünür; onun için yoklama kapısını açabilir veya bir quiz ekleyebilirsiniz."
+     }
+    ]
+   },
+   {
+    "h": "Dönemi organize etme",
+    "id": "organize",
+    "p": [
+     "Her buluşma için ayrı bir oturum oluşturun ve aynı oturumu yeniden kullanmayın; devam-devamsızlık tablosunu doğru kılan budur. Oturum başlıklarını sıralı ve anlaşılır tutun, her şube için ayrı bir grup oluşturun. Bir oturumu silerseniz yoklama kayıtları, quizleri ve sonuçları da silinir; bu yüzden yalnızca emin olduklarınızı silin."
+    ],
+    "warn": "Oturumu silmek kalıcıdır ve geri alınamaz; yalnızca hesap sahibi asistan yapabilir, yetki verilen öğrenciler yapamaz."
+   }
+  ]
+ }
+}

@@ -1,0 +1,414 @@
+{
+ "how-it-works": {
+  "group": "intro",
+  "icon": "help",
+  "art": "roles",
+  "title": "Comment fonctionne le système : vue d'ensemble de la plateforme",
+  "desc": "Découvrez l'idée de Transparent TA, qui l'utilise, comment les données circulent entre l'enseignant, l'assistant et l'étudiant, et ce qui distingue la prise de présence et les quiz de la plateforme.",
+  "read": "Lecture : 8 min",
+  "related": [
+   "quick-start",
+   "doctor-register",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "Qu'est-ce que la plateforme Transparent TA ?",
+    "id": "what",
+    "art": "roles",
+    "p": [
+     "**Transparent TA** (l'assistant d'enseignement transparent) est une plateforme web arabe qui aide l'enseignant et l'assistant à organiser les travaux pratiques et les cours : enregistrer la présence des étudiants, organiser de courts quiz, diffuser les supports pédagogiques et produire des rapports prêts à exporter. Elle fonctionne dans n'importe quel navigateur, sur ordinateur comme sur téléphone, sans installer d'application.",
+     "Le principe sur lequel la plateforme est construite est la **transparence** : chaque action effectuée est enregistrée avec son horodatage et son auteur. L'assistant voit qui était présent, quand et avec quel appareil ; l'étudiant consulte son historique de présence et ses résultats ; et les tentatives de triche ou de contournement sont détectées au lieu de passer en silence."
+    ]
+   },
+   {
+    "h": "Qui utilise la plateforme ?",
+    "id": "who",
+    "p": [
+     "La plateforme compte trois types d'utilisateurs, chacun avec une interface et des droits adaptés :"
+    ],
+    "list": [
+     "**L'enseignant (membre du corps professoral) :** il crée lui-même son compte, ajoute ses étudiants et ses groupes, ouvre la prise de présence, crée les quiz, consulte les rapports et accorde les autorisations.",
+     "**L'assistant (assistant d'enseignement) :** il s'inscrit de la même manière et obtient un espace de travail entièrement indépendant, où il gère ses travaux pratiques, ses étudiants, sa prise de présence et ses quiz.",
+     "**L'étudiant :** il se connecte avec les identifiants que lui envoie par e-mail son assistant ou son enseignant, puis enregistre sa présence, passe les quiz, consulte les supports et vérifie son historique."
+    ],
+    "tip": "Chaque enseignant ou assistant dispose d'un espace de données **totalement isolé** : personne ne voit les étudiants, les quiz ni les rapports d'un autre."
+   },
+   {
+    "h": "Le parcours d'utilisation de bout en bout",
+    "id": "journey",
+    "art": "flow",
+    "p": [
+     "L'utilisation de la plateforme passe par cinq étapes successives, et vous trouverez dans ce centre un guide détaillé pour chacune :"
+    ],
+    "steps": [
+     {
+      "t": "1. Créer et activer le compte",
+      "d": "Vous vous inscrivez depuis la page d'accueil, vous recevez un e-mail de confirmation, et un seul clic suffit pour activer votre compte."
+     },
+     {
+      "t": "2. Préparer les étudiants",
+      "d": "Vous créez les groupes et ajoutez la liste des étudiants (par copier-coller ou fichier CSV) ; leurs comptes sont créés et leurs identifiants de connexion leur sont envoyés."
+     },
+     {
+      "t": "3. La prise de présence",
+      "d": "Vous créez une séance et ouvrez la porte de présence ; les étudiants saisissent le code changeant affiché sur votre écran et enregistrent leur présence."
+     },
+     {
+      "t": "4. Le quiz",
+      "d": "Vous importez les questions, réglez les options et lancez le quiz, puis vous suivez les étudiants en temps réel avec un score de risque pour chacun."
+     },
+     {
+      "t": "5. Les rapports",
+      "d": "Vous ouvrez le centre de rapports et exportez les présences et les résultats au format Excel, CSV ou PDF."
+     }
+    ]
+   },
+   {
+    "h": "Deux versions qui fonctionnent ensemble : la salle de TP et le site",
+    "id": "modes",
+    "art": "sync",
+    "p": [
+     "Pour l'assistant principal, la plateforme fonctionne selon deux modes complémentaires : une **version locale** sur l'ordinateur de la salle de TP, qui fonctionne sur le réseau Wi-Fi interne même en cas de coupure d'Internet, et une **version en ligne** sur le site, accessible aux étudiants de n'importe où. Les données se synchronisent automatiquement entre les deux versions dès que la connexion est disponible, si bien qu'aucune présence ni aucun résultat ne se perd.",
+     "L'enseignant ou l'assistant qui crée un nouveau compte depuis le site travaille directement sur la version cloud, et ses données restent sauvegardées et isolées de celles des autres."
+    ]
+   },
+   {
+    "h": "Qu'est-ce qui distingue la prise de présence et les examens ?",
+    "id": "features",
+    "p": [
+     "La plateforme ne se contente pas d'un simple formulaire de présence : elle ajoute des couches de protection qui rendent la triche coûteuse et visible :"
+    ],
+    "list": [
+     "**Un code de présence changeant** de quatre chiffres, renouvelé toutes les 30 secondes et affiché uniquement sur l'écran de l'assistant : un étudiant absent ne peut donc pas enregistrer sa présence depuis l'extérieur de la salle.",
+     "**Un compte lié à un seul appareil**, avec interdiction d'utiliser le même appareil pour deux comptes.",
+     "**Chaque réponse est enregistrée sur le serveur au moment où elle est choisie** : aucune réponse ne se perd en cas de coupure de connexion, et il est impossible de modifier ce dont le temps est écoulé.",
+     "**Une surveillance en direct et un score de risque** de 0 à 100 pour chaque étudiant, ainsi que la détection de réponses fausses identiques entre camarades.",
+     "**Un journal d'audit complet** et des alertes par e-mail lors des événements graves."
+    ],
+    "warn": "Aucun système web n'empêche la triche à 100 %. L'objectif de la plateforme est de rendre la triche plus coûteuse et de la documenter, afin que la décision finale vous revienne après examen des preuves."
+   },
+   {
+    "h": "Et ensuite ?",
+    "id": "next",
+    "p": [
+     "Si vous êtes enseignant ou assistant, commencez par le guide de [démarrage rapide](/learn/quick-start), puis par [l'inscription et l'activation du compte](/learn/doctor-register). Si vous êtes étudiant, lisez [la première connexion](/learn/student-first-login). Pour comprendre le mécanisme de protection, lisez [comment nous protégeons l'intégrité de l'examen](/learn/anti-cheat)."
+    ]
+   }
+  ]
+ },
+ "quick-start": {
+  "group": "intro",
+  "icon": "start",
+  "art": "flow",
+  "title": "Démarrage rapide : du compte à la première prise de présence en 10 minutes",
+  "desc": "Des étapes courtes et ordonnées qui vous mènent de la création du compte à la première présence enregistrée et au premier quiz, avec des liens vers l'explication détaillée de chaque étape.",
+  "read": "Lecture : 6 min",
+  "related": [
+   "doctor-register",
+   "doctor-students",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "Avant de commencer",
+    "id": "before",
+    "p": [
+     "Il vous faut seulement une adresse e-mail que vous pouvez ouvrir, la liste des noms des étudiants avec l'e-mail de chacun, et un navigateur récent. Aucun logiciel supplémentaire n'est nécessaire."
+    ],
+    "list": [
+     "Une adresse e-mail valide pour recevoir le message d'activation.",
+     "La liste des étudiants (nom et e-mail) dans un fichier texte ou un tableau que l'on peut copier.",
+     "Un téléphone ou un ordinateur pour afficher l'écran de présence devant les étudiants."
+    ]
+   },
+   {
+    "h": "Les dix étapes",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Ouvrez la page d'accueil",
+      "d": "Cliquez sur « S'inscrire » et choisissez assistant ou enseignant."
+     },
+     {
+      "t": "Remplissez le formulaire",
+      "d": "Nom complet, nom d'utilisateur en caractères latins, e-mail, université (facultatif) et mot de passe d'au moins 8 caractères."
+     },
+     {
+      "t": "Activez le compte",
+      "d": "Ouvrez le message de confirmation dans votre boîte e-mail, cliquez sur le lien, puis sur le bouton « Activer le compte »."
+     },
+     {
+      "t": "Connectez-vous",
+      "d": "Connectez-vous depuis la page de connexion avec votre nom d'utilisateur et votre mot de passe."
+     },
+     {
+      "t": "Créez un groupe",
+      "d": "Dans « Étudiants », ajoutez un groupe portant un nom comme « 1re année – section A »."
+     },
+     {
+      "t": "Ajoutez les étudiants",
+      "d": "Collez une ligne par étudiant au format e-mail puis nom, ou importez un fichier CSV, puis cliquez sur « Ajouter »."
+     },
+     {
+      "t": "Envoyez les identifiants",
+      "d": "Cliquez sur « Envoyer les identifiants des comptes » : chaque étudiant reçoit un message avec son nom d'utilisateur et son mot de passe."
+     },
+     {
+      "t": "Créez une séance",
+      "d": "Dans « Présence », créez une séance et sélectionnez le groupe."
+     },
+     {
+      "t": "Ouvrez la présence",
+      "d": "Réglez la durée et activez « Code obligatoire », puis affichez le code changeant sur l'écran de la salle."
+     },
+     {
+      "t": "Consultez les rapports",
+      "d": "Une fois la séance terminée, ouvrez « Rapports » et exportez le tableau de présence."
+     }
+    ]
+   },
+   {
+    "h": "Votre premier quiz",
+    "id": "firstquiz",
+    "art": "quiz",
+    "p": [
+     "Dans « Quiz », choisissez la séance, saisissez le titre et la durée, collez les questions au format prévu ou importez un fichier, puis vérifiez l'aperçu et cliquez sur « Enregistrer le quiz » puis sur « Démarrer ». Les détails des formats et des options se trouvent dans le [guide de création des quiz](/learn/doctor-quizzes)."
+    ],
+    "tip": "Pour la première fois, essayez un quiz de trois questions avec deux étudiants de test avant de vous y fier lors d'un examen réel."
+   },
+   {
+    "h": "Les erreurs courantes des débutants",
+    "id": "mistakes",
+    "list": [
+     "Oublier de choisir le groupe lors de la création de la séance : la présence n'apparaît alors que pour les membres de ce groupe.",
+     "Fermer trop tôt la porte de présence avant que les étudiants aient terminé ; vous pouvez la prolonger depuis l'écran de présence en direct.",
+     "Ne pas vérifier que l'e-mail des identifiants est bien arrivé : demandez aux étudiants de consulter leur dossier de courrier indésirable.",
+     "Lancer le quiz pour des étudiants qui n'ont pas enregistré leur présence alors que l'option « Présence obligatoire » est activée."
+    ]
+   }
+  ]
+ },
+ "doctor-register": {
+  "group": "doctor",
+  "icon": "user",
+  "art": "flow",
+  "title": "Inscription de l'enseignant, activation du compte et configuration du profil",
+  "desc": "Explication détaillée de la création d'un compte enseignant ou assistant, des exigences du formulaire, de l'activation par e-mail, de la première connexion et du changement de mot de passe.",
+  "read": "Lecture : 7 min",
+  "related": [
+   "doctor-courses",
+   "doctor-students",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Qui peut s'inscrire ?",
+    "id": "who",
+    "p": [
+     "Tout enseignant, assistant ou formateur peut créer un compte gratuit depuis la page d'accueil. Aucun document ni agrément n'est exigé : une adresse e-mail valide que vous confirmez suffit, et le compte est ensuite activé automatiquement. Chaque personne inscrite obtient un espace de travail indépendant pour ses étudiants et ses données."
+    ]
+   },
+   {
+    "h": "Remplir le formulaire d'inscription",
+    "id": "form",
+    "p": [
+     "Cliquez sur le bouton **S'inscrire** en haut de la page d'accueil : la fenêtre du formulaire s'affiche. Les champs obligatoires sont :"
+    ],
+    "table": {
+     "head": [
+      "Champ",
+      "Ce que vous saisissez",
+      "Remarques"
+     ],
+     "rows": [
+      [
+       "Je suis",
+       "Assistant ou enseignant",
+       "Apparaît uniquement dans vos e-mails et vos rapports, sans modifier les droits."
+      ],
+      [
+       "Nom complet",
+       "Votre nom tel que vous voulez qu'il apparaisse aux étudiants",
+       "3 caractères au minimum."
+      ],
+      [
+       "Nom d'utilisateur",
+       "De 3 à 32 caractères : lettres latines minuscules, chiffres, `_` ou `.`",
+       "Unique parmi les utilisateurs de la plateforme ; les noms réservés comme admin ne sont pas autorisés."
+      ],
+      [
+       "Adresse e-mail",
+       "Une adresse que vous pouvez ouvrir tout de suite",
+       "Vous y recevez le message d'activation et les alertes de sécurité."
+      ],
+      [
+       "Université ou établissement",
+       "Facultatif",
+       "À titre d'information uniquement."
+      ],
+      [
+       "Mot de passe",
+       "8 caractères ou plus",
+       "Saisissez-le deux fois pour vérifier, et n'utilisez pas votre nom d'utilisateur."
+      ]
+     ]
+    },
+    "tip": "Choisissez un nom d'utilisateur court et clair : il s'affiche dans votre tableau de bord et vous en avez besoin à chaque connexion."
+   },
+   {
+    "h": "Activer le compte depuis l'e-mail",
+    "id": "verify",
+    "art": "flow",
+    "steps": [
+     {
+      "t": "Ouvrez votre boîte e-mail",
+      "d": "Vous recevez en une minute environ un message intitulé « Activez votre compte Transparent TA »."
+     },
+     {
+      "t": "Cliquez sur le bouton de confirmation",
+      "d": "Le lien ouvre une page d'activation dédiée. Il est valable **24 heures**."
+     },
+     {
+      "t": "Cliquez sur « Activer le compte »",
+      "d": "Le compte n'est pas activé par la simple ouverture du lien, mais par votre clic sur le bouton, afin de protéger votre compte contre les logiciels d'analyse du courrier qui ouvrent automatiquement les liens."
+     },
+     {
+      "t": "Connectez-vous",
+      "d": "Après le message « Votre compte a été activé », cliquez sur « Se connecter » et saisissez vos identifiants."
+     }
+    ],
+    "warn": "Les demandes non confirmées dans un délai de trois jours sont supprimées automatiquement ; vous pouvez vous réinscrire avec les mêmes informations."
+   },
+   {
+    "h": "Si le message n'arrive pas",
+    "id": "nomail",
+    "list": [
+     "Vérifiez le dossier des courriers indésirables (spam) ou « Promotions ».",
+     "Assurez-vous d'avoir saisi l'adresse sans faute ; si vous vous êtes trompé, réinscrivez-vous avec la bonne adresse.",
+     "Cliquez sur « Renvoyer le message » dans la fenêtre de confirmation ; trois tentatives par heure sont autorisées.",
+     "Si le site vient de sortir de veille, l'envoi peut prendre une minute de plus, puis le message arrive."
+    ]
+   },
+   {
+    "h": "Première connexion et configuration de votre compte",
+    "id": "first",
+    "p": [
+     "À la connexion, votre tableau de bord s'ouvre. Nous vous conseillons deux actions immédiates :"
+    ],
+    "steps": [
+     {
+      "t": "Changer le mot de passe",
+      "d": "Dans les paramètres, choisissez « Changer le mot de passe de l'assistant » et définissez un mot de passe robuste que vous n'utilisez pas sur d'autres sites."
+     },
+     {
+      "t": "Régler les alertes",
+      "d": "Dans les paramètres, indiquez l'adresse qui reçoit les alertes de sécurité, le niveau de gravité minimal, et si vous souhaitez un message à chaque connexion à votre compte."
+     }
+    ]
+   },
+   {
+    "h": "Connexion sécurisée et sûreté",
+    "id": "secure",
+    "p": [
+     "Après cinq tentatives échouées, le compte est verrouillé temporairement pendant dix minutes. Chaque nouvelle connexion met fin à la session précédente, et les adresses de connexion et les types d'appareils sont consignés dans le journal de sécurité. Plus de détails dans le [guide de sécurité et d'alertes](/learn/doctor-security)."
+    ]
+   }
+  ]
+ },
+ "doctor-courses": {
+  "group": "doctor",
+  "icon": "book",
+  "art": "materials",
+  "title": "Gérer les matières et les séances",
+  "desc": "Comment créer les matières (cours) et les séances, les relier aux groupes, et organiser le semestre pour que vos données restent en ordre.",
+  "read": "Lecture : 6 min",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "doctor-materials"
+  ],
+  "sections": [
+   {
+    "h": "Les notions de base",
+    "id": "concepts",
+    "p": [
+     "La plateforme repose sur trois éléments liés qui facilitent l'organisation :"
+    ],
+    "table": {
+     "head": [
+      "Élément",
+      "Signification",
+      "Où le créer"
+     ],
+     "rows": [
+      [
+       "Le groupe",
+       "Un ensemble d'étudiants (année, section, groupe de TP)",
+       "Page « Étudiants »"
+      ],
+      [
+       "La matière (le cours)",
+       "Le nom du cours, son code et sa description, avec les fichiers et liens qui s'y rattachent",
+       "Page « Matières »"
+      ],
+      [
+       "La séance",
+       "Une rencontre unique avec sa prise de présence et ses quiz",
+       "Page « Présence »"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Créer une matière (un cours)",
+    "id": "subject",
+    "steps": [
+     {
+      "t": "Ouvrez la page des matières",
+      "d": "Dans le menu latéral, choisissez « Matières », puis la section « Matières d'enseignement (cours) »."
+     },
+     {
+      "t": "Saisissez les informations",
+      "d": "Le nom du cours, son code (par exemple CS101), le groupe qui lui est destiné le cas échéant, et une brève description."
+     },
+     {
+      "t": "Enregistrez",
+      "d": "La matière apparaît dans la liste, et vous pouvez y rattacher n'importe quel fichier ou lien lors de son téléversement."
+     }
+    ],
+    "tip": "Si vous indiquez un groupe pour la matière, seuls les étudiants de ce groupe verront ses supports ; si vous le laissez vide, elle apparaît pour tous vos étudiants."
+   },
+   {
+    "h": "Créer une séance",
+    "id": "session",
+    "steps": [
+     {
+      "t": "Ouvrez la page de présence",
+      "d": "Choisissez « Présence » dans le menu."
+     },
+     {
+      "t": "Saisissez le titre de la séance",
+      "d": "Par exemple « TP 3 : les tableaux ». Si vous le laissez vide, elle s'appelle « Séance de TP »."
+     },
+     {
+      "t": "Choisissez la matière et le groupe",
+      "d": "Le groupe détermine qui peut enregistrer sa présence ; laisser le groupe vide signifie tous les étudiants."
+     },
+     {
+      "t": "Créez la séance",
+      "d": "Elle apparaît dans la liste des séances, et vous pouvez ouvrir la porte de présence ou y joindre un quiz."
+     }
+    ]
+   },
+   {
+    "h": "Organiser le semestre",
+    "id": "organize",
+    "p": [
+     "Créez une séance pour chaque rencontre et ne réutilisez pas la même séance : c'est ce qui rend le tableau des présences et des absences exact. Donnez aux séances des titres clairs et numérotés, et créez un groupe distinct pour chaque section. Si vous supprimez une séance, les enregistrements de présence, les quiz et les résultats qui y sont liés sont supprimés avec elle ; ne supprimez donc que ce dont vous êtes sûr."
+    ],
+    "warn": "La suppression d'une séance est définitive et irréversible ; elle n'est possible que pour l'assistant titulaire du compte, et non pour les étudiants délégués."
+   }
+  ]
+ }
+}

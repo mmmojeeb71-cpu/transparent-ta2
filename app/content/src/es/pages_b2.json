@@ -1,0 +1,418 @@
+{
+ "anti-cheat": {
+  "group": "more",
+  "icon": "shield",
+  "art": "shield",
+  "title": "Cómo protegemos la integridad del pase de lista y de los exámenes",
+  "desc": "Explicación transparente de todos los mecanismos antitrampas de Transparent TA: el código cambiante, la vinculación del dispositivo, el guardado inmediato de las respuestas, la supervisión y el nivel de riesgo, con una descripción honesta de sus límites.",
+  "read": "Lectura de 10 minutos",
+  "related": [
+   "doctor-monitoring",
+   "doctor-attendance",
+   "student-quiz"
+  ],
+  "sections": [
+   {
+    "h": "La filosofía de la protección",
+    "id": "philosophy",
+    "art": "shield",
+    "p": [
+     "Ningún sitio puede impedir las trampas al cien por cien: a un estudiante que dispone de dos dispositivos, o que fotografía la pantalla, no se le puede frenar del todo por medios técnicos. Por eso la plataforma adopta un principio distinto: **encarecer enormemente el fraude, dejarlo a la vista y documentado, y reservar la decisión final al docente tras revisar las pruebas.** Así se disuade a la mayoría de los intentos y se protege al estudiante honesto de una acusación injusta."
+    ]
+   },
+   {
+    "h": "Protección del pase de lista",
+    "id": "attendance",
+    "p": [
+     "Tres capas trabajan juntas para garantizar que quien registra su asistencia está realmente presente:"
+    ],
+    "list": [
+     "**Un código que cambia cada 30 segundos** en la pantalla del ayudante, de modo que no llega a quien está fuera del aula a tiempo de serle útil.",
+     "**Vinculación de la cuenta a un único dispositivo** y bloqueo de que un mismo dispositivo sirva a dos cuentas.",
+     "**Una huella aproximada del navegador** que detecta si un mismo dispositivo registra la asistencia de más de un estudiante.",
+     "**Alertas** por códigos erróneos repetidos o por direcciones IP idénticas en la red del laboratorio."
+    ]
+   },
+   {
+    "h": "Protección del cuestionario",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Mecanismo",
+      "Qué hace",
+      "Qué impide"
+     ],
+     "rows": [
+      [
+       "Guardado de cada respuesta en el servidor",
+       "La respuesta se almacena en el instante en que se elige y el servidor es la referencia",
+       "Modificar respuestas tras agotarse el tiempo o manipularlas al entregar"
+      ],
+      [
+       "Ventanas de tiempo por pregunta",
+       "No se acepta ninguna respuesta una vez agotado el tiempo de su pregunta",
+       "Aplazar la respuesta hasta preguntar a un compañero"
+      ],
+      [
+       "Orden aleatorio de preguntas y opciones",
+       "Un orden distinto para cada estudiante",
+       "Pasar las respuestas por posición o por letra"
+      ],
+      [
+       "Preguntas aleatorias de un banco",
+       "Cada estudiante recibe un conjunto diferente",
+       "Intercambiar respuestas"
+      ],
+      [
+       "Pulso de conexión",
+       "Detecta cortes, cambios de red y cambios de dispositivo",
+       "Salir de la página para navegar o consultar desde otro dispositivo"
+      ],
+      [
+       "Bloqueo de copiar y pegar",
+       "Bloquea copiar, cortar, el menú contextual y los atajos de teclado, y los contabiliza",
+       "Copiar la pregunta a una herramienta externa"
+      ],
+      [
+       "Una sola pestaña",
+       "Solo una pestaña es válida para la entrega",
+       "Abrir el cuestionario en dos ventanas"
+      ],
+      [
+       "Detección de velocidad no humana",
+       "Detecta un porcentaje elevado de respuestas más rápidas que 1,2 segundos",
+       "La respuesta automática mediante software"
+      ],
+      [
+       "Detección de similitudes",
+       "Detecta respuestas incorrectas idénticas entre estudiantes",
+       "La copia mutua"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "El nivel de riesgo y la revisión humana",
+    "id": "score",
+    "p": [
+     "Todos los indicadores se combinan en una puntuación de 0 a 100, con la explicación del motivo de cada punto. Se muestra al ayudante en la supervisión en directo y en los informes de resultados. La plataforma se basa en la transparencia: ningún algoritmo secreto decide el destino del estudiante, sino pruebas detalladas que revisa una persona. Los detalles del cálculo están en la [guía de supervisión](/learn/doctor-monitoring)."
+    ]
+   },
+   {
+    "h": "Los límites de la protección, con franqueza",
+    "id": "limits",
+    "list": [
+     "No se puede impedir que se fotografíe la pantalla con la cámara de otro teléfono.",
+     "No se puede impedir que un estudiante reciba ayuda de alguien sentado a su lado, salvo con vigilancia en el aula.",
+     "Algunos indicadores pueden dispararse por una mala conexión a internet, por lo que se leen en su contexto.",
+     "La mejor práctica: cuestionario dentro del laboratorio, con tiempo por pregunta, un banco de preguntas amplio y la presencia del ayudante."
+    ]
+   },
+   {
+    "h": "Protección de la privacidad del estudiante",
+    "id": "privacy",
+    "p": [
+     "La plataforma no recopila imágenes ni audio, y no utiliza la cámara, el micrófono ni la ubicación. Solo se recogen datos técnicos limitados (tipo de navegador, dirección IP, huella aproximada y horas de actividad) con fines de integridad y protección de la cuenta. Los detalles están en la [política de privacidad](/privacy)."
+    ]
+   }
+  ]
+ },
+ "troubleshooting": {
+  "group": "more",
+  "icon": "help",
+  "art": "lock",
+  "title": "Solución de problemas habituales: acceso, pase de lista, cuestionario y correo",
+  "desc": "Una lista ordenada de los problemas más frecuentes de profesores, ayudantes y estudiantes, con sus causas y soluciones paso a paso.",
+  "read": "Lectura de 9 minutos",
+  "related": [
+   "student-first-login",
+   "ta-lab-sync",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Problemas de acceso",
+    "id": "login",
+    "table": {
+     "head": [
+      "Problema",
+      "Causa probable",
+      "Solución"
+     ],
+     "rows": [
+      [
+       "El nombre de usuario o la contraseña no son correctos",
+       "Error de escritura o de mayúsculas/minúsculas",
+       "Vuelve a escribirlos con calma. Tras 5 intentos la cuenta se bloquea 10 minutos."
+      ],
+      [
+       "La cuenta está bloqueada temporalmente",
+       "Demasiados intentos fallidos",
+       "Espera el tiempo que indica el mensaje."
+      ],
+      [
+       "La cuenta está vinculada a otro dispositivo",
+       "Has entrado desde un teléfono distinto del registrado",
+       "Pide al ayudante que restablezca el dispositivo."
+      ],
+      [
+       "Este dispositivo está vinculado a otra cuenta",
+       "Has usado el teléfono de un compañero",
+       "Entra desde tu dispositivo personal."
+      ],
+      [
+       "Tu correo aún no está confirmado",
+       "Cuenta de ayudante o profesor pendiente de activación",
+       "Abre el mensaje de activación o pide que te lo reenvíen."
+      ],
+      [
+       "La sesión ha caducado",
+       "Has iniciado sesión desde otro lugar o ha pasado mucho tiempo",
+       "Vuelve a iniciar sesión."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Problemas con el pase de lista",
+    "id": "att",
+    "table": {
+     "head": [
+      "Problema",
+      "Solución"
+     ],
+     "rows": [
+      [
+       "No aparece la sección de asistencia",
+       "Comprueba que la sesión es de tu grupo y que el ayudante ha abierto el portal, y recarga la página."
+      ],
+      [
+       "El código es rechazado",
+       "Lee el código nuevo; cambia cada 30 segundos y solo se acepta el anterior."
+      ],
+      [
+       "El portal se ha cerrado",
+       "Pide al ayudante que lo amplíe o que te registre manualmente."
+      ],
+      [
+       "La página va lenta o no abre",
+       "Puede que el alojamiento esté saliendo de la suspensión; espera un minuto y actualiza."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Problemas con el cuestionario",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Problema",
+      "Solución"
+     ],
+     "rows": [
+      [
+       "El cuestionario no empieza",
+       "Puede que exija asistencia, así que regístrala primero, o que haya terminado el plazo de acceso."
+      ],
+      [
+       "Aparece un mensaje de otra pestaña",
+       "Cierra las demás ventanas y trabaja solo en una."
+      ],
+      [
+       "El cuestionario se entregó automáticamente",
+       "Superaste el límite de infracciones o se acabó el tiempo."
+      ],
+      [
+       "Se cortó internet",
+       "Vuelve a la misma página; las respuestas guardadas siguen ahí. Si no funciona, avisa al ayudante para que te permita repetir el intento."
+      ],
+      [
+       "No veo mi nota",
+       "El ayudante la ha ocultado hasta el cierre del cuestionario o por completo."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Problemas con las preguntas para el ayudante",
+    "id": "parse",
+    "table": {
+     "head": [
+      "Problema",
+      "Solución"
+     ],
+     "rows": [
+      [
+       "No se pudo identificar la respuesta correcta",
+       "Revisa la línea de la respuesta o escribe una letra o un número válidos."
+      ],
+      [
+       "No se leen las preguntas de un PDF",
+       "Puede ser una imagen escaneada. Conviértelo a texto o usa Word o CSV."
+      ],
+      [
+       "Mis preguntas se cuentan de menos",
+       "Separa las preguntas con una línea en blanco y comprueba que haya al menos dos opciones."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Correo electrónico",
+    "id": "mail",
+    "list": [
+     "Revisa la carpeta de correo no deseado y añade el remitente a tus contactos.",
+     "Los mensajes pueden tardar unos minutos cuando el sitio arranca tras la suspensión.",
+     "Comprueba que el correo de la ficha del estudiante es correcto, corrígelo y vuelve a enviarlo.",
+     "Para el ayudante principal: en los ajustes usa «Probar el correo ahora» y revisa el estado de la cola."
+    ]
+   },
+   {
+    "h": "¿Sigues con el problema?",
+    "id": "support",
+    "p": [
+     "Escríbenos desde la página de [contacto](/contact) e indica tu nombre de usuario (sin la contraseña), la hora del problema y el texto del mensaje que te apareció."
+    ]
+   }
+  ]
+ },
+ "glossary": {
+  "group": "more",
+  "icon": "book",
+  "art": "globe",
+  "title": "Glosario de términos de la plataforma",
+  "desc": "Explicación breve de cada término que verás en Transparent TA: grupo, sesión, portal de asistencia, código cambiante, nivel de riesgo, sincronización y más.",
+  "read": "Lectura de 5 minutos",
+  "related": [
+   "how-it-works",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Términos de las cuentas",
+    "id": "accounts",
+    "table": {
+     "head": [
+      "Término",
+      "Significado"
+     ],
+     "rows": [
+      [
+       "Ayudante principal",
+       "Titular a la vez de la copia local del laboratorio y de la copia en la nube; sus datos se sincronizan entre ambas."
+      ],
+      [
+       "Ayudante/profesor en la nube",
+       "Cuenta registrada desde el sitio web que funciona solo en la nube y cuyos datos están aislados."
+      ],
+      [
+       "Estudiante",
+       "Cuenta que crea el ayudante y que se vincula a un único dispositivo."
+      ],
+      [
+       "Espacio de trabajo",
+       "Todos los datos de la cuenta de un ayudante: sus estudiantes, grupos, cuestionarios y materiales."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Términos de organización",
+    "id": "org",
+    "table": {
+     "head": [
+      "Término",
+      "Significado"
+     ],
+     "rows": [
+      [
+       "Grupo",
+       "Conjunto de estudiantes (un curso, una sección o un grupo de laboratorio)."
+      ],
+      [
+       "Asignatura / materia",
+       "Nombre de la materia a la que se adjuntan los materiales."
+      ],
+      [
+       "Sesión",
+       "Un único encuentro al que siguen el pase de lista y el cuestionario."
+      ],
+      [
+       "Permiso concedido",
+       "Delegación temporal o permanente a un estudiante o grupo para realizar una acción concreta."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Términos del pase de lista",
+    "id": "att",
+    "table": {
+     "head": [
+      "Término",
+      "Significado"
+     ],
+     "rows": [
+      [
+       "Portal de asistencia",
+       "Periodo en el que se permite registrar la asistencia a una sesión."
+      ],
+      [
+       "Código cambiante",
+       "Código de 4 dígitos que se renueva cada 30 segundos."
+      ],
+      [
+       "Presente / tarde / ausente / justificado",
+       "Los cuatro estados de asistencia."
+      ],
+      [
+       "Pase de lista local / en línea",
+       "El pase de lista en la red del laboratorio frente al realizado a través del sitio web."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Términos del cuestionario y la seguridad",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Término",
+      "Significado"
+     ],
+     "rows": [
+      [
+       "Infracción",
+       "Salir de la página o de la pantalla completa durante el cuestionario."
+      ],
+      [
+       "Nivel de riesgo",
+       "Número de 0 a 100 que combina los indicadores de sospecha."
+      ],
+      [
+       "Anulación del intento",
+       "Poner la nota a cero conservando el registro."
+      ],
+      [
+       "Repetición del intento",
+       "Eliminar el intento para que el estudiante empiece de nuevo."
+      ],
+      [
+       "Huella del dispositivo",
+       "Valor aproximado derivado de las características del navegador."
+      ],
+      [
+       "Registro de auditoría",
+       "Registro cronológico de todos los eventos de seguridad y administrativos."
+      ],
+      [
+       "Sincronización",
+       "Transferencia de datos entre la copia local y la copia en la nube."
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

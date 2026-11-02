@@ -27,6 +27,11 @@ SLOTS = {
     "materials_inline": ("بين عناصر المواد (كل 3 عناصر)", "materials"),
     "comments_inline": ("داخل التعليقات", "materials"),
     "report_footer": ("أسفل التقارير المطبوعة", "report"),
+    "content_top": ("أعلى صفحات المركز التعليمي والمدونة", "content"),
+    "content_inline": ("وسط المقالات (بعد القسم 2 و5 و8)", "content"),
+    "content_side": ("الشريط الجانبي للمقالات (سطح المكتب)", "content"),
+    "content_bottom": ("أسفل صفحات المحتوى", "content"),
+    "footer_banner": ("تذييل صفحات المحتوى", "content"),
 }
 # لحظات الإعلان البينية (نافذة بعدّاد). المفتاح ← الوصف
 MOMENTS = {

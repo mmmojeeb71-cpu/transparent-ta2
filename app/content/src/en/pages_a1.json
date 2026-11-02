@@ -1,0 +1,414 @@
+{
+ "how-it-works": {
+  "group": "intro",
+  "icon": "help",
+  "art": "roles",
+  "title": "How the System Works: A Complete Overview of the Platform",
+  "desc": "Learn what Transparent TA is, who uses it, how data flows between instructor, TA, and student, and what sets its attendance and quizzes apart.",
+  "read": "8 min read",
+  "related": [
+   "quick-start",
+   "doctor-register",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "What is Transparent TA?",
+    "id": "what",
+    "art": "roles",
+    "p": [
+     "**Transparent TA** is an Arabic-language web platform that helps instructors and TAs organize labs and lectures: recording student attendance, running short quizzes, distributing course materials, and producing export-ready reports. It works in any browser on a computer or phone, with no app to install.",
+     "The idea the platform is built on is **transparency**: every action taken inside it is recorded with its time and its author. The TA can see who attended, when, and on which device; the student can see their own attendance record and results; and cheating attempts are exposed rather than passing silently."
+    ]
+   },
+   {
+    "h": "Who uses the platform?",
+    "id": "who",
+    "p": [
+     "The platform has three types of users, each with an interface and permissions suited to their role:"
+    ],
+    "list": [
+     "**The instructor (faculty member):** creates their own account, adds their students and cohorts, opens attendance, creates quizzes, views reports, and grants permissions.",
+     "**The TA (teaching assistant):** signs up the same way and gets a fully independent workspace, managing their own labs, students, attendance, and quizzes.",
+     "**The student:** signs in with credentials sent by their TA or instructor by email, then records attendance, takes quizzes, browses materials, and reviews their record."
+    ],
+    "tip": "Every instructor or TA has a **completely isolated** data space: no one can see anyone else's students, quizzes, or reports."
+   },
+   {
+    "h": "The usage journey from start to finish",
+    "id": "journey",
+    "art": "flow",
+    "p": [
+     "Getting value from the platform takes five consecutive stages, and each stage has a detailed guide in this center:"
+    ],
+    "steps": [
+     {
+      "t": "1. Create and activate your account",
+      "d": "You sign up from the home page, receive a confirmation email, and activate your account with a single click."
+     },
+     {
+      "t": "2. Prepare your students",
+      "d": "You create cohorts and add the student list (pasted in or as a CSV file); their accounts are created and their sign-in details are sent to them."
+     },
+     {
+      "t": "3. Attendance",
+      "d": "You create a lecture and open the attendance gate; students enter the rotating code shown on your screen and record their attendance."
+     },
+     {
+      "t": "4. The quiz",
+      "d": "You upload the questions, set the options, and start the quiz, then monitor students moment by moment with a risk score for each one."
+     },
+     {
+      "t": "5. Reports",
+      "d": "You open the reports center and export attendance and results as Excel, CSV, or PDF."
+     }
+    ]
+   },
+   {
+    "h": "Two versions working together: the lab and the website",
+    "id": "modes",
+    "art": "sync",
+    "p": [
+     "For the primary TA, the platform works in two complementary modes: a **local version** on the lab computer that runs over the internal Wi-Fi network even if the internet goes down, and a **website version** that students can reach from anywhere. Data syncs between the two versions automatically as soon as a connection is available, so no attendance record or result is lost.",
+     "An instructor or TA who registers a new account from the website works directly on the cloud version, and their data stays saved and isolated from everyone else's."
+    ]
+   },
+   {
+    "h": "What sets attendance and quizzes apart?",
+    "id": "features",
+    "p": [
+     "The platform goes beyond a simple attendance form and adds layers of protection that make cheating costly and visible:"
+    ],
+    "list": [
+     "**A rotating attendance code** of four digits that renews every 30 seconds and appears only on the TA's screen, so an absent student cannot record attendance from outside the room.",
+     "**Binding an account to a single device** and preventing the same device from being used for two accounts.",
+     "**Saving every answer on the server the moment it is chosen**, so answers are not lost if the connection drops and nothing can be changed after time has run out.",
+     "**Live monitoring and a risk score** from 0 to 100 for each student, along with detection of identical wrong answers among classmates.",
+     "**A complete audit log** and email alerts for serious events."
+    ],
+    "warn": "No web system can prevent cheating 100%. The platform's goal is to raise the cost of cheating and document it, so the final decision stays with you after reviewing the evidence."
+   },
+   {
+    "h": "Where to go next",
+    "id": "next",
+    "p": [
+     "If you are an instructor or TA, start with the [Quick Start](/learn/quick-start) guide, then [registering and activating your account](/learn/doctor-register). If you are a student, read [Signing in for the first time](/learn/student-first-login). To understand how the protection works, read [How we protect exam integrity](/learn/anti-cheat)."
+    ]
+   }
+  ]
+ },
+ "quick-start": {
+  "group": "intro",
+  "icon": "start",
+  "art": "flow",
+  "title": "Quick Start: From Account to Your First Attendance Session in 10 Minutes",
+  "desc": "Concise, ordered steps that take you from creating an account to recording your first attendance and running your first quiz, with links to the detailed explanation of each step.",
+  "read": "6 min read",
+  "related": [
+   "doctor-register",
+   "doctor-students",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "Before you begin",
+    "id": "before",
+    "p": [
+     "All you need is an email address you can open, a list of student names with each student's email, and a modern browser. No additional software is required."
+    ],
+    "list": [
+     "A working email address to receive the activation message.",
+     "The student list (name and email) in a text file or a spreadsheet you can copy from.",
+     "A phone or computer to display the attendance screen in front of students."
+    ]
+   },
+   {
+    "h": "The ten steps",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Open the home page",
+      "d": "Click \"Sign up\" and choose TA or Instructor."
+     },
+     {
+      "t": "Fill in the form",
+      "d": "Full name, a username in English letters, email, university (optional), and a password of 8 or more characters."
+     },
+     {
+      "t": "Activate the account",
+      "d": "Open the confirmation message in your inbox, click the link, then click the \"Activate account\" button."
+     },
+     {
+      "t": "Log in",
+      "d": "Go to the login page and sign in with your username and password."
+     },
+     {
+      "t": "Create a cohort",
+      "d": "Under \"Students\", add a cohort with a name such as \"Year 1 – Section A\"."
+     },
+     {
+      "t": "Add the students",
+      "d": "Paste one line per student in the format email then name, or upload a CSV file, then click \"Add\"."
+     },
+     {
+      "t": "Send the sign-in details",
+      "d": "Click \"Send account details\" and each student receives a message with their username and password."
+     },
+     {
+      "t": "Create a lecture",
+      "d": "Under \"Attendance\", create a lecture and select the cohort."
+     },
+     {
+      "t": "Open attendance",
+      "d": "Set the duration and enable \"Require code\", then display the rotating code on the room's screen."
+     },
+     {
+      "t": "Review the reports",
+      "d": "After the lecture ends, open \"Reports\" and export the attendance sheet."
+     }
+    ]
+   },
+   {
+    "h": "Your first quiz",
+    "id": "firstquiz",
+    "art": "quiz",
+    "p": [
+     "Under \"Quizzes\", choose the lecture, enter the title and duration, paste the questions in the supported format or upload a file, then review the preview and click \"Save quiz\" followed by \"Start\". Details on formats and options are in the [guide to creating quizzes](/learn/doctor-quizzes)."
+    ],
+    "tip": "The first time, try a three-question quiz with two test students before relying on it in a real exam."
+   },
+   {
+    "h": "Common beginner mistakes",
+    "id": "mistakes",
+    "list": [
+     "Forgetting to select the cohort when creating the lecture, so attendance appears only to those in that cohort.",
+     "Closing the attendance gate too early, before students have finished; you can extend it from the live attendance screen.",
+     "Not checking that the sign-in details email arrived; ask students to check their spam folder.",
+     "Running the quiz for students who have not recorded attendance while the \"Require attendance\" option is enabled."
+    ]
+   }
+  ]
+ },
+ "doctor-register": {
+  "group": "doctor",
+  "icon": "user",
+  "art": "flow",
+  "title": "Instructor Registration, Account Activation, and Profile Setup",
+  "desc": "A detailed walkthrough of creating an instructor or TA account, the form requirements, email activation, first sign-in, and changing your password.",
+  "read": "7 min read",
+  "related": [
+   "doctor-courses",
+   "doctor-students",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Who can register?",
+    "id": "who",
+    "p": [
+     "Any instructor, TA, or teacher can create a free account from the home page. No documents or credentials need to be uploaded; a working email address that you confirm is enough, and the account is then activated automatically. Each registrant gets an independent workspace for their students and data."
+    ]
+   },
+   {
+    "h": "Filling in the registration form",
+    "id": "form",
+    "p": [
+     "Click **Sign up** at the top of the home page and the form window appears. The required fields are:"
+    ],
+    "table": {
+     "head": [
+      "Field",
+      "What to enter",
+      "Notes"
+     ],
+     "rows": [
+      [
+       "I am",
+       "TA or Instructor",
+       "Appears only in your email and reports; it does not change permissions."
+      ],
+      [
+       "Full name",
+       "Your name as you want students to see it",
+       "At least 3 characters."
+      ],
+      [
+       "Username",
+       "3 to 32 lowercase English letters, digits, `_` or `.`",
+       "Must be unique among platform users, and reserved names such as admin cannot be used."
+      ],
+      [
+       "Email",
+       "An email address you can open right now",
+       "The activation message and security alerts are sent to it."
+      ],
+      [
+       "University or institution",
+       "Optional",
+       "For identification only."
+      ],
+      [
+       "Password",
+       "8 or more characters",
+       "Type it twice to confirm, and do not use your username as the password."
+      ]
+     ]
+    },
+    "tip": "Choose a short, clear username; it appears on your dashboard and you need it every time you sign in."
+   },
+   {
+    "h": "Activating the account from your email",
+    "id": "verify",
+    "art": "flow",
+    "steps": [
+     {
+      "t": "Open your inbox",
+      "d": "A message titled \"Activate your Transparent TA account\" arrives within about a minute."
+     },
+     {
+      "t": "Click the confirmation button",
+      "d": "The link opens a dedicated activation page. The link is valid for **24 hours**."
+     },
+     {
+      "t": "Click \"Activate account\"",
+      "d": "The account is not activated just by opening the link, but by clicking the button, which protects your account from email scanners that open links automatically."
+     },
+     {
+      "t": "Log in",
+      "d": "After the \"Your account has been activated\" message, click \"Log in\" and enter your details."
+     }
+    ],
+    "warn": "Requests that are not confirmed within three days are deleted automatically, and you can sign up again with the same details."
+   },
+   {
+    "h": "If the message does not arrive",
+    "id": "nomail",
+    "list": [
+     "Check your spam folder or the \"Promotions\" tab.",
+     "Make sure the email address was typed without errors; if you made a mistake, sign up again with the correct address.",
+     "Click \"Resend message\" in the success window; three attempts per hour are allowed.",
+     "If the site has just woken from idle mode, sending may be delayed by a minute, after which the message arrives."
+    ]
+   },
+   {
+    "h": "First sign-in and setting up your account",
+    "id": "first",
+    "p": [
+     "When you sign in, your own dashboard opens. We recommend two steps right away:"
+    ],
+    "steps": [
+     {
+      "t": "Change your password",
+      "d": "In Settings, choose \"Change TA password\" and set a strong password that you do not use on other sites."
+     },
+     {
+      "t": "Set up alerts",
+      "d": "In Settings, specify the email that receives security alerts, the minimum severity level, and whether you want a message every time your account is signed in to."
+     }
+    ]
+   },
+   {
+    "h": "Secure sign-in and security",
+    "id": "secure",
+    "p": [
+     "After five failed attempts, the account is temporarily locked for ten minutes. Every new sign-in ends the previous session, and sign-in addresses and device types are recorded in the security log. More details are in the [security and alerts guide](/learn/doctor-security)."
+    ]
+   }
+  ]
+ },
+ "doctor-courses": {
+  "group": "doctor",
+  "icon": "book",
+  "art": "materials",
+  "title": "Managing Subjects and Lectures",
+  "desc": "How to create subjects (courses) and lectures and link them to cohorts, and how to organize the semester so your data stays tidy.",
+  "read": "6 min read",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "doctor-materials"
+  ],
+  "sections": [
+   {
+    "h": "Core concepts",
+    "id": "concepts",
+    "p": [
+     "The platform relies on three interlinked elements that make organization easier:"
+    ],
+    "table": {
+     "head": [
+      "Element",
+      "Meaning",
+      "Where it is created"
+     ],
+     "rows": [
+      [
+       "Cohort",
+       "A group of students (a year, a section, a lab group)",
+       "The \"Students\" page"
+      ],
+      [
+       "Subject (course)",
+       "The course name, code, and description, with files and links attached to it",
+       "The \"Materials\" page"
+      ],
+      [
+       "Lecture",
+       "A single session with its own attendance and quizzes",
+       "The \"Attendance\" page"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Creating a subject (course)",
+    "id": "subject",
+    "steps": [
+     {
+      "t": "Open the Materials page",
+      "d": "From the sidebar, choose \"Materials\" and then the \"Course subjects\" section."
+     },
+     {
+      "t": "Enter the details",
+      "d": "The course name, its code (such as CS101), the cohort assigned to it if any, and a short description."
+     },
+     {
+      "t": "Save",
+      "d": "The subject appears in the list, and you can link any file or link to it when you upload it."
+     }
+    ],
+    "tip": "If you assign a cohort to the subject, only that cohort's students will see its materials; if you leave it empty, it appears to all your students."
+   },
+   {
+    "h": "Creating a lecture",
+    "id": "session",
+    "steps": [
+     {
+      "t": "Open the Attendance page",
+      "d": "Choose \"Attendance\" from the menu."
+     },
+     {
+      "t": "Write the lecture title",
+      "d": "For example \"Lab 3: Arrays\". If you leave it empty, it is named \"Lab lecture\"."
+     },
+     {
+      "t": "Choose the subject and cohort",
+      "d": "The cohort determines who can record attendance, and leaving the cohort empty means all students."
+     },
+     {
+      "t": "Create the lecture",
+      "d": "It appears in the lecture list, and you can open the attendance gate for it or attach a quiz."
+     }
+    ]
+   },
+   {
+    "h": "Organizing the semester",
+    "id": "organize",
+    "p": [
+     "Create a lecture for each session and do not reuse the same lecture, because this is what keeps the attendance and absence sheet accurate. Keep lecture titles sequential and clear, and create a separate cohort for each section. If you delete a lecture, its attendance records, quizzes, and results are deleted with it, so delete only what you are sure about."
+    ],
+    "warn": "Deleting a lecture is permanent and cannot be undone, and it is available only to the TA who owns the account, not to delegated students."
+   }
+  ]
+ }
+}

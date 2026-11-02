@@ -1,0 +1,418 @@
+{
+ "anti-cheat": {
+  "group": "more",
+  "icon": "shield",
+  "art": "shield",
+  "title": "Yoklamanın ve sınavların dürüstlüğünü nasıl koruyoruz",
+  "desc": "Transparent TA'daki tüm kopya önleme mekanizmalarının şeffaf bir açıklaması: değişken kod, cihaz bağlama, yanıtların anında kaydı, izleme ve risk puanı; sınırları da dürüstçe belirtilir.",
+  "read": "10 dakikalık okuma",
+  "related": [
+   "doctor-monitoring",
+   "doctor-attendance",
+   "student-quiz"
+  ],
+  "sections": [
+   {
+    "h": "Korumanın felsefesi",
+    "id": "philosophy",
+    "art": "shield",
+    "p": [
+     "Hiçbir site kopyayı yüzde yüz önleyemez; iki cihazı olan bir öğrenci ya da ekranı fotoğraflayan biri teknik olarak tamamen engellenemez. Bu yüzden platform farklı bir ilke benimser: **kopyanın maliyetini ciddi biçimde artır, onu görünür ve belgeli kıl, nihai kararı kanıtlar incelendikten sonra eğitmene bırak.** Bu, girişimlerin çoğunu caydırır ve dürüst öğrenciyi haksız suçlamadan korur."
+    ]
+   },
+   {
+    "h": "Yoklamanın korunması",
+    "id": "attendance",
+    "p": [
+     "Yoklamayı veren kişinin gerçekten orada olduğundan emin olmak için üç katman birlikte çalışır:"
+    ],
+    "list": [
+     "Asistanın ekranında **30 saniyede bir değişen kod**; böylece salonun dışındaki biri koda faydalı bir zamanda ulaşamaz.",
+     "**Hesabı tek bir cihaza bağlama** ve bir cihazın iki hesaba hizmet etmesini engelleme.",
+     "Tek bir cihazdan birden fazla öğrencinin yoklaması verilirse bunu ortaya çıkaran **yaklaşık tarayıcı parmak izi**.",
+     "Tekrarlanan yanlış kod veya laboratuvar ağında aynı IP adresi için **uyarılar**."
+    ]
+   },
+   {
+    "h": "Quizin korunması",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Mekanizma",
+      "Ne yapar",
+      "Neyi engeller"
+     ],
+     "rows": [
+      [
+       "Her yanıtın sunucuya kaydı",
+       "Yanıt seçildiği anda saklanır ve referans sunucudur",
+       "Süre bittikten sonra yanıtları değiştirmeyi veya teslimde oynama yapmayı"
+      ],
+      [
+       "Soru başına süre pencereleri",
+       "Sorunun süresi bittikten sonra yanıt kabul edilmez",
+       "Yanıtı bir arkadaşa sorana kadar ertelemeyi"
+      ],
+      [
+       "Soruların ve seçeneklerin karıştırılması",
+       "Her öğrenci için farklı sıralama",
+       "Yanıtları sırayla veya harfi harfine aktarmayı"
+      ],
+      [
+       "Havuzdan rastgele sorular",
+       "Her öğrenci farklı bir takım alır",
+       "Yanıt alışverişini"
+      ],
+      [
+       "Bağlantı nabzı",
+       "Kesintileri, ağ ve cihaz değişikliklerini izler",
+       "Sayfadan çıkıp göz atmayı veya başka bir cihaza sormayı"
+      ],
+      [
+       "Kopyala-yapıştırın engellenmesi",
+       "Kopyalama, kesme, sağ tık menüsü ve kısayolları engeller ve sayar",
+       "Soruyu harici bir araca kopyalamayı"
+      ],
+      [
+       "Yalnızca tek sekme",
+       "Teslim için yalnızca bir sekme geçerlidir",
+       "Quizi iki pencerede açmayı"
+      ],
+      [
+       "İnsan dışı hızın tespiti",
+       "1,2 saniyeden hızlı yanıtların yüksek oranı",
+       "Yazılımla otomatik yanıtlamayı"
+      ],
+      [
+       "Benzerlik tespiti",
+       "Öğrenciler arasında aynı yanlış yanıtlar",
+       "Karşılıklı kopya çekmeyi"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Risk puanı ve insan incelemesi",
+    "id": "score",
+    "p": [
+     "Tüm göstergeler, her puanın nedeninin açıklamasıyla birlikte 0 ile 100 arasında bir puanda toplanır. Bu puan asistana canlı izlemede ve sonuç raporlarında görünür. Platform şeffaflığı esas alır: öğrencinin kaderine karar veren gizli bir algoritma yoktur; bir insanın incelediği ayrıntılı kanıtlar vardır. Hesaplamanın ayrıntıları [izleme rehberindedir](/learn/doctor-monitoring)."
+    ]
+   },
+   {
+    "h": "Korumanın sınırları, açıkça",
+    "id": "limits",
+    "list": [
+     "Ekranın başka bir telefonun kamerasıyla fotoğraflanması engellenemez.",
+     "Yanındaki birinden yardım alan bir öğrenci, salonda gözetim yapılmadıkça engellenemez.",
+     "Bazı göstergeler zayıf internet nedeniyle yükselebilir; bu yüzden bağlamla birlikte okunurlar.",
+     "En iyi uygulama: laboratuvar içinde quiz, soru başına süre, geniş bir soru havuzu ve asistanın hazır bulunması."
+    ]
+   },
+   {
+    "h": "Öğrenci gizliliğinin korunması",
+    "id": "privacy",
+    "p": [
+     "Platform görüntü veya ses toplamaz; kamerayı, mikrofonu veya konumu kullanmaz. Yalnızca dürüstlük ve hesabın korunması amacıyla sınırlı teknik veriler (tarayıcı türü, IP adresi, yaklaşık parmak izi, etkinlik zamanları) toplanır. Ayrıntılar [Gizlilik Politikası](/privacy) sayfasındadır."
+    ]
+   }
+  ]
+ },
+ "troubleshooting": {
+  "group": "more",
+  "icon": "help",
+  "art": "lock",
+  "title": "Sık karşılaşılan sorunların çözümü: giriş, yoklama, quiz, e-posta",
+  "desc": "Öğretim üyelerinin, asistanların ve öğrencilerin karşılaştığı en yaygın sorunların nedenleriyle ve adım adım çözümleriyle düzenlenmiş bir listesi.",
+  "read": "9 dakikalık okuma",
+  "related": [
+   "student-first-login",
+   "ta-lab-sync",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Giriş sorunları",
+    "id": "login",
+    "table": {
+     "head": [
+      "Sorun",
+      "Olası neden",
+      "Çözüm"
+     ],
+     "rows": [
+      [
+       "Kullanıcı adı veya parola yanlış",
+       "Yazım hatası veya büyük/küçük harf",
+       "Dikkatle yeniden yazın. 5 denemeden sonra hesap 10 dakika kilitlenir."
+      ],
+      [
+       "Hesap geçici olarak kilitli",
+       "Çok sayıda başarısız deneme",
+       "Mesajda görünen süre kadar bekleyin."
+      ],
+      [
+       "Hesap başka bir cihaza bağlı",
+       "Kayıtlı telefonunuzdan başka bir cihazdan giriş",
+       "Asistandan cihazı sıfırlamasını isteyin."
+      ],
+      [
+       "Bu cihaz başka bir hesaba bağlı",
+       "Bir arkadaşın telefonunu kullandınız",
+       "Kendi cihazınızdan girin."
+      ],
+      [
+       "E-postanız henüz doğrulanmadı",
+       "Etkinleştirme bekleyen asistan/öğretim üyesi hesabı",
+       "Etkinleştirme iletisini açın veya yeniden gönderilmesini isteyin."
+      ],
+      [
+       "Oturum sona erdi",
+       "Başka bir yerden giriş yaptınız veya uzun süre geçti",
+       "Yeniden giriş yapın."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Yoklama sorunları",
+    "id": "att",
+    "table": {
+     "head": [
+      "Sorun",
+      "Çözüm"
+     ],
+     "rows": [
+      [
+       "Yoklama bölümü görünmüyor",
+       "Ders oturumunun grubunuza ait olduğundan ve asistanın kapıyı açtığından emin olun, sayfayı yeniden yükleyin."
+      ],
+      [
+       "Kod reddediliyor",
+       "Yeni kodu okuyun; 30 saniyede bir değişir ve yalnızca bir öncekisi kabul edilir."
+      ],
+      [
+       "Kapı kapandı",
+       "Asistandan süreyi uzatmasını veya elle kayıt yapmasını isteyin."
+      ],
+      [
+       "Sayfa yavaş veya açılmıyor",
+       "Barındırma uykudan uyanıyor olabilir; bir dakika bekleyin ve sayfayı yenileyin."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Quiz sorunları",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Sorun",
+      "Çözüm"
+     ],
+     "rows": [
+      [
+       "Quiz başlamıyor",
+       "Yoklama şartı olabilir, önce yoklamanızı verin; ya da giriş süresi dolmuş olabilir."
+      ],
+      [
+       "Başka bir sekme mesajı çıktı",
+       "Diğer pencereleri kapatın ve yalnızca birinde çalışın."
+      ],
+      [
+       "Quiz otomatik teslim edildi",
+       "İhlal sınırını aştınız veya süre bitti."
+      ],
+      [
+       "İnternet kesildi",
+       "Aynı sayfaya dönün; kaydedilmiş yanıtlar duruyor. İşe yaramazsa asistana bildirin, denemeyi yeniden açsın."
+      ],
+      [
+       "Puanımı göremiyorum",
+       "Asistan, quiz kapanana kadar veya tamamen gizlemiş."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Asistanda soru sorunları",
+    "id": "parse",
+    "table": {
+     "head": [
+      "Sorun",
+      "Çözüm"
+     ],
+     "rows": [
+      [
+       "Doğru yanıt belirlenemedi",
+       "Yanıt satırını gözden geçirin veya geçerli bir harf ya da rakam yazın."
+      ],
+      [
+       "PDF dosyasındaki sorular okunmuyor",
+       "Taranmış bir görüntü olabilir. Metne dönüştürün veya Word ya da CSV kullanın."
+      ],
+      [
+       "Sorularım eksik sayılıyor",
+       "Soruları boş bir satırla ayırın ve en az iki seçenek olduğundan emin olun."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "E-posta",
+    "id": "mail",
+    "list": [
+     "Gereksiz (spam) klasörüne bakın ve göndereni kişilerinize ekleyin.",
+     "Site uykudan uyanırken iletiler birkaç dakika gecikebilir.",
+     "Öğrenci dosyasındaki e-postanın doğru olduğundan emin olun, düzeltin ve yeniden gönderin.",
+     "Birincil asistan için: Ayarlar'dan «E-postayı şimdi test et» seçeneğini kullanın ve kuyruğun durumuna bakın."
+    ]
+   },
+   {
+    "h": "Sorun hâlâ sürüyor mu?",
+    "id": "support",
+    "p": [
+     "Bize [Bize ulaşın](/contact) sayfasından yazın; kullanıcı adınızı (parolanız olmadan), sorunun zamanını ve karşınıza çıkan mesajın metnini belirtin."
+    ]
+   }
+  ]
+ },
+ "glossary": {
+  "group": "more",
+  "icon": "book",
+  "art": "globe",
+  "title": "Platform terimleri sözlüğü",
+  "desc": "Transparent TA'da gördüğünüz her terimin kısa açıklaması: grup, ders oturumu, yoklama kapısı, değişken kod, risk puanı, senkronizasyon ve diğerleri.",
+  "read": "5 dakikalık okuma",
+  "related": [
+   "how-it-works",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Hesap terimleri",
+    "id": "accounts",
+    "table": {
+     "head": [
+      "Terim",
+      "Anlamı"
+     ],
+     "rows": [
+      [
+       "Birincil asistan",
+       "Laboratuvardaki yerel sürümün ve bulut sürümünün birlikte sahibi; verileri ikisi arasında senkronize olur."
+      ],
+      [
+       "Bulut asistanı/öğretim üyesi",
+       "Siteden kaydolan, yalnızca bulutta çalışan ve verileri yalıtılmış hesap."
+      ],
+      [
+       "Öğrenci",
+       "Asistanın oluşturduğu ve tek bir cihaza bağlanan hesap."
+      ],
+      [
+       "Çalışma alanı",
+       "Tek bir asistan hesabının tüm verileri: öğrencileri, grupları, quizleri ve materyalleri."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Organizasyon terimleri",
+    "id": "org",
+    "table": {
+     "head": [
+      "Terim",
+      "Anlamı"
+     ],
+     "rows": [
+      [
+       "Grup",
+       "Bir öğrenci topluluğu (sınıf, şube veya laboratuvar grubu)."
+      ],
+      [
+       "Materyal / Ders",
+       "Materyallerin eklendiği çalışma adı."
+      ],
+      [
+       "Ders oturumu",
+       "Yoklamanın ve quizin bağlı olduğu tek bir buluşma."
+      ],
+      [
+       "Verilen yetki",
+       "Bir öğrenciye veya gruba belirli bir işlem için verilen geçici ya da kalıcı yetki."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Yoklama terimleri",
+    "id": "att",
+    "table": {
+     "head": [
+      "Terim",
+      "Anlamı"
+     ],
+     "rows": [
+      [
+       "Yoklama kapısı",
+       "Bir ders oturumu için yoklama verilmesine izin verilen dönem."
+      ],
+      [
+       "Değişken kod",
+       "30 saniyede bir yenilenen 4 haneli kod."
+      ],
+      [
+       "Mevcut / Geç / Yok / Mazeretli",
+       "Dört yoklama durumu."
+      ],
+      [
+       "Yerel / çevrimiçi yoklama",
+       "Laboratuvar ağı üzerinden yoklama ile site üzerinden yoklama."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Quiz ve güvenlik terimleri",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Terim",
+      "Anlamı"
+     ],
+     "rows": [
+      [
+       "İhlal",
+       "Quiz sırasında sayfadan ayrılmak veya tam ekrandan çıkmak."
+      ],
+      [
+       "Risk puanı",
+       "Şüphe göstergelerini toplayan 0 ile 100 arasında bir sayı."
+      ],
+      [
+       "Denemeyi geçersiz kılma",
+       "Kayıt kalırken puanı sıfırlama."
+      ],
+      [
+       "Denemeyi yeniden açma",
+       "Öğrencinin baştan başlayabilmesi için denemeyi silme."
+      ],
+      [
+       "Cihaz parmak izi",
+       "Tarayıcı özelliklerinden türetilen yaklaşık bir değer."
+      ],
+      [
+       "Denetim kaydı",
+       "Tüm güvenlik ve yönetim olaylarının zaman sıralı kaydı."
+      ],
+      [
+       "Senkronizasyon",
+       "Verilerin yerel sürüm ile bulut sürümü arasında aktarılması."
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

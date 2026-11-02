@@ -1,0 +1,372 @@
+{
+ "doctor-quizzes": {
+  "group": "doctor",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Creating Quizzes: Questions, Options, and Starting the Test",
+  "desc": "A detailed explanation of question formats and uploading from Word, PDF, CSV, and JSON, plus every quiz option: timing, shuffling, going back, results, passing, and violations.",
+  "read": "13 min read",
+  "related": [
+   "doctor-monitoring",
+   "student-quiz",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "The idea of a quiz on the platform",
+    "id": "idea",
+    "art": "quiz",
+    "p": [
+     "A quiz is a short test linked to a lecture. Students take it from their phones within a period you set, each answer is saved on the server the moment it is chosen, and then it is graded automatically and the results appear in the reports. The system supports **multiple-choice** and **true/false** questions."
+    ]
+   },
+   {
+    "h": "Steps to create a quiz",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Open the Quizzes page",
+      "d": "Click \"Quizzes\" and then the \"New quiz\" section."
+     },
+     {
+      "t": "Choose the lecture",
+      "d": "The quiz is linked to a lecture, and the student's attendance in that lecture is checked if you require attendance."
+     },
+     {
+      "t": "Enter the title and duration",
+      "d": "The duration is in minutes, such as 10 minutes."
+     },
+     {
+      "t": "Set the number of questions shown (optional)",
+      "d": "If the question bank has 30 questions and you enter 10, each student gets 10 different random questions."
+     },
+     {
+      "t": "Add the questions",
+      "d": "Paste the text or upload a file, then click \"Add from text/file\" and review the preview."
+     },
+     {
+      "t": "Set the options",
+      "d": "See the options section below."
+     },
+     {
+      "t": "Save, then start",
+      "d": "Click \"Save quiz\", then at test time click \"Start\" from \"All quizzes\"."
+     }
+    ]
+   },
+   {
+    "h": "Question formats",
+    "id": "format",
+    "p": [
+     "The simplest method is formatted text. Write each question in its own block, separated by a blank line:"
+    ],
+    "list": [
+     "`Q: What is the capital of Egypt?`",
+     "`A) Cairo`",
+     "`B) Alexandria`",
+     "`C) Aswan`",
+     "`Answer: A`"
+    ],
+    "tip": "The answer can be a letter (A or B, or the equivalent Arabic letters), a number starting from 1, or the text of the option itself. A true/false question is written with two options or with none, and the answer is \"True\" or \"False\"."
+   },
+   {
+    "h": "Uploading questions from a file",
+    "id": "upload",
+    "p": [
+     "You can upload questions from files in the following formats: **TXT**, **CSV**, **JSON**, **Word (DOCX)**, and **PDF** (text-based, not scanned). After uploading, a preview is shown so you can correct any question that was not understood, and you can add more than one file to the same quiz."
+    ],
+    "warn": "If the message \"Could not determine the correct answer\" appears, review the question mentioned: most likely the answer line is missing or does not match any option."
+   },
+   {
+    "h": "Quiz options in detail",
+    "id": "options",
+    "table": {
+     "head": [
+      "Option",
+      "Values",
+      "What it does"
+     ],
+     "rows": [
+      [
+       "Timing mode",
+       "Total time / Time per question",
+       "With total time, the student moves freely within the duration. With \"Per question\", the time is divided equally and going back or changing an answer is not allowed."
+      ],
+      [
+       "Shuffle questions",
+       "On/Off",
+       "A different order for each student, but fixed for them when they reopen the page."
+      ],
+      [
+       "Shuffle options",
+       "On/Off",
+       "Shuffles the order of multiple-choice options (does not shuffle true/false)."
+      ],
+      [
+       "Allow going back",
+       "On/Off",
+       "Automatically disabled with time per question."
+      ],
+      [
+       "Show result",
+       "Immediately / After closing / Do not show",
+       "When the student sees their score."
+      ],
+      [
+       "Passing percentage",
+       "0–100",
+       "Default 50%."
+      ],
+      [
+       "Maximum violations",
+       "0 or more",
+       "When reached, the quiz is submitted automatically. The default is 3, and zero disables automatic closing."
+      ],
+      [
+       "Require attendance",
+       "On/Off",
+       "The student cannot start the quiz before recording attendance in the lecture."
+      ],
+      [
+       "Email the result",
+       "On/Off",
+       "The student receives an email with their score (according to the show-result option)."
+      ],
+      [
+       "Entry window",
+       "Minutes",
+       "The period during which a student can start an attempt after the quiz begins. If left at 0, it equals the quiz duration."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Starting and stopping the quiz",
+    "id": "start",
+    "p": [
+     "From the \"All quizzes\" list, click **Start** for the quiz to appear to the cohort's students on their home page. Only one quiz can run at a time; starting another stops the previous one. Click **Stop** to end entry; after that no student can start, and anyone taking the quiz keeps their recorded answers."
+    ]
+   },
+   {
+    "h": "Results and managing attempts",
+    "id": "results",
+    "p": [
+     "Click a quiz to view the results: score, percentage, pass status, time taken, number of violations, and risk score. You have two actions for handling attempts:"
+    ],
+    "list": [
+     "**Reset the attempt:** deletes the student's attempt so they start over, suitable for technical failures.",
+     "**Invalidate the attempt:** zeroes the score and keeps the record for review, suitable for confirmed cheating."
+    ]
+   },
+   {
+    "h": "Tips for a successful quiz",
+    "id": "tips",
+    "list": [
+     "Try the quiz with a test student account before the real exam.",
+     "Make the question bank larger than the number shown so that questions differ between students.",
+     "Enable shuffling of questions and options and the per-question timing mode in sensitive tests.",
+     "Tell students in advance that leaving the page counts as a violation."
+    ]
+   }
+  ]
+ },
+ "doctor-monitoring": {
+  "group": "doctor",
+  "icon": "shield",
+  "art": "monitor",
+  "title": "Live Quiz Monitoring, the Risk Score, and Similarity Detection",
+  "desc": "How to read the monitoring screen during a test, what the risk score means and what causes it, how to handle pairs of identical wrong answers, and when to invalidate an attempt.",
+  "read": "9 min read",
+  "related": [
+   "anti-cheat",
+   "doctor-quizzes",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "The monitoring screen",
+    "id": "screen",
+    "art": "monitor",
+    "p": [
+     "During a quiz, open **Monitor** for any quiz to see an automatically updating table for each student: how many questions they have answered, how many seconds ago their last connection heartbeat arrived, the number of violations, disconnections, and copy attempts, and the risk score with its causes."
+    ]
+   },
+   {
+    "h": "The risk score and how it is calculated",
+    "id": "score",
+    "p": [
+     "The risk score is a number from 0 to 100 that combines several indicators, and the reason for each point is shown beside it so you can review it yourself with no black box:"
+    ],
+    "table": {
+     "head": [
+      "Indicator",
+      "Maximum",
+      "When it rises"
+     ],
+     "rows": [
+      [
+       "Page-leaving violations",
+       "40",
+       "Switching the window or tab, or exiting full screen."
+      ],
+      [
+       "Connection loss",
+       "18",
+       "The connection heartbeat stops for more than 25 seconds."
+      ],
+      [
+       "Ultra-fast answers",
+       "20",
+       "More than 40% of answers given in less than 1.2 seconds per question."
+      ],
+      [
+       "More than one tab",
+       "20",
+       "Opening the quiz in another window during an active attempt."
+      ],
+      [
+       "Copy/paste and shortcuts",
+       "12",
+       "Attempts to copy, cut, use the right-click menu, or use shortcuts."
+      ],
+      [
+       "IP change",
+       "12",
+       "The network address changes during the test."
+      ],
+      [
+       "Device fingerprint change",
+       "10",
+       "The browser fingerprint changed during the attempt."
+      ],
+      [
+       "Wrong-answer similarity",
+       "30",
+       "Wrong answers identical to those of one or more classmates."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Risk levels",
+    "id": "levels",
+    "p": [
+     "The score is color-coded by value: **Low** below 25, **Medium** from 25 to 49, and **High** from 50 up. When an attempt with a high score is submitted, you receive an alert email and it is recorded in the security log with high severity."
+    ],
+    "warn": "The risk score is a pointer for review, not a verdict. It can rise because of a weak internet connection (disconnections) or a network change, so read the causes before any decision."
+   },
+   {
+    "h": "Detecting similar wrong answers",
+    "id": "pairs",
+    "p": [
+     "If two students get three or more questions wrong **and choose the same wrong option** at a high rate, that is a stronger indicator than matching correct answers, because everyone may know the correct ones. Suspicious pairs appear in a separate table with the match percentage and whether the two submitted at close times or from the same network."
+    ]
+   },
+   {
+    "h": "What to do when you suspect something",
+    "id": "act",
+    "steps": [
+     {
+      "t": "Review the causes",
+      "d": "Open the risk score details and see which indicators contributed."
+     },
+     {
+      "t": "Compare with the context",
+      "d": "Is the weak internet obvious? Did the two students sit next to each other?"
+     },
+     {
+      "t": "Take action",
+      "d": "Invalidate the attempt to zero it, reset the attempt to repeat the test, or simply keep monitoring."
+     },
+     {
+      "t": "Document",
+      "d": "Every action is recorded in the audit log with your name and the time."
+     }
+    ]
+   }
+ ]
+ },
+ "doctor-materials": {
+  "group": "doctor",
+  "icon": "link",
+  "art": "materials",
+  "title": "Course Materials, Links, and Comments",
+  "desc": "How to upload files, videos, and links and attach them to subjects, control downloading, manage comments, and share Discord and Telegram links with your students.",
+  "read": "8 min read",
+  "related": [
+   "student-materials",
+   "doctor-permissions",
+   "doctor-courses"
+  ],
+  "sections": [
+   {
+    "h": "Types of materials",
+    "id": "types",
+    "art": "materials",
+    "p": [
+     "The **Materials** page supports three types of content:"
+    ],
+    "list": [
+     "**File:** a document, presentation, image, or archive, up to 25 MB by default.",
+     "**YouTube video:** a link that is shown embedded for the student.",
+     "**Link:** any web page starting with `http` or `https`."
+    ]
+   },
+   {
+    "h": "Uploading a material",
+    "id": "upload",
+    "steps": [
+     {
+      "t": "Choose the course subject",
+      "d": "Create the course first if it does not exist."
+     },
+     {
+      "t": "Enter the title",
+      "d": "A clear name such as \"Lecture 3 summary\"."
+     },
+     {
+      "t": "Choose the type",
+      "d": "File, YouTube, or link."
+     },
+     {
+      "t": "Set download permission",
+      "d": "You can prevent students from downloading while the material remains available to view."
+     },
+     {
+      "t": "Click Upload",
+      "d": "The material appears to all students in the cohort linked to the subject."
+     }
+    ],
+    "warn": "Executable files and web pages (such as exe, bat, html, and js) are not accepted, to keep students safe."
+   },
+   {
+    "h": "Who can download?",
+    "id": "download",
+    "p": [
+     "The account owner and the uploader can always download. A student needs the material to be downloadable and to have the **Download files** permission, which you can grant to all students, to a cohort, or to a specific student (see [Permissions](/learn/doctor-permissions))."
+    ]
+   },
+   {
+    "h": "Comments",
+    "id": "comments",
+    "p": [
+     "Students can write comments (up to 1,000 characters) under each material; a student deletes their own comment, and you can delete any comment. You can turn comments off entirely from Settings. To prevent spam, the number of comments per minute is limited."
+    ]
+   },
+   {
+    "h": "Communication links",
+    "id": "links",
+    "p": [
+     "In the **Communication links** section, add links to Discord, Telegram, and WhatsApp groups or any other link, and attach them to a material or cohort so they appear only to the relevant students."
+    ]
+   },
+   {
+    "h": "A note on storage",
+    "id": "storage",
+    "p": [
+     "On free hosting, uploaded files may not survive a server restart. For important materials, we recommend using YouTube or Google Drive links instead of uploading directly."
+    ]
+   }
+  ]
+ }
+}

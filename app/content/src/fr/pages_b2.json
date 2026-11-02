@@ -1,0 +1,418 @@
+{
+ "anti-cheat": {
+  "group": "more",
+  "icon": "shield",
+  "art": "shield",
+  "title": "Comment nous protégeons l'intégrité de la présence et des évaluations",
+  "desc": "Une explication transparente de tous les mécanismes anti-triche de Transparent TA : code changeant, association de l'appareil, enregistrement immédiat des réponses, surveillance et score de risque, avec une présentation honnête de leurs limites.",
+  "read": "Lecture : 10 min",
+  "related": [
+   "doctor-monitoring",
+   "doctor-attendance",
+   "student-quiz"
+  ],
+  "sections": [
+   {
+    "h": "La philosophie de la protection",
+    "id": "philosophy",
+    "art": "shield",
+    "p": [
+     "Aucun site ne peut empêcher la triche à cent pour cent : l'étudiant qui dispose de deux appareils ou celui qui photographie l'écran ne peut pas être totalement empêché techniquement. La plateforme adopte donc un principe différent : **augmenter fortement le coût de la triche, la rendre visible et documentée, et laisser la décision finale à l'enseignant après examen des preuves.** Cela dissuade la plupart des tentatives et protège l'étudiant honnête d'une fausse accusation."
+    ]
+   },
+   {
+    "h": "La protection de la présence",
+    "id": "attendance",
+    "p": [
+     "Trois couches fonctionnent ensemble pour garantir que celui qui a enregistré sa présence est réellement là :"
+    ],
+    "list": [
+     "**Un code qui change toutes les 30 secondes** sur l'écran de l'assistant : il n'arrive pas à celui qui est hors de la salle à un moment utile.",
+     "**L'association du compte à un seul appareil**, et l'interdiction pour un même appareil de servir deux comptes.",
+     "**Une empreinte approximative du navigateur** qui révèle si un seul appareil a enregistré la présence de plusieurs étudiants.",
+     "**Des alertes** en cas de code erroné répété ou d'adresse IP identique sur le réseau de la salle."
+    ]
+   },
+   {
+    "h": "La protection du quiz",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Mécanisme",
+      "Ce qu'il fait",
+      "Ce qu'il empêche"
+     ],
+     "rows": [
+      [
+       "Enregistrement de chaque réponse sur le serveur",
+       "La réponse est stockée au moment où elle est choisie et le serveur fait foi",
+       "Modifier les réponses après la fin du temps ou manipuler le rendu"
+      ],
+      [
+       "Fenêtres de temps par question",
+       "Aucune réponse n'est acceptée après la fin du temps de sa question",
+       "Reporter la réponse en attendant de demander à un camarade"
+      ],
+      [
+       "Mélange des questions et des options",
+       "Un ordre différent pour chaque étudiant",
+       "Copier les réponses dans l'ordre ou à la lettre"
+      ],
+      [
+       "Questions aléatoires tirées d'une banque",
+       "Chaque étudiant reçoit un ensemble différent",
+       "L'échange de réponses"
+      ],
+      [
+       "Pulsation de connexion",
+       "Détecte les coupures et les changements de réseau et d'appareil",
+       "Quitter la page pour naviguer ou interroger un autre appareil"
+      ],
+      [
+       "Blocage du copier-coller",
+       "Bloque et comptabilise copier, couper, menu contextuel et raccourcis",
+       "Copier la question vers un outil externe"
+      ],
+      [
+       "Un seul onglet",
+       "Un seul onglet valide pour le rendu",
+       "Ouvrir le quiz dans deux fenêtres"
+      ],
+      [
+       "Détection de la vitesse non humaine",
+       "Des réponses plus rapides que 1,2 seconde dans une proportion importante",
+       "La réponse automatisée par logiciel"
+      ],
+      [
+       "Détection de similarité",
+       "Réponses fausses identiques entre étudiants",
+       "La copie mutuelle"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Le score de risque et l'examen humain",
+    "id": "score",
+    "p": [
+     "Tous les indicateurs sont réunis dans un score de 0 à 100, avec l'explication de chaque point. Il apparaît à l'assistant dans la surveillance en direct et dans les rapports de résultats. La plateforme repose sur la transparence : aucun algorithme secret ne décide du sort de l'étudiant, mais des preuves détaillées qu'un humain examine. Les détails du calcul figurent dans le [guide de la surveillance](/learn/doctor-monitoring)."
+    ]
+   },
+   {
+    "h": "Les limites de la protection, en toute franchise",
+    "id": "limits",
+    "list": [
+     "On ne peut pas empêcher la photographie de l'écran avec la caméra d'un autre téléphone.",
+     "On ne peut pas empêcher un étudiant de se faire aider par la personne à côté de lui, sauf par une surveillance dans la salle.",
+     "Certains indicateurs peuvent monter à cause d'une mauvaise connexion Internet : ils se lisent donc en tenant compte du contexte.",
+     "La meilleure pratique : le quiz en salle de TP, avec un temps par question, une grande banque de questions et la présence de l'assistant."
+    ]
+   },
+   {
+    "h": "La protection de la vie privée de l'étudiant",
+    "id": "privacy",
+    "p": [
+     "La plateforme ne collecte ni images ni son, et n'utilise ni la caméra, ni le microphone, ni la localisation. Seules des données techniques limitées (type de navigateur, adresse IP, empreinte approximative, horaires d'activité) sont collectées, afin de garantir l'intégrité et de protéger le compte. Les détails figurent dans la [politique de confidentialité](/privacy)."
+    ]
+   }
+  ]
+ },
+ "troubleshooting": {
+  "group": "more",
+  "icon": "help",
+  "art": "lock",
+  "title": "Résoudre les problèmes courants : connexion, présence, quiz, e-mail",
+  "desc": "Une liste ordonnée des problèmes les plus fréquents rencontrés par les enseignants, les assistants et les étudiants, avec leurs causes et leurs solutions pas à pas.",
+  "read": "Lecture : 9 min",
+  "related": [
+   "student-first-login",
+   "ta-lab-sync",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Problèmes de connexion",
+    "id": "login",
+    "table": {
+     "head": [
+      "Problème",
+      "Cause probable",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "Nom d'utilisateur ou mot de passe incorrect",
+       "Faute de frappe ou majuscules/minuscules",
+       "Saisissez-les de nouveau avec soin. Après 5 tentatives, le compte est verrouillé pendant 10 minutes."
+      ],
+      [
+       "Compte temporairement verrouillé",
+       "Trop de tentatives échouées",
+       "Attendez la durée indiquée dans le message."
+      ],
+      [
+       "Compte lié à un autre appareil",
+       "Connexion depuis un autre téléphone que celui enregistré",
+       "Demandez à l'assistant de réinitialiser l'appareil."
+      ],
+      [
+       "Cet appareil est associé à un autre compte",
+       "Vous avez utilisé le téléphone d'un camarade",
+       "Connectez-vous depuis votre appareil personnel."
+      ],
+      [
+       "Votre e-mail n'est pas encore confirmé",
+       "Compte d'assistant/enseignant en attente d'activation",
+       "Ouvrez le message d'activation ou demandez qu'il soit renvoyé."
+      ],
+      [
+       "La session a expiré",
+       "Vous vous êtes connecté ailleurs ou beaucoup de temps s'est écoulé",
+       "Reconnectez-vous."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Problèmes de présence",
+    "id": "att",
+    "table": {
+     "head": [
+      "Problème",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "La section de présence n'apparaît pas",
+       "Vérifiez que la séance est celle de votre groupe et que l'assistant a ouvert le portail, puis rechargez la page."
+      ],
+      [
+       "Le code est refusé",
+       "Lisez le nouveau code ; il change toutes les 30 secondes et seul le précédent est accepté."
+      ],
+      [
+       "Le portail est fermé",
+       "Demandez à l'assistant de prolonger ou de faire un enregistrement manuel."
+      ],
+      [
+       "La page est lente ou ne s'ouvre pas",
+       "L'hébergement sort peut-être de veille ; attendez une minute puis actualisez."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Problèmes de quiz",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Problème",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "Le quiz ne démarre pas",
+       "Il exige peut-être la présence : enregistrez-la d'abord, ou le délai d'accès est écoulé."
+      ],
+      [
+       "Un message signale un autre onglet",
+       "Fermez les autres fenêtres et travaillez dans une seule."
+      ],
+      [
+       "Le quiz a été rendu automatiquement",
+       "Vous avez dépassé la limite d'infractions ou le temps est écoulé."
+      ],
+      [
+       "Internet s'est coupé",
+       "Revenez sur la même page ; les réponses enregistrées sont là. Si cela ne marche pas, prévenez l'assistant pour qu'il réinitialise la tentative."
+      ],
+      [
+       "Je ne vois pas ma note",
+       "L'assistant l'a masquée jusqu'à la clôture du quiz ou définitivement."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Problèmes de questions côté assistant",
+    "id": "parse",
+    "table": {
+     "head": [
+      "Problème",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "Impossible de déterminer la bonne réponse",
+       "Vérifiez la ligne de réponse, ou écrivez une lettre ou un chiffre valide."
+      ],
+      [
+       "Les questions d'un fichier PDF ne sont pas lues",
+       "C'est peut-être une image numérisée. Convertissez-le en texte ou utilisez Word ou CSV."
+      ],
+      [
+       "Mes questions sont comptées incomplètes",
+       "Séparez les questions par une ligne vide et vérifiez qu'il y a au moins deux options."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "L'e-mail",
+    "id": "mail",
+    "list": [
+     "Vérifiez le dossier des courriers indésirables et ajoutez l'expéditeur à vos contacts.",
+     "Les messages peuvent arriver avec quelques minutes de retard lorsque le site sort de veille.",
+     "Vérifiez l'exactitude de l'adresse dans la fiche de l'étudiant, corrigez-la et renvoyez le message.",
+     "Pour l'assistant principal : dans les paramètres, utilisez « Tester l'e-mail maintenant » et vérifiez l'état de la file d'attente."
+    ]
+   },
+   {
+    "h": "Le problème persiste ?",
+    "id": "support",
+    "p": [
+     "Écrivez-nous via la page [Nous contacter](/contact) en indiquant votre nom d'utilisateur (sans le mot de passe), l'heure du problème et le texte du message qui s'est affiché."
+    ]
+   }
+  ]
+ },
+ "glossary": {
+  "group": "more",
+  "icon": "book",
+  "art": "globe",
+  "title": "Glossaire des termes de la plateforme",
+  "desc": "Une explication brève de chaque terme que vous voyez dans Transparent TA : groupe, séance, portail de présence, code changeant, score de risque, synchronisation et autres.",
+  "read": "Lecture : 5 min",
+  "related": [
+   "how-it-works",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Termes relatifs aux comptes",
+    "id": "accounts",
+    "table": {
+     "head": [
+      "Terme",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "Assistant principal",
+       "Propriétaire à la fois de la version locale en salle de TP et de la version cloud ; ses données se synchronisent entre les deux."
+      ],
+      [
+       "Assistant/enseignant cloud",
+       "Compte créé depuis le site, qui fonctionne uniquement sur le cloud et dont les données sont isolées."
+      ],
+      [
+       "Étudiant",
+       "Compte créé par l'assistant et lié à un seul appareil."
+      ],
+      [
+       "Espace de travail",
+       "Toutes les données d'un compte d'assistant : ses étudiants, ses groupes, ses quiz et ses supports."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Termes d'organisation",
+    "id": "org",
+    "table": {
+     "head": [
+      "Terme",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "Groupe",
+       "Un ensemble d'étudiants (promotion, section ou groupe de TP)."
+      ],
+      [
+       "Matière / cours",
+       "Le nom de l'enseignement auquel les supports sont rattachés."
+      ],
+      [
+       "Séance",
+       "Une rencontre unique, à laquelle sont rattachés la présence et le quiz."
+      ],
+      [
+       "Permission accordée",
+       "Une délégation temporaire ou permanente à un étudiant ou à un groupe pour une action précise."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Termes relatifs à la présence",
+    "id": "att",
+    "table": {
+     "head": [
+      "Terme",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "Portail de présence",
+       "Période pendant laquelle l'enregistrement de la présence est autorisé pour une séance."
+      ],
+      [
+       "Code changeant",
+       "Code à 4 chiffres renouvelé toutes les 30 secondes."
+      ],
+      [
+       "Présent / en retard / absent / excusé",
+       "Les quatre statuts de présence."
+      ],
+      [
+       "Présence locale / en ligne",
+       "La présence sur le réseau de la salle de TP, par opposition à la présence via le site."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Termes relatifs au quiz et à la sécurité",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Terme",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "Infraction",
+       "Quitter la page ou le mode plein écran pendant le quiz."
+      ],
+      [
+       "Score de risque",
+       "Un nombre de 0 à 100 qui réunit les indices de suspicion."
+      ],
+      [
+       "Invalidation de la tentative",
+       "Mise à zéro de la note, l'enregistrement étant conservé."
+      ],
+      [
+       "Réinitialisation de la tentative",
+       "Suppression de la tentative pour que l'étudiant recommence."
+      ],
+      [
+       "Empreinte de l'appareil",
+       "Une valeur approximative dérivée des caractéristiques du navigateur."
+      ],
+      [
+       "Journal d'audit",
+       "Un journal chronologique de tous les événements de sécurité et d'administration."
+      ],
+      [
+       "Synchronisation",
+       "Le transfert de données entre la version locale et la version cloud."
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

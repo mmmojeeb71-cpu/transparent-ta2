@@ -1,0 +1,349 @@
+{
+ "about": {
+  "title": "À propos",
+  "desc": "Découvrez la vision et la mission de Transparent TA, ce que nous croyons en matière d'enseignement transparent et la façon dont nous concevons des outils au service de l'enseignant, de l'assistant et de l'étudiant.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Notre vision",
+    "id": "vision",
+    "art": "roles",
+    "p": [
+     "Nous croyons qu'un bon enseignement repose sur la confiance, et que la confiance a besoin de transparence. **Transparent TA** a été conçue pour rendre le travail quotidien en TP (prise de présence, évaluations courtes, suivi) plus rapide, plus clair et plus équitable : les enseignants consacrent leur temps à enseigner plutôt qu'à gérer papiers et tableaux, et les étudiants ont l'assurance que leurs dossiers sont exacts."
+    ]
+   },
+   {
+    "h": "Notre mission",
+    "id": "mission",
+    "list": [
+     "Simplifier la prise de présence et les quiz pour l'assistant et l'enseignant, avec des outils pensés d'abord pour l'arabe.",
+     "Renforcer l'intégrité des évaluations courtes sans porter atteinte à la vie privée de l'étudiant.",
+     "Proposer la plateforme en plusieurs langues afin de servir les enseignants et les étudiants du monde entier.",
+     "La transparence : chaque action a son journal, et chaque décision s'appuie sur une preuve que l'on peut vérifier."
+    ]
+   },
+   {
+    "h": "Ce que nous proposons",
+    "id": "what",
+    "p": [
+     "Une plateforme complète qui comprend : des comptes pour les assistants et les enseignants avec des espaces isolés, une prise de présence par code changeant, des quiz protégés par une surveillance en direct et un score de risque, des supports pédagogiques et des commentaires, des rapports exportables, un journal d'audit et des alertes de sécurité. Pour les guides détaillés, consultez le [Centre d'apprentissage](/learn)."
+    ]
+   },
+   {
+    "h": "Nos principes",
+    "id": "principles",
+    "list": [
+     "**La vie privée d'abord :** ni caméra, ni microphone, ni localisation géographique.",
+     "**L'équité :** les indicateurs de suspicion sont des éléments à examiner, et non des verdicts automatiques.",
+     "**La simplicité :** elle fonctionne depuis le navigateur de n'importe quel téléphone.",
+     "**La franchise :** nous indiquons clairement les limites de chaque fonctionnalité."
+    ]
+   },
+   {
+    "h": "Nous contacter",
+    "id": "contact",
+    "p": [
+     "Nous serons heureux de recevoir vos remarques et suggestions. Écrivez-nous depuis la page [Nous contacter](/contact)."
+    ]
+   }
+  ]
+ },
+ "contact": {
+  "title": "Nous contacter",
+  "desc": "Écrivez à l'équipe de Transparent TA pour une assistance technique, des suggestions, des demandes de suppression de données ou toute autre question.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Comment pouvons-nous vous aider ?",
+    "id": "how",
+    "art": "globe",
+    "p": [
+     "Vos questions, suggestions et signalements sont les bienvenus. Écrivez-nous via le formulaire ci-dessous ; nous répondrons à votre adresse e-mail dans les meilleurs délais, en général sous deux jours ouvrés."
+    ]
+   },
+   {
+    "h": "Avant de nous écrire",
+    "id": "before",
+    "list": [
+     "Consultez la [FAQ](/faq) et le [dépannage](/learn/troubleshooting) : vous y trouverez peut-être immédiatement votre réponse.",
+     "Indiquez votre nom d'utilisateur (n'écrivez jamais votre mot de passe), l'heure du problème et le texte du message qui s'est affiché.",
+     "Pour une demande de suppression de données, indiquez l'adresse e-mail enregistrée dans le compte afin que nous puissions vérifier votre identité."
+    ]
+   },
+   {
+    "h": "Le formulaire",
+    "id": "form",
+    "p": [
+     "Remplissez les champs suivants, puis cliquez sur « Envoyer »."
+    ]
+   }
+  ]
+ },
+ "privacy": {
+  "title": "Politique de confidentialité",
+  "desc": "Cette politique explique quelles données Transparent TA collecte, pourquoi, comment nous les protégeons, et vos droits d'y accéder, de les rectifier et de les supprimer.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Introduction",
+    "id": "intro",
+    "p": [
+     "Transparent TA respecte votre vie privée. Cette politique explique quelles données nous collectons lorsque vous utilisez la plateforme, comment nous les utilisons, avec qui nous les partageons et quels sont vos choix. En utilisant la plateforme, vous acceptez ce qui est indiqué ici. Si vous n'êtes pas d'accord, ne l'utilisez pas."
+    ]
+   },
+   {
+    "h": "Les données que nous collectons",
+    "id": "collect",
+    "table": {
+     "head": [
+      "Catégorie",
+      "Exemples",
+      "Finalité"
+     ],
+     "rows": [
+      [
+       "Données du compte",
+       "Nom, nom d'utilisateur, e-mail, établissement, mot de passe chiffré",
+       "Création du compte, connexion et communication."
+      ],
+      [
+       "Données des étudiants (saisies par l'assistant)",
+       "Nom, e-mail, groupe",
+       "Gestion de la matière et envoi des identifiants de connexion."
+      ],
+      [
+       "Données d'usage pédagogique",
+       "Statut et heure de présence, réponses et notes des quiz, commentaires",
+       "Fourniture du service et des rapports."
+      ],
+      [
+       "Données techniques",
+       "Adresse IP, type de navigateur et de système, identifiant d'appareil, empreinte approximative du navigateur, heures d'activité",
+       "Sécurité, prévention de la triche et diagnostic des pannes."
+      ],
+      [
+       "Journaux d'erreurs",
+       "Détails techniques des erreurs, sans contenu sensible",
+       "Correction des problèmes."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Ce que nous ne collectons pas",
+    "id": "notcollect",
+    "list": [
+     "Nous n'utilisons ni la caméra, ni le microphone, ni la localisation géographique.",
+     "Nous ne collectons pas de données de paiement bancaire dans la plateforme.",
+     "Nous ne vendons pas vos données personnelles."
+    ]
+   },
+   {
+    "h": "Comment nous utilisons les données",
+    "id": "use",
+    "list": [
+     "Faire fonctionner la plateforme et fournir la prise de présence, les quiz et les rapports.",
+     "Protéger les comptes et détecter les usages abusifs et la triche.",
+     "Envoyer les messages de service (activation, identifiants de connexion, résultats et alertes de sécurité).",
+     "Améliorer les performances et corriger les erreurs."
+    ]
+   },
+   {
+    "h": "Cookies et stockage local",
+    "id": "cookies",
+    "p": [
+     "Nous utilisons des technologies de stockage dans votre navigateur pour faire fonctionner la plateforme : jeton de session, identifiant d'appareil, préférences d'apparence et de langue. Les réseaux publicitaires peuvent aussi utiliser leurs propres cookies pour afficher des publicités et en mesurer les performances (voir ci-dessous). Vous pouvez supprimer ces données depuis les paramètres de votre navigateur, mais certaines fonctionnalités (comme la connexion) peuvent cesser de fonctionner."
+    ]
+   },
+   {
+    "h": "Publicités et tiers",
+    "id": "third",
+    "p": [
+     "La plateforme peut afficher des publicités via des réseaux publicitaires tiers ; ces réseaux peuvent utiliser des cookies et des identifiants pour afficher des publicités pertinentes et mesurer les performances, conformément à leurs propres politiques. Nous ne partageons avec eux ni les données des étudiants, ni leurs notes, ni les données des comptes. Aucune publicité n'est affichée pendant la prise de présence ni pendant un quiz."
+    ],
+    "list": [
+     "Le fournisseur d'hébergement et de base de données, pour stocker vos données.",
+     "Le fournisseur de messagerie, pour envoyer les e-mails.",
+     "Les réseaux publicitaires, pour afficher des publicités (s'ils sont activés)."
+    ]
+   },
+   {
+    "h": "Partage des données",
+    "id": "share",
+    "p": [
+     "Nous ne partageons vos données personnelles que : (1) avec les prestataires qui exploitent la plateforme pour notre compte, dans la mesure nécessaire, (2) lorsque la loi nous y oblige, (3) pour protéger nos droits et la sécurité des utilisateurs. Les données des étudiants ne sont visibles que de l'assistant titulaire de leur espace."
+    ]
+   },
+   {
+    "h": "Conservation et suppression",
+    "id": "retention",
+    "p": [
+     "Nous conservons les données du compte tant que le compte est actif. Vous pouvez demander la suppression de votre compte et de vos données (ainsi que de celles de vos étudiants si vous êtes assistant) depuis la page [Nous contacter](/contact) ; nous exécuterons la demande après vérification de votre identité, dans un délai raisonnable. Nous pouvons conserver des copies de sauvegarde pendant une courte période ou aussi longtemps que la loi l'exige."
+    ]
+   },
+   {
+    "h": "Sécurité",
+    "id": "security",
+    "p": [
+     "Nous protégeons vos données par le chiffrement des mots de passe, une connexion chiffrée (HTTPS), l'isolation des données de chaque assistant, des limites sur le nombre de tentatives et un journal d'audit. Cela dit, aucun moyen de transmission ou de stockage n'est totalement sûr ; nous vous recommandons un mot de passe robuste et de vous déconnecter des appareils publics."
+    ]
+   },
+   {
+    "h": "Vos droits",
+    "id": "rights",
+    "list": [
+     "Consulter vos données et les rectifier.",
+     "Demander leur suppression ou la limitation de leur utilisation.",
+     "Vous opposer à un traitement particulier.",
+     "Retirer votre consentement à tout moment."
+    ]
+   },
+   {
+    "h": "Les mineurs",
+    "id": "children",
+    "p": [
+     "La plateforme s'adresse aux établissements d'enseignement supérieur, aux instituts et aux structures similaires. Si vos étudiants sont mineurs, il incombe à l'établissement et à l'enseignant d'obtenir l'accord des parents ou tuteurs conformément à la législation locale."
+    ]
+   },
+   {
+    "h": "Modifications et contact",
+    "id": "changes",
+    "p": [
+     "Nous pouvons mettre à jour cette politique et en indiquons ci-dessous la date de dernière mise à jour. Pour toute question, écrivez-nous depuis [Nous contacter](/contact)."
+    ],
+    "tip": "Dernière mise à jour : 1er octobre 2026."
+   }
+  ]
+ },
+ "terms": {
+  "title": "Conditions d'utilisation",
+  "desc": "Les conditions qui régissent votre utilisation de Transparent TA : comptes, usage acceptable, responsabilités de l'enseignant et de l'étudiant, exclusion de garanties et limites de responsabilité.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Acceptation",
+    "id": "accept",
+    "p": [
+     "En utilisant la plateforme ou en y créant un compte, vous reconnaissez avoir lu ces conditions et les accepter. Si vous l'utilisez au nom d'un établissement, vous déclarez avoir le pouvoir de l'engager."
+    ]
+   },
+   {
+    "h": "Comptes",
+    "id": "accounts",
+    "list": [
+     "Vos informations doivent être exactes, vous devez garder votre mot de passe confidentiel et vous êtes responsable de tout ce qui est fait avec votre compte.",
+     "L'assistant crée les comptes des étudiants et est responsable de l'exactitude des données et de leur distribution.",
+     "Nous nous réservons le droit de suspendre les comptes qui enfreignent les conditions."
+    ]
+   },
+   {
+    "h": "Usage acceptable",
+    "id": "acceptable",
+    "p": [
+     "Sont interdits : toute tentative de piratage ou de perturbation de la plateforme, l'utilisation du compte d'autrui, la présence par procuration, la triche aux évaluations ou l'aide à tricher, la mise en ligne de contenus nuisibles, illégaux ou portant atteinte aux droits d'autrui, ainsi que l'usage abusif des commentaires. Les infractions sont consignées et peuvent entraîner la suspension des comptes."
+    ]
+   },
+   {
+    "h": "Responsabilités de l'enseignant",
+    "id": "teacher",
+    "list": [
+     "Obtenir les consentements nécessaires au traitement des données de vos étudiants conformément aux lois de votre pays et de votre établissement.",
+     "Examiner équitablement les indicateurs de suspicion avant toute mesure disciplinaire : ce sont des éléments d'aide, et non un jugement définitif.",
+     "Ne mettre en ligne que des contenus que vous avez le droit de diffuser."
+    ]
+   },
+   {
+    "h": "Contenu",
+    "id": "content",
+    "p": [
+     "Vous conservez les droits sur le contenu que vous mettez en ligne. Vous nous accordez une licence limitée pour l'héberger et l'afficher aux seuls utilisateurs de votre espace, dans le but de fournir le service. Les droits sur la plateforme, sa conception et son code restent la propriété de leurs titulaires."
+    ]
+   },
+   {
+    "h": "Publicités",
+    "id": "ads",
+    "p": [
+     "La plateforme peut afficher des publicités de tiers. Nous ne sommes pas responsables du contenu des publicités ni des sites vers lesquels elles mènent."
+    ]
+   },
+   {
+    "h": "Disponibilité du service",
+    "id": "availability",
+    "p": [
+     "Nous visons une disponibilité continue, mais nous ne garantissons pas que le service sera sans interruption ni sans erreur, et il peut être arrêté pour maintenance. Nous vous conseillons d'exporter régulièrement vos rapports."
+    ]
+   },
+   {
+    "h": "Exclusion de garanties et limites de responsabilité",
+    "id": "liability",
+    "p": [
+     "La plateforme est fournie « en l'état », sans garantie expresse ou implicite. Dans la mesure permise par la loi, nous déclinons toute responsabilité pour les dommages indirects ou consécutifs, ainsi que pour la perte de données ou de notes résultant de l'utilisation de la plateforme."
+    ]
+   },
+   {
+    "h": "Résiliation du compte",
+    "id": "termination",
+    "p": [
+     "Vous pouvez cesser d'utiliser la plateforme et demander la suppression de votre compte à tout moment. Nous pouvons suspendre ou résilier un compte qui enfreint les conditions."
+    ]
+   },
+   {
+    "h": "Modifications et droit applicable",
+    "id": "changes",
+    "p": [
+     "Nous pouvons modifier ces conditions ; la poursuite de votre utilisation après modification vaut acceptation. Ces conditions sont régies par les lois en vigueur dans le pays de l'exploitant de la plateforme. Pour nous contacter : [Nous contacter](/contact)."
+    ],
+    "tip": "Dernière mise à jour : 1er octobre 2026."
+   }
+  ]
+ },
+ "disclaimer": {
+  "title": "Avertissement",
+  "desc": "Précisions importantes sur les limites des outils de prévention de la triche, l'exactitude des rapports, ainsi que sur les contenus, les liens externes et les publicités dans Transparent TA.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Des outils d'appui, pas des substituts",
+    "id": "tool",
+    "p": [
+     "Transparent TA est un outil destiné à aider l'enseignant dans la prise de présence et les évaluations courtes. Elle ne remplace ni le jugement professionnel de l'enseignant ni les politiques académiques de l'établissement."
+    ]
+   },
+   {
+    "h": "Limites de la détection de la triche",
+    "id": "cheat",
+    "p": [
+     "Les indicateurs anti-triche, le score de risque et la détection de similarité sont des **éléments indicatifs** : ils peuvent produire de fausses alertes (par exemple en cas de mauvaise connexion Internet) ou laisser passer des cas de triche. Aucune sanction ne doit être prise sur la base d'un seul indicateur, sans examen humain et sans avoir entendu l'étudiant. Nous ne garantissons pas de prévenir la triche à 100 %."
+    ]
+   },
+   {
+    "h": "Exactitude des rapports et des notes",
+    "id": "accuracy",
+    "p": [
+     "Nous faisons de notre mieux pour assurer l'exactitude de la correction et des rapports, mais il incombe à l'enseignant de vérifier les résultats avant de les valider officiellement et de conserver des sauvegardes de ses données."
+    ]
+   },
+   {
+    "h": "Contenu pédagogique et liens",
+    "id": "links",
+    "p": [
+     "Les supports et les liens sont mis en ligne par les enseignants eux-mêmes ; nous ne sommes responsables ni de leur exactitude, ni de leurs droits d'auteur, ni des sites externes vers lesquels ils mènent."
+    ]
+   },
+   {
+    "h": "Publicités",
+    "id": "ads",
+    "p": [
+     "Des publicités de tiers peuvent apparaître. Leur présence ne signifie pas que nous approuvons ce qui est annoncé, et nous n'en contrôlons pas le contenu."
+    ]
+   },
+   {
+    "h": "Pas de conseil professionnel",
+    "id": "advice",
+    "p": [
+     "Le contenu du Centre d'apprentissage et du blog est destiné à l'information générale et ne constitue pas un conseil juridique ou pédagogique officiel."
+    ]
+   }
+  ]
+ }
+}

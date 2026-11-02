@@ -1,0 +1,308 @@
+{
+ "honest-online-quizzes": {
+  "icon": "shield",
+  "art": "shield",
+  "cat": "Sınavlar",
+  "date": "20 Ekim 2026",
+  "iso": "2026-10-20",
+  "title": "Dürüst ve adil bir kısa quiz nasıl tasarlanır",
+  "desc": "İyi soru yazmak, süreyi ve karıştırmayı ayarlamak için kopyayı azaltan ve dürüst öğrenciye en az haksızlık yapan pratik kurallar.",
+  "read": "6 dakikalık okuma",
+  "sections": [
+   {
+    "h": "Net bir hedefle başlayın",
+    "id": "goal",
+    "p": [
+     "Kısa quiz bir biçimlendirici değerlendirme aracıdır: amacı öğrencinin ve öğretmeninin eksiklerin nerede olduğunu görmesidir, öğrenciyi yormak değil. Yazmadan önce neyi ölçmek istediğinize (bir kavramı anlama, kod izleme, bir terimi ezberleme) karar verin ve her soruyu yalnızca bu hedefe hizmet edecek şekilde yazın."
+    ]
+   },
+   {
+    "h": "Kopyalanmaya dayanıklı sorular yazın",
+    "id": "write",
+    "p": [
+     "Hızlı bir aramayla cevaplanabilen sorular kolayca kopyalanır. Uygulama ve izleme sorularını tercih edin: «Bu kod parçasının çıktısı nedir?» ya da «Hangi seçenek buradaki hatayı düzeltir?». Örneklerdeki sayıları da dönemden döneme değiştirin."
+    ],
+    "list": [
+     "Makul, saf olmayan çeldiriciler (yanlış seçenekler) yazın.",
+     "«Yukarıdakilerin hepsi» ve «Hiçbiri» seçeneklerinden kaçının.",
+     "Soru ifadesini kısa ve net tutun."
+    ]
+   },
+   {
+    "h": "Süreyi adil ayarlayın",
+    "id": "time",
+    "p": [
+     "Quizi kendiniz çözüp süreyi ölçün, ardından öğrenci için 2–3 ile çarpın. Çok kısa süre, yavaş ama dürüst öğrenciyi cezalandırır, başkasından yardım alanı ödüllendirir. Hassas sınavlarda «soru başına süre», alıştırmalarda ise «toplam süre» kullanın."
+    ]
+   },
+   {
+    "h": "Her öğrenciye farklı bir sürüm verin",
+    "id": "variants",
+    "p": [
+     "Soru bankası gösterilen sayıdan %50 büyük olduğunda ve sorular ile seçenekler karıştırıldığında, yan yana oturanlar arasında bile kopyanın etkisi çok azalır. Bu, her türlü ek gözetimden daha ucuz ve daha etkilidir."
+    ]
+   },
+   {
+    "h": "Sınavdan sonra verileri okuyun",
+    "id": "review",
+    "p": [
+     "Soru analizini inceleyin: herkesin yanlış cevapladığı soru çoğunlukla hatalı yazılmıştır. Benzer çiftleri de dikkatle değerlendirin; doğru cevaplardaki benzerlik doğaldır, ancak aynı yanlışın tekrar tekrar eşleşmesi öğrenciyle konuşmaya değer bir durumdur."
+    ]
+   },
+   {
+    "h": "Öğrencilerinize karşı şeffaf olun",
+    "id": "transparent",
+    "p": [
+     "Sınav kurallarını, neyin ihlal sayıldığını ve kanıtların nasıl incelendiğini önceden anlatın. Açıklık, tehditten daha caydırıcıdır ve dürüst öğrenciye güven verir."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "attendance-habits": {
+  "icon": "check",
+  "art": "code",
+  "cat": "Yoklama",
+  "date": "17 Ekim 2026",
+  "iso": "2026-10-17",
+  "title": "Laboratuvar yoklamasını hızlı ve doğru yapan alışkanlıklar",
+  "desc": "Her dersten değerli dakikalar kazandıran, devamsızlık ve geç kalma hatalarını azaltan basit uygulamalar.",
+  "read": "5 dakikalık okuma",
+  "sections": [
+   {
+    "h": "Öğrenciler gelmeden hazırlanın",
+    "id": "prep",
+    "p": [
+     "Haftanın tüm ders oturumlarını sıralı başlıklarla önceden oluşturun; böylece ders süresini oluşturmakla harcamazsınız. Listelerin güncel olduğundan ve her ders oturumuna doğru grubun bağlandığından emin olun."
+    ]
+   },
+   {
+    "h": "Kapıyı doğru anda açın",
+    "id": "open",
+    "p": [
+     "Öğrenciler oturduktan sonra açın, öncesinde değil. 5 ile 10 dakika arası bir süre yeterlidir; gerekirse uzatın. Uzun süre açık kalan kapı geç kalmayı teşvik eder ve disiplini zayıflatır."
+    ]
+   },
+   {
+    "h": "Değişen kodu her zaman kullanın",
+    "id": "code",
+    "p": [
+     "En basit korumadır: yalnızca salondakiler görebilir. Akıllı tahtaya yazın veya ekranda gösterin; gruplara göndermeyin."
+    ]
+   },
+   {
+    "h": "Geç kalmayı ayarlayın",
+    "id": "late",
+    "p": [
+     "10 dakika gibi bir geç kalma süresi belirleyin ve politikanızı öğrencilere açıkça söyleyin. Platform «geç» kaydını otomatik yapar, dolayısıyla tartışmaya yer kalmaz."
+    ]
+   },
+   {
+    "h": "Kapatmadan önce kontrol edin",
+    "id": "review",
+    "p": [
+     "«Henüz gelmeyenler» listesine bakın ve isimleri okuyun; öğrenci salonda olup bir cihaz veya ağ sorunu yüzünden giriş yapamamış olabilir. Gerekenleri elle kaydedin, ardından kapatın."
+    ]
+   },
+   {
+    "h": "Haftalık arşivleyin",
+    "id": "archive",
+    "p": [
+     "Yoklama tablosunu her hafta Excel'e aktarıp saklayın. Bu sizi her türlü aksiliğe karşı korur ve uyarıların hazırlanmasını kolaylaştırır."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "student-study-habits": {
+  "icon": "book",
+  "art": "materials",
+  "cat": "Öğrenciler için",
+  "date": "14 Ekim 2026",
+  "iso": "2026-10-14",
+  "title": "Programlama laboratuvarından nasıl yararlanır ve kısa quizlerde nasıl başarılı olursunuz",
+  "desc": "Öğrenci için haftalık bir plan: laboratuvardan önce hazırlık, sırasında odaklanma, sonrasında tekrar; quizi sakin bir şekilde çözmek için ipuçlarıyla.",
+  "read": "5 dakikalık okuma",
+  "sections": [
+   {
+    "h": "Laboratuvardan önce",
+    "id": "before",
+    "p": [
+     "Alıştırma föyünü okuyun ve içindeki en basit bölümü deneyin. Sorularınızı bir kâğıda yazın. Hesabınızın ve cihazınızın sağlam olduğundan emin olmak için ders başlamadan birkaç dakika önce platforma girin."
+    ]
+   },
+   {
+    "h": "Laboratuvar sırasında",
+    "id": "during",
+    "p": [
+     "Kapı açılır açılmaz yoklamanızı verin, ardından diğer uygulamaları kapatın. Arkadaşınızla cevabı değil, fikri tartışın. Takıldığınızda asistana sorun; erken sorulan soru, birikmiş bir hatadan daha ucuzdur."
+    ]
+   },
+   {
+    "h": "Quize hazırlanın",
+    "id": "quiz",
+    "p": [
+     "Kısa quizler temel bilgileri ölçer. Son alıştırmayı ve ders örneklerini tekrar edin, iyi uyuyun. Quizden önce telefonunuzu şarj edin, ağı kontrol edin ve bildirimleri kapatın."
+    ],
+    "list": [
+     "Quiz sayfasından ayrılmayın; ayrılmak ihlal sayılır.",
+     "Seçeneklerden önce soruyu baştan sona okuyun.",
+     "Cevabı bilmiyorsanız önce yanlış seçenekleri eleyin."
+    ]
+   },
+   {
+    "h": "Laboratuvardan sonra",
+    "id": "after",
+    "p": [
+     "Kaydınızı ve sonuçlarınızı inceleyin, yaptığınız hataları yazın ve yeniden çözün. Asistanınızın yüklediği materyalleri indirip 24 saat içinde tekrar edin; hızlı tekrar akılda kalmayı katlar."
+    ]
+   },
+   {
+    "h": "Dürüstlük nottan önce gelir",
+    "id": "honest",
+    "p": [
+     "Not değişir, beceri kalır. Kopya şimdilik size bir rakam verebilir, ancak diğer derslerin üzerine kurulacağı temelden sizi yoksun bırakır; üstelik günümüzün sistemleri şüpheli kalıpları kolayca ortaya çıkarır."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "organize-course": {
+  "icon": "users",
+  "art": "students",
+  "cat": "Organizasyon",
+  "date": "10 Ekim 2026",
+  "iso": "2026-10-10",
+  "title": "Dersi dijital olarak organize etmek: tek saatte gruplar, materyaller ve programlar",
+  "desc": "Platformda bir dönemin tamamını kurmak için pratik bir model: grupları adlandırma, materyalleri düzenleme, ders oturumlarını planlama ve yetkileri belirleme.",
+  "read": "6 dakikalık okuma",
+  "sections": [
+   {
+    "h": "Haritayla başlayın",
+    "id": "map",
+    "p": [
+     "Bir kâğıda yazın: grup sayısı, ders adları, öngörülen ders oturumu sayısı, size kimin yardım ettiği. Bu harita, sistemi tek seferde kurmanıza yol gösterir."
+    ]
+   },
+   {
+    "h": "Ustalıkla adlandırın",
+    "id": "names",
+    "p": [
+     "Sabit bir adlandırma düzeni seçin: gruplar için «Sınıf-Şube-Grup», dersler için «CS101 – Programlamaya Giriş», ders oturumları için «Laboratuvar 1: Konu adı». İyi adlandırma, ileride çok fazla arama zahmetinden kurtarır."
+    ]
+   },
+   {
+    "h": "Öğrencileri tek seferde içe aktarın",
+    "id": "import",
+    "p": [
+     "Her grup için iki sütunlu (e-posta ve ad) bir CSV dosyası hazırlayıp yükleyin, giriş bilgilerini gönderin, ardından ilk iki öğrenciyi deneme girişiyle kontrol edin."
+    ]
+   },
+   {
+    "h": "Materyalleri erkenden yükleyin",
+    "id": "materials",
+    "p": [
+     "İlk haftaların özetlerini ve video bağlantılarını dönem başlamadan yükleyin. Dosyalar büyükse doğrudan yüklemek yerine Drive bağlantısını tercih edin."
+    ]
+   },
+   {
+    "h": "Dikkatle yetki devredin",
+    "id": "delegate",
+    "p": [
+     "Bir grup temsilciniz varsa ona yalnızca «materyal yükleme» yetkisini belirli bir süre için verin ve denetim kaydını zaman zaman inceleyin."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "privacy-in-education": {
+  "icon": "lock",
+  "art": "lock",
+  "cat": "Gizlilik",
+  "date": "6 Ekim 2026",
+  "iso": "2026-10-06",
+  "title": "Çevrimiçi eğitim araçlarında öğrenci gizliliğinin korunması",
+  "desc": "Her öğretmenin kullandığı platform hakkında sorması gerekenler: hangi verileri topluyor? Neden? Kimler görüyor? Nasıl siliniyor?",
+  "read": "5 dakikalık okuma",
+  "sections": [
+   {
+    "h": "Eğitimde gizlilik neden önemli?",
+    "id": "why",
+    "p": [
+     "Öğrenci verileri adlarını, e-postalarını, notlarını ve yoklama kayıtlarını kapsar; bunlar hassas verilerdir ve öğretmenin elinde bir emanettir. Herhangi bir sızıntı öğrenciyi yıllarca etkileyebilir."
+    ]
+   },
+   {
+    "h": "Platform seçmeden önce sorulacak sorular",
+    "id": "ask",
+    "list": [
+     "Tam olarak hangi veriler toplanıyor?",
+     "Kamera, konum veya mikrofon kullanılıyor mu?",
+     "Verilerim diğer kullanıcılardan yalıtılmış mı?",
+     "Veriler satılıyor mu veya reklam verenlerle paylaşılıyor mu?",
+     "İstenirse öğrencilerimin verilerini nasıl silerim?"
+    ]
+   },
+   {
+    "h": "Transparent TA'da izlediğimiz ilkeler",
+    "id": "ours",
+    "p": [
+     "En az veri toplama, kamera, ses veya konum kullanmama, parolaları şifreleme, her asistanın alanını yalıtma ve kimin ne yaptığını gösteren bir denetim kaydı. Ayrıntılar [Gizlilik Politikası](/privacy) sayfasında."
+    ]
+   },
+   {
+    "h": "Öğretmen olarak siz ne yapmalısınız?",
+    "id": "you",
+    "p": [
+     "Giriş bilgilerini herkese açık paylaşmayın, dönem bittikten sonra dersi bırakan öğrencileri silin, verilen yetkileri gözden geçirin ve öğrencilerinize haklarında nelerin neden toplandığını söyleyin."
+    ]
+   }
+  ],
+  "related": []
+ },
+ "remote-labs-tips": {
+  "icon": "link",
+  "art": "sync",
+  "cat": "Laboratuvarlar",
+  "date": "2 Ekim 2026",
+  "iso": "2026-10-02",
+  "title": "Zaman zaman internetsiz çalışan bir laboratuvarı yönetmek: pratik rehber",
+  "desc": "İnternet zayıfladığında laboratuvarda yoklama ve quizlerin sürmesini, ardından sonuçların senkronize edilmesini sağlamak için fikirler.",
+  "read": "4 dakikalık okuma",
+  "sections": [
+   {
+    "h": "Sorun",
+    "id": "problem",
+    "p": [
+     "Birçok laboratuvarda internet kesintilidir. Tüm ders bağlantıya dayanıyorsa her kesinti zaman kaybettirir ve öğrencileri şaşırtır."
+    ]
+   },
+   {
+    "h": "Çözüm: laboratuvarın yerel ağı",
+    "id": "local",
+    "art": "sync",
+    "p": [
+     "Platformu laboratuvar bilgisayarında çalıştırın ve bir erişim noktası (Hotspot) açın. Öğrenciler ona bağlanıp yerel bir bağlantıyı açar; böylece yoklama ve quiz internetsiz tam olarak çalışır. Bağlantı geri geldiğinde veriler siteyle otomatik olarak senkronize edilir."
+    ]
+   },
+   {
+    "h": "Hazırlık listesi",
+    "id": "check",
+    "list": [
+     "Bilgisayar elektriğe bağlı ve güncel olsun.",
+     "Ağ adını ve yerel bağlantıyı giriş bilgisi mesajında doğrulayın.",
+     "Öğrenciler gelmeden önce bir telefonla deneme yapın.",
+     "Listelerin bir CSV kopyasını saklayın."
+    ]
+   },
+   {
+    "h": "Dersten sonra",
+    "id": "after",
+    "p": [
+     "İnterneti açıp senkronizasyonun çalışmasına izin verin ve ayarlardaki başarı işaretini kontrol edin. Ardından raporları dışa aktarın. Böylece ne olursa olsun günün verileri kaybolmaz."
+    ]
+   }
+  ],
+  "related": []
+ }
+}

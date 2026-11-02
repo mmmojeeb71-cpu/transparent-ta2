@@ -1,0 +1,372 @@
+{
+ "doctor-quizzes": {
+  "group": "doctor",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Crear cuestionarios: preguntas, opciones e inicio del examen",
+  "desc": "Explicación detallada de los formatos para escribir preguntas y subirlas desde Word, PDF, CSV y JSON, y de todas las opciones del cuestionario: tiempo, orden aleatorio, retroceso, resultados, aprobado e infracciones.",
+  "read": "Lectura de 13 minutos",
+  "related": [
+   "doctor-monitoring",
+   "student-quiz",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "La idea del cuestionario en la plataforma",
+    "id": "idea",
+    "art": "quiz",
+    "p": [
+     "El cuestionario es un examen breve vinculado a una sesión. Los estudiantes lo realizan desde sus teléfonos durante el tiempo que tú determines, la respuesta a cada pregunta se guarda en el servidor en el momento en que se elige, después se corrige automáticamente y los resultados aparecen en los informes. El sistema admite preguntas de **opción múltiple** y de **verdadero/falso**."
+    ]
+   },
+   {
+    "h": "Pasos para crear un cuestionario",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Abre la página de cuestionarios",
+      "d": "Pulsa «Cuestionarios» y después la sección «Nuevo cuestionario»."
+     },
+     {
+      "t": "Elige la sesión",
+      "d": "El cuestionario se vincula a una sesión, y se tiene en cuenta la asistencia del estudiante a esa sesión si exiges asistencia."
+     },
+     {
+      "t": "Escribe el título y la duración",
+      "d": "La duración en minutos, por ejemplo 10 minutos."
+     },
+     {
+      "t": "Define el número de preguntas que se mostrarán (opcional)",
+      "d": "Si el banco de preguntas tiene 30 y escribes 10, cada estudiante recibe 10 preguntas aleatorias distintas."
+     },
+     {
+      "t": "Añade las preguntas",
+      "d": "Pegando el texto o subiendo un archivo; después pulsa «Añadir desde texto/archivo» y revisa la vista previa."
+     },
+     {
+      "t": "Ajusta las opciones",
+      "d": "Consulta la sección de opciones más abajo."
+     },
+     {
+      "t": "Guarda y después inicia",
+      "d": "Pulsa «Guardar cuestionario» y, desde «Todos los cuestionarios», pulsa «Iniciar» en el momento del examen."
+     }
+    ]
+   },
+   {
+    "h": "Formatos para escribir las preguntas",
+    "id": "format",
+    "p": [
+     "La forma más sencilla es el texto con formato. Escribe cada pregunta en un bloque independiente separado por una línea en blanco:"
+    ],
+    "list": [
+     "`Q: ¿Cuál es la capital de Egipto?`",
+     "`A) El Cairo`",
+     "`B) Alejandría`",
+     "`C) Asuán`",
+     "`Answer: A`"
+    ],
+    "tip": "La respuesta se acepta como una letra (A, B o C), como un número que empieza en 1 o como el propio texto de la opción. Una pregunta de verdadero/falso se escribe con dos opciones o sin opciones, y la respuesta es «Verdadero» o «Falso»."
+   },
+   {
+    "h": "Subir las preguntas desde un archivo",
+    "id": "upload",
+    "p": [
+     "Puedes subir las preguntas desde archivos en los siguientes formatos: **TXT**, **CSV**, **JSON**, **Word (DOCX)** y **PDF** (con texto, no escaneado). Tras la subida se muestra la vista previa para que corrijas cualquier pregunta que no se haya entendido, y puedes añadir más de un archivo al mismo cuestionario."
+    ],
+    "warn": "Si aparece el mensaje «No se pudo determinar la respuesta correcta», revisa la pregunta indicada: lo más probable es que falte la línea de la respuesta o que no coincida con ninguna opción."
+   },
+   {
+    "h": "Las opciones del cuestionario en detalle",
+    "id": "options",
+    "table": {
+     "head": [
+      "Opción",
+      "Valores",
+      "Qué hace"
+     ],
+     "rows": [
+      [
+       "Modo de tiempo",
+       "Tiempo total / tiempo por pregunta",
+       "Con tiempo total, el estudiante se mueve libremente dentro de la duración. Con «por pregunta», el tiempo se reparte a partes iguales y no se permite volver atrás ni cambiar la respuesta."
+      ],
+      [
+       "Orden aleatorio de preguntas",
+       "Activado/desactivado",
+       "Un orden distinto para cada estudiante, pero que se mantiene fijo para él si vuelve a abrir la página."
+      ],
+      [
+       "Orden aleatorio de opciones",
+       "Activado/desactivado",
+       "Mezcla el orden de las opciones de las preguntas de opción múltiple (no mezcla las de verdadero/falso)."
+      ],
+      [
+       "Permitir retroceder",
+       "Activado/desactivado",
+       "Se desactiva automáticamente con el tiempo por pregunta."
+      ],
+      [
+       "Mostrar el resultado",
+       "Al instante / tras el cierre / no mostrar",
+       "Cuándo ve el estudiante su calificación."
+      ],
+      [
+       "Porcentaje de aprobado",
+       "0–100",
+       "El valor predeterminado es 50 %."
+      ],
+      [
+       "Máximo de infracciones",
+       "0 o más",
+       "Al alcanzarlo, el cuestionario se entrega automáticamente. El valor predeterminado es 3 y el cero desactiva el cierre automático."
+      ],
+      [
+       "Exigir asistencia",
+       "Activado/desactivado",
+       "El estudiante no puede empezar el cuestionario antes de registrar su asistencia a la sesión."
+      ],
+      [
+       "Enviar el resultado por correo",
+       "Activado/desactivado",
+       "El estudiante recibe un correo con su calificación (según la opción de visualización)."
+      ],
+      [
+       "Plazo de acceso",
+       "Minutos",
+       "El tiempo durante el cual el estudiante puede iniciar el intento después de que empiece el cuestionario. Si se deja en 0, es la propia duración del cuestionario."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Iniciar y detener el cuestionario",
+    "id": "start",
+    "p": [
+     "En la lista «Todos los cuestionarios» pulsa **Iniciar** para que el cuestionario aparezca a los estudiantes del grupo en su página principal. Solo se puede ejecutar un cuestionario a la vez; iniciar otro detiene el anterior. Pulsa **Detener** para terminar el acceso: después ningún estudiante puede empezar, y a quien estaba realizándolo se le conservan las respuestas registradas."
+    ]
+   },
+   {
+    "h": "Resultados y gestión de los intentos",
+    "id": "results",
+    "p": [
+     "Pulsa sobre el cuestionario para ver los resultados: la calificación, el porcentaje, si ha aprobado, el tiempo empleado, el número de infracciones y el nivel de riesgo. Dispones de dos acciones para gestionar los intentos:"
+    ],
+    "list": [
+     "**Reiniciar el intento (reset):** elimina el intento del estudiante para que empiece de nuevo; resulta adecuado en caso de fallos técnicos.",
+     "**Anular el intento:** pone la calificación a cero y conserva el registro para su revisión; resulta adecuado en casos de trampa confirmada."
+    ]
+   },
+   {
+    "h": "Consejos para un cuestionario exitoso",
+    "id": "tips",
+    "list": [
+     "Prueba el cuestionario con una cuenta de estudiante de prueba antes del examen real.",
+     "Haz que el banco de preguntas sea mayor que el número que se muestra, para que las preguntas varíen entre los estudiantes.",
+     "Activa el orden aleatorio de preguntas y de opciones y el modo de tiempo por pregunta en los exámenes delicados.",
+     "Avisa de antemano a los estudiantes de que abandonar la página cuenta como infracción."
+    ]
+   }
+  ]
+ },
+ "doctor-monitoring": {
+  "group": "doctor",
+  "icon": "shield",
+  "art": "monitor",
+  "title": "Supervisión del cuestionario en directo, nivel de riesgo y detección de similitudes",
+  "desc": "Cómo leer la pantalla de supervisión durante el examen, qué significan el nivel de riesgo y sus causas, cómo tratar los pares de respuestas incorrectas idénticas y cuándo anular un intento.",
+  "read": "Lectura de 9 minutos",
+  "related": [
+   "anti-cheat",
+   "doctor-quizzes",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "La pantalla de supervisión",
+    "id": "screen",
+    "art": "monitor",
+    "p": [
+     "Durante el cuestionario abre **Supervisión** de cualquier cuestionario para ver una tabla que se actualiza automáticamente con cada estudiante: cuántas preguntas ha respondido, hace cuántos segundos llegó su último latido de conexión, el número de infracciones, desconexiones e intentos de copia, y el nivel de riesgo con sus causas."
+    ]
+   },
+   {
+    "h": "El nivel de riesgo y cómo se calcula",
+    "id": "score",
+    "p": [
+     "El nivel de riesgo es un número de 0 a 100 que reúne varios indicadores, y con él se muestra la causa de cada punto para que lo revises tú mismo, sin cajas negras:"
+    ],
+    "table": {
+     "head": [
+      "Indicador",
+      "Máximo",
+      "Cuándo sube"
+     ],
+     "rows": [
+      [
+       "Infracciones por abandonar la página",
+       "40",
+       "Cambiar de ventana o de pestaña o salir de la pantalla completa."
+      ],
+      [
+       "Pérdida de conexión",
+       "18",
+       "El latido de conexión se detiene más de 25 segundos."
+      ],
+      [
+       "Respuestas ultrarrápidas",
+       "20",
+       "Más del 40 % de las respuestas en menos de 1,2 segundos por pregunta."
+      ],
+      [
+       "Más de una pestaña",
+       "20",
+       "Abrir el cuestionario en otra ventana durante un intento en curso."
+      ],
+      [
+       "Copiar/pegar y atajos",
+       "12",
+       "Intentos de copiar, cortar, usar el menú contextual o atajos de teclado."
+      ],
+      [
+       "Cambio de IP",
+       "12",
+       "La dirección de red cambia durante el examen."
+      ],
+      [
+       "Cambio de huella del dispositivo",
+       "10",
+       "La huella del navegador cambió durante el intento."
+      ],
+      [
+       "Similitud de respuestas incorrectas",
+       "30",
+       "Respuestas incorrectas idénticas a las de uno o más compañeros."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Niveles de riesgo",
+    "id": "levels",
+    "p": [
+     "La puntuación se colorea según su valor: **bajo** por debajo de 25, **medio** de 25 a 49 y **alto** de 50 en adelante. Cuando se entrega un intento con un nivel alto, recibes un mensaje de alerta y queda anotado en el registro de seguridad con gravedad alta."
+    ],
+    "warn": "El nivel de riesgo es un indicador para la revisión, no un veredicto. Puede subir por una mala conexión a internet (desconexiones) o por un cambio de red, así que lee las causas antes de tomar cualquier decisión."
+   },
+   {
+    "h": "Detección de similitud en las respuestas incorrectas",
+    "id": "pairs",
+    "p": [
+     "Si dos estudiantes fallan tres preguntas o más **y eligen la misma opción incorrecta** en una proporción elevada, es un indicador más fuerte que la coincidencia en las respuestas correctas, porque las correctas pueden conocerlas todos. Los pares sospechosos aparecen en una tabla independiente con el porcentaje de coincidencia y si los dos entregaron en un momento cercano o desde la misma red."
+    ]
+   },
+   {
+    "h": "¿Qué hacer ante una sospecha?",
+    "id": "act",
+    "steps": [
+     {
+      "t": "Revisa las causas",
+      "d": "Abre el detalle del nivel de riesgo y observa qué indicadores han contribuido."
+     },
+     {
+      "t": "Compara con el contexto",
+      "d": "¿Es evidente que la conexión a internet es débil? ¿Estaban sentados los dos estudiantes uno junto al otro?"
+     },
+     {
+      "t": "Toma una medida",
+      "d": "Anular el intento para ponerlo a cero, reiniciar el intento para repetir el examen o limitarte a seguir supervisando."
+     },
+     {
+      "t": "Documenta",
+      "d": "Cada medida queda anotada en el registro de auditoría con tu nombre y la hora."
+     }
+    ]
+   }
+  ]
+ },
+ "doctor-materials": {
+  "group": "doctor",
+  "icon": "link",
+  "art": "materials",
+  "title": "Materiales didácticos, enlaces y comentarios",
+  "desc": "Cómo subir archivos, vídeos y enlaces y vincularlos a las asignaturas, controlar la descarga, gestionar los comentarios y compartir enlaces de Discord y Telegram con tus estudiantes.",
+  "read": "Lectura de 8 minutos",
+  "related": [
+   "student-materials",
+   "doctor-permissions",
+   "doctor-courses"
+  ],
+  "sections": [
+   {
+    "h": "Tipos de materiales",
+    "id": "types",
+    "art": "materials",
+    "p": [
+     "La página de **Materiales** admite tres tipos de contenido:"
+    ],
+    "list": [
+     "**Archivo:** un documento, una presentación, una imagen o un archivo comprimido, con un máximo de 25 megabytes de forma predeterminada.",
+     "**Vídeo de YouTube:** un enlace que se muestra incrustado al estudiante.",
+     "**Enlace:** cualquier página web que empiece por `http` o `https`."
+    ]
+   },
+   {
+    "h": "Subir un material",
+    "id": "upload",
+    "steps": [
+     {
+      "t": "Elige la asignatura",
+      "d": "Crea primero la asignatura si no existe."
+     },
+     {
+      "t": "Escribe el título",
+      "d": "Un nombre claro, como «Resumen de la sesión 3»."
+     },
+     {
+      "t": "Elige el tipo",
+      "d": "Archivo, YouTube o enlace."
+     },
+     {
+      "t": "Define si se permite la descarga",
+      "d": "Puedes impedir que los estudiantes descarguen y dejar el material solo para su visualización."
+     },
+     {
+      "t": "Pulsa subir",
+      "d": "El material aparece para todos los estudiantes del grupo vinculado a la asignatura."
+     }
+    ],
+    "warn": "No se aceptan archivos ejecutables ni páginas web (como exe, bat, html y js) para proteger la seguridad de los estudiantes."
+   },
+   {
+    "h": "¿Quién puede descargar?",
+    "id": "download",
+    "p": [
+     "El titular de la cuenta y quien subió el material pueden descargar siempre. El estudiante, en cambio, necesita que el material sea descargable y tener el permiso de **descargar archivos**, que puedes conceder a todos los estudiantes, a un grupo o a un estudiante concreto (consulta [Permisos](/learn/doctor-permissions))."
+    ]
+   },
+   {
+    "h": "Comentarios",
+    "id": "comments",
+    "p": [
+     "Los estudiantes pueden escribir comentarios (hasta 1000 caracteres) debajo de cada material; el estudiante borra su propio comentario y tú puedes borrar cualquiera. Puedes desactivar los comentarios por completo desde los ajustes. Para evitar molestias, se limita el número de comentarios por minuto."
+    ]
+   },
+   {
+    "h": "Enlaces de comunicación",
+    "id": "links",
+    "p": [
+     "En la sección **Enlaces de comunicación** añade enlaces a grupos de Discord, Telegram y WhatsApp o cualquier otro enlace, y vincúlalos a una asignatura o a un grupo para que solo los vean los estudiantes a quienes corresponden."
+    ]
+   },
+   {
+    "h": "Nota sobre el almacenamiento",
+    "id": "storage",
+    "p": [
+     "En el alojamiento gratuito, es posible que los archivos subidos no se conserven tras reiniciar el servidor. Para los materiales importantes recomendamos usar enlaces de YouTube o de Google Drive en lugar de la subida directa."
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,349 @@
+{
+ "about": {
+  "title": "Hakkımızda",
+  "desc": "Transparent TA'nın vizyonunu, misyonunu, şeffaf eğitime dair inançlarımızı ve öğretim üyesine, asistana ve öğrenciye hizmet eden araçları nasıl geliştirdiğimizi öğrenin.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Vizyonumuz",
+    "id": "vision",
+    "art": "roles",
+    "p": [
+     "İyi eğitimin güvene, güvenin de şeffaflığa dayandığına inanıyoruz. **Transparent TA**, laboratuvardaki günlük işleri (yoklama, kısa değerlendirme ve takip) daha hızlı, daha net ve daha adil hale getirmek için tasarlandı; böylece eğitmenler zamanlarını kâğıt ve tablolarla değil ders vermeye ayırır, öğrenciler de kayıtlarının doğru olduğundan emin olur."
+    ]
+   },
+   {
+    "h": "Misyonumuz",
+    "id": "mission",
+    "list": [
+     "Asistan ve öğretim üyesi için yoklamayı ve quizleri, Arapça öncelikli araçlarla basitleştirmek.",
+     "Öğrencinin gizliliğine zarar vermeden kısa sınavların dürüstlüğünü artırmak.",
+     "Platformu dünyanın dört bir yanındaki eğitmenlere ve öğrencilere hizmet etmesi için birden çok dilde sunmak.",
+     "Şeffaflık: her işlemin bir kaydı, her kararın incelenebilir bir kanıtı vardır."
+    ]
+   },
+   {
+    "h": "Neler sunuyoruz?",
+    "id": "what",
+    "p": [
+     "Bütünleşik bir platform: yalıtılmış çalışma alanlarına sahip asistan ve öğretim üyesi hesapları, değişken kodla yoklama, canlı izleme ve risk puanıyla korunan quizler, ders materyalleri ve yorumlar, dışa aktarılabilir raporlar, denetim kaydı ve güvenlik uyarıları. Ayrıntılı rehberler için [Öğrenme Merkezi](/learn) bağlantısına bakın."
+    ]
+   },
+   {
+    "h": "İlkelerimiz",
+    "id": "principles",
+    "list": [
+     "**Önce gizlilik:** Kamera, mikrofon ve konum yoktur.",
+     "**Adalet:** Şüphe göstergeleri incelenecek kanıtlardır, otomatik hüküm değildir.",
+     "**Sadelik:** Her telefonda tarayıcıdan çalışır.",
+     "**Açık sözlülük:** Her özelliğin sınırlarını açıkça belirtiriz."
+    ]
+   },
+   {
+    "h": "İletişim",
+    "id": "contact",
+    "p": [
+     "Görüş ve önerilerinizi duymaktan memnuniyet duyarız. Bize [Bize ulaşın](/contact) sayfasından yazabilirsiniz."
+    ]
+   }
+  ]
+ },
+ "contact": {
+  "title": "Bize ulaşın",
+  "desc": "Teknik destek, öneriler, veri silme talepleri veya diğer sorularınız için Transparent TA ekibine yazın.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Size nasıl yardımcı olabiliriz?",
+    "id": "how",
+    "art": "globe",
+    "p": [
+     "Sorularınızı, önerilerinizi ve bildirimlerinizi bekliyoruz. Aşağıdaki formdan bize yazın; e-postanıza en kısa sürede, genellikle iki iş günü içinde yanıt vereceğiz."
+    ]
+   },
+   {
+    "h": "Bize yazmadan önce",
+    "id": "before",
+    "list": [
+     "[Sık sorulan sorulara](/faq) ve [sorun gidermeye](/learn/troubleshooting) göz atın; yanıtı hemen bulabilirsiniz.",
+     "Kullanıcı adınızı (parolanızı asla yazmayın), sorunun yaşandığı zamanı ve karşınıza çıkan mesajın metnini belirtin.",
+     "Veri silme talepleri için, sizi doğrulayabilmemiz adına hesaba kayıtlı e-postayı yazın."
+    ]
+   },
+   {
+    "h": "Form",
+    "id": "form",
+    "p": [
+     "Aşağıdaki alanları doldurun ve ardından «Gönder» düğmesine basın."
+    ]
+   }
+  ]
+ },
+ "privacy": {
+  "title": "Gizlilik Politikası",
+  "desc": "Bu politika, Transparent TA'nın hangi verileri neden topladığını, nasıl koruduğunu ve bu verilere erişme, onları düzeltme ve silme haklarınızı açıklar.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Giriş",
+    "id": "intro",
+    "p": [
+     "Transparent TA gizliliğinize saygı duyar. Bu politika, platformu kullanırken hangi verileri topladığımızı, bunları nasıl kullandığımızı, kimlerle paylaştığımızı ve seçeneklerinizin neler olduğunu açıklar. Platformu kullanarak burada yazılanları kabul etmiş olursunuz. Kabul etmiyorsanız platformu kullanmayın."
+    ]
+   },
+   {
+    "h": "Topladığımız veriler",
+    "id": "collect",
+    "table": {
+     "head": [
+      "Kategori",
+      "Örnekler",
+      "Amaç"
+     ],
+     "rows": [
+      [
+       "Hesap verileri",
+       "Ad, kullanıcı adı, e-posta, kurum, şifrelenmiş parola",
+       "Hesap oluşturma, giriş yapma ve iletişim."
+      ],
+      [
+       "Öğrenci verileri (asistan girer)",
+       "Ad, e-posta, grup",
+       "Dersin yönetimi ve giriş bilgilerinin gönderilmesi."
+      ],
+      [
+       "Eğitsel kullanım verileri",
+       "Yoklama durumu ve zamanı, quiz yanıtları ve puanları, yorumlar",
+       "Hizmetin sunulması ve raporlama."
+      ],
+      [
+       "Teknik veriler",
+       "IP adresi, tarayıcı ve sistem türü, cihaz kimliği, yaklaşık tarayıcı parmak izi, etkinlik zamanları",
+       "Güvenlik, kopyanın önlenmesi ve arızaların teşhisi."
+      ],
+      [
+       "Hata kayıtları",
+       "Hassas içerik olmadan hataların teknik ayrıntıları",
+       "Sorunların giderilmesi."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Toplamadıklarımız",
+    "id": "notcollect",
+    "list": [
+     "Kamerayı, mikrofonu ve konumu kullanmayız.",
+     "Platform içinde banka ödeme verilerini toplamayız.",
+     "Kişisel verilerinizi satmayız."
+    ]
+   },
+   {
+    "h": "Verileri nasıl kullanıyoruz",
+    "id": "use",
+    "list": [
+     "Platformu işletmek ve yoklama, quiz ve raporları sunmak.",
+     "Hesapları korumak, yetkisiz kullanımı ve kopyayı tespit etmek.",
+     "Hizmet iletilerini (etkinleştirme, giriş bilgileri, sonuçlar ve güvenlik uyarıları) göndermek.",
+     "Performansı iyileştirmek ve hataları gidermek."
+    ]
+   },
+   {
+    "h": "Çerezler ve yerel depolama",
+    "id": "cookies",
+    "p": [
+     "Platformu çalıştırmak için tarayıcınızda depolama teknolojileri kullanırız: oturum belirteci, cihaz kimliği, görünüm ve dil tercihleri. Reklam ağları da reklam göstermek ve performansını ölçmek için kendi çerezlerini kullanabilir (aşağıya bakın). Bu verileri tarayıcı ayarlarınızdan silebilirsiniz; ancak bazı özellikler (örneğin giriş) çalışmayabilir."
+    ]
+   },
+   {
+    "h": "Reklamlar ve üçüncü taraflar",
+    "id": "third",
+    "p": [
+     "Platform, üçüncü taraf reklam ağları aracılığıyla reklam gösterebilir; bu ağlar kendi politikalarına uygun olarak, uygun reklamları göstermek ve performansı ölçmek için çerezler ve tanımlayıcılar kullanabilir. Onlarla öğrenci verilerini, puanlarını veya hesap verilerini paylaşmayız. Reklamlar yoklama sırasında ve quiz sırasında gösterilmez."
+    ],
+    "list": [
+     "Verilerinizi depolamak için barındırma ve veritabanı sağlayıcısı.",
+     "İletileri göndermek için e-posta sağlayıcısı.",
+     "Reklamları göstermek için reklam ağları (etkinleştirilmişse)."
+    ]
+   },
+   {
+    "h": "Veri paylaşımı",
+    "id": "share",
+    "p": [
+     "Kişisel verilerinizi yalnızca şu durumlarda paylaşırız: (1) platformu bizim adımıza ve gerektiği ölçüde işleten hizmet sağlayıcılarla, (2) yasal olarak talep edilirse, (3) haklarımızı ve kullanıcıların güvenliğini korumak için. Öğrenci verilerini yalnızca çalışma alanlarının sahibi asistan görür."
+    ]
+   },
+   {
+    "h": "Saklama ve silme",
+    "id": "retention",
+    "p": [
+     "Hesap verilerini hesap etkin olduğu sürece saklarız. Hesabınızın ve verilerinizin (asistansanız öğrencilerinizin verilerinin de) silinmesini [Bize ulaşın](/contact) sayfasından talep edebilirsiniz; kimliğinizi doğruladıktan sonra makul bir süre içinde talebi yerine getiririz. Yedek kopyaları kısa bir süre veya yasaların gerektirdiği süre boyunca saklayabiliriz."
+    ]
+   },
+   {
+    "h": "Güvenlik",
+    "id": "security",
+    "p": [
+     "Verilerinizi parolaların şifrelenmesi, şifreli bağlantı (HTTPS), her asistanın verilerinin yalıtılması, deneme sınırları ve denetim kaydı ile koruruz. Bununla birlikte tamamen güvenli bir aktarım veya depolama yöntemi yoktur; güçlü bir parola kullanmanızı ve ortak cihazlardan çıkış yapmanızı öneririz."
+    ]
+   },
+   {
+    "h": "Haklarınız",
+    "id": "rights",
+    "list": [
+     "Verilerinize erişmek ve onları düzeltmek.",
+     "Silinmesini veya kullanımının kısıtlanmasını talep etmek.",
+     "Belirli bir işlemeye itiraz etmek.",
+     "Onayınızı dilediğiniz zaman geri çekmek."
+    ]
+   },
+   {
+    "h": "Çocuklar",
+    "id": "children",
+    "p": [
+     "Platform üniversite düzeyindeki eğitim kurumlarına, enstitülere ve benzerlerine yöneliktir. Öğrencileriniz reşit değilse, yerel yasalara göre velilerin onayını alma sorumluluğu eğitim kurumunda ve eğitmendedir."
+    ]
+   },
+   {
+    "h": "Değişiklikler ve iletişim",
+    "id": "changes",
+    "p": [
+     "Bu politikayı güncelleyebiliriz; son güncelleme tarihi aşağıda gösterilir. Sorularınız için [Bize ulaşın](/contact) sayfasından yazın."
+    ],
+    "tip": "Son güncelleme: 1 Ekim 2026."
+   }
+  ]
+ },
+ "terms": {
+  "title": "Hizmet Şartları",
+  "desc": "Transparent TA kullanımınızı düzenleyen şartlar: hesaplar, kabul edilebilir kullanım, eğitmenin ve öğrencinin sorumlulukları, garanti reddi ve sorumluluk sınırları.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Kabul",
+    "id": "accept",
+    "p": [
+     "Platformu kullanarak veya platformda hesap oluşturarak bu şartları okuduğunuzu ve kabul ettiğinizi beyan edersiniz. Platformu bir kurum adına kullanıyorsanız, o kurumu bağlama yetkinizin bulunduğunu beyan edersiniz."
+    ]
+   },
+   {
+    "h": "Hesaplar",
+    "id": "accounts",
+    "list": [
+     "Bilgileriniz doğru olmalı, parolanızın gizliliğini korumalısınız ve hesabınızda yapılan her şeyden siz sorumlusunuz.",
+     "Öğrenci hesaplarını asistan oluşturur; verilerin doğruluğundan ve dağıtımından da o sorumludur.",
+     "Kurallara aykırı hesapları askıya alma hakkımızı saklı tutarız."
+    ]
+   },
+   {
+    "h": "Kabul edilebilir kullanım",
+    "id": "acceptable",
+    "p": [
+     "Şunlar yasaktır: platformu hacklemeye veya devre dışı bırakmaya çalışmak, başkasının hesabını kullanmak, vekâleten yoklama vermek, sınavlarda kopya çekmek veya buna yardım etmek, zararlı, yasalara aykırı ya da başkalarının haklarını ihlal eden içerik yüklemek veya yorumları kötüye kullanmak. İhlaller kaydedilir ve hesaplar askıya alınabilir."
+    ]
+   },
+   {
+    "h": "Eğitmenin sorumlulukları",
+    "id": "teacher",
+    "list": [
+     "Öğrencilerinizin verilerini işlemek için ülkenizin ve kurumunuzun mevzuatına uygun gerekli onayları almak.",
+     "Herhangi bir disiplin işleminden önce şüphe göstergelerini adil biçimde incelemek; bunlar yardımcı kanıtlardır, nihai hüküm değildir.",
+     "Yalnızca yayımlamaya hakkınız olan içeriği yüklemek."
+    ]
+   },
+   {
+    "h": "İçerik",
+    "id": "content",
+    "p": [
+     "Yüklediğiniz içeriğin hakları sizde kalır. Hizmeti sunmak amacıyla, içeriği yalnızca çalışma alanınızın kullanıcılarına barındırmamız ve göstermemiz için bize sınırlı bir lisans verirsiniz. Platformun, tasarımının ve kodunun hakları sahiplerine aittir."
+    ]
+   },
+   {
+    "h": "Reklamlar",
+    "id": "ads",
+    "p": [
+     "Platform üçüncü taraf reklamlar gösterebilir. Reklamların içeriğinden veya yönlendirdikleri sitelerden sorumlu değiliz."
+    ]
+   },
+   {
+    "h": "Hizmetin kullanılabilirliği",
+    "id": "availability",
+    "p": [
+     "Kesintisiz erişim için çaba gösteririz; ancak hizmetin kesintisiz veya hatasız olacağını garanti etmeyiz ve bakım için durabilir. Raporlarınızı düzenli olarak dışa aktarmanızı öneririz."
+    ]
+   },
+   {
+    "h": "Garanti reddi ve sorumluluk sınırları",
+    "id": "liability",
+    "p": [
+     "Platform «olduğu gibi» sunulur ve açık veya zımni hiçbir garanti verilmez. Yasaların izin verdiği ölçüde, platformun kullanımından kaynaklanan dolaylı veya sonuçsal zararlardan ya da veri veya puan kaybından sorumlu değiliz."
+    ]
+   },
+   {
+    "h": "Hesabın sonlandırılması",
+    "id": "termination",
+    "p": [
+     "Kullanımı istediğiniz zaman bırakabilir ve hesabınızın silinmesini talep edebilirsiniz. Şartlara aykırı bir hesabı askıya alma veya sonlandırma hakkımız vardır."
+    ]
+   },
+   {
+    "h": "Değişiklikler ve uygulanacak hukuk",
+    "id": "changes",
+    "p": [
+     "Bu şartları değiştirebiliriz; değişiklikten sonra kullanıma devam etmeniz değişikliği kabul ettiğiniz anlamına gelir. Bu şartlar, platformu işleten ülkede yürürlükte olan yasalara tabidir. İletişim için: [Bize ulaşın](/contact)."
+    ],
+    "tip": "Son güncelleme: 1 Ekim 2026."
+   }
+  ]
+ },
+ "disclaimer": {
+  "title": "Sorumluluk Reddi",
+  "desc": "Kopya önleme araçlarının sınırları, raporların doğruluğu, içerik, harici bağlantılar ve Transparent TA'daki reklamlar hakkında önemli açıklamalar.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Destekleyici araçlar, yerine geçen değil",
+    "id": "tool",
+    "p": [
+     "Transparent TA, eğitmene yoklama ve kısa değerlendirmede yardımcı olan bir araçtır. Eğitmenin mesleki yargısının ve kurumun akademik politikalarının yerini tutmaz."
+    ]
+   },
+   {
+    "h": "Kopya tespitinin sınırları",
+    "id": "cheat",
+    "p": [
+     "Kopya önleme göstergeleri, risk puanı ve benzerlik tespiti **yol gösterici kanıtlardır**; yanlış alarm üretebilir (örneğin zayıf internet nedeniyle) veya kopya vakalarını kaçırabilir. Hiçbir ceza, insan incelemesi yapılmadan ve öğrenci dinlenmeden tek bir göstergeye dayanarak verilmemelidir. Kopyanın yüzde yüz önleneceğini garanti etmeyiz."
+    ]
+   },
+   {
+    "h": "Raporların ve puanların doğruluğu",
+    "id": "accuracy",
+    "p": [
+     "Değerlendirmenin ve raporların doğruluğu için elimizden geleni yaparız; ancak sonuçları resmen onaylamadan önce incelemek ve verilerinin yedeklerini tutmak eğitmenin sorumluluğundadır."
+    ]
+   },
+   {
+    "h": "Eğitim içeriği ve bağlantılar",
+    "id": "links",
+    "p": [
+     "Materyalleri ve bağlantıları eğitmenlerin kendileri yükler; bunların doğruluğundan, yayım haklarından veya yönlendirdikleri harici sitelerden sorumlu değiliz."
+    ]
+   },
+   {
+    "h": "Reklamlar",
+    "id": "ads",
+    "p": [
+     "Üçüncü taraf reklamlar görünebilir. Reklamların varlığı, reklamı yapılan şeyi onayladığımız anlamına gelmez; içeriklerini de kontrol etmeyiz."
+    ]
+   },
+   {
+    "h": "Mesleki danışmanlık değildir",
+    "id": "advice",
+    "p": [
+     "Öğrenme Merkezi'nin ve blogun içeriği genel bilgi amaçlıdır; resmi bir hukuki veya pedagojik danışmanlık sayılmaz."
+    ]
+   }
+  ]
+ }
+}

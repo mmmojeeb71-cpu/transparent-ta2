@@ -1,0 +1,426 @@
+"""المركز التعليمي والصفحات العامة: صفحات HTML تُولَّد على الخادم (مناسبة لمحركات البحث وشبكات الإعلانات) بثمانٍ لغات.
+المحتوى في app/content/{lang}.json؛ الرسومات في site_art.py؛ الإعلانات تُملأ من لوحة مدير النظام (data-ad)."""
+import html as H
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from . import config as C
+from .core import client, enqueue, get_db, mail_html, rate
+from .langs import DEFAULT, LANGS
+from .site_art import art as draw
+
+router = APIRouter()
+DIR = Path(__file__).resolve().parent / "content"
+_CACHE: dict = {}
+BUILD = {"v": "0"}
+PAGE_PATHS = ["/learn", "/faq", "/blog", "/about", "/contact", "/privacy", "/terms", "/disclaimer"]
+
+
+def load(lang: str) -> dict:
+    if lang not in _CACHE:
+        try:
+            _CACHE[lang] = json.loads((DIR / f"{lang}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _CACHE[lang] = {}
+    return _CACHE[lang]
+
+
+def pick(lang, *path, default=None):
+    """قراءة مفتاح متداخل من لغة الصفحة، ثم من العربية كاحتياط."""
+    for lg in (lang, DEFAULT):
+        d = load(lg)
+        try:
+            for k in path:
+                d = d[k]
+            return d
+        except (KeyError, TypeError, IndexError):
+            continue
+    return default
+
+
+def url(lang: str, path: str) -> str:
+    if lang == DEFAULT:
+        return path
+    return f"/{lang}" + ("" if path == "/" else path)
+
+
+def esc(x) -> str:
+    return H.escape("" if x is None else str(x), quote=True)
+
+
+def md(s: str) -> str:
+    """تنسيق مضمّن آمن: **غامق** و`شيفرة` و[نص](/مسار-داخلي). كل شيء يُهرَّب أولاً."""
+    t = esc(s)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"`(.+?)`", r'<code class="code ltr">\1</code>', t)
+    t = re.sub(r"\[([^\]]+)\]\((/[^)\s]*)\)", r'<a href="\2">\1</a>', t)
+    return t
+
+
+def base(request: Request) -> str:
+    if C.SITE_URL:
+        return C.SITE_URL
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    return f"{proto}://{request.headers.get('x-forwarded-host') or request.headers.get('host') or request.url.netloc}"
+
+
+LOGO = ('<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="lgs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/>'
+        '<stop offset="1" stop-color="#6b21a8"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="12" fill="none" stroke="url(#lgs)" stroke-width="3"/>'
+        '<path d="M14 25l7 7 13-15" fill="none" stroke="url(#lgs)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+ICONS = {
+    "start": "M5 3l14 9-14 9z", "book": "M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14zM20 17v4H6.5A2.5 2.5 0 014 18.5",
+    "users": "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
+    "check": "M20 6L9 17l-5-5", "quiz": "M9 9a3 3 0 115 2c-1 1-2 1.5-2 3M12 18h.01M12 22a10 10 0 100-20 10 10 0 000 20z",
+    "shield": "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "chart": "M3 3v18h18M7 15l4-4 3 3 5-6",
+    "key": "M21 2l-2 2m-7.6 7.6a5 5 0 11-7 7 5 5 0 017-7zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4",
+    "link": "M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1",
+    "user": "M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z", "lock": "M5 11h14v10H5zM8 11V7a4 4 0 118 0v4",
+    "help": "M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 2-3 4M12 17h.01", "globe": "M12 22a10 10 0 100-20 10 10 0 000 20zM2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20",
+}
+
+
+def icon(name, cls="sx-ico"):
+    return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{ICONS.get(name, ICONS["book"])}"/></svg>'
+
+
+def ad(slot):
+    return f'<aside class="ad-slot hide" data-ad="{slot}" aria-label="{esc(pick(DEFAULT, "ui", "ad", default="Ad"))}"></aside>'
+
+
+# ───────────── هيكل الصفحة
+def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, sidebar="", noindex=False, extra_head=""):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    meta = LANGS[lang]
+    b = base(request)
+    alts = "".join(f'<link rel="alternate" hreflang="{c}" href="{esc(b + url(c, path))}">' for c in LANGS)
+    alts += f'<link rel="alternate" hreflang="x-default" href="{esc(b + url(DEFAULT, path))}">'
+    canon = esc(b + url(lang, path))
+    nav = [("/learn", "nav_learn"), ("/faq", "nav_faq"), ("/blog", "nav_blog"), ("/about", "nav_about")]
+    CUR = ' aria-current="page"'
+    CURT = ' aria-current="true"'
+    navh = "".join(f'<a class="btn sm" href="{url(lang, p)}"{CUR if path.startswith(p) else ""}>{ui(k)}</a>' for p, k in nav)
+    langs = "".join(f'<a href="{esc(url(c, path))}" hreflang="{c}" lang="{c}" data-lang="{c}"{CURT if c == lang else ""}>{esc(m["name"])}</a>' for c, m in LANGS.items())
+    home = "/welcome" if lang == DEFAULT else f"/{lang}"
+    jsonld = ""
+    if ld:
+        jsonld = '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+    footer_cols = ""
+    for h, items in (("f_platform", [(home, "nav_home"), ("/login", "login"), (home + "?reg=1", "register")]),
+                     ("f_resources", [(url(lang, "/learn"), "nav_learn"), (url(lang, "/faq"), "nav_faq"), (url(lang, "/blog"), "nav_blog")]),
+                     ("f_company", [(url(lang, "/about"), "nav_about"), (url(lang, "/contact"), "nav_contact")]),
+                     ("f_legal", [(url(lang, "/privacy"), "nav_privacy"), (url(lang, "/terms"), "nav_terms"), (url(lang, "/disclaimer"), "nav_disclaimer")])):
+        footer_cols += f'<div><h2>{ui(h)}</h2><ul>' + "".join(f'<li><a href="{esc(u)}">{ui(k)}</a></li>' for u, k in items) + "</ul></div>"
+    return f"""<!doctype html>
+<html lang="{lang}" dir="{meta['dir']}" data-ok="{ui('c_ok')}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}">
+{'<meta name="robots" content="noindex">' if noindex else '<meta name="robots" content="index,follow,max-image-preview:large">'}
+<link rel="canonical" href="{canon}">{alts}
+<meta property="og:type" content="{kind}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="Transparent TA"><meta property="og:locale" content="{meta['locale']}">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<script src="/static/js/theme.js?v={BUILD['v']}"></script>
+<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}">
+{extra_head}{jsonld}
+</head>
+<body data-page="content">
+<div class="sx-progress" aria-hidden="true"><i id="sxp"></i></div>
+<a class="skip" href="#main">{ui('skip')}</a>
+<header class="sx-head"><div class="sx-wrap sx-bar">
+  <a class="sx-brand" href="{home}">{LOGO}<div><b>Transparent TA</b><small>AL-MUJEEB</small></div></a>
+  <nav class="sx-nav" aria-label="{ui('nav_label')}">{navh}
+    <details class="sx-lang"><summary class="btn sm" aria-label="{ui('language')}"><span aria-hidden="true">🌐</span> {esc(meta['name'])}</summary><div class="sx-langs">{langs}</div></details>
+    <button type="button" class="btn sm icon" id="sxTheme" aria-pressed="false" aria-label="{ui('theme')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
+    <a class="btn sm" href="/login">{ui('login')}</a><a class="btn sm pri" href="{home}?reg=1">{ui('register')}</a>
+  </nav></div></header>
+<main class="sx-main" id="main"><div class="sx-wrap">
+{ad('content_top')}
+{body}
+{ad('content_bottom')}
+</div></main>
+<footer class="sx-foot"><div class="sx-wrap"><div class="sx-fgrid">{footer_cols}</div>
+<p class="sx-copy">© {datetime.now(timezone.utc).year} Transparent TA · AL-MUJEEB. {ui('rights')}</p>{ad('footer_banner')}</div></footer>
+<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/ads.js?v={BUILD['v']}"></script>
+</body></html>"""
+
+
+def crumbs(lang, items):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    home = "/welcome" if lang == DEFAULT else f"/{lang}"
+    out = [f'<li><a href="{home}">{ui("nav_home")}</a></li>'] + [(f'<li><a href="{esc(u)}">{esc(t)}</a></li>' if u else f'<li aria-current="page">{esc(t)}</li>') for t, u in items]
+    return '<nav aria-label="breadcrumb"><ol class="sx-crumbs">' + "".join(out) + "</ol></nav>"
+
+
+def render_section(lang, s, idx, art_label):
+    out = [f'<section class="sx-sec" id="{esc(s.get("id") or "s" + str(idx))}"><h2>{esc(s.get("h", ""))}</h2>']
+    if s.get("art"):
+        out.append(f'<figure class="sx-fig">{draw(s["art"], esc(pick(lang, "ui", "art_" + s["art"], default="")))}</figure>')
+    for p in s.get("p", []):
+        out.append(f"<p>{md(p)}</p>")
+    if s.get("steps"):
+        out.append('<ol class="sx-steps">' + "".join(f'<li><div><b>{md(st.get("t", ""))}</b><span>{md(st.get("d", ""))}</span></div></li>' for st in s["steps"]) + "</ol>")
+    if s.get("list"):
+        out.append('<ul class="sx-list">' + "".join(f"<li>{md(i)}</li>" for i in s["list"]) + "</ul>")
+    if s.get("table"):
+        t = s["table"]
+        out.append('<div class="sx-tw"><table class="sx-table"><thead><tr>' + "".join(f"<th scope='col'>{esc(h)}</th>" for h in t["head"]) + "</tr></thead><tbody>"
+                   + "".join("<tr>" + "".join(f"<td>{md(c)}</td>" for c in r) + "</tr>" for r in t["rows"]) + "</tbody></table></div>")
+    for key, cls in (("tip", "sx-note"), ("warn", "sx-note warn")):
+        if s.get(key):
+            out.append(f'<div class="{cls}" role="note"><b>{esc(pick(lang, "ui", key))}:</b>{md(s[key])}</div>')
+    out.append("</section>")
+    return "".join(out)
+
+
+def article_body(request, lang, path, doc, group_label="", extra_after=""):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    secs = doc.get("sections", [])
+    toc = "".join(f'<li><a href="#{esc(s.get("id") or "s" + str(i))}">{esc(s.get("h", ""))}</a></li>' for i, s in enumerate(secs))
+    parts = []
+    for i, s in enumerate(secs):
+        parts.append(render_section(lang, dict(s, art="") if s.get("art") == doc.get("art") else s, i, ""))
+        if i in (1, 4, 7):
+            parts.append(ad("content_inline"))
+    meta = ""
+    if doc.get("read"):
+        meta += f'<span class="badge">{esc(doc["read"])}</span>'
+    if group_label:
+        meta += f'<span class="badge">{esc(group_label)}</span>'
+    if doc.get("date"):
+        meta += f'<span class="badge">{esc(doc["date"])}</span>'
+    hero_art = f'<figure class="sx-fig">{draw(doc["art"], esc(pick(lang, "ui", "art_" + doc["art"], default="")))}</figure>' if doc.get("art") else ""
+    cta = (f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center">'
+           f'<a class="btn pri lg" href="{"/welcome" if lang == DEFAULT else "/" + lang}?reg=1">{ui("register")}</a><a class="btn lg" href="/login">{ui("login")}</a></div></div>')
+    return (f'<header class="sx-hero"><div><h1>{esc(doc.get("title", ""))}</h1><p>{esc(doc.get("desc", ""))}</p><div class="sx-meta">{meta}</div></div>{hero_art}</header>'
+            f'<div class="sx-layout"><aside class="sx-side"><nav class="sx-toc" aria-label="{ui("toc")}"><h2>{ui("toc")}</h2><ol>{toc}</ol></nav>{ad("content_side")}</aside>'
+            f'<article class="sx-art"><details class="sx-toc sx-toc-m"><summary>{ui("toc")}</summary><ol>{toc}</ol></details>{"".join(parts)}{extra_after}</article></div>{cta}')
+
+
+def related(lang, slug, doc):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    pages = pick(lang, "pages", default={}) or {}
+    rel = [r for r in doc.get("related", []) if r in pages]
+    if not rel:
+        return ""
+    cards = "".join(f'<a class="sx-card" href="{esc(url(lang, "/learn/" + r))}">{icon(pages[r].get("icon"))}<h3>{esc(pages[r]["title"])}</h3><p>{esc(pages[r]["desc"])}</p></a>' for r in rel[:3])
+    return f'<h2 class="sx-group">{ui("related")}</h2><div class="sx-grid">{cards}</div>'
+
+
+def prev_next(lang, slug):
+    order = list((pick(lang, "pages", default={}) or {}).keys())
+    pages = pick(lang, "pages", default={})
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    if slug not in order:
+        return ""
+    i = order.index(slug)
+    out = ""
+    if i > 0:
+        out += f'<a class="sx-card" href="{esc(url(lang, "/learn/" + order[i - 1]))}"><small>{ui("prev")}</small><h3>{esc(pages[order[i - 1]]["title"])}</h3></a>'
+    if i < len(order) - 1:
+        out += f'<a class="sx-card" href="{esc(url(lang, "/learn/" + order[i + 1]))}"><small>{ui("next")}</small><h3>{esc(pages[order[i + 1]]["title"])}</h3></a>'
+    return f'<div class="sx-pn">{out}</div>'
+
+
+# ───────────── الصفحات
+def p_learn_index(request, lang):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    pages = pick(lang, "pages", default={}) or {}
+    groups = pick(lang, "groups", default={}) or {}
+    body = [f'{crumbs(lang, [(pick(lang, "ui", "nav_learn"), None)])}<header class="sx-hero"><div><h1>{ui("learn_h")}</h1><p>{ui("learn_p")}</p></div>{draw("roles", ui("art_roles"))}</header>']
+    n = 0
+    for g, label in groups.items():
+        items = [(s, d) for s, d in pages.items() if d.get("group") == g]
+        if not items:
+            continue
+        body.append(f'<h2 class="sx-group" id="g-{esc(g)}">{esc(label)}</h2><div class="sx-grid">'
+                    + "".join(f'<a class="sx-card" href="{esc(url(lang, "/learn/" + s))}">{icon(d.get("icon"))}<h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p><small class="muted">{esc(d.get("read", ""))}</small></a>' for s, d in items) + "</div>")
+        n += 1
+        if n in (1, 3):
+            body.append(ad("content_inline"))
+    body.append(f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center"><a class="btn pri lg" href="{"/welcome" if lang == DEFAULT else "/" + lang}?reg=1">{ui("register")}</a></div></div>')
+    ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": pick(lang, "ui", "learn_h"), "inLanguage": lang}
+    return shell(request, lang, "/learn", f'{pick(lang, "ui", "learn_h")} | Transparent TA', pick(lang, "ui", "learn_p"), "".join(body), ld=ld)
+
+
+def p_guide(request, lang, slug):
+    pages = pick(lang, "pages", default={}) or {}
+    doc = pages.get(slug)
+    if not doc:
+        raise HTTPException(404)
+    groups = pick(lang, "groups", default={}) or {}
+    body = (crumbs(lang, [(pick(lang, "ui", "nav_learn"), url(lang, "/learn")), (doc["title"], None)])
+            + article_body(request, lang, f"/learn/{slug}", doc, groups.get(doc.get("group"), ""), related(lang, slug, doc) + prev_next(lang, slug)))
+    b = base(request)
+    ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": doc["title"], "description": doc["desc"], "inLanguage": lang,
+          "mainEntityOfPage": b + url(lang, f"/learn/{slug}"), "publisher": {"@type": "Organization", "name": "Transparent TA"}}
+    return shell(request, lang, f"/learn/{slug}", f'{doc["title"]} | Transparent TA', doc["desc"], body, kind="article", ld=ld)
+
+
+def p_faq(request, lang):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    faq = pick(lang, "faq", default=[]) or []
+    groups, order = {}, []
+    for f in faq:
+        g = f.get("g", "")
+        if g not in groups:
+            groups[g] = []
+            order.append(g)
+        groups[g].append(f)
+    out = [f'{crumbs(lang, [(pick(lang, "ui", "nav_faq"), None)])}<header class="sx-hero"><div><h1>{ui("faq_h")}</h1><p>{ui("faq_p")}</p></div>{draw("shield", ui("art_shield"))}</header><div class="sx-art">']
+    for i, g in enumerate(order):
+        out.append(f'<h2 class="sx-group">{esc(g)}</h2>' + "".join(f'<details class="sx-q"><summary>{esc(f["q"])}</summary><p>{md(f["a"])}</p></details>' for f in groups[g]))
+        if i == 1:
+            out.append(ad("content_inline"))
+    out.append("</div>")
+    ld = {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang,
+          "mainEntity": [{"@type": "Question", "name": f["q"], "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"[*`]|\]\([^)]*\)|\[", "", f["a"])}} for f in faq]}
+    return shell(request, lang, "/faq", f'{pick(lang, "ui", "faq_h")} | Transparent TA', pick(lang, "ui", "faq_p"), "".join(out), ld=ld)
+
+
+def p_blog_index(request, lang):
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    blog = pick(lang, "blog", default={}) or {}
+    cards = "".join(f'<a class="sx-card" href="{esc(url(lang, "/blog/" + s))}">{icon(d.get("icon", "book"))}<small class="sx-date">{esc(d.get("date", ""))} · {esc(d.get("cat", ""))}</small><h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p></a>' for s, d in blog.items())
+    body = f'{crumbs(lang, [(pick(lang, "ui", "nav_blog"), None)])}<header class="sx-hero"><div><h1>{ui("blog_h")}</h1><p>{ui("blog_p")}</p></div>{draw("materials", ui("art_materials"))}</header><div class="sx-grid">{cards}</div>{ad("content_inline")}'
+    return shell(request, lang, "/blog", f'{pick(lang, "ui", "blog_h")} | Transparent TA', pick(lang, "ui", "blog_p"), body)
+
+
+def p_blog_post(request, lang, slug):
+    blog = pick(lang, "blog", default={}) or {}
+    doc = blog.get(slug)
+    if not doc:
+        raise HTTPException(404)
+    keys = list(blog.keys())
+    i = keys.index(slug)
+    more = "".join(f'<a class="sx-card" href="{esc(url(lang, "/blog/" + k))}"><h3>{esc(blog[k]["title"])}</h3><p>{esc(blog[k]["desc"])}</p></a>' for k in keys if k != slug)
+    ui = lambda k: esc(pick(lang, "ui", k, default=k))
+    body = (crumbs(lang, [(pick(lang, "ui", "nav_blog"), url(lang, "/blog")), (doc["title"], None)])
+            + article_body(request, lang, f"/blog/{slug}", doc, doc.get("cat", ""), f'<h2 class="sx-group">{ui("more_posts")}</h2><div class="sx-grid">{more}</div>'))
+    ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": doc["title"], "description": doc["desc"], "inLanguage": lang,
+          "datePublished": doc.get("iso", "2026-10-01"), "author": {"@type": "Organization", "name": "Transparent TA"}}
+    return shell(request, lang, f"/blog/{slug}", f'{doc["title"]} | Transparent TA', doc["desc"], body, kind="article", ld=ld)
+
+
+def p_legal(request, lang, kind):
+    doc = pick(lang, "legal", kind)
+    if not doc:
+        raise HTTPException(404)
+    body = crumbs(lang, [(doc["title"], None)]) + article_body(request, lang, "/" + kind, doc)
+    if kind == "contact":
+        ui = lambda k: esc(pick(lang, "ui", k, default=k))
+        form = (f'<form class="sx-form" id="cf" novalidate><label for="cn">{ui("c_name")}</label><input id="cn" maxlength="120" autocomplete="name" required>'
+                f'<label for="ce">{ui("c_email")}</label><input id="ce" type="email" maxlength="190" autocomplete="email" dir="ltr" required>'
+                f'<label for="cm">{ui("c_msg")}</label><textarea id="cm" maxlength="3000" rows="6" required></textarea>'
+                f'<input class="hp" id="cw" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn pri" type="submit">{ui("c_send")}</button>'
+                f'<p id="cs" role="status" class="muted"></p></form>')
+        body = body.replace("</article>", form + "</article>", 1)
+    return shell(request, lang, "/" + kind, f'{doc["title"]} | Transparent TA', doc.get("desc", ""), body, kind="article")
+
+
+ROUTES = {"/learn": p_learn_index, "/faq": p_faq, "/blog": p_blog_index}
+
+
+def dispatch(request: Request, lang: str, path: str) -> HTMLResponse:
+    path = "/" + path.strip("/")
+    page = None
+    if path in ROUTES:
+        page = ROUTES[path](request, lang)
+    elif path in ("/about", "/contact", "/privacy", "/terms", "/disclaimer"):
+        page = p_legal(request, lang, path[1:])
+    elif path.startswith("/learn/") and path.count("/") == 2:
+        page = p_guide(request, lang, path.split("/")[2])
+    elif path.startswith("/blog/") and path.count("/") == 2:
+        page = p_blog_post(request, lang, path.split("/")[2])
+    if page is None:
+        raise HTTPException(404)
+    return HTMLResponse(page, headers={"Cache-Control": "public, max-age=300"})
+
+
+def _mk(path):
+    def view(request: Request):
+        return dispatch(request, DEFAULT, path)
+    return view
+
+
+for _p in PAGE_PATHS:
+    router.add_api_route(_p, _mk(_p), methods=["GET"], include_in_schema=False)
+def _guide_view(request: Request, slug: str):
+    return dispatch(request, DEFAULT, f"/learn/{slug}")
+
+
+def _post_view(request: Request, slug: str):
+    return dispatch(request, DEFAULT, f"/blog/{slug}")
+
+
+router.add_api_route("/learn/{slug}", _guide_view, methods=["GET"], include_in_schema=False)
+router.add_api_route("/blog/{slug}", _post_view, methods=["GET"], include_in_schema=False)
+
+
+@router.get("/{lang}", include_in_schema=False)
+def lang_home(lang: str):
+    """الصفحة الترحيبية بلغة محددة (اللغة تُقرأ من المسار في i18n.js)."""
+    if lang not in LANGS or lang == DEFAULT:
+        raise HTTPException(404)
+    page = (Path(__file__).resolve().parent.parent / "static" / "landing.html").read_text(encoding="utf-8").replace("__V__", BUILD["v"])
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/{lang}/{path:path}", include_in_schema=False)
+def prefixed(request: Request, lang: str, path: str):
+    if lang not in LANGS or lang == DEFAULT:
+        raise HTTPException(404)
+    return dispatch(request, lang, path)
+
+
+def all_urls():
+    urls = list(PAGE_PATHS)
+    urls += [f"/learn/{s}" for s in (load(DEFAULT).get("pages") or {})] + [f"/blog/{s}" for s in (load(DEFAULT).get("blog") or {})]
+    return urls
+
+
+@router.get("/sitemap.xml", include_in_schema=False)
+def sitemap(request: Request):
+    b = base(request)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    rows = []
+    for p in ["/"] + all_urls():
+        for lg in LANGS:
+            if p == "/":
+                loc = b + ("/welcome" if lg == DEFAULT else f"/{lg}")
+            else:
+                loc = b + url(lg, p)
+            alts = "".join(f'<xhtml:link rel="alternate" hreflang="{c}" href="{esc(b + (("/welcome" if c == DEFAULT else "/" + c) if p == "/" else url(c, p)))}"/>' for c in LANGS)
+            rows.append(f"<url><loc>{esc(loc)}</loc><lastmod>{now}</lastmod>{alts}</url>")
+    xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + "".join(rows) + "</urlset>"
+    return Response(xml, media_type="application/xml")
+
+
+class ContactIn(BaseModel):
+    name: str
+    email: str
+    message: str
+    website: str = ""
+
+
+@router.post("/api/contact")
+def contact(b: ContactIn, request: Request, db: Session = Depends(get_db)):
+    ip, _ = client(request)
+    rate(f"contact:{ip}", 3, 3600, "too many")
+    if b.website:
+        return {"ok": True}
+    name, email, msg = b.name.strip()[:120], b.email.strip()[:190], b.message.strip()[:3000]
+    if len(name) < 2 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(msg) < 10:
+        raise HTTPException(422, "تحقق من الاسم والبريد والرسالة")
+    to = C.SUPER_EMAIL or C.ADMIN_EMAIL
+    if to:
+        enqueue(db, to, f"رسالة من صفحة التواصل: {name}", mail_html("رسالة جديدة من الموقع", [("الاسم", name), ("البريد", email, True), ("الرسالة", msg)], level="verify"))
+    return {"ok": True}

@@ -1,0 +1,418 @@
+{
+ "anti-cheat": {
+  "group": "more",
+  "icon": "shield",
+  "art": "shield",
+  "title": "How We Protect the Integrity of Attendance and Tests",
+  "desc": "A transparent explanation of every anti-cheating mechanism in Transparent TA: the rotating code, device binding, instant answer saving, monitoring, and the risk score, with an honest account of their limits.",
+  "read": "10 min read",
+  "related": [
+   "doctor-monitoring",
+   "doctor-attendance",
+   "student-quiz"
+  ],
+  "sections": [
+   {
+    "h": "The philosophy of protection",
+    "id": "philosophy",
+    "art": "shield",
+    "p": [
+     "No website can prevent cheating one hundred percent; a student with two devices, or someone who photographs the screen, cannot be fully stopped technically. So the platform adopts a different principle: **sharply raise the cost of cheating, make it visible and documented, and leave the final decision to the teacher after reviewing the evidence.** This deters most attempts and protects honest students from false accusations."
+    ]
+   },
+   {
+    "h": "Attendance protection",
+    "id": "attendance",
+    "p": [
+     "Three layers work together to ensure that whoever registered attendance is actually present:"
+    ],
+    "list": [
+     "**A code that rotates every 30 seconds** on the TA's screen, so it does not reach anyone outside the room in time to be useful.",
+     "**Binding the account to a single device** and preventing one device from serving two accounts.",
+     "**An approximate browser fingerprint** reveals whether one device registered attendance for more than one student.",
+     "**Alerts** for a repeated wrong code or an identical IP address on the lab network."
+    ]
+   },
+   {
+    "h": "Quiz protection",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Mechanism",
+      "What it does",
+      "What it prevents"
+     ],
+     "rows": [
+      [
+       "Saving every answer on the server",
+       "The answer is stored the moment it is chosen and the server is the reference",
+       "Changing answers after time ends or tampering at submission"
+      ],
+      [
+       "Time windows per question",
+       "No answer is accepted after its question's time ends",
+       "Postponing an answer until asking a classmate"
+      ],
+      [
+       "Shuffling questions and options",
+       "A different order for each student",
+       "Passing answers along by position or by letter"
+      ],
+      [
+       "Random questions from a bank",
+       "Each student gets a different set",
+       "Exchanging answers"
+      ],
+      [
+       "Connection heartbeat",
+       "Detects drops and changes of network or device",
+       "Leaving the page to browse or ask another device"
+      ],
+      [
+       "Blocking copy and paste",
+       "Blocks and counts copy, cut, the right-click menu, and shortcuts",
+       "Copying the question into an external tool"
+      ],
+      [
+       "A single tab only",
+       "Only one tab is valid for submission",
+       "Opening the quiz in two windows"
+      ],
+      [
+       "Detecting inhuman speed",
+       "A large share of answers faster than 1.2 seconds",
+       "Automated answering with software"
+      ],
+      [
+       "Similarity detection",
+       "Identical wrong answers across students",
+       "Mutual copying"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "The risk score and human review",
+    "id": "score",
+    "p": [
+     "All indicators are combined into a score from 0 to 100 with an explanation of why each point was added. It appears to the TA in live monitoring and in the results reports. The platform relies on transparency: no secret algorithm decides a student's fate, only detailed evidence that a human reviews. The calculation details are in the [monitoring guide](/learn/doctor-monitoring)."
+    ]
+   },
+   {
+    "h": "The limits of protection, candidly",
+    "id": "limits",
+    "list": [
+     "A screen photo taken with another phone's camera cannot be prevented.",
+     "A student who gets help from the person beside them cannot be stopped except by in-room supervision.",
+     "Some indicators may rise because of a weak internet connection, so they are read in context.",
+     "Best practice: a quiz inside the lab with a time per question, a large question bank, and the TA present."
+    ]
+   },
+   {
+    "h": "Protecting student privacy",
+    "id": "privacy",
+    "p": [
+     "The platform does not collect images or audio and does not use the camera, the microphone, or location. Only limited technical data is collected (browser type, IP address, an approximate fingerprint, and activity times) for the purposes of integrity and account protection. Details are in the [Privacy Policy](/privacy)."
+    ]
+   }
+  ]
+ },
+ "troubleshooting": {
+  "group": "more",
+  "icon": "help",
+  "art": "lock",
+  "title": "Solving Common Problems: Sign-In, Attendance, Quiz, Email",
+  "desc": "An organized list of the most common problems faced by instructors, TAs, and students, with their causes and step-by-step solutions.",
+  "read": "9 min read",
+  "related": [
+   "student-first-login",
+   "ta-lab-sync",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Sign-in problems",
+    "id": "login",
+    "table": {
+     "head": [
+      "Problem",
+      "Likely cause",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "Incorrect username or password",
+       "A typing mistake or uppercase/lowercase letters",
+       "Retype carefully. After 5 attempts the account is locked for 10 minutes."
+      ],
+      [
+       "The account is temporarily locked",
+       "Too many failed attempts",
+       "Wait for the time shown in the message."
+      ],
+      [
+       "The account is restricted to another device",
+       "Signing in from something other than your registered phone",
+       "Ask the TA to reset the device."
+      ],
+      [
+       "This device is linked to another account",
+       "You used a classmate's phone",
+       "Sign in from your personal device."
+      ],
+      [
+       "Your email has not been confirmed yet",
+       "A TA/instructor account awaiting activation",
+       "Open the activation message or ask for it to be resent."
+      ],
+      [
+       "The session has expired",
+       "You signed in elsewhere or a long time has passed",
+       "Sign in again."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Attendance problems",
+    "id": "att",
+    "table": {
+     "head": [
+      "Problem",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "The attendance section does not appear",
+       "Make sure the lecture is for your cohort and that the TA opened the gate, and reload the page."
+      ],
+      [
+       "The code is rejected",
+       "Read the new code; it changes every 30 seconds and only the previous one is accepted."
+      ],
+      [
+       "The gate was closed",
+       "Ask the TA for an extension or manual registration."
+      ],
+      [
+       "The page is slow or does not open",
+       "The hosting may be waking from sleep; wait a minute, then refresh."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Quiz problems",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Problem",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "The quiz does not start",
+       "It may require attendance, so record it first, or the entry window may have ended."
+      ],
+      [
+       "A message about another tab appeared",
+       "Close the other windows and work from one only."
+      ],
+      [
+       "The quiz was submitted automatically",
+       "You exceeded the violation limit or time ran out."
+      ],
+      [
+       "The internet dropped",
+       "Return to the same page; the saved answers are there. If that does not work, tell the TA to reset the attempt."
+      ],
+      [
+       "I can't see my grade",
+       "The TA hid it until the quiz closes or entirely."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Question problems on the TA side",
+    "id": "parse",
+    "table": {
+     "head": [
+      "Problem",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "The correct answer could not be determined",
+       "Check the answer line, or write a valid letter or number."
+      ],
+      [
+       "A PDF whose questions are not read",
+       "It may be a scanned image. Convert it to text or use Word or CSV."
+      ],
+      [
+       "My questions are counted as incomplete",
+       "Separate questions with a blank line and make sure there are at least two options."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Email",
+    "id": "mail",
+    "list": [
+     "Check the spam folder, and add the sender to your contacts.",
+     "Messages may be delayed by minutes when the website is starting up from sleep.",
+     "Make sure the email in the student's file is correct, then edit it and resend.",
+     "For the primary TA: from Settings use \"Test email now\" and check the queue status."
+    ]
+   },
+   {
+    "h": "Is the problem still there?",
+    "id": "support",
+    "p": [
+     "Write to us through the [Contact Us](/contact) page and include your username (without the password), the time of the problem, and the text of the message you saw."
+    ]
+   }
+  ]
+ },
+ "glossary": {
+  "group": "more",
+  "icon": "book",
+  "art": "globe",
+  "title": "Platform Glossary",
+  "desc": "A brief explanation of every term you see in Transparent TA: cohort, lecture, attendance gate, rotating code, risk score, sync, and more.",
+  "read": "5 min read",
+  "related": [
+   "how-it-works",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Account terms",
+    "id": "accounts",
+    "table": {
+     "head": [
+      "Term",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "Primary TA",
+       "The owner of both the local lab version and the cloud version, whose data syncs between them."
+      ],
+      [
+       "Cloud TA/instructor",
+       "An account registered from the website that works on the cloud only, with isolated data."
+      ],
+      [
+       "Student",
+       "An account created by the TA and bound to a single device."
+      ],
+      [
+       "Workspace",
+       "All the data of one TA's account: their students, cohorts, quizzes, and materials."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Organization terms",
+    "id": "org",
+    "table": {
+     "head": [
+      "Term",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "Cohort",
+       "A group of students (a year, a section, or a lab group)."
+      ],
+      [
+       "Subject / course",
+       "The name of the study to which materials are attached."
+      ],
+      [
+       "Lecture",
+       "A single session followed by attendance and a quiz."
+      ],
+      [
+       "Granted permission",
+       "A temporary or permanent delegation of a specific action to a student or cohort."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Attendance terms",
+    "id": "att",
+    "table": {
+     "head": [
+      "Term",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "Attendance gate",
+       "A period during which attendance may be registered for a lecture."
+      ],
+      [
+       "Rotating code",
+       "A 4-digit code that renews every 30 seconds."
+      ],
+      [
+       "Present / Late / Absent / Excused",
+       "The four attendance statuses."
+      ],
+      [
+       "Local / online attendance",
+       "Attendance on the lab network versus attendance through the website."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Quiz and security terms",
+    "id": "quiz",
+    "table": {
+     "head": [
+      "Term",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "Violation",
+       "Leaving the page or exiting full screen during a quiz."
+      ],
+      [
+       "Risk score",
+       "A number from 0 to 100 that combines suspicion indicators."
+      ],
+      [
+       "Voiding an attempt",
+       "Zeroing the score while keeping the record."
+      ],
+      [
+       "Resetting an attempt",
+       "Deleting the attempt so the student starts over."
+      ],
+      [
+       "Device fingerprint",
+       "An approximate value derived from browser characteristics."
+      ],
+      [
+       "Audit log",
+       "A timeline of all security and administrative events."
+      ],
+      [
+       "Sync",
+       "Transferring data between the local and cloud versions."
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

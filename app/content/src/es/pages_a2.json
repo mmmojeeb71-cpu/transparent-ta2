@@ -1,0 +1,313 @@
+{
+ "doctor-students": {
+  "group": "doctor",
+  "icon": "users",
+  "art": "students",
+  "title": "Añadir estudiantes, gestionar grupos y datos de acceso",
+  "desc": "Guía completa para crear grupos, añadir estudiantes pegando la lista o con un archivo CSV, enviar los datos de acceso, suspender cuentas y restablecer dispositivos y contraseñas.",
+  "read": "Lectura de 11 minutos",
+  "related": [
+   "doctor-attendance",
+   "student-first-login",
+   "doctor-permissions"
+  ],
+  "sections": [
+   {
+    "h": "Visión general de la página de estudiantes",
+    "id": "overview",
+    "art": "students",
+    "p": [
+     "La página de **Estudiantes y grupos** reúne en un solo lugar todo lo que necesitas para gestionar a tus estudiantes: los grupos, la incorporación de estudiantes, los datos de acceso y la tabla de estudiantes con búsqueda, filtros y acciones masivas. Todo lo que añadas aquí es solo tuyo y ningún otro ayudante lo ve."
+    ]
+   },
+   {
+    "h": "Crear grupos",
+    "id": "batches",
+    "p": [
+     "Un grupo es un conjunto de estudiantes que se tratan juntos: un curso, una sección o un grupo de laboratorio. El grupo te sirve para decidir a quién se le muestran el pase de lista, los materiales y los enlaces."
+    ],
+    "steps": [
+     {
+      "t": "Escribe el nombre del grupo",
+      "d": "En la tarjeta «Grupos» escribe un nombre claro, como «Segundo curso – grupo B»."
+     },
+     {
+      "t": "Pulsa «Añadir grupo»",
+      "d": "El grupo aparece al instante en forma de etiqueta y no se permite repetir el mismo nombre."
+     },
+     {
+      "t": "Para eliminar un grupo",
+      "d": "Pulsa la marca × de la etiqueta. Sus estudiantes pasan a «Sin grupo» y no se eliminan."
+     }
+    ]
+   },
+   {
+    "h": "Añadir estudiantes pegando la lista",
+    "id": "paste",
+    "p": [
+     "En la tarjeta «Añadir estudiantes» pega la lista de estudiantes, **una línea por estudiante**. El sistema acepta la coma, el punto y coma o el tabulador, reconoce el correo por la presencia del carácter `@` y considera el resto como el nombre:"
+    ],
+    "steps": [
+     {
+      "t": "Copia la lista desde Excel",
+      "d": "Selecciona la columna del correo y la del nombre, cópialas y pégalas directamente en el cuadro."
+     },
+     {
+      "t": "Elige el grupo",
+      "d": "En la lista desplegable elige el grupo al que se incorporarán los estudiantes."
+     },
+     {
+      "t": "Pulsa «Añadir»",
+      "d": "Aparece el número de cuentas creadas y la lista de líneas omitidas con el motivo."
+     }
+    ],
+    "list": [
+     "`ahmed@example.com, Ahmed Ali`",
+     "`Sara Mohamed; sara@example.com`",
+     "`Khaled Youssef [Tab] khaled@example.com`"
+    ],
+    "tip": "La plataforma omite automáticamente cualquier línea con un correo no válido o que ya hayas añadido antes, así que no te preocupes por los duplicados."
+   },
+   {
+    "h": "Añadir estudiantes desde un archivo CSV o de texto",
+    "id": "csv",
+    "p": [
+     "En lugar de pegar, puedes elegir un archivo con extensión `.csv` o `.txt` en el campo correspondiente; su contenido se añade al cuadro para que lo revises antes de pulsar «Añadir». Guarda el archivo de Excel en formato CSV (UTF-8) para que los nombres con acentos o caracteres especiales se vean correctamente."
+    ]
+   },
+   {
+    "h": "¿Cómo se crean las cuentas?",
+    "id": "accounts",
+    "p": [
+     "Para cada estudiante que se añade se crea una cuenta automáticamente:"
+    ],
+    "list": [
+     "**Nombre de usuario:** la parte que precede a `@` en el correo, tras eliminar los símbolos; si está reservado, se le añade un número (por ejemplo `ahmed2`).",
+     "**Contraseña:** ocho caracteres aleatorios y robustos, que se guardan cifrados y permanecen visibles para ti de forma temporal hasta que se envían al estudiante.",
+     "**Límite máximo:** 500 estudiantes por cuenta de forma predeterminada."
+    ]
+   },
+   {
+    "h": "Enviar los datos de acceso a los estudiantes",
+    "id": "credentials",
+    "p": [
+     "Tras añadir a los estudiantes, pulsa **Enviar datos de las cuentas**: se coloca un mensaje por estudiante en la cola de correo y se envía automáticamente, con el nombre de usuario, la contraseña y el enlace de la plataforma. Una vez puesto el mensaje en la cola, la contraseña temporal se borra del sistema, de modo que no queda almacenada en texto legible."
+    ],
+    "list": [
+     "**Mostrar las nuevas y copiarlas:** muestra los datos de las cuentas que aún no se han enviado para que los copies y los distribuyas manualmente (por ejemplo, en el grupo de los estudiantes).",
+     "**Descargar CSV:** un archivo con los mismos datos para imprimirlo o enviarlo por otro medio."
+    ],
+    "warn": "Guarda los datos de acceso antes de salir de la página si no los has enviado por correo, porque la contraseña no se vuelve a mostrar una vez enviada."
+   },
+   {
+    "h": "La tabla de estudiantes, la búsqueda y los filtros",
+    "id": "table",
+    "p": [
+     "La tabla muestra a cada estudiante con su grupo, su estado, si ha vinculado su dispositivo, su último acceso, su dirección IP y el número de veces que ha asistido. Usa el filtro por grupo o por estado (activo/suspendido), o busca por nombre, nombre de usuario o correo."
+    ]
+   },
+   {
+    "h": "Acciones sobre un solo estudiante",
+    "id": "actions",
+    "table": {
+     "head": [
+      "Acción",
+      "Cuándo usarla",
+      "Qué ocurre"
+     ],
+     "rows": [
+      [
+       "Editar",
+       "Corregir un nombre o un correo, o cambiar de grupo",
+       "Se guardan los nuevos datos y la modificación queda anotada en el registro de auditoría."
+      ],
+      [
+       "Suspender",
+       "Un estudiante que abandona o una cuenta sospechosa",
+       "Su sesión termina y no puede entrar hasta que la reactives."
+      ],
+      [
+       "Restablecer dispositivo",
+       "El estudiante cambió de teléfono o entró desde otro dispositivo y se le bloqueó",
+       "Se desvincula la cuenta del dispositivo anterior y se vincula al primer dispositivo desde el que entre."
+      ],
+      [
+       "Nueva contraseña",
+       "El estudiante olvidó su contraseña",
+       "Se genera una contraseña nueva que se te muestra y que puedes enviar por correo."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Acciones masivas",
+    "id": "bulk",
+    "p": [
+     "Marca a varios estudiantes con las casillas y elige una acción de la lista: suspender, activar, cambiar de grupo o eliminar. Eliminar borra al estudiante junto con sus registros de asistencia, sus resultados y sus comentarios, y solo está disponible para el titular de la cuenta."
+    ],
+    "tip": "Antes de que empiece cada cuatrimestre, traslada a los estudiantes nuevos a sus grupos de una sola vez en lugar de editar a cada uno por separado."
+   },
+   {
+    "h": "Preguntas frecuentes sobre la gestión de estudiantes",
+    "id": "faq",
+    "p": [
+     "**¿Puede el estudiante cambiar su contraseña?** Sí, desde el menú «Contraseña» después de iniciar sesión.",
+     "**¿Y si escribí un correo equivocado?** Edita el correo del estudiante, solicita una contraseña nueva y envíasela.",
+     "**¿Puedo añadir a un estudiante a dos grupos?** Cada estudiante pertenece a un solo grupo, y puedes cambiarlo en cualquier momento."
+    ]
+   }
+  ]
+ },
+ "doctor-attendance": {
+  "group": "doctor",
+  "icon": "check",
+  "art": "code",
+  "title": "El sistema de pase de lista: código cambiante y supervisión de asistencia en directo",
+  "desc": "Todo sobre el pase de lista: abrir el portal, ajustar la duración y el retraso, el código que cambia cada 30 segundos, el seguimiento en directo, la ampliación y el cierre, la edición manual y los casos de rechazo.",
+  "read": "Lectura de 12 minutos",
+  "related": [
+   "student-attendance",
+   "anti-cheat",
+   "doctor-reports"
+  ],
+  "sections": [
+   {
+    "h": "¿Cómo funciona el pase de lista?",
+    "id": "how",
+    "art": "code",
+    "p": [
+     "El pase de lista se basa en un **portal** que abres durante un tiempo determinado. Durante ese tiempo, los estudiantes del grupo de la sesión pueden registrar su asistencia desde sus teléfonos. Para impedir que alguien pase lista por otra persona o desde fuera del aula, la plataforma añade un **código de cuatro dígitos que cambia cada 30 segundos** y aparece únicamente en tu pantalla; el estudiante ausente no puede conocerlo."
+    ]
+   },
+   {
+    "h": "Abrir el portal de asistencia",
+    "id": "open",
+    "steps": [
+     {
+      "t": "Crea la sesión",
+      "d": "Desde la página «Pase de lista» crea una sesión y elige el grupo (consulta [gestión de sesiones](/learn/doctor-courses))."
+     },
+     {
+      "t": "Pulsa «Abrir pase de lista»",
+      "d": "Aparece la ventana de ajustes."
+     },
+     {
+      "t": "Elige el modo de pase de lista",
+      "d": "En el sitio web en la nube el pase de lista es «en línea». En la versión local del laboratorio eliges entre: **local** (dentro de la red del laboratorio), **en línea** o **ambos**."
+     },
+     {
+      "t": "Define la duración",
+      "d": "El número de minutos que el portal permanece abierto; se recomienda entre 5 y 10 minutos."
+     },
+     {
+      "t": "Define el tiempo de retraso",
+      "d": "Si escribes 5, quien pase lista cuando hayan transcurrido 5 minutos desde la apertura se registra como «con retraso». Déjalo en 0 para desactivar el retraso."
+     },
+     {
+      "t": "Activa «Exigir código»",
+      "d": "Se recomienda siempre. Pasar lista sin el código que aparece en tu pantalla pasa a ser imposible."
+     },
+     {
+      "t": "Pulsa «Abrir»",
+      "d": "Empiezan los contadores y aparece la pantalla del pase de lista en directo."
+     }
+    ]
+   },
+   {
+    "h": "El código cambiante",
+    "id": "code",
+    "p": [
+     "El código aparece en la tarjeta **Código de asistencia actual**, con un contador circular de los segundos que quedan antes de que cambie. Proyecta tu pantalla o dicta el código en voz alta. Cuando el estudiante introduce el código, el sistema acepta el código actual **y el anterior**, de modo que dispone de margen suficiente para escribirlo sin que se beneficie quien lo recibe tarde."
+    ],
+    "list": [
+     "El código se deriva de un secreto que los estudiantes no conocen y del identificador de la sesión, por lo que no se puede predecir.",
+     "Cada intento con un código erróneo queda anotado en el registro de seguridad con el nombre del estudiante.",
+     "Hay un límite en el número de intentos del estudiante dentro de los cinco minutos."
+    ],
+    "tip": "No fotografíes el código ni lo envíes al grupo de los estudiantes; el objetivo es que solo lo vea quien está dentro del aula."
+   },
+   {
+    "h": "Seguimiento en directo",
+    "id": "live",
+    "p": [
+     "La pantalla del pase de lista se actualiza automáticamente y muestra:"
+    ],
+    "list": [
+     "El tiempo restante del portal y el número de presentes sobre los estudiantes que les corresponde asistir.",
+     "La lista de **Presentes**, con la hora de registro, el estado (presente/con retraso), la forma de registro y una marca si fue mediante código.",
+     "La lista de **Aún no han asistido**, para que los llames o los registres manualmente.",
+     "El enlace a los cuestionarios vinculados a la sesión, para iniciarlos después del pase de lista."
+    ]
+   },
+   {
+    "h": "Ampliar y cerrar",
+    "id": "extend",
+    "p": [
+     "Si los estudiantes se retrasan, pulsa **Ampliar** y añade minutos. Al terminar, pulsa **Cerrar** y el portal se bloquea de inmediato. Ningún estudiante puede pasar lista después del cierre, y las operaciones de apertura y cierre quedan anotadas en el registro de auditoría."
+    ]
+   },
+   {
+    "h": "Pase de lista manual y edición",
+    "id": "manual",
+    "p": [
+     "Para registrar un estado tú mismo, abre la sesión y elige al estudiante y después el estado: **presente**, **con retraso**, **ausente** o **justificado**. Puedes añadir una nota o elegir «Anular» para eliminar el registro. El registro se marca como manual y aparece en los informes con esa condición."
+    ],
+    "warn": "La edición manual sustituye al pase de lista del propio estudiante, por lo que queda anotada a tu nombre en el registro de auditoría."
+   },
+   {
+    "h": "¿Cuándo se rechaza el pase de lista de un estudiante?",
+    "id": "denied",
+    "table": {
+     "head": [
+      "Motivo",
+      "Mensaje al estudiante",
+      "Lo que se te registra"
+     ],
+     "rows": [
+      [
+       "El portal está cerrado o la sesión es de otro grupo",
+       "El portal de asistencia está cerrado",
+       "Advertencia: pase de lista rechazado"
+      ],
+      [
+       "Código erróneo o caducado",
+       "El código no es correcto o ha caducado",
+       "Advertencia: código erróneo"
+      ],
+      [
+       "Dispositivo no registrado para su cuenta",
+       "Esta cuenta está restringida a otro dispositivo",
+       "Riesgo: acceso desde un dispositivo no registrado"
+      ],
+      [
+       "Muchos intentos seguidos",
+       "Demasiados intentos, espera un momento",
+       "—"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Señales de alerta de trampas en el pase de lista",
+    "id": "alerts",
+    "p": [
+     "Aunque el pase de lista se complete con éxito, pueden aparecerte alertas que merece la pena revisar:"
+    ],
+    "list": [
+     "**Huella de dispositivo similar:** si dos estudiantes registran su asistencia desde un dispositivo con la misma huella.",
+     "**La misma dirección IP en la versión local:** posibilidad de que un único dispositivo esté registrando a varios estudiantes."
+    ]
+   },
+   {
+    "h": "Buenas prácticas",
+    "id": "best",
+    "list": [
+     "Abre el portal cuando los estudiantes ya estén sentados, no mucho antes.",
+     "Mantén la duración corta (5–10 minutos) y amplíala si hace falta, en lugar de abrirlo media hora.",
+     "Muestra el código en la pantalla frente al aula y cambia la disposición de los asientos si sospechas que alguien pasa lista por otro.",
+     "Revisa la lista «Aún no han asistido» antes de cerrar para corregir cualquier problema."
+    ]
+   }
+  ]
+ }
+}

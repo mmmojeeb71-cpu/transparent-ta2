@@ -1,0 +1,313 @@
+{
+ "doctor-students": {
+  "group": "doctor",
+  "icon": "users",
+  "art": "students",
+  "title": "Öğrenci ekleme, grup yönetimi ve giriş bilgileri",
+  "desc": "Grup oluşturma, listeyi yapıştırarak veya CSV dosyasıyla öğrenci ekleme, giriş bilgilerini gönderme, hesapları askıya alma ve cihaz ile parolaları sıfırlama için eksiksiz rehber.",
+  "read": "11 dakikalık okuma",
+  "related": [
+   "doctor-attendance",
+   "student-first-login",
+   "doctor-permissions"
+  ],
+  "sections": [
+   {
+    "h": "Öğrenciler sayfasına genel bakış",
+    "id": "overview",
+    "art": "students",
+    "p": [
+     "**Öğrenciler ve Gruplar** sayfası, öğrencilerinizi yönetmek için gereken her şeyi tek bir yerde toplar: gruplar, öğrenci ekleme, giriş bilgileri ve arama, filtreleme ile toplu işlemler sunan öğrenci tablosu. Buraya eklediğiniz her şey yalnızca size aittir; başka bir asistan bunu göremez."
+    ]
+   },
+   {
+    "h": "Grup oluşturma",
+    "id": "batches",
+    "p": [
+     "Grup, birlikte ele alınan bir öğrenci kümesidir: bir sınıf, bir şube veya bir laboratuvar grubu. Grup, yoklamanın, materyallerin ve bağlantıların kimlere görüneceğini belirlemenize yardımcı olur."
+    ],
+    "steps": [
+     {
+      "t": "Grup adını yazın",
+      "d": "«Gruplar» kartına «2. sınıf – B grubu» gibi açık bir ad yazın."
+     },
+     {
+      "t": "«Grup ekle» düğmesine basın",
+      "d": "Grup anında bir etiket olarak görünür; aynı adın tekrarlanmasına izin verilmez."
+     },
+     {
+      "t": "Grubu silmek için",
+      "d": "Etiketin üzerindeki × işaretine basın. Gruptaki öğrenciler silinmez, «Grupsuz» bölümüne taşınır."
+     }
+    ]
+   },
+   {
+    "h": "Listeyi yapıştırarak öğrenci ekleme",
+    "id": "paste",
+    "p": [
+     "«Öğrenci ekle» kartına öğrenci listesini yapıştırın, **her öğrenci için bir satır**. Sistem virgül, noktalı virgül veya sekme karakterini kabul eder; `@` işaretinin varlığından e-postayı tanır ve geri kalanını ad olarak değerlendirir:"
+    ],
+    "steps": [
+     {
+      "t": "Listeyi Excel'den kopyalayın",
+      "d": "E-posta sütununu ve ad sütununu seçip kopyalayın, ardından doğrudan kutuya yapıştırın."
+     },
+     {
+      "t": "Grubu seçin",
+      "d": "Açılır listeden öğrencilerin katılacağı grubu seçin."
+     },
+     {
+      "t": "«Ekle» düğmesine basın",
+      "d": "Oluşturulan hesap sayısı ile atlanan satırların listesi ve atlanma nedenleri görüntülenir."
+     }
+    ],
+    "list": [
+     "`ahmed@example.com, Ahmed Ali`",
+     "`Sara Muhammed; sara@example.com`",
+     "`Halid Yusuf [Tab] khaled@example.com`"
+    ],
+    "tip": "Platform, e-postası geçersiz olan veya sizde daha önce eklenmiş bir e-postaya ait satırları otomatik olarak atlar; tekrarlar konusunda endişelenmeyin."
+   },
+   {
+    "h": "CSV dosyasından veya metinden öğrenci ekleme",
+    "id": "csv",
+    "p": [
+     "Yapıştırmak yerine, ilgili alandan `.csv` veya `.txt` uzantılı bir dosya seçebilirsiniz; içeriği, «Ekle» düğmesine basmadan önce gözden geçirmeniz için kutuya eklenir. Arapça adların doğru görünmesi için Excel dosyanızı CSV (UTF-8) biçiminde kaydedin."
+    ]
+   },
+   {
+    "h": "Hesaplar nasıl oluşturulur?",
+    "id": "accounts",
+    "p": [
+     "Eklenen her öğrenci için otomatik olarak bir hesap oluşturulur:"
+    ],
+    "list": [
+     "**Kullanıcı adı:** E-postada `@` işaretinden önceki kısım, simgeler temizlendikten sonra kullanılır; ad daha önce alınmışsa bir sayı eklenir (ör. `ahmed2`).",
+     "**Parola:** Sekiz karakterlik rastgele ve güçlü bir paroladır; şifrelenmiş olarak saklanır ve öğrenciye gönderilene kadar size geçici olarak görünür kalır.",
+     "**Üst sınır:** Varsayılan olarak hesap başına 500 öğrenci."
+    ]
+   },
+   {
+    "h": "Giriş bilgilerini öğrencilere gönderme",
+    "id": "credentials",
+    "p": [
+     "Öğrencileri ekledikten sonra **Hesap bilgilerini gönder** düğmesine basın; her öğrenci için e-posta kuyruğuna bir ileti konur ve otomatik olarak gönderilir. İletide kullanıcı adı, parola ve platform bağlantısı yer alır. İleti kuyruğa konduktan sonra geçici parola sistemden silinir; yani okunabilir metin olarak saklanmaz."
+    ],
+    "list": [
+     "**Yenileri göster ve kopyala:** Henüz gönderilmemiş hesapların bilgilerini gösterir; böylece bunları kopyalayıp elle dağıtabilirsiniz (örneğin öğrenci grubunda).",
+     "**CSV indir:** Aynı bilgileri içeren, yazdırmak veya başka bir yolla göndermek için hazırlanmış dosya."
+    ],
+    "warn": "Bilgileri e-postayla göndermediyseniz, sayfadan ayrılmadan önce giriş bilgilerini kaydedin; çünkü parola gönderildikten sonra size bir daha gösterilmez."
+   },
+   {
+    "h": "Öğrenci tablosu, arama ve filtreleme",
+    "id": "table",
+    "p": [
+     "Tablo her öğrenciyi grubu, durumu, cihazını bağlayıp bağlamadığı, son girişi, IP adresi ve yoklamaya katılım sayısıyla birlikte gösterir. Gruba veya duruma (etkin/askıda) göre filtreleyebilir ya da ad, kullanıcı adı veya e-postayla arama yapabilirsiniz."
+    ]
+   },
+   {
+    "h": "Tek bir öğrenci üzerinde işlemler",
+    "id": "actions",
+    "table": {
+     "head": [
+      "İşlem",
+      "Ne zaman kullanılır",
+      "Ne olur"
+     ],
+     "rows": [
+      [
+       "Düzenle",
+       "Ad veya e-posta düzeltmek ya da başka bir gruba taşımak için",
+       "Yeni bilgiler kaydedilir ve düzenleme denetim kaydına işlenir."
+      ],
+      [
+       "Askıya al",
+       "Dersten çekilen öğrenci veya şüpheli hesap",
+       "Oturumu sona erer ve siz yeniden etkinleştirene kadar giriş yapamaz."
+      ],
+      [
+       "Cihazı sıfırla",
+       "Öğrenci telefonunu değiştirdi veya farklı bir cihazdan girmeye çalışıp engellendi",
+       "Hesabın eski cihazla bağı kaldırılır ve hesap, giriş yapılan ilk cihaza bağlanır."
+      ],
+      [
+       "Yeni parola",
+       "Öğrenci parolasını unuttu",
+       "Yeni bir parola üretilir ve size gösterilir; e-postayla gönderebilirsiniz."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Toplu işlemler",
+    "id": "bulk",
+    "p": [
+     "Kutucuklarla birden fazla öğrenci seçin, ardından listeden bir işlem belirleyin: askıya alma, etkinleştirme, başka bir gruba taşıma veya silme. Silme işlemi öğrenciyi, yoklama kayıtlarını, sonuçlarını ve yorumlarını kaldırır ve yalnızca hesap sahibine açıktır."
+    ],
+    "tip": "Her dönemin başlangıcında, yeni öğrencileri tek tek düzenlemek yerine tek seferde gruplarına taşıyın."
+   },
+   {
+    "h": "Öğrenci yönetimi hakkında sık sorulan sorular",
+    "id": "faq",
+    "p": [
+     "**Öğrenci parolasını değiştirebilir mi?** Evet, girişten sonra «Parola» menüsünden değiştirebilir.",
+     "**E-postayı yanlış yazarsam ne olur?** Öğrencinin e-postasını düzenleyin, ardından yeni bir parola isteyip gönderin.",
+     "**Bir öğrenciyi iki gruba ekleyebilir miyim?** Her öğrencinin tek bir grubu olur; dilediğiniz zaman başka bir gruba taşıyabilirsiniz."
+    ]
+   }
+  ]
+ },
+ "doctor-attendance": {
+  "group": "doctor",
+  "icon": "check",
+  "art": "code",
+  "title": "Yoklama sistemi: değişen kod ve canlı katılım takibi",
+  "desc": "Yoklamayla ilgili her şey: kapıyı açma, süre ve gecikme ayarı, 30 saniyede bir değişen kod, canlı takip, uzatma ve kapatma, elle düzenleme ve ret durumları.",
+  "read": "12 dakikalık okuma",
+  "related": [
+   "student-attendance",
+   "anti-cheat",
+   "doctor-reports"
+  ],
+  "sections": [
+   {
+    "h": "Yoklama nasıl çalışır?",
+    "id": "how",
+    "art": "code",
+    "p": [
+     "Yoklama, belirli bir süre için açtığınız bir **kapıya** dayanır. Bu süre boyunca dersin grubundaki öğrenciler telefonlarından yoklamalarını verebilir. Başkası adına yoklama verilmesini veya salon dışından yoklama verilmesini önlemek için platform, yalnızca sizin ekranınızda görünen, **30 saniyede bir değişen dört haneli bir kod** ekler; derse gelmeyen bir öğrenci bunu öğrenemez."
+    ]
+   },
+   {
+    "h": "Yoklama kapısını açma",
+    "id": "open",
+    "steps": [
+     {
+      "t": "Dersi oluşturun",
+      "d": "«Yoklama» sayfasından bir ders oluşturun ve grubu seçin ([Ders yönetimi](/learn/doctor-courses) bölümüne bakın)."
+     },
+     {
+      "t": "«Yoklamayı aç» düğmesine basın",
+      "d": "Ayarlar penceresi görüntülenir."
+     },
+     {
+      "t": "Yoklama modunu seçin",
+      "d": "Bulut sitesinde yoklama «çevrimiçi» olur. Yerel laboratuvar sürümünde şunlardan birini seçersiniz: **yerel** (laboratuvar ağı içinde), **çevrimiçi** veya **ikisi birden**."
+     },
+     {
+      "t": "Süreyi belirleyin",
+      "d": "Kapının açık kalacağı dakika sayısıdır; 5 ile 10 dakika arası önerilir."
+     },
+     {
+      "t": "Gecikme süresini belirleyin",
+      "d": "5 yazarsanız, açılıştan 5 dakika geçtikten sonra yoklama veren öğrenci «geç» olarak kaydedilir. Gecikmeyi kapatmak için 0 bırakın."
+     },
+     {
+      "t": "«Kod zorunlu» seçeneğini etkinleştirin",
+      "d": "Her zaman önerilir. Ekranınızda görünen kod olmadan yoklama vermek imkânsız hale gelir."
+     },
+     {
+      "t": "«Aç» düğmesine basın",
+      "d": "Sayaçlar başlar ve canlı yoklama ekranı görüntülenir."
+     }
+    ]
+   },
+   {
+    "h": "Değişen kod",
+    "id": "code",
+    "p": [
+     "Kod, **Geçerli yoklama kodu** kartında, değişmesine kalan saniyeleri gösteren dairesel bir sayaçla birlikte görünür. Ekranınızı projeksiyona yansıtın veya kodu sesli okuyun. Öğrenci kodu girdiğinde sistem hem geçerli hem de **önceki** kodu kabul eder; böylece öğrenciye yazması için yeterli süre kalır, ancak kod geç ulaşan birinin işine yaramaz."
+    ],
+    "list": [
+     "Kod, öğrencilerin bilmediği bir gizli anahtardan ve ders kimliğinden türetilir; bu yüzden tahmin edilemez.",
+     "Her hatalı kod denemesi, öğrencinin adıyla güvenlik kaydına işlenir.",
+     "Öğrencinin son beş dakikadaki deneme sayısına bir sınır vardır."
+    ],
+    "tip": "Kodu fotoğraflamayın ve öğrenci grubunda paylaşmayın; amaç, kodu yalnızca salonun içindekilerin görmesidir."
+   },
+   {
+    "h": "Canlı takip",
+    "id": "live",
+    "p": [
+     "Yoklama ekranı kendiliğinden güncellenir ve şunları gösterir:"
+    ],
+    "list": [
+     "Kapının kalan süresi ve hak sahibi öğrenciler arasından katılanların sayısı.",
+     "Kayıt saati, durum (katıldı/geç) ve kayıt yöntemiyle birlikte **Katılanlar** listesi; kodla verildiyse bunu gösteren bir işaret.",
+     "Öğrencileri çağırmanız veya elle kaydetmeniz için **Henüz katılmayanlar** listesi.",
+     "Yoklamadan sonra başlatmak üzere dersle ilişkili quizlerin bağlantısı."
+    ]
+   },
+   {
+    "h": "Uzatma ve kapatma",
+    "id": "extend",
+    "p": [
+     "Öğrenciler gecikirse **Uzat** düğmesine basıp dakika ekleyin. İşiniz bittiğinde **Kapat** düğmesine basın; kapı hemen kilitlenir. Kapatıldıktan sonra hiçbir öğrenci yoklama veremez; açma ve kapatma işlemi denetim kaydına işlenir."
+    ]
+   },
+   {
+    "h": "Elle yoklama ve düzenleme",
+    "id": "manual",
+    "p": [
+     "Bir durumu kendiniz kaydetmek için dersi açın, öğrenciyi ve ardından durumu seçin: **katıldı**, **geç**, **yok** veya **mazeretli**. İsterseniz bir not ekleyebilir ya da kaydı silmek için «İptal» seçeneğini kullanabilirsiniz. Kayıt elle girilmiş olarak işaretlenir ve raporlarda bu niteliğiyle görünür."
+    ],
+    "warn": "Elle düzenleme, öğrencinin kendi yoklamasının yerini alır; bu nedenle denetim kaydına sizin adınıza işlenir."
+   },
+   {
+    "h": "Öğrencinin yoklaması ne zaman reddedilir?",
+    "id": "denied",
+    "table": {
+     "head": [
+      "Neden",
+      "Öğrenciye gösterilen ileti",
+      "Sizin için kaydedilen"
+     ],
+     "rows": [
+      [
+       "Kapı kapalı veya ders başka bir gruba ait",
+       "Yoklama kapısı kapalı",
+       "Uyarı: yoklama reddedildi"
+      ],
+      [
+       "Hatalı veya süresi dolmuş kod",
+       "Kod yanlış veya süresi dolmuş",
+       "Uyarı: hatalı kod"
+      ],
+      [
+       "Hesabına kayıtlı olmayan cihaz",
+       "Bu hesap başka bir cihaza bağlıdır",
+       "Tehlike: kayıtsız cihazdan giriş"
+      ],
+      [
+       "Art arda çok sayıda deneme",
+       "Çok fazla deneme, lütfen biraz bekleyin",
+       "—"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Yoklamada kopya uyarı işaretleri",
+    "id": "alerts",
+    "p": [
+     "Yoklama başarılı olsa bile gözden geçirmeye değer uyarılar görebilirsiniz:"
+    ],
+    "list": [
+     "**Benzer cihaz parmak izi:** İki öğrenci yoklamasını aynı parmak izine sahip bir cihazdan verdiğinde.",
+     "**Yerel sürümde aynı IP adresi:** Tek bir cihazın birden fazla öğrenci adına yoklama veriyor olma ihtimali."
+    ]
+   },
+   {
+    "h": "En iyi uygulamalar",
+    "id": "best",
+    "list": [
+     "Kapıyı, öğrenciler yerlerine oturduktan sonra açın; çok önceden açmayın.",
+     "Süreyi kısa tutun (5–10 dakika) ve yarım saat açık bırakmak yerine gerektiğinde uzatın.",
+     "Kodu salonun önündeki ekranda gösterin; başkası adına yoklama verildiğinden şüphelenirseniz oturma düzenini değiştirin.",
+     "Kapatmadan önce «Henüz katılmayanlar» listesini gözden geçirip olası sorunları giderin."
+    ]
+   }
+  ]
+ }
+}

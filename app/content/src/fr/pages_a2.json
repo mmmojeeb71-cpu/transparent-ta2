@@ -1,0 +1,313 @@
+{
+ "doctor-students": {
+  "group": "doctor",
+  "icon": "users",
+  "art": "students",
+  "title": "Ajouter des étudiants, gérer les groupes et les identifiants de connexion",
+  "desc": "Guide complet pour créer des groupes, ajouter des étudiants par copier-coller ou fichier CSV, envoyer les identifiants, suspendre des comptes, réinitialiser des appareils et des mots de passe.",
+  "read": "Lecture : 11 min",
+  "related": [
+   "doctor-attendance",
+   "student-first-login",
+   "doctor-permissions"
+  ],
+  "sections": [
+   {
+    "h": "Vue d'ensemble de la page Étudiants",
+    "id": "overview",
+    "art": "students",
+    "p": [
+     "La page **Étudiants et groupes** réunit tout ce dont vous avez besoin pour gérer vos étudiants en un seul endroit : les groupes, l'ajout d'étudiants, les identifiants de connexion, et le tableau des étudiants avec recherche, filtres et actions groupées. Tout ce que vous ajoutez ici vous appartient et n'est visible d'aucun autre assistant."
+    ]
+   },
+   {
+    "h": "Créer des groupes",
+    "id": "batches",
+    "p": [
+     "Un groupe est un ensemble d'étudiants traités ensemble : une année d'études, une section ou un groupe de TP. Le groupe vous sert à déterminer qui voit la prise de présence, les supports et les liens."
+    ],
+    "steps": [
+     {
+      "t": "Saisissez le nom du groupe",
+      "d": "Dans la carte « Groupes », saisissez un nom clair, par exemple « 2e année – groupe B »."
+     },
+     {
+      "t": "Cliquez sur « Ajouter un groupe »",
+      "d": "Le groupe apparaît aussitôt sous forme d'étiquette ; il n'est pas permis de dupliquer le même nom."
+     },
+     {
+      "t": "Pour supprimer un groupe",
+      "d": "Cliquez sur le signe × de l'étiquette. Ses étudiants sont déplacés vers « Sans groupe » et ne sont pas supprimés."
+     }
+    ]
+   },
+   {
+    "h": "Ajouter des étudiants en collant la liste",
+    "id": "paste",
+    "p": [
+     "Dans la carte « Ajouter des étudiants », collez la liste des étudiants, **une ligne par étudiant**. Le système accepte la virgule, le point-virgule ou la tabulation, reconnaît l'e-mail à la présence du signe `@` et considère le reste comme le nom :"
+    ],
+    "steps": [
+     {
+      "t": "Copiez la liste depuis Excel",
+      "d": "Sélectionnez la colonne des e-mails et la colonne des noms, copiez-les, puis collez-les directement dans la zone de saisie."
+     },
+     {
+      "t": "Choisissez le groupe",
+      "d": "Dans la liste déroulante, choisissez le groupe que rejoindront les étudiants."
+     },
+     {
+      "t": "Cliquez sur « Ajouter »",
+      "d": "Le nombre de comptes créés s'affiche, ainsi que la liste des lignes ignorées et la raison."
+     }
+    ],
+    "list": [
+     "`ahmed@example.com, Ahmed Ali`",
+     "`Sara Mohamed; sara@example.com`",
+     "`Khaled Youssef [Tab] khaled@example.com`"
+    ],
+    "tip": "La plateforme ignore automatiquement toute ligne dont l'e-mail est invalide ou déjà ajouté chez vous : ne craignez donc pas les doublons."
+   },
+   {
+    "h": "Ajouter des étudiants depuis un fichier CSV ou un texte",
+    "id": "csv",
+    "p": [
+     "Au lieu de coller, vous pouvez choisir un fichier d'extension `.csv` ou `.txt` dans le champ prévu ; son contenu est ajouté à la zone de saisie pour que vous le relisiez avant de cliquer sur « Ajouter ». Enregistrez votre fichier Excel au format CSV (UTF-8) afin que les noms arabes s'affichent correctement."
+    ]
+   },
+   {
+    "h": "Comment les comptes sont-ils créés ?",
+    "id": "accounts",
+    "p": [
+     "Pour chaque étudiant ajouté, un compte est créé automatiquement :"
+    ],
+    "list": [
+     "**Nom d'utilisateur :** la partie qui précède `@` dans l'e-mail, après suppression des symboles ; si elle est réservée, un chiffre est ajouté (par exemple `ahmed2`).",
+     "**Mot de passe :** huit caractères aléatoires et robustes, stockés chiffrés, et qui restent temporairement visibles pour vous jusqu'à leur envoi à l'étudiant.",
+     "**Maximum :** 500 étudiants par compte par défaut."
+    ]
+   },
+   {
+    "h": "Envoyer les identifiants de connexion aux étudiants",
+    "id": "credentials",
+    "p": [
+     "Après avoir ajouté les étudiants, cliquez sur **Envoyer les identifiants des comptes** : un message par étudiant est placé dans la file d'attente des e-mails et envoyé automatiquement, avec le nom d'utilisateur, le mot de passe et le lien de la plateforme. Une fois le message placé dans la file, le mot de passe temporaire est effacé du système et ne reste donc pas stocké en clair."
+    ],
+    "list": [
+     "**Afficher les nouveaux et les copier :** affiche les identifiants des comptes non encore envoyés pour que vous les copiiez et les distribuiez manuellement (par exemple dans le groupe des étudiants).",
+     "**Télécharger le CSV :** un fichier contenant les mêmes données, à imprimer ou à envoyer par un autre moyen."
+    ],
+    "warn": "Conservez les identifiants avant de quitter la page si vous ne les envoyez pas par e-mail, car le mot de passe ne vous est plus affiché après son envoi."
+   },
+   {
+    "h": "Le tableau des étudiants, la recherche et les filtres",
+    "id": "table",
+    "p": [
+     "Le tableau affiche chaque étudiant avec son groupe, son statut, l'état de liaison de son appareil, sa dernière connexion, son adresse IP et son nombre de présences. Utilisez le filtre par groupe ou par statut (actif/suspendu), ou recherchez par nom, nom d'utilisateur ou e-mail."
+    ]
+   },
+   {
+    "h": "Actions sur un seul étudiant",
+    "id": "actions",
+    "table": {
+     "head": [
+      "Action",
+      "Quand l'utiliser",
+      "Ce qui se passe"
+     ],
+     "rows": [
+      [
+       "Modifier",
+       "Corriger un nom ou un e-mail, ou le déplacer vers un autre groupe",
+       "Les nouvelles données sont enregistrées et la modification est consignée dans le journal d'audit."
+      ],
+      [
+       "Suspendre",
+       "Un étudiant qui abandonne ou un compte suspect",
+       "Sa session prend fin et il ne peut plus se connecter tant que vous ne le réactivez pas."
+      ],
+      [
+       "Réinitialiser l'appareil",
+       "L'étudiant a changé de téléphone ou s'est connecté depuis un autre appareil et a été bloqué",
+       "Le lien entre le compte et l'ancien appareil est supprimé, et le compte se lie au premier appareil depuis lequel il se connecte."
+      ],
+      [
+       "Nouveau mot de passe",
+       "L'étudiant a oublié le sien",
+       "Un nouveau mot de passe est généré et s'affiche pour vous ; vous pouvez l'envoyer par e-mail."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Actions groupées",
+    "id": "bulk",
+    "p": [
+     "Sélectionnez plusieurs étudiants avec les cases à cocher, puis choisissez une action dans le menu : suspendre, activer, déplacer vers un groupe ou supprimer. La suppression retire l'étudiant ainsi que ses présences, ses résultats et ses commentaires, et elle n'est possible que pour le titulaire du compte."
+    ],
+    "tip": "Avant le début de chaque semestre, déplacez les nouveaux étudiants vers leurs groupes en une seule opération plutôt que de modifier chaque étudiant séparément."
+   },
+   {
+    "h": "Questions fréquentes sur la gestion des étudiants",
+    "id": "faq",
+    "p": [
+     "**L'étudiant peut-il changer son mot de passe ?** Oui, depuis le menu « Mot de passe » après sa connexion.",
+     "**Que faire si j'ai saisi une mauvaise adresse e-mail ?** Modifiez l'e-mail de l'étudiant, puis demandez un nouveau mot de passe et envoyez-le.",
+     "**Puis-je ajouter un étudiant dans deux groupes ?** Chaque étudiant appartient à un seul groupe, et vous pouvez le déplacer à tout moment."
+    ]
+   }
+  ]
+ },
+ "doctor-attendance": {
+  "group": "doctor",
+  "icon": "check",
+  "art": "code",
+  "title": "Le système de présence : le code changeant et le suivi en direct",
+  "desc": "Tout sur la prise de présence : ouvrir la porte, régler la durée et le retard, le code changeant toutes les 30 secondes, le suivi en direct, la prolongation et la clôture, la saisie manuelle et les cas de refus.",
+  "read": "Lecture : 12 min",
+  "related": [
+   "student-attendance",
+   "anti-cheat",
+   "doctor-reports"
+  ],
+  "sections": [
+   {
+    "h": "Comment fonctionne la prise de présence ?",
+    "id": "how",
+    "art": "code",
+    "p": [
+     "La prise de présence repose sur une **porte** que vous ouvrez pour une durée déterminée. Pendant cette durée, les étudiants du groupe de la séance peuvent enregistrer leur présence depuis leur téléphone. Pour empêcher la présence par procuration ou depuis l'extérieur de la salle, la plateforme ajoute un **code de quatre chiffres qui change toutes les 30 secondes** et qui s'affiche sur votre écran uniquement ; un étudiant absent ne peut pas le connaître."
+    ]
+   },
+   {
+    "h": "Ouvrir la porte de présence",
+    "id": "open",
+    "steps": [
+     {
+      "t": "Créez la séance",
+      "d": "Depuis la page « Présence », créez une séance et choisissez le groupe (voir [la gestion des séances](/learn/doctor-courses))."
+     },
+     {
+      "t": "Cliquez sur « Ouvrir la présence »",
+      "d": "La fenêtre des paramètres s'affiche."
+     },
+     {
+      "t": "Choisissez le mode de présence",
+      "d": "Sur le site cloud, la présence est « en ligne ». Sur la version locale de la salle de TP, vous choisissez : **local** (dans le réseau de la salle), **en ligne**, ou **les deux**."
+     },
+     {
+      "t": "Définissez la durée",
+      "d": "Le nombre de minutes pendant lesquelles la porte reste ouverte ; une durée de 5 à 10 minutes est recommandée."
+     },
+     {
+      "t": "Définissez le délai de retard",
+      "d": "Si vous saisissez 5, celui qui enregistre sa présence plus de 5 minutes après l'ouverture est noté « en retard ». Laissez 0 pour désactiver le retard."
+     },
+     {
+      "t": "Activez « Code obligatoire »",
+      "d": "Toujours recommandé. La présence devient impossible sans le code affiché sur votre écran."
+     },
+     {
+      "t": "Cliquez sur « Ouvrir »",
+      "d": "Les compteurs démarrent et l'écran de présence en direct s'affiche."
+     }
+    ]
+   },
+   {
+    "h": "Le code changeant",
+    "id": "code",
+    "p": [
+     "Le code s'affiche dans la carte **Code de présence actuel** avec un compte à rebours circulaire indiquant les secondes restantes avant son changement. Projetez votre écran ou annoncez le code à voix haute. Quand l'étudiant saisit le code, le système accepte le code actuel **et le précédent** : il dispose ainsi d'un délai suffisant pour le taper, sans que celui qui le reçoit en retard puisse en profiter."
+    ],
+    "list": [
+     "Le code est dérivé d'un secret que les étudiants ne connaissent pas et de l'identifiant de la séance : il est donc impossible de le deviner.",
+     "Chaque tentative avec un code erroné est consignée dans le journal de sécurité au nom de l'étudiant.",
+     "Le nombre de tentatives de l'étudiant est limité sur des périodes de cinq minutes."
+    ],
+    "tip": "Ne photographiez pas le code et ne l'envoyez pas dans le groupe des étudiants : le but est que seuls ceux qui sont dans la salle le voient."
+   },
+   {
+    "h": "Le suivi en direct",
+    "id": "live",
+    "p": [
+     "L'écran de présence se met à jour automatiquement et affiche :"
+    ],
+    "list": [
+     "Le temps restant de la porte et le nombre de présents parmi les étudiants concernés.",
+     "La liste des **présents** avec l'heure d'enregistrement, le statut (présent/en retard) et le mode d'enregistrement, ainsi qu'un indicateur si l'enregistrement s'est fait avec le code.",
+     "La liste des **pas encore présents**, pour les appeler ou les enregistrer manuellement.",
+     "Le lien vers les quiz associés à la séance, pour les lancer après la prise de présence."
+    ]
+   },
+   {
+    "h": "Prolongation et clôture",
+    "id": "extend",
+    "p": [
+     "Si les étudiants sont en retard, cliquez sur **Prolonger** et ajoutez des minutes. À la fin, cliquez sur **Clôturer** : la porte se ferme immédiatement. Aucun étudiant ne peut enregistrer sa présence après la clôture, et l'ouverture comme la fermeture sont consignées dans le journal d'audit."
+    ]
+   },
+   {
+    "h": "Saisie manuelle et modification",
+    "id": "manual",
+    "p": [
+     "Pour enregistrer un statut vous-même, ouvrez la séance, choisissez l'étudiant puis le statut : **présent**, **en retard**, **absent** ou **excusé** ; vous pouvez ajouter une remarque, ou choisir « Annuler » pour supprimer l'enregistrement. L'enregistrement est marqué comme manuel et apparaît ainsi dans les rapports."
+    ],
+    "warn": "La modification manuelle remplace la prise de présence de l'étudiant lui-même ; elle est donc consignée à votre nom dans le journal d'audit."
+   },
+   {
+    "h": "Quand la présence d'un étudiant est-elle refusée ?",
+    "id": "denied",
+    "table": {
+     "head": [
+      "Motif",
+      "Message à l'étudiant",
+      "Ce qui est consigné pour vous"
+     ],
+     "rows": [
+      [
+       "La porte est fermée ou la séance concerne un autre groupe",
+       "La porte de présence est fermée",
+       "Avertissement : présence refusée"
+      ],
+      [
+       "Code erroné ou expiré",
+       "Le code est incorrect ou a expiré",
+       "Avertissement : code erroné"
+      ],
+      [
+       "Appareil non enregistré pour son compte",
+       "Ce compte est lié à un autre appareil",
+       "Danger : connexion depuis un appareil non enregistré"
+      ],
+      [
+       "Trop de tentatives successives",
+       "Trop de tentatives, patientez un instant",
+       "—"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Signaux d'alerte de triche pendant la présence",
+    "id": "alerts",
+    "p": [
+     "Même si la présence réussit, des alertes méritant votre attention peuvent apparaître :"
+    ],
+    "list": [
+     "**Empreinte d'appareil similaire :** lorsque deux étudiants enregistrent leur présence depuis un appareil ayant la même empreinte.",
+     "**Même adresse IP sur la version locale :** il est possible qu'un seul appareil enregistre la présence de plusieurs étudiants."
+    ]
+   },
+   {
+    "h": "Bonnes pratiques",
+    "id": "best",
+    "list": [
+     "Ouvrez la porte une fois que les étudiants sont assis, et non longtemps avant.",
+     "Gardez une durée courte (5 à 10 minutes) et prolongez-la au besoin, plutôt que de l'ouvrir pendant une demi-heure.",
+     "Affichez le code sur l'écran devant la salle et changez le plan de salle si vous soupçonnez une présence par procuration.",
+     "Consultez la liste « Pas encore présents » avant la clôture pour corriger tout problème."
+    ]
+   }
+  ]
+ }
+}

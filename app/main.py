@@ -2,7 +2,14 @@ import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Header
+import logging
+import logging.handlers
+import traceback
+import uuid
+from fastapi import FastAPI, Header, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import JSONResponse
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,7 +19,7 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import ads
+from . import ads, site
 from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
@@ -24,6 +31,28 @@ for _ext, _t in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "ima
 STATIC = Path(__file__).resolve().parent.parent / "static"
 # معرّف إصدار يتغير بتغيّر الملفات: يجبر المتصفح على تحميل JS/CSS الجديدة بدل نسخة قديمة من الكاش
 BUILD = C.VERSION + "." + str(int(max((f.stat().st_mtime for f in STATIC.rglob("*") if f.is_file()), default=0)))
+
+
+# ───────── سجل الأخطاء السري: يُكتب في logs/error.log (وفي مخرجات الخدمة) ولا يظهر للمستخدم أبداً
+LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+elog = logging.getLogger("tta.error")
+elog.setLevel(logging.ERROR)
+if not elog.handlers:
+    _fh = logging.handlers.RotatingFileHandler(LOG_DIR / "error.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")
+    _fh.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+    elog.addHandler(_fh)
+    elog.addHandler(logging.StreamHandler())
+
+GENERIC = {
+    400: "تعذّر تنفيذ الطلب، تحقق من البيانات وحاول مجدداً",
+    403: "لا تملك صلاحية لهذا الإجراء",
+    404: "المطلوب غير موجود أو تم نقله",
+    405: "هذا الإجراء غير مسموح به",
+    413: "الملف أو الطلب أكبر من المسموح",
+    422: "البيانات المُدخلة غير صالحة، تحقق منها وحاول مجدداً",
+    429: "محاولات كثيرة، انتظر قليلاً ثم حاول",
+}
 
 
 def init():
@@ -93,6 +122,40 @@ app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=
 app.add_middleware(GZipMiddleware, minimum_size=800)
 for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, ads):
     app.include_router(r.router)
+site.BUILD["v"] = BUILD
+
+
+def _err_page(code: int):
+    name = "error404.html" if code == 404 else "error500.html"
+    html = (STATIC / name).read_text(encoding="utf-8").replace("__V__", BUILD)
+    return HTMLResponse(html, status_code=code, headers={"Cache-Control": "no-store"})
+
+
+def _wants_html(request: Request) -> bool:
+    return not request.url.path.startswith(("/api/", "/static/")) and "text/html" in request.headers.get("accept", "")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exc(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 404 and _wants_html(request):
+        return _err_page(404)
+    # رسائلنا العربية المقصودة تُعرض كما هي؛ أي رسالة تقنية افتراضية تُستبدل بجملة توضيحية
+    d = exc.detail if (isinstance(exc.detail, str) and any("\u0600" <= c <= "\u06ff" for c in exc.detail)) else GENERIC.get(exc.status_code, "تعذّر إتمام الطلب")
+    return JSONResponse({"detail": d}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
+@app.exception_handler(RequestValidationError)
+async def val_exc(request: Request, exc: RequestValidationError):
+    return JSONResponse({"detail": GENERIC[422]}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def any_exc(request: Request, exc: Exception):
+    ref = uuid.uuid4().hex[:8]
+    elog.error("ref=%s %s %s\n%s", ref, request.method, request.url.path, "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+    if _wants_html(request):
+        return _err_page(500)
+    return JSONResponse({"detail": f"حدث خطأ غير متوقع، حاول مرة أخرى بعد قليل. (رمز المرجع {ref})"}, status_code=500)
 
 
 @app.middleware("http")
@@ -140,4 +203,6 @@ def ads_txt():
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
-    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /api/\n")
+    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
+
+app.include_router(site.router)

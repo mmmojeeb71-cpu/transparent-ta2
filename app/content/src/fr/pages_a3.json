@@ -1,0 +1,372 @@
+{
+ "doctor-quizzes": {
+  "group": "doctor",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Créer des quiz : questions, options et lancement de l'évaluation",
+  "desc": "Explication détaillée des formats de rédaction des questions et de leur import depuis Word, PDF, CSV et JSON, ainsi que de toutes les options du quiz : temps, mélange, retour en arrière, résultats, réussite et infractions.",
+  "read": "Lecture : 13 min",
+  "related": [
+   "doctor-monitoring",
+   "student-quiz",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "Le principe du quiz dans la plateforme",
+    "id": "idea",
+    "art": "quiz",
+    "p": [
+     "Le quiz est une évaluation courte rattachée à une séance. Les étudiants y accèdent depuis leur téléphone pendant une durée que vous fixez ; la réponse à chaque question est enregistrée sur le serveur au moment où elle est choisie, puis corrigée automatiquement, et les résultats apparaissent dans les rapports. Le système accepte les questions à **choix multiples** et les questions **vrai/faux**."
+    ]
+   },
+   {
+    "h": "Étapes de création d'un quiz",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Ouvrez la page des quiz",
+      "d": "Cliquez sur « Quiz », puis sur la section « Nouveau quiz »."
+     },
+     {
+      "t": "Choisissez la séance",
+      "d": "Le quiz est rattaché à une séance, et la présence de l'étudiant à cette séance est prise en compte si vous exigez la présence."
+     },
+     {
+      "t": "Saisissez le titre et la durée",
+      "d": "La durée est en minutes, par exemple 10 minutes."
+     },
+     {
+      "t": "Définissez le nombre de questions affichées (facultatif)",
+      "d": "Si la banque de questions en compte 30 et que vous saisissez 10, chaque étudiant reçoit 10 questions aléatoires différentes."
+     },
+     {
+      "t": "Ajoutez les questions",
+      "d": "Collez le texte ou importez un fichier, puis cliquez sur « Ajouter depuis le texte/fichier » et vérifiez l'aperçu."
+     },
+     {
+      "t": "Réglez les options",
+      "d": "Consultez la section des options ci-dessous."
+     },
+     {
+      "t": "Enregistrez, puis lancez",
+      "d": "Cliquez sur « Enregistrer le quiz », puis, depuis « Tous les quiz », cliquez sur « Démarrer » au moment de l'évaluation."
+     }
+    ]
+   },
+   {
+    "h": "Formats de rédaction des questions",
+    "id": "format",
+    "p": [
+     "La méthode la plus simple est le texte formaté. Écrivez chaque question dans un bloc distinct, séparé par une ligne vide :"
+    ],
+    "list": [
+     "`Q: Quelle est la capitale de l'Égypte ?`",
+     "`A) Le Caire`",
+     "`B) Alexandrie`",
+     "`C) Assouan`",
+     "`Answer: A`"
+    ],
+    "tip": "La réponse peut être une lettre (A ou B), un numéro à partir de 1, ou le texte de l'option elle-même. Une question vrai/faux s'écrit avec deux options ou sans option, et la réponse est « vrai » ou « faux »."
+   },
+   {
+    "h": "Importer les questions depuis un fichier",
+    "id": "upload",
+    "p": [
+     "Vous pouvez importer des questions depuis des fichiers aux formats suivants : **TXT**, **CSV**, **JSON**, **Word (DOCX)** et **PDF** (texte, non numérisé). Après l'import, un aperçu s'affiche pour que vous corrigiez toute question mal comprise, et vous pouvez ajouter plusieurs fichiers au même quiz."
+    ],
+    "warn": "Si le message « Impossible de déterminer la bonne réponse » s'affiche, vérifiez la question indiquée : le plus souvent, la ligne de réponse est absente ou ne correspond à aucune option."
+   },
+   {
+    "h": "Les options du quiz en détail",
+    "id": "options",
+    "table": {
+     "head": [
+      "Option",
+      "Valeurs",
+      "Ce qu'elle fait"
+     ],
+     "rows": [
+      [
+       "Mode de chronométrage",
+       "Temps global / temps par question",
+       "Avec le temps global, l'étudiant circule librement pendant la durée. Avec « par question », le temps est réparti à parts égales et le retour en arrière comme le changement de réponse sont interdits."
+      ],
+      [
+       "Mélange des questions",
+       "Activé/désactivé",
+       "Un ordre différent pour chaque étudiant, mais qui reste le même pour lui s'il rouvre la page."
+      ],
+      [
+       "Mélange des options",
+       "Activé/désactivé",
+       "Mélange l'ordre des options des choix multiples (sans mélanger les questions vrai/faux)."
+      ],
+      [
+       "Autoriser le retour en arrière",
+       "Activé/désactivé",
+       "Désactivé automatiquement avec le temps par question."
+      ],
+      [
+       "Afficher le résultat",
+       "Immédiatement / après la clôture / ne pas afficher",
+       "Quand l'étudiant voit sa note."
+      ],
+      [
+       "Seuil de réussite",
+       "0–100",
+       "Par défaut 50 %."
+      ],
+      [
+       "Nombre maximal d'infractions",
+       "0 ou plus",
+       "Une fois atteint, le quiz est rendu automatiquement. Par défaut 3 ; 0 désactive la clôture automatique."
+      ],
+      [
+       "Exiger la présence",
+       "Activé/désactivé",
+       "L'étudiant ne peut pas commencer le quiz avant d'avoir enregistré sa présence à la séance."
+      ],
+      [
+       "Envoyer le résultat par e-mail",
+       "Activé/désactivé",
+       "L'étudiant reçoit un e-mail avec sa note (selon l'option d'affichage)."
+      ],
+      [
+       "Délai d'entrée",
+       "Minutes",
+       "Le temps pendant lequel l'étudiant peut commencer sa tentative après le démarrage du quiz. Laissé à 0, il correspond à la durée du quiz."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Démarrer et arrêter le quiz",
+    "id": "start",
+    "p": [
+     "Dans la liste « Tous les quiz », cliquez sur **Démarrer** pour que le quiz apparaisse aux étudiants du groupe sur leur page d'accueil. Un seul quiz peut être actif à la fois ; en démarrer un autre arrête le précédent. Cliquez sur **Arrêter** pour fermer l'accès : plus aucun étudiant ne peut commencer, et les réponses déjà enregistrées de ceux qui étaient en train de passer le quiz sont conservées."
+    ]
+   },
+   {
+    "h": "Résultats et gestion des tentatives",
+    "id": "results",
+    "p": [
+     "Cliquez sur le quiz pour afficher les résultats : la note, le pourcentage, la réussite, le temps passé, le nombre d'infractions et le score de risque. Vous disposez de deux actions pour traiter les tentatives :"
+    ],
+    "list": [
+     "**Réinitialiser la tentative (reset) :** supprime la tentative de l'étudiant pour qu'il recommence ; adaptée aux incidents techniques.",
+     "**Invalider la tentative :** met la note à zéro et conserve l'enregistrement pour examen ; adaptée aux cas de triche avérés."
+    ]
+   },
+   {
+    "h": "Conseils pour un quiz réussi",
+    "id": "tips",
+    "list": [
+     "Essayez le quiz avec un compte d'étudiant de test avant l'évaluation réelle.",
+     "Faites en sorte que la banque de questions soit plus grande que le nombre affiché, pour que les questions diffèrent d'un étudiant à l'autre.",
+     "Activez le mélange des questions et des options ainsi que le temps par question dans les évaluations sensibles.",
+     "Prévenez les étudiants à l'avance que quitter la page compte comme une infraction."
+    ]
+   }
+  ]
+ },
+ "doctor-monitoring": {
+  "group": "doctor",
+  "icon": "shield",
+  "art": "monitor",
+  "title": "Surveillance en direct du quiz, score de risque et détection de similarité",
+  "desc": "Comment lire l'écran de surveillance pendant l'évaluation, ce que signifie le score de risque et ses causes, comment traiter les paires de mauvaises réponses identiques et quand invalider une tentative.",
+  "read": "Lecture : 9 min",
+  "related": [
+   "anti-cheat",
+   "doctor-quizzes",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "L'écran de surveillance",
+    "id": "screen",
+    "art": "monitor",
+    "p": [
+     "Pendant le quiz, ouvrez **Surveillance** pour n'importe quel quiz afin de voir un tableau qui se met à jour automatiquement pour chaque étudiant : combien de questions il a traitées, depuis combien de secondes est arrivé son dernier signal de connexion, le nombre d'infractions, de coupures et de tentatives de copie, ainsi que le score de risque et ses causes."
+    ]
+   },
+   {
+    "h": "Le score de risque et son calcul",
+    "id": "score",
+    "p": [
+     "Le score de risque est un nombre de 0 à 100 qui cumule plusieurs indicateurs ; la cause de chaque point s'affiche à côté pour que vous puissiez la vérifier vous-même, sans boîte noire :"
+    ],
+    "table": {
+     "head": [
+      "Indicateur",
+      "Maximum",
+      "Quand il augmente"
+     ],
+     "rows": [
+      [
+       "Infractions de sortie de la page",
+       "40",
+       "Changement de fenêtre ou d'onglet, ou sortie du plein écran."
+      ],
+      [
+       "Perte de connexion",
+       "18",
+       "Le signal de connexion s'interrompt pendant plus de 25 secondes."
+      ],
+      [
+       "Réponses ultra-rapides",
+       "20",
+       "Plus de 40 % des réponses en moins de 1,2 seconde par question."
+      ],
+      [
+       "Plusieurs onglets",
+       "20",
+       "Ouverture du quiz dans une autre fenêtre pendant une tentative en cours."
+      ],
+      [
+       "Copier/coller et raccourcis",
+       "12",
+       "Tentatives de copie, de coupe, de menu contextuel ou de raccourcis."
+      ],
+      [
+       "Changement d'IP",
+       "12",
+       "L'adresse réseau change pendant l'évaluation."
+      ],
+      [
+       "Changement d'empreinte d'appareil",
+       "10",
+       "L'empreinte du navigateur a changé pendant la tentative."
+      ],
+      [
+       "Similarité des mauvaises réponses",
+       "30",
+       "Mauvaises réponses identiques à celles d'un ou plusieurs camarades."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Les niveaux de risque",
+    "id": "levels",
+    "p": [
+     "Le score est coloré selon sa valeur : **faible** en dessous de 25, **moyen** de 25 à 49 et **élevé** à partir de 50. Lorsqu'une tentative est rendue avec un score élevé, vous recevez un message d'alerte et elle est consignée dans le journal de sécurité avec une gravité élevée."
+    ],
+    "warn": "Le score de risque est un indicateur à examiner, pas un verdict. Il peut monter à cause d'une mauvaise connexion Internet (coupures) ou d'un changement de réseau : lisez donc les causes avant toute décision."
+   },
+   {
+    "h": "Détection de similarité des mauvaises réponses",
+    "id": "pairs",
+    "p": [
+     "Si deux étudiants se trompent à au moins trois questions **et choisissent la même mauvaise option** dans une forte proportion, c'est un indicateur plus fort que la concordance des bonnes réponses, car tout le monde peut connaître les bonnes réponses. Les paires suspectes apparaissent dans un tableau distinct, avec le taux de concordance et l'indication si les deux ont rendu leur copie à peu d'intervalle ou depuis le même réseau."
+    ]
+   },
+   {
+    "h": "Que faire en cas de suspicion ?",
+    "id": "act",
+    "steps": [
+     {
+      "t": "Examinez les causes",
+      "d": "Ouvrez le détail du score de risque et regardez quels indicateurs y ont contribué."
+     },
+     {
+      "t": "Comparez avec le contexte",
+      "d": "La mauvaise connexion Internet est-elle évidente ? Les deux étudiants étaient-ils assis côte à côte ?"
+     },
+     {
+      "t": "Prenez la mesure",
+      "d": "Invalider la tentative pour la mettre à zéro, la réinitialiser pour refaire l'évaluation, ou vous contenter de surveiller."
+     },
+     {
+      "t": "Documentez",
+      "d": "Chaque action est consignée dans le journal d'audit avec votre nom et l'heure."
+     }
+    ]
+   }
+  ]
+ },
+ "doctor-materials": {
+  "group": "doctor",
+  "icon": "link",
+  "art": "materials",
+  "title": "Supports pédagogiques, liens et commentaires",
+  "desc": "Comment mettre en ligne des fichiers, des vidéos et des liens et les associer aux matières, contrôler le téléchargement, gérer les commentaires et partager des liens Discord et Telegram avec vos étudiants.",
+  "read": "Lecture : 8 min",
+  "related": [
+   "student-materials",
+   "doctor-permissions",
+   "doctor-courses"
+  ],
+  "sections": [
+   {
+    "h": "Les types de supports",
+    "id": "types",
+    "art": "materials",
+    "p": [
+     "La page **Supports** prend en charge trois types de contenu :"
+    ],
+    "list": [
+     "**Fichier :** document, présentation, image ou archive, de 25 Mo au maximum par défaut.",
+     "**Vidéo YouTube :** un lien affiché en intégré pour l'étudiant.",
+     "**Lien :** toute page web commençant par `http` ou `https`."
+    ]
+   },
+   {
+    "h": "Mettre en ligne un support",
+    "id": "upload",
+    "steps": [
+     {
+      "t": "Choisissez la matière",
+      "d": "Créez d'abord la matière si elle n'existe pas."
+     },
+     {
+      "t": "Saisissez le titre",
+      "d": "Un nom clair, par exemple « Résumé de la séance 3 »."
+     },
+     {
+      "t": "Choisissez le type",
+      "d": "Fichier, YouTube ou lien."
+     },
+     {
+      "t": "Définissez l'autorisation de téléchargement",
+      "d": "Vous pouvez empêcher les étudiants de télécharger tout en laissant le support consultable."
+     },
+     {
+      "t": "Cliquez sur « Mettre en ligne »",
+      "d": "Le support apparaît pour tous les étudiants du groupe associé à la matière."
+     }
+    ],
+    "warn": "Les fichiers exécutables et les pages web (comme exe, bat, html et js) ne sont pas acceptés, afin de préserver la sécurité des étudiants."
+   },
+   {
+    "h": "Qui peut télécharger ?",
+    "id": "download",
+    "p": [
+     "Le titulaire du compte et la personne qui a mis le support en ligne peuvent toujours le télécharger. L'étudiant, lui, a besoin que le support soit téléchargeable et de disposer de la permission **Télécharger les fichiers** ; vous pouvez l'accorder à tous les étudiants, à un groupe ou à un étudiant en particulier (voir les [permissions](/learn/doctor-permissions))."
+    ]
+   },
+   {
+    "h": "Les commentaires",
+    "id": "comments",
+    "p": [
+     "Les étudiants peuvent écrire des commentaires (jusqu'à 1000 caractères) sous chaque support ; l'étudiant supprime lui-même son commentaire, et vous pouvez supprimer n'importe lequel. Vous pouvez désactiver complètement les commentaires depuis les paramètres. Pour éviter les abus, le nombre de commentaires par minute est limité."
+    ]
+   },
+   {
+    "h": "Les liens de communication",
+    "id": "links",
+    "p": [
+     "Dans la section **Liens de communication**, ajoutez des liens de groupes Discord, Telegram, WhatsApp ou tout autre lien, et associez-les à un support ou à un groupe pour qu'ils n'apparaissent qu'aux étudiants concernés."
+    ]
+   },
+   {
+    "h": "Remarque sur le stockage",
+    "id": "storage",
+    "p": [
+     "Sur l'hébergement gratuit, les fichiers mis en ligne peuvent ne pas être conservés après un redémarrage du serveur. Pour les supports importants, nous vous conseillons d'utiliser des liens YouTube ou Google Drive plutôt qu'un téléversement direct."
+    ]
+   }
+  ]
+ }
+}

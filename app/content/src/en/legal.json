@@ -1,0 +1,349 @@
+{
+ "about": {
+  "title": "About Us",
+  "desc": "Learn about the vision and mission of Transparent TA, what we believe about transparent education, and how we build tools that serve instructors, TAs, and students.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Our vision",
+    "id": "vision",
+    "art": "roles",
+    "p": [
+     "We believe good education is built on trust, and trust needs transparency. **Transparent TA** was designed to make everyday lab work (attendance, short assessments, and follow-up) faster, clearer, and fairer, so teachers spend their time teaching instead of handling paperwork and spreadsheets, and students can be confident their records are accurate."
+    ]
+   },
+   {
+    "h": "Our mission",
+    "id": "mission",
+    "list": [
+     "Simplify attendance and quizzes for TAs and instructors, with tools that put Arabic first.",
+     "Raise the integrity of short tests without compromising student privacy.",
+     "Offer the platform in multiple languages to serve teachers and students around the world.",
+     "Transparency: every action leaves a record, and every decision rests on evidence that can be reviewed."
+    ]
+   },
+   {
+    "h": "What do we offer?",
+    "id": "what",
+    "p": [
+     "A complete platform that includes: accounts for TAs and instructors with isolated workspaces, attendance with a rotating code, quizzes protected by live monitoring and a risk score, learning materials and comments, exportable reports, and an audit log with security alerts. For detailed guides, visit the [Learning Center](/learn)."
+    ]
+   },
+   {
+    "h": "Our principles",
+    "id": "principles",
+    "list": [
+     "**Privacy first:** no camera, no microphone, and no geolocation.",
+     "**Fairness:** suspicion indicators are evidence for review, not automated verdicts.",
+     "**Simplicity:** it works in the browser on any phone.",
+     "**Candor:** we state the limits of every feature clearly."
+    ]
+   },
+   {
+    "h": "Get in touch",
+    "id": "contact",
+    "p": [
+     "We would love to hear your feedback and suggestions. Write to us from the [Contact Us](/contact) page."
+    ]
+   }
+  ]
+ },
+ "contact": {
+  "title": "Contact Us",
+  "desc": "Write to the Transparent TA team for technical support, suggestions, data deletion requests, or any other inquiry.",
+  "art": "",
+  "sections": [
+   {
+    "h": "How can we help?",
+    "id": "how",
+    "art": "globe",
+    "p": [
+     "We welcome your questions, suggestions, and reports. Write to us using the form below, and we will reply to your email as soon as possible, usually within two business days."
+    ]
+   },
+   {
+    "h": "Before you write to us",
+    "id": "before",
+    "list": [
+     "Check the [FAQ](/faq) and [Troubleshooting](/learn/troubleshooting); you may find your answer right away.",
+     "Include your username (never write your password), the time the problem occurred, and the text of the message you saw.",
+     "For data deletion requests, write the email registered on the account so we can verify you."
+    ]
+   },
+   {
+    "h": "The form",
+    "id": "form",
+    "p": [
+     "Fill in the following fields, then click \"Send\"."
+    ]
+   }
+  ]
+ },
+ "privacy": {
+  "title": "Privacy Policy",
+  "desc": "This policy explains what data Transparent TA collects, why, how we protect it, and your rights to access, correct, and delete it.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Introduction",
+    "id": "intro",
+    "p": [
+     "Transparent TA respects your privacy. This policy explains what data we collect when you use the platform, how we use it, with whom we share it, and what choices you have. By using the platform you agree to what is stated here. If you do not agree, please do not use it."
+    ]
+   },
+   {
+    "h": "Data we collect",
+    "id": "collect",
+    "table": {
+     "head": [
+      "Category",
+      "Examples",
+      "Purpose"
+     ],
+     "rows": [
+      [
+       "Account data",
+       "Name, username, email, institution, encrypted password",
+       "Creating the account, signing in, and communication."
+      ],
+      [
+       "Student data (entered by the TA)",
+       "Name, email, cohort",
+       "Managing the course and sending sign-in details."
+      ],
+      [
+       "Educational usage data",
+       "Attendance status and time, quiz answers and scores, comments",
+       "Providing the service and reports."
+      ],
+      [
+       "Technical data",
+       "IP address, browser and system type, device identifier, approximate browser fingerprint, activity times",
+       "Security, preventing cheating, and diagnosing faults."
+      ],
+      [
+       "Error logs",
+       "Technical details of errors without sensitive content",
+       "Fixing problems."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Data we do not collect",
+    "id": "notcollect",
+    "list": [
+     "We do not use the camera, the microphone, or geolocation.",
+     "We do not collect banking payment data within the platform.",
+     "We do not sell your personal data."
+    ]
+   },
+   {
+    "h": "How we use data",
+    "id": "use",
+    "list": [
+     "Operating the platform and providing attendance, quizzes, and reports.",
+     "Protecting accounts and detecting misuse and cheating.",
+     "Sending service messages (activation, sign-in details, results, and security alerts).",
+     "Improving performance and fixing errors."
+    ]
+   },
+   {
+    "h": "Cookies and local storage",
+    "id": "cookies",
+    "p": [
+     "We use storage technologies in your browser to run the platform: the session token, the device identifier, and appearance and language preferences. Advertising networks may also use their own cookies to display ads and measure their performance (see below). You can delete this data from your browser settings, but some features (such as signing in) may stop working."
+    ]
+   },
+   {
+    "h": "Advertising and third parties",
+    "id": "third",
+    "p": [
+     "The platform may display ads through third-party advertising networks, and these networks may use cookies and identifiers to show relevant ads and measure performance, under their own policies. We do not share student data, grades, or account data with them. Ads are never shown during attendance or during a quiz."
+    ],
+    "list": [
+     "The hosting and database provider, to store your data.",
+     "The email provider, to send messages.",
+     "Advertising networks, to display ads (if enabled)."
+    ]
+   },
+   {
+    "h": "Data sharing",
+    "id": "share",
+    "p": [
+     "We do not share your personal data except: (1) with service providers who operate the platform on our behalf and only to the extent necessary, (2) when legally required, or (3) to protect our rights and the security of users. Student data is visible only to the TA who owns their workspace."
+    ]
+   },
+   {
+    "h": "Retention and deletion",
+    "id": "retention",
+    "p": [
+     "We keep account data for as long as the account is active. You can request deletion of your account and data (and your students' data if you are a TA) from the [Contact Us](/contact) page, and we will carry out the request within a reasonable time after verifying your identity. We may keep backups for a short period or as required by law."
+    ]
+   },
+   {
+    "h": "Security",
+    "id": "security",
+    "p": [
+     "We protect your data with password encryption, an encrypted connection (HTTPS), isolation of each TA's data, limits on attempts, and an audit log. Even so, no method of transmission or storage is completely secure, and we recommend a strong password and signing out of public devices."
+    ]
+   },
+   {
+    "h": "Your rights",
+    "id": "rights",
+    "list": [
+     "Access and correct your data.",
+     "Request its deletion or restriction of its use.",
+     "Object to certain processing.",
+     "Withdraw your consent at any time."
+    ]
+   },
+   {
+    "h": "Children",
+    "id": "children",
+    "p": [
+     "The platform is intended for universities, institutes, and similar educational institutions. If your students are minors, the responsibility for obtaining parental consent under local laws lies with the educational institution and the teacher."
+    ]
+   },
+   {
+    "h": "Changes and contact",
+    "id": "changes",
+    "p": [
+     "We may update this policy, and the date of the last update is shown below. For inquiries, write to us from [Contact Us](/contact)."
+    ],
+    "tip": "Last updated: October 1, 2026."
+   }
+  ]
+ },
+ "terms": {
+  "title": "Terms of Service",
+  "desc": "The terms governing your use of Transparent TA: accounts, acceptable use, teacher and student responsibilities, disclaimers of warranties, and limits of liability.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Acceptance",
+    "id": "accept",
+    "p": [
+     "By using the platform or creating an account on it, you acknowledge that you have read these terms and agree to them. If you are using it on behalf of an institution, you acknowledge that you have the authority to bind it."
+    ]
+   },
+   {
+    "h": "Accounts",
+    "id": "accounts",
+    "list": [
+     "Your information must be accurate, you must keep your password confidential, and you are responsible for everything done through your account.",
+     "The TA creates student accounts and is responsible for the accuracy and distribution of that data.",
+     "We reserve the right to suspend accounts that violate these terms."
+    ]
+   },
+   {
+    "h": "Acceptable use",
+    "id": "acceptable",
+    "p": [
+     "The following are prohibited: attempting to hack or disrupt the platform, using someone else's account, proxy attendance, cheating on tests or helping others cheat, uploading harmful content or content that is unlawful or infringes the rights of others, and misusing comments. Violations are logged, and accounts may be suspended."
+    ]
+   },
+   {
+    "h": "Teacher responsibilities",
+    "id": "teacher",
+    "list": [
+     "Obtain the consents required to process your students' data under the laws of your country and institution.",
+     "Review suspicion indicators fairly before any disciplinary action; they are supporting evidence, not a final verdict.",
+     "Upload only content you have the right to publish."
+    ]
+   },
+   {
+    "h": "Content",
+    "id": "content",
+    "p": [
+     "You retain the rights to the content you upload. You grant us a limited license to host it and display it only to the users of your workspace, for the purpose of providing the service. The rights to the platform, its design, and its code remain with their owners."
+    ]
+   },
+   {
+    "h": "Advertising",
+    "id": "ads",
+    "p": [
+     "The platform may display ads from third parties. We are not responsible for the content of the ads or the sites they lead to."
+    ]
+   },
+   {
+    "h": "Service availability",
+    "id": "availability",
+    "p": [
+     "We strive for continuous availability, but we do not guarantee that the service will be uninterrupted or error-free, and it may be unavailable for maintenance. We advise you to export your reports regularly."
+    ]
+   },
+   {
+    "h": "Disclaimer of warranties and limitation of liability",
+    "id": "liability",
+    "p": [
+     "The platform is provided \"as is\" without express or implied warranties. To the extent permitted by law, we are not liable for indirect or consequential damages, or for loss of data or grades resulting from use of the platform."
+    ]
+   },
+   {
+    "h": "Account termination",
+    "id": "termination",
+    "p": [
+     "You may stop using the platform and request deletion of your account at any time. We may suspend or terminate an account that violates these terms."
+    ]
+   },
+   {
+    "h": "Amendments and governing law",
+    "id": "changes",
+    "p": [
+     "We may amend these terms, and your continued use after an amendment constitutes acceptance of it. These terms are governed by the laws in force in the country of the platform's operator. To get in touch: [Contact Us](/contact)."
+    ],
+    "tip": "Last updated: October 1, 2026."
+   }
+  ]
+ },
+ "disclaimer": {
+  "title": "Disclaimer",
+  "desc": "Important clarifications about the limits of the anti-cheating tools, the accuracy of reports, and external content, links, and ads in Transparent TA.",
+  "art": "",
+  "sections": [
+   {
+    "h": "Supporting tools, not replacements",
+    "id": "tool",
+    "p": [
+     "Transparent TA is a tool that helps teachers with attendance and short assessments. It does not replace the teacher's professional judgment or the institution's academic policies."
+    ]
+   },
+   {
+    "h": "Limits of cheating detection",
+    "id": "cheat",
+    "p": [
+     "Anti-cheating indicators, the risk score, and similarity detection are **indicative evidence**. They may produce false alarms (for example, from a poor internet connection) or miss cases of cheating. No penalty should be imposed on the basis of a single indicator without human review and hearing the student. We do not guarantee 100% prevention of cheating."
+    ]
+   },
+   {
+    "h": "Accuracy of reports and grades",
+    "id": "accuracy",
+    "p": [
+     "We do our best to ensure accurate grading and reports, but the teacher is responsible for reviewing results before officially approving them, and for keeping backups of their data."
+    ]
+   },
+   {
+    "h": "Educational content and links",
+    "id": "links",
+    "p": [
+     "Materials and links are uploaded by the teachers themselves, and we are not responsible for their accuracy, their copyright status, or the external sites they lead to."
+    ]
+   },
+   {
+    "h": "Advertising",
+    "id": "ads",
+    "p": [
+     "Ads from third parties may appear. Their presence does not imply our endorsement of the advertised product, and we do not control their content."
+    ]
+   },
+   {
+    "h": "No professional advice",
+    "id": "advice",
+    "p": [
+     "The content of the Learning Center and the blog is for general information and does not constitute official legal or educational advice."
+    ]
+   }
+  ]
+ }
+}

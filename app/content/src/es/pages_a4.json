@@ -1,0 +1,347 @@
+{
+ "doctor-reports": {
+  "group": "doctor",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Informes y exportación: asistencia, resultados y análisis de preguntas",
+  "desc": "Conoce todos los informes de la plataforma, cómo abrirlos, filtrarlos y exportarlos a Excel, CSV y PDF, y cuándo conviene usar cada uno.",
+  "read": "Lectura de 8 minutos",
+  "related": [
+   "doctor-security",
+   "doctor-permissions",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "El centro de informes",
+    "id": "center",
+    "art": "reports",
+    "p": [
+     "El **centro de informes** reúne informes listos que se generan a partir de tus datos en el momento de pedirlos, así que no hace falta calcular nada a mano. Elige el informe, define los filtros (grupo, sesión, cuestionario o estudiante) y después consúltalo o expórtalo."
+    ]
+   },
+   {
+    "h": "Lista de informes",
+    "id": "list",
+    "table": {
+     "head": [
+      "Informe",
+      "Qué muestra",
+      "Cuándo usarlo"
+     ],
+     "rows": [
+      [
+       "Resumen general del sistema",
+       "Número de estudiantes, sesiones y porcentajes de asistencia",
+       "Una visión rápida del cuatrimestre."
+      ],
+      [
+       "Tabla global",
+       "Asistencia y cuestionarios de cada estudiante en una sola tabla",
+       "Seguimiento de las notas finales."
+      ],
+      [
+       "Datos completos de los estudiantes",
+       "Nombres, grupos, estados y último acceso",
+       "Revisión de las listas."
+      ],
+      [
+       "Ficha del estudiante",
+       "Todo lo relativo a un solo estudiante",
+       "Una reunión con un estudiante o una reclamación."
+      ],
+      [
+       "Tabla de asistencia y ausencias",
+       "Matriz de estudiantes × sesiones",
+       "Porcentajes de ausencia y avisos."
+      ],
+      [
+       "Registro de asistencia detallado",
+       "Hora y medio de cada registro",
+       "Verificación de casos concretos."
+      ],
+      [
+       "Resumen de cuestionarios",
+       "Medias y porcentajes de aprobados por cuestionario",
+       "Evaluar el nivel del grupo."
+      ],
+      [
+       "Resultados detallados de los cuestionarios",
+       "Nota, tiempo, infracciones y riesgo de cada intento",
+       "Revisión del cuestionario y de las reclamaciones."
+      ],
+      [
+       "Análisis de preguntas",
+       "Porcentaje de respuestas correctas por pregunta",
+       "Detectar preguntas difíciles o erróneas."
+      ],
+      [
+       "Actividad de los materiales didácticos",
+       "Descargas y comentarios de cada material",
+       "Medir la participación de los estudiantes."
+      ],
+      [
+       "Registro de seguridad, de accesos y de permisos",
+       "Eventos de seguridad, accesos y permisos concedidos",
+       "Auditoría y revisión."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Filtrado y visualización",
+    "id": "filter",
+    "p": [
+     "Al elegir el informe aparecen las herramientas de filtrado que le corresponden. Pulsa «Ver» para consultarlo en una tabla desplazable; en el móvil, las filas se convierten en tarjetas fáciles de leer."
+    ]
+   },
+   {
+    "h": "Exportación",
+    "id": "export",
+    "steps": [
+     {
+      "t": "Excel",
+      "d": "Un archivo .xlsx con formato, con encabezados fijos y filtros, listo para editar."
+     },
+     {
+      "t": "CSV",
+      "d": "Texto separado por comas que se abre en cualquier programa, con codificación UTF-8 para que los caracteres se vean correctamente."
+     },
+     {
+      "t": "PDF / impresión",
+      "d": "Abre la página del informe y pulsa «Imprimir / Guardar como PDF» en el navegador."
+     },
+     {
+      "t": "Paquete con todos los informes",
+      "d": "Un único archivo de Excel con varias hojas, una por informe."
+     }
+    ]
+   },
+   {
+    "h": "Privacidad de los informes",
+    "id": "privacy",
+    "p": [
+     "Los informes de seguridad, de accesos y de permisos solo los ve el titular de la cuenta. El estudiante con el permiso delegado «Ver informes» solo ve los informes generales."
+    ],
+    "tip": "Cada exportación queda anotada en el registro de auditoría, así que puedes saber quién exportó cada informe y cuándo."
+   }
+  ]
+ },
+ "doctor-permissions": {
+  "group": "doctor",
+  "icon": "key",
+  "art": "roles",
+  "title": "Conceder permisos a estudiantes y colaboradores",
+  "desc": "Cómo delegar permisos concretos y temporales en estudiantes o grupos, como subir materiales, descargar archivos o moderar comentarios, y cómo retirarlos.",
+  "read": "Lectura de 6 minutos",
+  "related": [
+   "doctor-security",
+   "doctor-materials",
+   "doctor-students"
+  ],
+  "sections": [
+   {
+    "h": "¿Para qué sirven los permisos?",
+    "id": "why",
+    "p": [
+     "Quizá quieras que te ayude un estudiante destacado o el delegado del grupo, o permitir que un grupo entero descargue determinados archivos. La página de **permisos** lo hace posible sin dar a nadie el acceso completo a tu cuenta."
+    ]
+   },
+   {
+    "h": "Permisos disponibles",
+    "id": "list",
+    "table": {
+     "head": [
+      "Permiso",
+      "Qué permite"
+     ],
+     "rows": [
+      [
+       "Gestionar estudiantes y grupos",
+       "Añadir, editar, suspender y trasladar estudiantes"
+      ],
+      [
+       "Gestionar el pase de lista",
+       "Crear sesiones, abrir el pase de lista y modificar la asistencia"
+      ],
+      [
+       "Gestionar cuestionarios",
+       "Crear cuestionarios, iniciarlos y supervisarlos"
+      ],
+      [
+       "Subir materiales y enlaces",
+       "Añadir archivos, vídeos y enlaces"
+      ],
+      [
+       "Descargar archivos",
+       "Descargar los materiales descargables"
+      ],
+      [
+       "Eliminar comentarios",
+       "Moderar los comentarios"
+      ],
+      [
+       "Ver informes",
+       "Consultar los informes generales"
+      ],
+      [
+       "Exportar informes",
+       "Descargar los informes"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Conceder un permiso",
+    "id": "grant",
+    "steps": [
+     {
+      "t": "Abre la página de permisos",
+      "d": "Elige «Conceder permiso»."
+     },
+     {
+      "t": "Elige el permiso",
+      "d": "De la lista."
+     },
+     {
+      "t": "Define el ámbito",
+      "d": "Un estudiante concreto, un grupo o todos los estudiantes."
+     },
+     {
+      "t": "Define la duración",
+      "d": "En horas (por ejemplo, 24 para un día) o déjala permanente."
+     },
+     {
+      "t": "Añade una nota",
+      "d": "Opcional, para recordar por qué lo concediste."
+     },
+     {
+      "t": "Guarda",
+      "d": "Aparece en «Permisos actuales»."
+     }
+    ]
+   },
+   {
+    "h": "Retirada y revisión",
+    "id": "revoke",
+    "p": [
+     "Puedes retirar cualquier permiso con un solo clic desde la lista, y los temporales caducan automáticamente. Cada concesión o retirada queda anotada en el registro de seguridad con gravedad «aviso» para que puedas revisarla más adelante."
+    ],
+    "warn": "Los permisos sensibles (gestión de estudiantes, del pase de lista y de los cuestionarios) implican que el estudiante puede afectar a tus datos. Concédelos por el menor tiempo posible y a una persona de tu confianza."
+   }
+  ]
+ },
+ "doctor-security": {
+  "group": "doctor",
+  "icon": "lock",
+  "art": "lock",
+  "title": "Seguridad, alertas y registro de auditoría",
+  "desc": "Entiende la protección de la cuenta, el registro de eventos y su filtrado, las alertas por correo y cómo revisar y gestionar un acceso sospechoso.",
+  "read": "Lectura de 9 minutos",
+  "related": [
+   "doctor-reports",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Capas de protección",
+    "id": "layers",
+    "art": "lock",
+    "p": [
+     "Varias capas trabajan juntas para proteger tu cuenta y los datos de tus estudiantes:"
+    ],
+    "list": [
+     "Las contraseñas se almacenan cifradas con un algoritmo robusto y nunca se vuelven a mostrar.",
+     "Bloqueo temporal de la cuenta durante 10 minutos tras 5 intentos fallidos.",
+     "Una sola sesión activa por cuenta: un nuevo acceso cierra el anterior.",
+     "Aislamiento total entre los datos de los distintos ayudantes.",
+     "Límites en el número de solicitudes que protegen frente a los intentos de adivinar contraseñas y a la saturación.",
+     "Cabeceras de seguridad del navegador que impiden la incrustación y la adivinación del tipo de archivo."
+    ]
+   },
+   {
+    "h": "El registro de seguridad y auditoría",
+    "id": "log",
+    "p": [
+     "La página de **seguridad y auditoría** abre un registro cronológico de todo lo que ocurre: inicios y cierres de sesión, pase de lista, cuestionarios, edición de estudiantes, concesión de permisos, descarga de archivos y cambios de ajustes. Cada evento tiene una gravedad, **información**, **aviso** o **peligro**, junto con el usuario, el objetivo, los detalles, la dirección IP y el dispositivo."
+    ],
+    "steps": [
+     {
+      "t": "Filtra por gravedad o tipo",
+      "d": "Para centrarte en lo que te interesa."
+     },
+     {
+      "t": "Lee los detalles",
+      "d": "Como el motivo del bloqueo o el dispositivo infractor."
+     },
+     {
+      "t": "Marca como leído",
+      "d": "Para limpiar el contador de alertas."
+     }
+    ]
+   },
+   {
+    "h": "Alertas por correo",
+    "id": "alerts",
+    "p": [
+     "Desde los ajustes controlas lo siguiente:"
+    ],
+    "list": [
+     "**Aviso cuando alguien entra en tu cuenta:** siempre, solo ante un contexto nuevo (otra IP u otro dispositivo) o desactivado.",
+     "**Correo que recibe las alertas:** puede ser distinto del correo de registro.",
+     "**Gravedad mínima:** solo peligro, o aviso y superior.",
+     "Las alertas idénticas y repetidas se agrupan durante 10 minutos para que no se llene tu bandeja de entrada."
+    ]
+   },
+   {
+    "h": "Situaciones que requieren tu atención",
+    "id": "events",
+    "table": {
+     "head": [
+      "Evento",
+      "Qué significa",
+      "Qué hacer"
+     ],
+     "rows": [
+      [
+       "Dispositivo compartido entre dos cuentas",
+       "Dos estudiantes han usado el mismo dispositivo",
+       "Revisa a ambos estudiantes y restablece el dispositivo para el proyecto."
+      ],
+      [
+       "Acceso desde un dispositivo no registrado",
+       "La cuenta de un estudiante ha probado otro dispositivo",
+       "Si es un cambio de teléfono, restablece el dispositivo."
+      ],
+      [
+       "Código de asistencia erróneo repetido",
+       "Intento de registrar la asistencia desde fuera del aula",
+       "Vigila al estudiante."
+      ],
+      [
+       "Cuestionario con un nivel de riesgo alto",
+       "Múltiples indicios de trampa",
+       "Abre la supervisión y revisa los motivos."
+      ],
+      [
+       "Huella de dispositivo similar",
+       "Quizá un mismo dispositivo registra a varios estudiantes",
+       "Compáralo con el pase de lista en directo."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Consejos para proteger tu cuenta",
+    "id": "tips",
+    "list": [
+     "Usa una contraseña larga y única, y cámbiala periódicamente.",
+     "No inicies sesión en dispositivos públicos y cierra la sesión al terminar.",
+     "Activa el aviso de acceso para enterarte al instante de cualquier entrada extraña.",
+     "No compartas con nadie el código de asistencia ni los datos de tu cuenta."
+    ]
+   }
+  ]
+ }
+}

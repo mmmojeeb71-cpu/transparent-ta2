@@ -1,0 +1,137 @@
+[
+ {
+  "g": "About the Platform",
+  "q": "What is Transparent TA?",
+  "a": "A web platform for taking student attendance, running quizzes, publishing materials, and generating reports, designed for instructors, TAs, and teaching assistants. It runs in the browser on computers and phones, with no app to install."
+ },
+ {
+  "g": "About the Platform",
+  "q": "Is the platform free?",
+  "a": "Yes, creating a TA or instructor account is free. The platform may show ads that help cover running costs, and they can be turned off for subscribers to the \"No ads\" option, if it is available."
+ },
+ {
+  "g": "About the Platform",
+  "q": "Who can sign up?",
+  "a": "Any instructor, TA, or teacher can sign up from the home page. Student accounts, however, are created by their TA; students do not sign themselves up."
+ },
+ {
+  "g": "About the Platform",
+  "q": "Do I need to install any software?",
+  "a": "No. A modern browser such as Chrome, Edge, Safari, or Firefox is enough."
+ },
+ {
+  "g": "About the Platform",
+  "q": "Is my data visible to other TAs?",
+  "a": "No. Each TA or instructor has a fully isolated data space; no one else can see your students, quizzes, or reports."
+ },
+ {
+  "g": "Account and Registration",
+  "q": "How do I activate my account?",
+  "a": "After signing up, you will receive an email with an activation link that is valid for 24 hours. Open it and click the \"Activate account\" button. Details are in the [registration guide](/learn/doctor-register)."
+ },
+ {
+  "g": "Account and Registration",
+  "q": "I did not receive the activation email. What should I do?",
+  "a": "Check your spam folder, then click \"Resend email\". The email may take a minute if the site has just woken up from idle."
+ },
+ {
+  "g": "Account and Registration",
+  "q": "I forgot my password. How do I recover it?",
+  "a": "Students ask their TA for a new password. TAs and instructors should reach us through the [Contact Us](/contact) page so the account email can be verified."
+ },
+ {
+  "g": "Account and Registration",
+  "q": "Can I log in from more than one device?",
+  "a": "A TA account can, but only one session is active at a time: a new login ends the previous one. A student account is tied to a single device."
+ },
+ {
+  "g": "Students",
+  "q": "How do I add my students?",
+  "a": "On the \"Students\" page, paste one line per student (email and name) or upload a CSV file, then click \"Add\". Then send the login details by email. See the [guide to adding students](/learn/doctor-students)."
+ },
+ {
+  "g": "Students",
+  "q": "How many students can I add?",
+  "a": "The default limit is 500 students per account."
+ },
+ {
+  "g": "Students",
+  "q": "A student changed their phone and cannot log in",
+  "a": "Click \"Reset device\" next to their name on the Students page, and they can then log in from the new device."
+ },
+ {
+  "g": "Attendance",
+  "q": "What is the rotating code?",
+  "a": "A 4-digit code that refreshes every 30 seconds and appears only on the TA's screen. The student enters it to prove they are in the room. See the [attendance guide](/learn/doctor-attendance)."
+ },
+ {
+  "g": "Attendance",
+  "q": "Can attendance be taken without internet?",
+  "a": "Yes, on the local lab version run by the primary TA over the internal Wi-Fi network, and the results sync with the website once the connection returns."
+ },
+ {
+  "g": "Attendance",
+  "q": "How do I mark a student absent or excused?",
+  "a": "From manual editing on the lecture screen, choose the student and then the status. You can also add a note."
+ },
+ {
+  "g": "Attendance",
+  "q": "Can a student take attendance for a classmate?",
+  "a": "The platform makes this difficult through the rotating code, device binding, and browser fingerprinting, and it alerts you when something looks suspicious, but no system can prevent it entirely without monitoring the room."
+ },
+ {
+  "g": "Quizzes",
+  "q": "Which question file formats are supported?",
+  "a": "TXT, CSV, JSON, Word (DOCX), and text-based PDF, as well as direct pasting."
+ },
+ {
+  "g": "Quizzes",
+  "q": "What happens if a student's internet drops?",
+  "a": "Answers that were already saved stay on the server, and the student continues when they reconnect, within the remaining time."
+ },
+ {
+  "g": "Quizzes",
+  "q": "Can questions differ between students?",
+  "a": "Yes, by shuffling the questions and choices and by randomly picking a smaller number of questions from the question bank for each student."
+ },
+ {
+  "g": "Quizzes",
+  "q": "How do I handle a student suspected of cheating?",
+  "a": "Open monitoring and review the risk score, its reasons, and the similarity pairs. Then invalidate the attempt, reset it, or simply keep the alert. See the [monitoring guide](/learn/doctor-monitoring)."
+ },
+ {
+  "g": "Security and Privacy",
+  "q": "Do you use the student's camera or location?",
+  "a": "No. The camera, microphone, and geographic location are never used."
+ },
+ {
+  "g": "Security and Privacy",
+  "q": "What data do you collect?",
+  "a": "Account data, attendance records and results, and limited technical data (browser type, IP address, and an approximate fingerprint) for security purposes. Details are in the [Privacy Policy](/privacy)."
+ },
+ {
+  "g": "Security and Privacy",
+  "q": "How are passwords protected?",
+  "a": "They are stored encrypted with a strong algorithm that no one can read, and they are never shown again after being submitted."
+ },
+ {
+  "g": "Security and Privacy",
+  "q": "Can my data be deleted?",
+  "a": "Yes. Contact us through the [Contact Us](/contact) page and we will delete your account and data after verifying your identity."
+ },
+ {
+  "g": "Technical Support",
+  "q": "The site is slow when I first open it",
+  "a": "The hosting may be in sleep mode after a period of inactivity; the first request takes about a minute, and after that it runs quickly."
+ },
+ {
+  "g": "Technical Support",
+  "q": "Which languages does the site support?",
+  "a": "Arabic, English, French, Spanish, Turkish, Russian, Simplified Chinese, and Urdu, with the page direction switching automatically."
+ },
+ {
+  "g": "Technical Support",
+  "q": "How do I contact support?",
+  "a": "Use the [Contact Us](/contact) page and include your username, the time of the problem, and the text of the message."
+ }
+]

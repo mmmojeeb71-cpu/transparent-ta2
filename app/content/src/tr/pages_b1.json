@@ -1,0 +1,612 @@
+{
+ "ta-daily-workflow": {
+  "group": "ta",
+  "icon": "check",
+  "art": "phone",
+  "title": "Asistanın laboratuvarda günlük iş akışı",
+  "desc": "Asistanın ders öncesinde, sırasında ve sonrasında yaptıklarının pratik bir çizelgesi: hazırlık, yoklama, quiz, takip ve günün kapanışı.",
+  "read": "9 dakikalık okuma",
+  "related": [
+   "ta-lab-sync",
+   "doctor-attendance",
+   "doctor-quizzes"
+  ],
+  "sections": [
+   {
+    "h": "Asistanın platformdaki rolü",
+    "id": "role",
+    "p": [
+     "Laboratuvarı fiilen yöneten asistandır: öğrencilerin yoklamasını alır, alıştırmaların ilerleyişini izler, kısa quizler yapar ve materyalleri yükler. Asistan kayıt olduğunda öğretim üyesiyle tamamen aynı imkânlara sahip bir hesap edinir; çalışma alanı başkalarından yalıtılmıştır, böylece gruplarını ve öğrencilerini bağımsız yönetir. Bir öğretim üyesiyle iki asistan çalışıyorsa her biri kendi grupları için ayrı bir hesap açabilir."
+    ]
+   },
+   {
+    "h": "Dersten önce (10 dakika)",
+    "id": "before",
+    "steps": [
+     {
+      "t": "Kontrol panelini açın",
+      "d": "Okunmamış güvenlik uyarılarını ve e-posta durumunu kontrol edin."
+     },
+     {
+      "t": "Bugünün ders oturumunu oluşturun",
+      "d": "Net bir başlık ve doğru bir grup girin."
+     },
+     {
+      "t": "Quizi hazırlayın",
+      "d": "Bu buluşmada quiz varsa ekleyin ve öğrenciler gelmeden önce önizlemesini gözden geçirin."
+     },
+     {
+      "t": "Sunum ekranını hazırlayın",
+      "d": "Yoklama sayfasını ekrana bağlı cihazda açın."
+     }
+    ]
+   },
+   {
+    "h": "Ders sırasında",
+    "id": "during",
+    "art": "phone",
+    "steps": [
+     {
+      "t": "Öğrenciler oturduktan sonra yoklamayı açın",
+      "d": "«Kod zorunlu» ile 5–10 dakika süreyle."
+     },
+     {
+      "t": "Değişken kodu gösterin",
+      "d": "Yalnızca kendi ekranınızdan; fotoğraflanmasından kaçının."
+     },
+     {
+      "t": "«Henüz gelmeyenler» listesini izleyin",
+      "d": "Geç kalanları çağırın veya gerekirse elle kaydedin."
+     },
+     {
+      "t": "Yoklamayı kapatın",
+      "d": "Gelenlerin tamamlandığından emin olduktan sonra."
+     },
+     {
+      "t": "Quizi başlatın ve izleyin",
+      "d": "İzleme ekranını açın ve bağlantıyı ve ihlalleri takip edin."
+     }
+    ]
+   },
+   {
+    "h": "Dersten sonra",
+    "id": "after",
+    "list": [
+     "Quiz sonuçlarını gözden geçirin; arızalı olan her denemeyi geçersiz kılın veya yeniden açın.",
+     "Alıştırma dosyalarını, çözümleri veya video bağlantılarını materyale yükleyin.",
+     "Yoklama tablosunu platform dışında bir kopya saklamak için dışa aktarın.",
+     "Güvenlik uyarılarını okuyun ve okundu olarak işaretleyin."
+    ]
+   },
+   {
+    "h": "Acil durumlarla başa çıkma",
+    "id": "emergency",
+    "table": {
+     "head": [
+      "Durum",
+      "Çözüm"
+     ],
+     "rows": [
+      [
+       "Telefonunu değiştirdiği için giriş yapamayan öğrenci",
+       "«Öğrenciler» bölümünden onun için «Cihazı sıfırla» düğmesine basın."
+      ],
+      [
+       "Parolasını unutan öğrenci",
+       "«Yeni parola» düğmesine basın ve e-postayla ona gönderin."
+      ],
+      [
+       "Quiz sırasında bir öğrencinin interneti kesildi",
+       "Yanıtları kaydedilir; bağlantı gelirse devam eder, gelmezse denemeyi yeniden açın."
+      ],
+      [
+       "Öğrenci gelmedi ve mazeret getirdi",
+       "Elle düzenlemeden «Mazeretli» olarak kaydedin."
+      ],
+      [
+       "Yoklama erken kapandı",
+       "Yoklamayı yeniden açın veya geri kalanları elle kaydedin."
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "ta-lab-sync": {
+  "group": "ta",
+  "icon": "link",
+  "art": "sync",
+  "title": "Yerel sürüm ve bulutla senkronizasyon",
+  "desc": "Birincil asistan için: laboratuvarın yerel sürümünün internetsiz nasıl çalıştığı, verilerin siteyle otomatik nasıl senkronize olduğu, bağlantıyı nasıl doğrulayacağınız ve sorunları nasıl çözeceğiniz.",
+  "read": "8 dakikalık okuma",
+  "related": [
+   "ta-daily-workflow",
+   "troubleshooting",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Neden iki sürüm?",
+    "id": "why",
+    "art": "sync",
+    "p": [
+     "Laboratuvarda internet kararlı olmayabilir. Bu yüzden platform, **laboratuvar bilgisayarında** yerel bir sürümle çalışır; bu sürüm dahili bir Wi-Fi ağı (erişim noktası) üzerinde yayın yapar, öğrenciler yerel bir bağlantıyla girer ve internet kesilse bile çalışmaya devam eder. Aynı zamanda verileri **siteyle** senkronize olur; böylece öğrenciler evden girip kayıtlarını ve sonuçlarını görebilir."
+    ]
+   },
+   {
+    "h": "Neler senkronize olur?",
+    "id": "what",
+    "list": [
+     "Öğrenci hesapları ve gruplar.",
+     "Ders oturumları ve yerel yoklama dahil yoklama durumları.",
+     "Quizler ve öğrenci sonuçları.",
+     "Siteden laboratuvara: öğrencilerin çevrimiçi verdiği yoklama ve güvenlik olayları.",
+     "Siteden gönderilemeyen e-postaları laboratuvar onun adına gönderebilir."
+    ]
+   },
+   {
+    "h": "Senkronizasyon nasıl çalışır?",
+    "id": "how",
+    "p": [
+     "Senkronizasyon **arka planda otomatik olarak** yaklaşık dakikada bir çalışır ve yalnızca veriler değiştiğinde gönderim yapar. Çevrimiçi bir yoklama açıldığında değişiklik hemen siteye iletilir. Denemeler art arda başarısız olursa sistem sıklığı azaltır (10 dakikada bir deneme), başarılı olunca normale döner."
+    ]
+   },
+   {
+    "h": "Bağlantıyı test etme",
+    "id": "test",
+    "steps": [
+     {
+      "t": "Ayarlar'ı açın",
+      "d": "Yerel sürümde."
+     },
+     {
+      "t": "«Buluta bağlantıyı test et» düğmesine basın",
+      "d": "Kontrol adımları ✓ veya ✗ işaretiyle görünür."
+     },
+     {
+      "t": "Başarısız adımı okuyun",
+      "d": "Yanlış bağlantı mı? Senkronizasyon anahtarı uyuşmuyor mu? Barındırma uykuda mı? Geçici veritabanı mı?"
+     },
+     {
+      "t": "«Şimdi senkronize et» düğmesine basın",
+      "d": "Adımlar başarılı olduktan sonra her şeyi hemen göndermek için."
+     }
+    ],
+    "tip": "Ücretsiz barındırma 15 dakika kullanılmayınca uykuya geçer ve ardından gelen ilk istek yaklaşık bir dakika gecikebilir. Senkronizasyondan önce siteyi açın."
+   },
+   {
+    "h": "Birincil asistanın sınırları",
+    "id": "limits",
+    "p": [
+     "Senkronizasyon, genel tanılama ve yerel ağ ayarları, yerel sürümün sahibi olan birincil asistana özeldir. Siteden kaydolan asistanlar ve öğretim üyeleri doğrudan bulut sürümünde çalışır ve senkronizasyona ihtiyaç duymaz."
+    ]
+   }
+  ]
+ },
+ "ta-batches-groups": {
+  "group": "ta",
+  "icon": "users",
+  "art": "students",
+  "title": "Öğrencileri gruplara ve laboratuvar gruplarına ayırma",
+  "desc": "Öğrencileri laboratuvar gruplarına nasıl bölersiniz, her ders oturumunu kendi grubuna nasıl bağlarsınız ve listelerin düzenini dönem boyunca nasıl korursunuz.",
+  "read": "6 dakikalık okuma",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "ta-daily-workflow"
+  ],
+  "sections": [
+   {
+    "h": "Düzenleme birimi gruptur",
+    "id": "unit",
+    "p": [
+     "Platformda ayrı bir «grup» kavramı yoktur; bu amaç için **grup** kullanılır: bir sınıf, bir şube veya bir laboratuvar grubu. Gruba bağlı her şey (ders oturumları, materyaller, bağlantılar) yalnızca o grubun öğrencilerine görünür."
+    ]
+   },
+   {
+    "h": "Grup adlarını tasarlama",
+    "id": "names",
+    "list": [
+     "Sabit bir kalıp kullanın: «2. sınıf – A şubesi – Grup 1».",
+     "Farklı zamanda buluşan her laboratuvar grubu için ayrı bir grup oluşturun.",
+     "Düzenli olmayan öğrenciler için «Dinleyici» veya «Tekrar» grubu oluşturun."
+    ]
+   },
+   {
+    "h": "Ders oturumlarını gruplara bağlama",
+    "id": "link",
+    "p": [
+     "Ders oturumunu oluştururken doğru grubu seçin. Oturum birden fazla grubu kapsıyorsa herkese görünmesi için grupsuz bırakın. Unutmayın: öğrenci yoklama kapısını yalnızca kendi grubunun ya da herkese açık ders oturumları için görür."
+    ]
+   },
+   {
+    "h": "Yeniden dağıtım",
+    "id": "move",
+    "p": [
+     "Bir öğrenciyi bir gruptan diğerine taşımak için düzenlemeyi veya «Gruba taşı» toplu işlemini kullanın. Önceki yoklama kayıtları etkilenmez. Bir grubu silerseniz öğrencileri grupsuz kalır, silinmezler."
+    ]
+   }
+  ]
+ },
+ "student-first-login": {
+  "group": "student",
+  "icon": "user",
+  "art": "phone",
+  "title": "İlk giriş: öğrenci hesabı ve cihaz bağlama",
+  "desc": "Öğrenci hesabına nasıl ulaşır, bilgilerini nerede bulur, nasıl giriş yapıp parolasını değiştirir, hesabı neden tek bir cihaza bağlıdır ve telefonunu değiştirirse ne yapar.",
+  "read": "7 dakikalık okuma",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Hesabınızı nasıl edinirsiniz?",
+    "id": "get",
+    "p": [
+     "Öğrenci kendi kendine kayıt olmaz. Hesabınızı **asistanınız veya öğretim üyeniz** oluşturur ve e-postanıza **kullanıcı adınızı**, **parolanızı** ve platformun bağlantısını içeren bir ileti gelir (laboratuvar bir Wi-Fi ağı ve yerel bir bağlantı sağlıyorsa onlar da iletide bulunur)."
+    ],
+    "list": [
+     "Gelen kutunuzu ve gereksiz iletiler klasörünü kontrol edin.",
+     "İleti size ulaşmadıysa asistanınızdan yeniden göndermesini veya bilgileri size vermesini isteyin."
+    ]
+   },
+   {
+    "h": "Giriş yapma",
+    "id": "login",
+    "steps": [
+     {
+      "t": "Platformun bağlantısını açın",
+      "d": "İletiden veya asistanınızdan alın, ardından «Giriş yap» düğmesine basın."
+     },
+     {
+      "t": "Kullanıcı adını ve parolayı yazın",
+      "d": "Size ulaştığı şekliyle tam olarak, büyük ve küçük harflere dikkat ederek."
+     },
+     {
+      "t": "«Giriş» düğmesine basın",
+      "d": "Ana sayfanız açılır: yoklama, quiz, materyaller ve kayıt."
+     }
+    ]
+   },
+   {
+    "h": "Hesabı tek bir cihaza bağlama",
+    "id": "device",
+    "p": [
+     "İlk girişte hesabınız, kayıt olduğunuz cihaza (örneğin telefonunuza) bağlanır; başka bir cihazdan giremezsiniz, başka bir öğrencinin de sizin cihazınızdan girmesine izin verilmez. Amaç, kimsenin başkası yerine yoklama vermesini veya sınavına girmesini önlemektir."
+    ],
+    "warn": "Her zaman kendi telefonunuzu kullanın; bir arkadaşın telefonundan veya laboratuvarın ortak cihazından girmeyin, aksi halde girişiniz reddedilir ve asistana bildirilir."
+   },
+   {
+    "h": "Telefonunuz değişti veya girişiniz engellendi",
+    "id": "reset",
+    "p": [
+     "Asistanınıza söyleyin, hesabınız için «Cihazı sıfırla» düğmesine bassın; ardından yeni telefonunuzdan girin, hesap ona bağlanacaktır."
+    ]
+   },
+   {
+    "h": "Parolayı değiştirme",
+    "id": "password",
+    "p": [
+     "İlk girişten sonra «Parola» menüsünden parolanızı değiştirin: önce mevcut parolayı, sonra yenisini girin (en az 6 karakter). Tahmin edilmesi zor olsun ve kimseyle paylaşmayın."
+    ],
+    "tip": "Unuttuysanız çok fazla tahmin etmeyin; 5 hatalı denemeden sonra hesap 10 dakika kilitlenir. Asistanınızdan yeni bir parola isteyin."
+   },
+   {
+    "h": "Yalnızca tek oturum",
+    "id": "session",
+    "p": [
+     "Yeniden giriş yaparsanız önceki oturumunuz otomatik olarak sona erer. Bu normaldir ve hesabınızı korumak içindir."
+    ]
+   }
+  ]
+ },
+ "student-attendance": {
+  "group": "student",
+  "icon": "check",
+  "art": "code",
+  "title": "Yoklama verme: öğrencinin adımları ve değişken kod",
+  "desc": "Laboratuvarda yoklama vermenin tam anlatımı, değişken kodu nasıl gireceğiniz, mevcut ve geç durumlarının ne anlama geldiği, yoklamanın reddedilme nedenleri ve çözümleri.",
+  "read": "6 dakikalık okuma",
+  "related": [
+   "student-quiz",
+   "student-results",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "Yoklama ne zaman görünür?",
+    "id": "when",
+    "p": [
+     "Asistan grubunuza ait bir ders oturumu için yoklama kapısını açtığında, ana sayfanızda kalan süre sayacıyla birlikte **Yoklama** bölümü görünür. Görünmezse biraz bekleyin (sayfa kendiliğinden güncellenir) veya doğru ağda olduğunuzdan emin olun."
+    ]
+   },
+   {
+    "h": "Yoklama adımları",
+    "id": "steps",
+    "art": "code",
+    "steps": [
+     {
+      "t": "Bağlantınızdan emin olun",
+      "d": "Asistanın talimatına göre laboratuvar ağına veya internete bağlanın."
+     },
+     {
+      "t": "Sayfanızı açın",
+      "d": "Telefonunuzdan hesabınızla girin."
+     },
+     {
+      "t": "Kodu asistanın ekranından okuyun",
+      "d": "Asistanın ekranında 30 saniyede bir değişen 4 haneli bir kod görünür."
+     },
+     {
+      "t": "Kodu yazın",
+      "d": "«Yoklama kodu» alanına yazın, ardından «Yoklama ver» düğmesine basın."
+     },
+     {
+      "t": "Onayı bekleyin",
+      "d": "«Yoklamanız kaydedildi» mesajı görünür ve durumunuz «Mevcut» olur."
+     }
+    ]
+   },
+   {
+    "h": "Mevcut mu, geç mi?",
+    "id": "late",
+    "p": [
+     "Asistan bir geç kalma zamanı belirlediyse, süre dolduktan sonra yoklama verenin durumu **geç** olarak kaydedilir. Asistan zamanınızı ve durumunuzu görür; bunlar size «Kaydım» bölümünde de görünür."
+    ]
+   },
+   {
+    "h": "Yoklama başarılı olmazsa",
+    "id": "fail",
+    "table": {
+     "head": [
+      "Mesaj",
+      "Neden",
+      "Çözüm"
+     ],
+     "rows": [
+      [
+       "Yoklama kapısı kapalı",
+       "Süre bitti veya kapı kapatıldı",
+       "Asistandan kapıyı açmasını veya sizi elle kaydetmesini isteyin."
+      ],
+      [
+       "Kod yanlış veya süresi doldu",
+       "Yanlış rakam yazdınız veya geciktiniz",
+       "Yeni kodu okuyun ve çabuk yazın."
+      ],
+      [
+       "Bu hesap başka bir cihaza bağlı",
+       "Kayıtlı cihazınızdan başka bir cihazdan giriyorsunuz",
+       "Asıl telefonunuzdan girin veya cihazın sıfırlanmasını isteyin."
+      ],
+      [
+       "Çok fazla deneme",
+       "Dakikalar içinde çok fazla bastınız veya yazdınız",
+       "Bir dakika bekleyin ve yeniden deneyin."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "İpuçları",
+    "id": "tips",
+    "list": [
+     "Kodu gelmeyen bir arkadaşa vermeyin; kayda geçer ve incelenir.",
+     "Yoklamanızı her zaman kendiniz, telefonunuzdan verin; başkası için vermeyin.",
+     "Dersten sonra yoklamanızın kaydedildiğinden emin olmak için kaydınızı kontrol edin."
+    ]
+   }
+  ]
+ },
+ "student-quiz": {
+  "group": "student",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Quizi başarıyla tamamlama: giriş, gezinme, teslim ve kurallar",
+  "desc": "Öğrencinin quiz sırasında ihtiyaç duyduğu her şey: nasıl başlar, nasıl gezinir ve yanıtlar, internet kesilirse yanıtlarına ne olur, neler ihlal sayılır ve nasıl teslim eder.",
+  "read": "10 dakikalık okuma",
+  "related": [
+   "student-results",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Başlamadan önce",
+    "id": "before",
+    "list": [
+     "Quiz yoklama şartı koşuyorsa önce yoklamanızı verin.",
+     "Telefonunuzu şarj edin ve kararlı bir ağ kullanın.",
+     "Diğer uygulamaları kapatın ve bildirimleri durdurun; çünkü sayfadan ayrılmak ihlal sayılır.",
+     "Sonuna kadar devam edeceğiniz cihazdan ve tarayıcıdan girin."
+    ]
+   },
+   {
+    "h": "Quizi başlatma",
+    "id": "start",
+    "art": "quiz",
+    "steps": [
+     {
+      "t": "Sayfanızı açın",
+      "d": "Asistan quizi başlattığında «Quiz» bölümü ve başlatma düğmesi görünür."
+     },
+     {
+      "t": "Talimatları okuyun",
+      "d": "Süre, soru sayısı ve süre modu."
+     },
+     {
+      "t": "«Başla» düğmesine basın",
+      "d": "Saatiniz başlar. Sayfayı kapatsanız bile süre işler ve aynı sayfadan geri dönebilirsiniz."
+     },
+     {
+      "t": "Soruları yanıtlayın",
+      "d": "Her soru için bir seçenek seçin; yanıtınız hemen sunucuya kaydedilir."
+     }
+    ]
+   },
+   {
+    "h": "Süre modu",
+    "id": "time",
+    "p": [
+     "Asistan iki moddan birini belirler: teslime kadar sorular arasında serbestçe gezindiğiniz ve yanıtlarınızı değiştirebildiğiniz **toplam süre** ya da sürenin eşit olarak bölüştürüldüğü ve geri dönemediğiniz veya yanıtladığınızı düzenleyemediğiniz **soru başına süre**. Süre çubuğu kalan süreyi gösterir ve süre bittiğinde quiz otomatik olarak teslim edilir."
+    ]
+   },
+   {
+    "h": "İnternet kesilirse?",
+    "id": "offline",
+    "p": [
+     "Kaydedildi işareti görünen yanıtlar için endişelenmeyin; onlar sunucuda saklıdır. Bağlantı geri geldiğinde kaldığınız yerden devam edin ve gerekirse sayfayı yeniden yükleyin. Kesinti, süre bitene kadar uzarsa yalnızca kaydedilmiş yanıtlar sayılır."
+    ],
+    "tip": "Bağlantı kesintileri risk puanında kaydedilir; ancak açıkça tesadüfi bir kesinti tek başına hakkınızda karar vermeye yetmez."
+   },
+   {
+    "h": "Neler ihlal sayılır?",
+    "id": "rules",
+    "table": {
+     "head": [
+      "Davranış",
+      "Sonuç"
+     ],
+     "rows": [
+      [
+       "Sayfadan ayrılmak veya uygulama ya da sekme değiştirmek",
+       "İhlal olarak kaydedilir ve size bir uyarı görünür."
+      ],
+      [
+       "Tam ekran modundan çıkmak",
+       "İhlal."
+      ],
+      [
+       "Kopyalama, yapıştırma, sağ tık menüsü veya kısayollar",
+       "Engellenir ve kaydedilir."
+      ],
+      [
+       "Quizi iki pencerede açmak",
+       "Daha eski pencere durur ve olay kaydedilir."
+      ],
+      [
+       "İhlal üst sınırına ulaşmak",
+       "Quiz mevcut yanıtlarınızla otomatik olarak teslim edilir."
+      ]
+     ]
+    },
+    "warn": "Varsayılan ihlal üst sınırı üçtür. Teslim edene kadar quiz sayfasında kalın."
+   },
+   {
+    "h": "Teslim",
+    "id": "submit",
+    "p": [
+     "Son soruda **Yanıtları teslim et** düğmesi görünür. Teslimden sonra hiçbir şey değiştirilemez. Sonuç, asistanınızın ayarına göre size hemen, quiz kapandıktan sonra görünebilir ya da hiç görünmeyebilir; e-postayla da size ulaşabilir."
+    ]
+   }
+  ]
+ },
+ "student-materials": {
+  "group": "student",
+  "icon": "book",
+  "art": "materials",
+  "title": "Ders materyalleri, yorumlar ve destek bağlantıları",
+  "desc": "Asistanınızın yüklediği materyallere nasıl göz atar, videoları izler ve izin verilmişse dosyaları indirir, yorumlara nasıl katılır ve iletişim gruplarına nasıl katılırsınız.",
+  "read": "5 dakikalık okuma",
+  "related": [
+   "student-results",
+   "doctor-materials",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "Materyalleri nerede bulurum?",
+    "id": "find",
+    "p": [
+     "Menüden **Materyaller** seçeneğini seçin. Listeden dersi seçin; materyalleriniz en yeniden başlayarak sıralanır ve her materyalin türü, boyutu, tarihi ve yorum sayısı görünür."
+    ]
+   },
+   {
+    "h": "Materyal türleri",
+    "id": "types",
+    "list": [
+     "**Dosya:** Asistanınız izin verirse indirilir.",
+     "**Video:** Sayfa içinde izlenir.",
+     "**Bağlantı:** Yeni bir sekmede açılır."
+    ]
+   },
+   {
+    "h": "İndiremiyorsanız",
+    "id": "nodownload",
+    "p": [
+     "Materyal yalnızca görüntüleme içindir veya indirme yetkiniz yoktur. Asistanınızdan size ya da grubunuza yetki vermesini isteyin."
+    ]
+   },
+   {
+    "h": "Yorumlar",
+    "id": "comments",
+    "p": [
+     "Sorunuzu veya notunuzu materyalin altına yazın (en fazla 1000 karakter). Arkadaşlarınıza saygılı olun; kişisel bilgi ya da kurallara aykırı materyal paylaşmayın, çünkü asistan her yorumu silebilir ve yorumlar adınızla kaydedilir. Kendi yorumunuzu kendiniz silebilirsiniz."
+    ]
+   },
+   {
+    "h": "İletişim bağlantıları",
+    "id": "links",
+    "p": [
+     "Asistanınız Discord, Telegram veya WhatsApp gruplarına bağlantılar ekleyebilir. Bunlar Bağlantılar bölümünde görünür; yalnızca asistanınızın koyduğu bağlantılardan katılın."
+    ]
+   }
+  ]
+ },
+ "student-results": {
+  "group": "student",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Kaydım: yoklamayı, sonuçları ve devamsızlık oranını takip etme",
+  "desc": "Öğrenci her ders oturumundaki yoklamasını ve quiz puanlarını nasıl inceler, devamsızlık oranını nasıl hesaplar ve kayıttaki bir hatayı nasıl ele alır.",
+  "read": "5 dakikalık okuma",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Kaydım sayfası",
+    "id": "record",
+    "p": [
+     "**Kaydım** sayfası grubunuzun tüm ders oturumlarını en yeniden başlayarak gösterir ve her oturumun karşısında durumunuz yer alır: **mevcut**, **geç**, **yok** veya **mazeretli**; altında da asistanınız sonucun gösterilmesine izin vermişse girdiğiniz quizlerin sonuçları bulunur."
+    ]
+   },
+   {
+    "h": "Devamsızlık oranımı nasıl hesaplarım?",
+    "id": "absence",
+    "p": [
+     "Durumunuzun «Yok» olduğu ders oturumlarını sayın ve toplam ders oturumu sayısına bölün. Örnek: 10 oturumdan 2 devamsızlık = %20. «Mazeretli» oturumların nasıl sayılacağına asistanınız karar verir."
+    ]
+   },
+   {
+    "h": "Kaydımda bir hata var",
+    "id": "fix",
+    "steps": [
+     {
+      "t": "Kontrol edin",
+      "d": "Yoklamanızı gerçekten verdiniz mi ve başarı mesajı göründü mü?"
+     },
+     {
+      "t": "Asistanınızla iletişime geçin",
+      "d": "Ders oturumunu ve tarihi belirtin."
+     },
+     {
+      "t": "Asistan düzeltir",
+      "d": "Asistan durumunuzu elle düzenleyebilir ve bu, denetim kaydına işlenir."
+     }
+    ]
+   },
+   {
+    "h": "Puanım neden görünmüyor?",
+    "id": "hidden",
+    "p": [
+     "Sonucun ne zaman gösterileceğini asistan belirler: hemen, quiz kapandıktan sonra ya da hiç gösterilmeme. Gizliyse quizin kapanmasını bekleyin veya asistanınıza sorun."
+    ]
+   }
+  ]
+ }
+}

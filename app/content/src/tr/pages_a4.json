@@ -1,0 +1,347 @@
+{
+ "doctor-reports": {
+  "group": "doctor",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Raporlar ve dışa aktarma: yoklama, sonuçlar ve soru analizi",
+  "desc": "Platformdaki tüm raporları, bunları nasıl açıp filtreleyeceğinizi ve Excel, CSV ile PDF olarak nasıl dışa aktaracağınızı, ayrıca hangi raporu ne zaman kullanacağınızı öğrenin.",
+  "read": "8 dakikalık okuma",
+  "related": [
+   "doctor-security",
+   "doctor-permissions",
+   "doctor-attendance"
+  ],
+  "sections": [
+   {
+    "h": "Rapor merkezi",
+    "id": "center",
+    "art": "reports",
+    "p": [
+     "**Rapor merkezi**, verilerinizden istediğiniz anda üretilen hazır raporları barındırır; elle hiçbir şey hesaplamanız gerekmez. Raporu seçin, filtreleri belirleyin (grup, ders oturumu, quiz veya öğrenci), ardından görüntüleyin ya da dışa aktarın."
+    ]
+   },
+   {
+    "h": "Rapor listesi",
+    "id": "list",
+    "table": {
+     "head": [
+      "Rapor",
+      "Ne gösterir",
+      "Ne zaman kullanılır"
+     ],
+     "rows": [
+      [
+       "Genel sistem özeti",
+       "Öğrenci ve ders oturumu sayıları ile yoklama oranları",
+       "Dönemin hızlı bir değerlendirmesi."
+      ],
+      [
+       "Kapsamlı tablo",
+       "Her öğrencinin yoklaması ve quizleri tek tabloda",
+       "Final notlarını takip etmek."
+      ],
+      [
+       "Tam öğrenci verileri",
+       "Adlar, gruplar, durumlar ve son giriş",
+       "Listeleri gözden geçirmek."
+      ],
+      [
+       "Öğrenci dosyası",
+       "Tek bir öğrenciyle ilgili her şey",
+       "Öğrenciyle görüşme veya şikâyet durumu."
+      ],
+      [
+       "Yoklama ve devamsızlık tablosu",
+       "Öğrenciler × ders oturumları matrisi",
+       "Devamsızlık oranları ve uyarılar."
+      ],
+      [
+       "Ayrıntılı yoklama kaydı",
+       "Her kaydın zamanı ve yöntemi",
+       "Belirli durumları doğrulamak."
+      ],
+      [
+       "Quiz özeti",
+       "Her quiz için ortalamalar ve başarı oranları",
+       "Şubenin düzeyini değerlendirmek."
+      ],
+      [
+       "Ayrıntılı quiz sonuçları",
+       "Her denemenin notu, süresi, ihlalleri ve riski",
+       "Quizi ve itirazları incelemek."
+      ],
+      [
+       "Soru analizi",
+       "Her sorunun doğru cevaplanma oranı",
+       "Zor veya hatalı soruları fark etmek."
+      ],
+      [
+       "Ders materyali etkinliği",
+       "Her materyal için indirmeler ve yorumlar",
+       "Öğrencilerin ilgisini ölçmek."
+      ],
+      [
+       "Güvenlik kaydı, giriş kaydı ve yetkiler",
+       "Güvenlik olayları, girişler ve verilen yetkiler",
+       "Denetim ve inceleme."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Filtreleme ve görüntüleme",
+    "id": "filter",
+    "p": [
+     "Raporu seçtiğinizde ona uygun filtre araçları görünür. Kaydırılabilir bir tabloda görmek için «Göster» düğmesine basın; telefonda satırlar okunaklı kartlara dönüşür."
+    ]
+   },
+   {
+    "h": "Dışa aktarma",
+    "id": "export",
+    "steps": [
+     {
+      "t": "Excel",
+      "d": "Sabitlenmiş başlıklar ve düzenlemeye hazır filtrelerle biçimlendirilmiş bir .xlsx dosyası."
+     },
+     {
+      "t": "CSV",
+      "d": "Virgülle ayrılmış, her programda açılan metin dosyası; UTF-8 kodlamasıyla Türkçe karakterler doğru görünür."
+     },
+     {
+      "t": "PDF / yazdırma",
+      "d": "Rapor sayfasını açın ve tarayıcıdan «Yazdır / PDF olarak kaydet» seçeneğine basın."
+     },
+     {
+      "t": "Tüm raporlar paketi",
+      "d": "Her rapor için ayrı sayfa içeren tek bir Excel dosyası."
+     }
+    ]
+   },
+   {
+    "h": "Raporların gizliliği",
+    "id": "privacy",
+    "p": [
+     "Güvenlik, giriş ve yetki raporlarını yalnızca hesap sahibi görebilir. «Raporları görüntüleme» yetkisi verilen öğrenci ise yalnızca genel raporları görür."
+    ],
+    "tip": "Her dışa aktarma denetim kaydına işlenir; böylece hangi raporu kimin ne zaman dışa aktardığını öğrenebilirsiniz."
+   }
+  ]
+ },
+ "doctor-permissions": {
+  "group": "doctor",
+  "icon": "key",
+  "art": "roles",
+  "title": "Öğrencilere ve yardımcılara yetki verme",
+  "desc": "Öğrencilere veya gruplara materyal yükleme, dosya indirme ya da yorumları denetleme gibi belirli ve geçici yetkileri nasıl devredeceğinizi ve bunları nasıl geri alacağınızı öğrenin.",
+  "read": "6 dakikalık okuma",
+  "related": [
+   "doctor-security",
+   "doctor-materials",
+   "doctor-students"
+  ],
+  "sections": [
+   {
+    "h": "Neden yetkiler?",
+    "id": "why",
+    "p": [
+     "Başarılı bir öğrencinin ya da grup temsilcisinin size yardım etmesini veya bir grubun tamamının belirli dosyaları indirmesine izin vermek isteyebilirsiniz. **Yetkiler** sayfası, hesabınızın tamamını kimseye vermeden bunu sağlar."
+    ]
+   },
+   {
+    "h": "Verilebilecek yetkiler",
+    "id": "list",
+    "table": {
+     "head": [
+      "Yetki",
+      "Neye izin verir"
+     ],
+     "rows": [
+      [
+       "Öğrenci ve grup yönetimi",
+       "Öğrenci ekleme, düzenleme, askıya alma ve taşıma"
+      ],
+      [
+       "Yoklama yönetimi",
+       "Ders oturumu oluşturma, yoklamayı açma ve yoklama kayıtlarını düzenleme"
+      ],
+      [
+       "Quiz yönetimi",
+       "Quiz oluşturma, başlatma ve izleme"
+      ],
+      [
+       "Materyal ve bağlantı yükleme",
+       "Dosya, video ve bağlantı ekleme"
+      ],
+      [
+       "Dosya indirme",
+       "İndirilebilir materyalleri indirme"
+      ],
+      [
+       "Yorum silme",
+       "Yorumları denetleme"
+      ],
+      [
+       "Raporları görüntüleme",
+       "Genel raporları görme"
+      ],
+      [
+       "Raporları dışa aktarma",
+       "Raporları indirme"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Yetki verme",
+    "id": "grant",
+    "steps": [
+     {
+      "t": "Yetkiler sayfasını açın",
+      "d": "«Yetki ver» seçeneğini seçin."
+     },
+     {
+      "t": "Yetkiyi seçin",
+      "d": "Listeden seçin."
+     },
+     {
+      "t": "Kapsamı belirleyin",
+      "d": "Belirli bir öğrenci, bir grup veya tüm öğrenciler."
+     },
+     {
+      "t": "Süreyi belirleyin",
+      "d": "Saat cinsinden (örneğin bir gün için 24) ya da süresiz bırakın."
+     },
+     {
+      "t": "Not ekleyin",
+      "d": "İsteğe bağlı; yetkiyi neden verdiğinizi hatırlamanız için."
+     },
+     {
+      "t": "Kaydedin",
+      "d": "«Mevcut yetkiler» bölümünde görünür."
+     }
+    ]
+   },
+   {
+    "h": "Geri alma ve inceleme",
+    "id": "revoke",
+    "p": [
+     "Herhangi bir yetkiyi listeden tek tıkla geri alabilirsiniz; süreli yetkiler kendiliğinden sona erer. Verilen veya geri alınan her yetki, daha sonra inceleyebilmeniz için güvenlik kaydına «uyarı» önem derecesiyle işlenir."
+    ],
+    "warn": "Hassas yetkiler (öğrenci, yoklama ve quiz yönetimi), öğrencinin verilerinizi etkileyebileceği anlamına gelir. Bunları mümkün olan en kısa süre için ve güvendiğiniz bir kişiye verin."
+   }
+  ]
+ },
+ "doctor-security": {
+  "group": "doctor",
+  "icon": "lock",
+  "art": "lock",
+  "title": "Güvenlik, uyarılar ve denetim kaydı",
+  "desc": "Hesap korumasını, olay kaydını ve nasıl filtreleneceğini, e-posta uyarılarını, ayrıca şüpheli girişleri nasıl inceleyip ele alacağınızı anlayın.",
+  "read": "9 dakikalık okuma",
+  "related": [
+   "doctor-reports",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Koruma katmanları",
+    "id": "layers",
+    "art": "lock",
+    "p": [
+     "Hesabınızı ve öğrencilerinizin verilerini korumak için birkaç katman birlikte çalışır:"
+    ],
+    "list": [
+     "Parolalar güçlü bir algoritmayla şifrelenerek saklanır ve bir daha gösterilmez.",
+     "5 başarısız denemeden sonra hesap 10 dakikalığına geçici olarak kilitlenir.",
+     "Hesap başına tek etkin oturum: yeni giriş öncekini sonlandırır.",
+     "Asistanların verileri arasında tam yalıtım.",
+     "İstek sayısı sınırları, tahmin yoluyla girme denemelerine ve aşırı yüklenmeye karşı korur.",
+     "Tarayıcı güvenlik başlıkları, sayfanın başka sitelere gömülmesini ve dosya türünün tahmin edilmesini engeller."
+    ]
+   },
+   {
+    "h": "Güvenlik ve denetim kaydı",
+    "id": "log",
+    "p": [
+     "**Güvenlik ve denetim** sayfası, olup biten her şeyin zaman sıralı bir kaydını açar: giriş ve çıkış, yoklama, quizler, öğrenci düzenlemeleri, yetki verme, dosya indirme ve ayar değişiklikleri. Her olayın bir önem derecesi vardır: **bilgi**, **uyarı** veya **tehlike**; ayrıca kullanıcı, hedef, ayrıntılar, IP adresi ve cihaz bilgisi de yer alır."
+    ],
+    "steps": [
+     {
+      "t": "Önem derecesine veya türe göre filtreleyin",
+      "d": "İlgilendiğiniz olaylara odaklanmak için."
+     },
+     {
+      "t": "Ayrıntıları okuyun",
+      "d": "Engelleme nedeni veya kuralı ihlal eden cihaz gibi."
+     },
+     {
+      "t": "Okundu olarak işaretleyin",
+      "d": "Uyarı sayacını temizlemek için."
+     }
+    ]
+   },
+   {
+    "h": "E-posta uyarıları",
+    "id": "alerts",
+    "p": [
+     "Ayarlardan şunları denetleyebilirsiniz:"
+    ],
+    "list": [
+     "**Hesabınıza giriş bildirimi:** Her zaman, yeni bir bağlamda (farklı IP veya cihaz) ya da kapalı.",
+     "**Uyarıların gönderileceği e-posta:** Kayıt e-postasından farklı olabilir.",
+     "**En düşük önem derecesi:** Yalnızca tehlike ya da uyarı ve üzeri.",
+     "E-posta kutunuz dolmasın diye, 10 dakika içinde tekrarlanan aynı uyarılar birleştirilir."
+    ]
+   },
+   {
+    "h": "Dikkat etmeniz gereken durumlar",
+    "id": "events",
+    "table": {
+     "head": [
+      "Olay",
+      "Ne anlama gelir",
+      "Ne yapmalısınız"
+     ],
+     "rows": [
+      [
+       "İki hesap arasında paylaşılan cihaz",
+       "İki öğrenci aynı cihazı kullanmış",
+       "İki öğrenciyi inceleyin ve cihazı sıfırlayın."
+      ],
+      [
+       "Kayıtlı olmayan cihazdan giriş",
+       "Bir öğrenci hesabı başka bir cihazı denedi",
+       "Telefon değişikliğiyse cihazı sıfırlayın."
+      ],
+      [
+       "Tekrarlanan hatalı yoklama kodu",
+       "Salonun dışından yoklama verme girişimi",
+       "Öğrenciyi gözlemleyin."
+      ],
+      [
+       "Yüksek risk puanlı quiz",
+       "Birden fazla kopya göstergesi",
+       "İzleme ekranını açıp nedenleri inceleyin."
+      ],
+      [
+       "Benzer cihaz parmak izi",
+       "Tek bir cihaz birkaç öğrenci için kayıt yapıyor olabilir",
+       "Canlı yoklamayla karşılaştırın."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Hesabınızı korumak için ipuçları",
+    "id": "tips",
+    "list": [
+     "Uzun ve benzersiz bir parola kullanın, düzenli aralıklarla değiştirin.",
+     "Ortak cihazlardan giriş yapmayın; kullandıktan sonra çıkış yapın.",
+     "Alışılmadık bir girişi anında fark etmek için giriş bildirimini etkinleştirin.",
+     "Yoklama kodunu ve hesap bilgilerinizi kimseyle paylaşmayın."
+    ]
+   }
+  ]
+ }
+}

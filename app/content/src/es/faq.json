@@ -1,0 +1,137 @@
+[
+ {
+  "g": "Sobre la plataforma",
+  "q": "¿Qué es Transparent TA?",
+  "a": "Una plataforma web para pasar lista, realizar cuestionarios, publicar materiales y generar informes, pensada para profesores, ayudantes y asistentes docentes. Funciona desde el navegador, en ordenador y en móvil, sin instalar ninguna aplicación."
+ },
+ {
+  "g": "Sobre la plataforma",
+  "q": "¿Es gratuita?",
+  "a": "Sí, crear una cuenta de ayudante o de profesor es gratis. Es posible que la plataforma muestre anuncios que ayudan a cubrir los costes de funcionamiento; se pueden desactivar si te suscribes a la opción «sin anuncios», cuando esté disponible."
+ },
+ {
+  "g": "Sobre la plataforma",
+  "q": "¿Quién puede registrarse?",
+  "a": "Cualquier profesor, ayudante o docente desde la página de inicio. Los estudiantes, en cambio, no se registran por su cuenta: su cuenta la crea su ayudante."
+ },
+ {
+  "g": "Sobre la plataforma",
+  "q": "¿Necesito instalar algún programa?",
+  "a": "No. Basta con un navegador actual como Chrome, Edge, Safari o Firefox."
+ },
+ {
+  "g": "Sobre la plataforma",
+  "q": "¿Pueden otros ayudantes ver mis datos?",
+  "a": "No. Cada ayudante o profesor tiene un espacio de datos totalmente aislado: nadie más ve a tus estudiantes, tus cuestionarios ni tus informes."
+ },
+ {
+  "g": "Cuenta y registro",
+  "q": "¿Cómo activo mi cuenta?",
+  "a": "Tras registrarte recibirás un correo con un enlace de activación válido durante 24 horas. Ábrelo y pulsa «Activar cuenta». Encontrarás los detalles en la [guía de registro](/learn/doctor-register)."
+ },
+ {
+  "g": "Cuenta y registro",
+  "q": "No me ha llegado el correo de activación, ¿qué hago?",
+  "a": "Revisa la carpeta de correo no deseado y luego pulsa «Reenviar mensaje». El correo puede tardar un minuto si el sitio acaba de salir del modo de reposo."
+ },
+ {
+  "g": "Cuenta y registro",
+  "q": "He olvidado mi contraseña, ¿cómo la recupero?",
+  "a": "El estudiante debe pedir una contraseña nueva a su ayudante. El ayudante o el profesor debe escribirnos desde la página de [contacto](/contact) para que verifiquemos el correo de la cuenta."
+ },
+ {
+  "g": "Cuenta y registro",
+  "q": "¿Puedo iniciar sesión desde más de un dispositivo?",
+  "a": "Con la cuenta de ayudante, sí, pero solo con una sesión a la vez: un nuevo inicio de sesión cierra el anterior. La cuenta de estudiante está vinculada a un único dispositivo."
+ },
+ {
+  "g": "Estudiantes",
+  "q": "¿Cómo añado a mis estudiantes?",
+  "a": "En la página «Estudiantes», pega una línea por estudiante (correo y nombre) o sube un archivo CSV y pulsa «Añadir». Después envía los datos de acceso por correo. Consulta la [guía para añadir estudiantes](/learn/doctor-students)."
+ },
+ {
+  "g": "Estudiantes",
+  "q": "¿Cuántos estudiantes puedo añadir?",
+  "a": "El límite predeterminado es de 500 estudiantes por cuenta."
+ },
+ {
+  "g": "Estudiantes",
+  "q": "Un estudiante ha cambiado de teléfono y no puede iniciar sesión",
+  "a": "Pulsa «Restablecer dispositivo» junto a su nombre en la página de estudiantes y podrá entrar desde el dispositivo nuevo."
+ },
+ {
+  "g": "Pase de lista",
+  "q": "¿Qué es el código variable?",
+  "a": "Un código de 4 dígitos que se renueva cada 30 segundos y aparece únicamente en la pantalla del ayudante. El estudiante lo introduce para demostrar que está en el aula. Consulta la [guía del pase de lista](/learn/doctor-attendance)."
+ },
+ {
+  "g": "Pase de lista",
+  "q": "¿Se puede pasar lista sin internet?",
+  "a": "Sí, con la versión local del laboratorio del ayudante principal a través de la red wifi interna; los resultados se sincronizan con el sitio cuando vuelve la conexión."
+ },
+ {
+  "g": "Pase de lista",
+  "q": "¿Cómo registro una ausencia o una falta justificada?",
+  "a": "Desde la edición manual en la pantalla de la clase, elige al estudiante y luego el estado; también puedes añadir una nota."
+ },
+ {
+  "g": "Pase de lista",
+  "q": "¿Puede un estudiante pasar lista por un compañero?",
+  "a": "La plataforma lo dificulta con el código variable, la vinculación del dispositivo y la huella del navegador, y te avisa ante cualquier sospecha; pero ningún sistema puede impedirlo por completo sin vigilancia en el aula."
+ },
+ {
+  "g": "Cuestionarios",
+  "q": "¿Qué formatos de archivo de preguntas se admiten?",
+  "a": "TXT, CSV, JSON, Word (DOCX) y PDF con texto, además de pegar el contenido directamente."
+ },
+ {
+  "g": "Cuestionarios",
+  "q": "¿Qué ocurre si el estudiante pierde la conexión a internet?",
+  "a": "Las respuestas ya guardadas permanecen en el servidor, y el estudiante continúa al volver la conexión dentro del tiempo restante."
+ },
+ {
+  "g": "Cuestionarios",
+  "q": "¿Pueden las preguntas ser distintas para cada estudiante?",
+  "a": "Sí: se pueden mezclar las preguntas y las opciones, y elegir al azar para cada estudiante un número menor de preguntas de un banco."
+ },
+ {
+  "g": "Cuestionarios",
+  "q": "¿Cómo actúo ante un estudiante sospechoso de copiar?",
+  "a": "Abre la supervisión y revisa el nivel de riesgo, sus motivos y los pares con respuestas similares; después anula el intento, permite repetirlo o limítate a la advertencia. Consulta la [guía de supervisión](/learn/doctor-monitoring)."
+ },
+ {
+  "g": "Seguridad y privacidad",
+  "q": "¿Usan la cámara o la ubicación del estudiante?",
+  "a": "No. No se utilizan nunca la cámara, el micrófono ni la geolocalización."
+ },
+ {
+  "g": "Seguridad y privacidad",
+  "q": "¿Qué datos recopilan?",
+  "a": "Los datos de la cuenta, los registros de asistencia y los resultados, y unos datos técnicos limitados (tipo de navegador, dirección IP y una huella aproximada) con fines de seguridad. Encontrarás los detalles en la [política de privacidad](/privacy)."
+ },
+ {
+  "g": "Seguridad y privacidad",
+  "q": "¿Cómo se protegen las contraseñas?",
+  "a": "Se almacenan cifradas con un algoritmo robusto, nadie puede leerlas y no se vuelven a mostrar una vez enviadas."
+ },
+ {
+  "g": "Seguridad y privacidad",
+  "q": "¿Puedo eliminar mis datos?",
+  "a": "Sí. Escríbenos desde la página de [contacto](/contact) y eliminaremos tu cuenta y tus datos tras verificar tu identidad."
+ },
+ {
+  "g": "Soporte técnico",
+  "q": "El sitio va lento la primera vez que lo abro",
+  "a": "Es posible que el alojamiento esté en reposo tras un periodo sin uso; la primera solicitud tarda alrededor de un minuto y después funciona con rapidez."
+ },
+ {
+  "g": "Soporte técnico",
+  "q": "¿En qué idiomas está disponible el sitio?",
+  "a": "Árabe, inglés, francés, español, turco, ruso, chino simplificado y urdu, con cambio automático de la dirección de la página."
+ },
+ {
+  "g": "Soporte técnico",
+  "q": "¿Cómo contacto con el soporte?",
+  "a": "Desde la página de [contacto](/contact); indica tu nombre de usuario, la hora del problema y el texto del mensaje de error."
+ }
+]

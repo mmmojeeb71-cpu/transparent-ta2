@@ -1,0 +1,612 @@
+{
+ "ta-daily-workflow": {
+  "group": "ta",
+  "icon": "check",
+  "art": "phone",
+  "title": "The TA's Daily Workflow in the Lab",
+  "desc": "A practical schedule of what the TA does before, during, and after the lecture: setup, attendance, quiz, follow-up, and closing out the day.",
+  "read": "9 min read",
+  "related": [
+   "ta-lab-sync",
+   "doctor-attendance",
+   "doctor-quizzes"
+  ],
+  "sections": [
+   {
+    "h": "The TA's role on the platform",
+    "id": "role",
+    "p": [
+     "The TA is the one who actually runs the lab: taking student attendance, following the exercises, running short quizzes, and uploading materials. On registration, the TA gets an account with exactly the same capabilities as the instructor, and their workspace is isolated from everyone else's, so they manage their cohorts and students independently. If two TAs work with one instructor, each can register a separate account for their own cohorts."
+    ]
+   },
+   {
+    "h": "Before the lecture (10 minutes)",
+    "id": "before",
+    "steps": [
+     {
+      "t": "Open the dashboard",
+      "d": "Check unread security alerts and the email status."
+     },
+     {
+      "t": "Create today's lecture",
+      "d": "A clear title and the correct cohort."
+     },
+     {
+      "t": "Prepare the quiz",
+      "d": "If this session has a quiz, add it and review its preview before the students arrive."
+     },
+     {
+      "t": "Set up the display screen",
+      "d": "Open the attendance page on the device connected to the screen."
+     }
+    ]
+   },
+   {
+    "h": "During the lecture",
+    "id": "during",
+    "art": "phone",
+    "steps": [
+     {
+      "t": "Open attendance once the students are seated",
+      "d": "For 5–10 minutes with \"Code required\"."
+     },
+     {
+      "t": "Show the rotating code",
+      "d": "From your screen only, and avoid having it photographed."
+     },
+     {
+      "t": "Follow the \"Not yet present\" list",
+      "d": "Call the latecomers or register them manually when needed."
+     },
+     {
+      "t": "Close attendance",
+      "d": "After making sure all attendees have registered."
+     },
+     {
+      "t": "Start the quiz and monitor",
+      "d": "Open the monitoring screen and watch connections and violations."
+     }
+    ]
+   },
+   {
+    "h": "After the lecture",
+    "id": "after",
+    "list": [
+     "Review the quiz results and void or reset any attempt that had a fault.",
+     "Upload exercise files, solutions, or video links to the course material.",
+     "Export the attendance sheet to keep a copy outside the platform.",
+     "Read the security alerts and mark them as read."
+    ]
+   },
+   {
+    "h": "Handling emergencies",
+    "id": "emergency",
+    "table": {
+     "head": [
+      "Situation",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "A student cannot sign in because they changed phones",
+       "From \"Students\", click \"Reset device\" for them."
+      ],
+      [
+       "A student forgot their password",
+       "Click \"New password\" and send it to them by email."
+      ],
+      [
+       "A student's internet dropped during the quiz",
+       "Their answers are saved; if the connection returns they continue, otherwise reset their attempt."
+      ],
+      [
+       "A student was absent and brought an excuse",
+       "Record \"Excused\" using manual editing."
+      ],
+      [
+       "Attendance was closed early",
+       "Reopen attendance or register the rest manually."
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "ta-lab-sync": {
+  "group": "ta",
+  "icon": "link",
+  "art": "sync",
+  "title": "The Local Version and Cloud Sync",
+  "desc": "For the primary TA: how the local lab version works without internet, how data syncs automatically with the website, and how to check the connection and solve problems.",
+  "read": "8 min read",
+  "related": [
+   "ta-daily-workflow",
+   "troubleshooting",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "Why two versions?",
+    "id": "why",
+    "art": "sync",
+    "p": [
+     "The internet in the lab may not be stable. That is why the platform runs on the **lab computer** as a local version over an internal Wi-Fi network (a hotspot), which students reach through a local link and which keeps working even if the internet drops. At the same time, its data syncs with the **website**, so students can sign in from home and see their records and results."
+    ]
+   },
+   {
+    "h": "What gets synced?",
+    "id": "what",
+    "list": [
+     "Student accounts and cohorts.",
+     "Lectures and attendance statuses, including local attendance.",
+     "Quizzes and student results.",
+     "From the website to the lab: attendance students recorded online and security events.",
+     "Emails that the website has not sent can be sent by the lab on its behalf."
+    ]
+   },
+   {
+    "h": "How does sync work?",
+    "id": "how",
+    "p": [
+     "Sync runs **automatically in the background** about every minute, and only sends when data has changed. When an online attendance session is opened, the change is pushed to the website immediately. If attempts fail repeatedly, the system slows its pace (one attempt every 10 minutes) and then returns to normal once an attempt succeeds."
+    ]
+   },
+   {
+    "h": "Testing the connection",
+    "id": "test",
+    "steps": [
+     {
+      "t": "Open Settings",
+      "d": "In the local version."
+     },
+     {
+      "t": "Click \"Test cloud connection\"",
+      "d": "The check steps appear with a ✓ or ✗ mark."
+     },
+     {
+      "t": "Read the failed step",
+      "d": "Wrong link? Mismatched sync key? Hosting asleep? Temporary database?"
+     },
+     {
+      "t": "Click \"Sync now\"",
+      "d": "After the steps pass, to push everything immediately."
+     }
+    ],
+    "tip": "Free hosting goes to sleep after 15 minutes of inactivity, and the first request afterward may take about a minute. Open the website before syncing."
+   },
+   {
+    "h": "Limits of the primary TA",
+    "id": "limits",
+    "p": [
+     "Sync, general diagnostics, and local network settings are reserved for the primary TA who owns the local version. TAs and instructors who register from the website work directly on the cloud version and do not need sync."
+    ]
+   }
+  ]
+ },
+ "ta-batches-groups": {
+  "group": "ta",
+  "icon": "users",
+  "art": "students",
+  "title": "Organizing Students into Cohorts and Lab Groups",
+  "desc": "How to divide students into lab groups and cohorts, link each lecture to its group, and keep the lists in order across the semester.",
+  "read": "6 min read",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "ta-daily-workflow"
+  ],
+  "sections": [
+   {
+    "h": "The cohort is the organizing unit",
+    "id": "unit",
+    "p": [
+     "The platform has no separate \"group\" concept; instead the **cohort** is used for this purpose: a year, a section, or a lab group. Everything linked to a cohort (lectures, materials, and links) appears only to its students."
+    ]
+   },
+   {
+    "h": "Designing cohort names",
+    "id": "names",
+    "list": [
+     "Use a consistent pattern: \"Year 2 – Section A – Group 1\".",
+     "Create a separate cohort for each lab group that meets at a different time.",
+     "Create an \"Auditors\" or \"Repeat\" cohort for non-regular students."
+    ]
+   },
+   {
+    "h": "Linking lectures to groups",
+    "id": "link",
+    "p": [
+     "When you create a lecture, choose the correct cohort. If the lecture brings together more than one cohort, leave it without a cohort so it appears to everyone. Remember that a student sees the attendance gate only for lectures of their cohort or those open to everyone."
+    ]
+   },
+   {
+    "h": "Reassigning",
+    "id": "move",
+    "p": [
+     "To move a student from one group to another, use editing or the bulk action \"Move to cohort\". Their previous attendance records are not affected. If you delete a cohort, its students remain without a cohort and are not deleted."
+    ]
+   }
+  ]
+ },
+ "student-first-login": {
+  "group": "student",
+  "icon": "user",
+  "art": "phone",
+  "title": "First Sign-In: Your Student Account and Device Binding",
+  "desc": "How a student gets to their account, where to find their details, how to sign in and change the password, why the account is bound to a single device, and what to do after changing phones.",
+  "read": "7 min read",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "How do you get your account?",
+    "id": "get",
+    "p": [
+     "Students do not register themselves. **Your TA or instructor** creates your account, and you receive an email with your **username**, your **password**, and the platform link (and if the lab provides a Wi-Fi network and a local link, they will be in the message too)."
+    ],
+    "list": [
+     "Check your inbox and your spam folder.",
+     "If the message did not reach you, ask your TA to resend it or to give you the details."
+    ]
+   },
+   {
+    "h": "Signing in",
+    "id": "login",
+    "steps": [
+     {
+      "t": "Open the platform link",
+      "d": "From the message or from your TA, then click \"Log in\"."
+     },
+     {
+      "t": "Enter your username and password",
+      "d": "Exactly as you received them, paying attention to uppercase and lowercase letters."
+     },
+     {
+      "t": "Click \"Sign in\"",
+      "d": "Your home page opens: attendance, quiz, materials, and your record."
+     }
+    ]
+   },
+   {
+    "h": "Binding your account to one device",
+    "id": "device",
+    "p": [
+     "On your first sign-in, your account is bound to the device you signed in from (your phone, for example), and you cannot sign in from another device, just as no other student is allowed to sign in from yours. This is to stop anyone from registering someone else's attendance or taking their test."
+    ],
+    "warn": "Always use your own phone, and do not sign in from a friend's phone or the shared lab device; otherwise your sign-in will be rejected and the TA will be notified."
+   },
+   {
+    "h": "If you changed phones or were blocked from signing in",
+    "id": "reset",
+    "p": [
+     "Tell your TA to click \"Reset device\" for your account, then sign in from your new phone and the account will bind to it."
+    ]
+   },
+   {
+    "h": "Changing your password",
+    "id": "password",
+    "p": [
+     "After your first sign-in, change your password from the \"Password\" menu: enter the current one, then the new one (6 characters or more). Make it hard to guess and do not share it with anyone."
+    ],
+    "tip": "If you forget it, do not keep guessing; after 5 wrong attempts the account is locked for 10 minutes. Ask your TA for a new password."
+   },
+   {
+    "h": "One session only",
+    "id": "session",
+    "p": [
+     "If you sign in again, your previous session ends automatically. This is normal and protects your account."
+    ]
+   }
+  ]
+ },
+ "student-attendance": {
+  "group": "student",
+  "icon": "check",
+  "art": "code",
+  "title": "Recording Attendance: Student Steps and the Rotating Code",
+  "desc": "A complete explanation of recording attendance in the lab, how to enter the rotating code, what the Present and Late statuses mean, and the reasons attendance is rejected and their solutions.",
+  "read": "6 min read",
+  "related": [
+   "student-quiz",
+   "student-results",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "When does attendance appear?",
+    "id": "when",
+    "p": [
+     "When the TA opens the attendance gate for a lecture of your cohort, an **Attendance** section appears on your home page with a countdown of the remaining time. If it does not appear, wait a moment (the page updates automatically) or make sure you are on the right network."
+    ]
+   },
+   {
+    "h": "Attendance steps",
+    "id": "steps",
+    "art": "code",
+    "steps": [
+     {
+      "t": "Check your connection",
+      "d": "Connect to the lab network or the internet according to the TA's instructions."
+     },
+     {
+      "t": "Open your page",
+      "d": "Sign in to your account from your phone."
+     },
+     {
+      "t": "Read the code from the TA's screen",
+      "d": "A 4-digit code that changes every 30 seconds appears on the TA's screen."
+     },
+     {
+      "t": "Enter the code",
+      "d": "In the \"Attendance code\" field, then click \"Check in\"."
+     },
+     {
+      "t": "Wait for confirmation",
+      "d": "The message \"Your attendance has been recorded\" appears and your status changes to \"Present\"."
+     }
+    ]
+   },
+   {
+    "h": "Present or late?",
+    "id": "late",
+    "p": [
+     "If the TA has set a lateness time, anyone who registers after it has passed is recorded as **Late**. The TA sees your time and status, and they appear to you in \"My record\"."
+    ]
+   },
+   {
+    "h": "If attendance did not work",
+    "id": "fail",
+    "table": {
+     "head": [
+      "Message",
+      "Cause",
+      "Solution"
+     ],
+     "rows": [
+      [
+       "The attendance gate is closed",
+       "The time ended or it was closed",
+       "Ask the TA to open it or to register you manually."
+      ],
+      [
+       "The code is incorrect or has expired",
+       "You typed a wrong number or were late",
+       "Read the new code and type it quickly."
+      ],
+      [
+       "This account is restricted to another device",
+       "You are signing in from a device other than your registered one",
+       "Sign in from your original phone or ask for a device reset."
+      ],
+      [
+       "Too many attempts",
+       "You pressed or typed too much within minutes",
+       "Wait a minute, then try again."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Tips",
+    "id": "tips",
+    "list": [
+     "Do not give the code to an absent classmate; it is logged and reviewed.",
+     "Always record your own attendance from your phone, and never record for someone else.",
+     "Check your record after the lecture to make sure your attendance was recorded."
+    ]
+   }
+  ]
+ },
+ "student-quiz": {
+  "group": "student",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Taking a Quiz Successfully: Entering, Navigating, Submitting, and the Rules",
+  "desc": "Everything a student needs during a quiz: how to start, how to navigate and answer, what happens to your answers if the internet drops, what counts as a violation, and how to submit.",
+  "read": "10 min read",
+  "related": [
+   "student-results",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Before you begin",
+    "id": "before",
+    "list": [
+     "Record your attendance first if the quiz requires attendance.",
+     "Charge your phone and use a stable network.",
+     "Close other apps and turn off notifications, because leaving the page counts as a violation.",
+     "Sign in from the device and browser you will use until the end."
+    ]
+   },
+   {
+    "h": "Starting the quiz",
+    "id": "start",
+    "art": "quiz",
+    "steps": [
+     {
+      "t": "Open your page",
+      "d": "When the TA starts the quiz, a \"Quiz\" section and a start button appear."
+     },
+     {
+      "t": "Read the instructions",
+      "d": "The duration, the number of questions, and the timing mode."
+     },
+     {
+      "t": "Click \"Start\"",
+      "d": "Your clock starts. If you close the page the time keeps running, and you can return from the same page."
+     },
+     {
+      "t": "Answer the questions",
+      "d": "Choose an option for each question, and your answer is saved immediately on the server."
+     }
+    ]
+   },
+   {
+    "h": "Timing mode",
+    "id": "time",
+    "p": [
+     "The TA chooses one of two modes: **total time**, in which you move freely between questions and change your answers until you submit, or **time per question**, in which the time is divided equally and you cannot go back or edit what you answered. The time bar shows what remains, and when it runs out the quiz is submitted automatically."
+    ]
+   },
+   {
+    "h": "What if the internet drops?",
+    "id": "offline",
+    "p": [
+     "Do not worry about answers that showed a saved mark; they are stored on the server. When the connection returns, continue from where you stopped, and reload the page if necessary. If the outage lasts until time runs out, only the saved answers are counted."
+    ],
+    "tip": "Connection drops are recorded as part of the risk score, but an obvious, incidental drop alone is not enough to judge you."
+   },
+   {
+    "h": "What counts as a violation?",
+    "id": "rules",
+    "table": {
+     "head": [
+      "Behavior",
+      "Result"
+     ],
+     "rows": [
+      [
+       "Leaving the page or switching apps or tabs",
+       "A violation is logged and a warning appears to you."
+      ],
+      [
+       "Exiting full-screen mode",
+       "A violation."
+      ],
+      [
+       "Copy, paste, right-click menu, or shortcuts",
+       "Blocked and logged."
+      ],
+      [
+       "Opening the quiz in two windows",
+       "The older window stops and the event is logged."
+      ],
+      [
+       "Reaching the maximum number of violations",
+       "The quiz is submitted automatically with your current answers."
+      ]
+     ]
+    },
+    "warn": "The default maximum number of violations is three. Stay on the quiz page until you submit."
+   },
+   {
+    "h": "Submitting",
+    "id": "submit",
+    "p": [
+     "At the last question a **Submit answers** button appears. After submitting, nothing can be edited. Your result may appear immediately, after the quiz closes, or not at all, depending on your TA's setting, and it may reach you by email."
+    ]
+   }
+  ]
+ },
+ "student-materials": {
+  "group": "student",
+  "icon": "book",
+  "art": "materials",
+  "title": "Study Materials, Comments, and Support Links",
+  "desc": "How to browse the materials your TA has uploaded, watch videos and download files if you are allowed, take part in comments, and join communication groups.",
+  "read": "5 min read",
+  "related": [
+   "student-results",
+   "doctor-materials",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "Where do I find the materials?",
+    "id": "find",
+    "p": [
+     "From the menu choose **Materials**. Pick the course from the list and your materials appear, newest first, with the type, size, and date of each material and the number of comments."
+    ]
+   },
+   {
+    "h": "Types of materials",
+    "id": "types",
+    "list": [
+     "**File:** can be downloaded if your TA allows it.",
+     "**Video:** watched inside the page.",
+     "**Link:** opens in a new tab."
+    ]
+   },
+   {
+    "h": "If you cannot download",
+    "id": "nodownload",
+    "p": [
+     "The material may be view-only, or you may not have the download permission. Ask your TA to grant the permission to you or to your cohort."
+    ]
+   },
+   {
+    "h": "Comments",
+    "id": "comments",
+    "p": [
+     "Write your question or remark under the material (up to 1000 characters). Be respectful to your classmates and do not post personal information or prohibited material, since the TA can delete any comment, and comments are recorded under your name. You can delete your own comment yourself."
+    ]
+   },
+   {
+    "h": "Communication links",
+    "id": "links",
+    "p": [
+     "Your TA may add links to Discord, Telegram, or WhatsApp groups. They appear in the links section, and you should join only through links your TA has posted."
+    ]
+   }
+  ]
+ },
+ "student-results": {
+  "group": "student",
+  "icon": "chart",
+  "art": "reports",
+  "title": "My Record: Tracking Attendance, Results, and Absence Rate",
+  "desc": "How a student reviews their attendance in each lecture and their quiz scores, calculates their absence rate, and handles an error in the record.",
+  "read": "5 min read",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "The My Record page",
+    "id": "record",
+    "p": [
+     "The **My Record** page shows all your cohort's lectures, newest first, with your status next to each lecture: **Present**, **Late**, **Absent**, or **Excused**, and below it the results of the quizzes you took if your TA allows results to be shown."
+    ]
+   },
+   {
+    "h": "How do I calculate my absence rate?",
+    "id": "absence",
+    "p": [
+     "Count the lectures where your status was \"Absent\" and divide by the total number of lectures. Example: 2 absences out of 10 lectures = 20%. How \"Excused\" lectures are counted is decided by your TA."
+    ]
+   },
+   {
+    "h": "There is an error in my record",
+    "id": "fix",
+    "steps": [
+     {
+      "t": "Check",
+      "d": "Did you actually record your attendance and see the success message?"
+     },
+     {
+      "t": "Contact your TA",
+      "d": "Mention the lecture and the date."
+     },
+     {
+      "t": "The TA corrects it",
+      "d": "The TA can edit your status manually, and this is recorded in the audit log."
+     }
+    ]
+   },
+   {
+    "h": "Why isn't my grade showing?",
+    "id": "hidden",
+    "p": [
+     "The TA decides when results are shown: immediately, after the quiz closes, or not at all. If it is hidden, wait for it to close or ask your TA."
+    ]
+   }
+  ]
+ }
+}

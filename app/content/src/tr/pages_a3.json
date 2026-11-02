@@ -1,0 +1,372 @@
+{
+ "doctor-quizzes": {
+  "group": "doctor",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Quiz oluşturma: sorular, seçenekler ve sınavı başlatma",
+  "desc": "Soru yazım biçimlerinin, Word, PDF, CSV ve JSON dosyalarından soru yüklemenin ve tüm quiz seçeneklerinin ayrıntılı anlatımı: süre, karıştırma, geri dönme, sonuçlar, geçme notu ve ihlaller.",
+  "read": "13 dakikalık okuma",
+  "related": [
+   "doctor-monitoring",
+   "student-quiz",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "Platformda quiz kavramı",
+    "id": "idea",
+    "art": "quiz",
+    "p": [
+     "Quiz, bir derse bağlanan kısa bir sınavdır. Öğrenciler belirlediğiniz süre içinde telefonlarından girer; her sorunun cevabı seçildiği anda sunucuda saklanır, ardından otomatik olarak değerlendirilir ve sonuçlar raporlarda görünür. Sistem **çoktan seçmeli** ve **doğru/yanlış** sorularını kabul eder."
+    ]
+   },
+   {
+    "h": "Quiz oluşturma adımları",
+    "id": "steps",
+    "steps": [
+     {
+      "t": "Quizler sayfasını açın",
+      "d": "«Quizler» bölümüne, ardından «Yeni quiz» alanına gidin."
+     },
+     {
+      "t": "Dersi seçin",
+      "d": "Quiz bir derse bağlanır; yoklama zorunlu kıldıysanız öğrencinin o dersteki katılımı hesaba katılır."
+     },
+     {
+      "t": "Başlığı ve süreyi yazın",
+      "d": "Süre dakika cinsindendir, örneğin 10 dakika."
+     },
+     {
+      "t": "Gösterilecek soru sayısını belirleyin (isteğe bağlı)",
+      "d": "Soru bankası 30 sorudan oluşuyorsa ve 10 yazarsanız, her öğrenci birbirinden farklı 10 rastgele soru alır."
+     },
+     {
+      "t": "Soruları ekleyin",
+      "d": "Metni yapıştırarak veya dosya yükleyerek ekleyin, ardından «Metinden/dosyadan ekle» düğmesine basıp önizlemeyi kontrol edin."
+     },
+     {
+      "t": "Seçenekleri ayarlayın",
+      "d": "Aşağıdaki seçenekler bölümüne göz atın."
+     },
+     {
+      "t": "Kaydedin, sonra başlatın",
+      "d": "«Quizi kaydet» düğmesine basın; sınav saati geldiğinde «Tüm quizler» listesinden «Başlat» düğmesine basın."
+     }
+    ]
+   },
+   {
+    "h": "Soru yazım biçimleri",
+    "id": "format",
+    "p": [
+     "En basit yöntem biçimlendirilmiş metindir. Her soruyu, bir boş satırla ayrılan ayrı bir blok olarak yazın:"
+    ],
+    "list": [
+     "`Q: Mısır'ın başkenti neresidir?`",
+     "`A) Kahire`",
+     "`B) İskenderiye`",
+     "`C) Asvan`",
+     "`Answer: A`"
+    ],
+    "tip": "Cevap; bir harf (A, B veya Arapça alfabedeki karşılıkları), 1'den başlayan bir sayı ya da seçeneğin metninin kendisi olarak kabul edilir. Doğru/yanlış sorusu iki seçenekle veya seçeneksiz yazılır ve cevap «doğru» ya da «yanlış» olur."
+   },
+   {
+    "h": "Dosyadan soru yükleme",
+    "id": "upload",
+    "p": [
+     "Soruları şu biçimlerdeki dosyalardan yükleyebilirsiniz: **TXT**, **CSV**, **JSON**, **Word (DOCX)** ve **PDF** (taranmamış, metin içeren PDF). Yüklemeden sonra, anlaşılmayan soruları düzeltebilmeniz için önizleme gösterilir; aynı quize birden fazla dosya da ekleyebilirsiniz."
+    ],
+    "warn": "«Doğru cevap belirlenemedi» iletisi görünürse belirtilen soruyu kontrol edin: büyük olasılıkla cevap satırı yoktur veya hiçbir seçenekle eşleşmemektedir."
+   },
+   {
+    "h": "Quiz seçeneklerinin ayrıntıları",
+    "id": "options",
+    "table": {
+     "head": [
+      "Seçenek",
+      "Değerler",
+      "Ne yapar"
+     ],
+     "rows": [
+      [
+       "Süre modu",
+       "Toplam süre / soru başına süre",
+       "Toplam süre modunda öğrenci süre içinde serbestçe gezinir. «Soru başına» modunda süre eşit olarak dağıtılır; geri dönmeye ve cevabı değiştirmeye izin verilmez."
+      ],
+      [
+       "Soruları karıştır",
+       "Açık/kapalı",
+       "Her öğrenci için farklı bir sıra oluşur, ancak sayfa yeniden açıldığında o öğrenci için sabit kalır."
+      ],
+      [
+       "Seçenekleri karıştır",
+       "Açık/kapalı",
+       "Çoktan seçmeli soruların seçenek sırasını karıştırır (doğru/yanlış sorularını karıştırmaz)."
+      ],
+      [
+       "Geri dönmeye izin ver",
+       "Açık/kapalı",
+       "Soru başına süre modunda otomatik olarak devre dışı kalır."
+      ],
+      [
+       "Sonucu göster",
+       "Hemen / kapandıktan sonra / gösterme",
+       "Öğrencinin notunu ne zaman göreceğini belirler."
+      ],
+      [
+       "Geçme oranı",
+       "0–100",
+       "Varsayılan %50."
+      ],
+      [
+       "En fazla ihlal sayısı",
+       "0 veya daha fazla",
+       "Bu sayıya ulaşıldığında quiz otomatik olarak teslim edilir. Varsayılan 3'tür; 0 değeri otomatik kapatmayı devre dışı bırakır."
+      ],
+      [
+       "Yoklamayı zorunlu kıl",
+       "Açık/kapalı",
+       "Öğrenci, dersteki yoklamasını vermeden quize başlayamaz."
+      ],
+      [
+       "Sonucu e-postayla gönder",
+       "Açık/kapalı",
+       "Öğrenciye notunu içeren bir e-posta ulaşır (gösterme seçeneğine bağlı olarak)."
+      ],
+      [
+       "Giriş süresi",
+       "Dakika",
+       "Quiz başladıktan sonra öğrencinin denemeye başlayabileceği süredir. 0 bırakılırsa quizin kendi süresi kadardır."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Quizi başlatma ve durdurma",
+    "id": "start",
+    "p": [
+     "«Tüm quizler» listesinde **Başlat** düğmesine basın; quiz, gruptaki öğrencilerin ana sayfasında görünür. Aynı anda yalnızca bir quiz çalışabilir; başka bir quiz başlatmak öncekini durdurur. Girişi sonlandırmak için **Durdur** düğmesine basın; bundan sonra hiçbir öğrenci başlayamaz, quizi çözmekte olan öğrencilerin kaydedilmiş cevapları ise saklanır."
+    ]
+   },
+   {
+    "h": "Sonuçlar ve denemelerin yönetimi",
+    "id": "results",
+    "p": [
+     "Sonuçları görmek için quize tıklayın: not, yüzde, geçti/kaldı durumu, harcanan süre, ihlal sayısı ve risk puanı. Denemeleri ele almak için iki işleminiz vardır:"
+    ],
+    "list": [
+     "**Denemeyi sıfırla (reset):** Öğrencinin denemesini siler ve baştan başlamasını sağlar; teknik arıza durumlarına uygundur.",
+     "**Denemeyi geçersiz kıl:** Notu sıfırlar ve kaydı incelemek üzere saklar; kesinleşmiş kopya durumlarına uygundur."
+    ]
+   },
+   {
+    "h": "Başarılı bir quiz için ipuçları",
+    "id": "tips",
+    "list": [
+     "Gerçek sınavdan önce quizi deneme amaçlı bir öğrenci hesabıyla deneyin.",
+     "Soruların öğrenciler arasında farklı olması için soru bankasını gösterilen sayıdan büyük tutun.",
+     "Önemli sınavlarda soruları ve seçenekleri karıştırmayı ve soru başına süre modunu etkinleştirin.",
+     "Öğrencilere sayfadan ayrılmanın ihlal sayılacağını önceden söyleyin."
+    ]
+   }
+  ]
+ },
+ "doctor-monitoring": {
+  "group": "doctor",
+  "icon": "shield",
+  "art": "monitor",
+  "title": "Canlı quiz izleme, risk puanı ve benzerlik tespiti",
+  "desc": "Sınav sırasında izleme ekranını nasıl okuyacağınız, risk puanının ne anlama geldiği ve nedenleri, aynı yanlış cevapları veren çiftlerle nasıl baş edeceğiniz ve denemeyi ne zaman geçersiz kılacağınız.",
+  "read": "9 dakikalık okuma",
+  "related": [
+   "anti-cheat",
+   "doctor-quizzes",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "İzleme ekranı",
+    "id": "screen",
+    "art": "monitor",
+    "p": [
+     "Quiz sırasında herhangi bir quiz için **İzleme** sayfasını açın; her öğrenci için kendiliğinden güncellenen bir tablo görürsünüz: kaç soruyu cevapladığı, ondan son bağlantı sinyalinin kaç saniye önce geldiği, ihlal, bağlantı kopması ve kopyalama girişimi sayıları, risk puanı ve nedenleri."
+    ]
+   },
+   {
+    "h": "Risk puanı ve nasıl hesaplanır",
+    "id": "score",
+    "p": [
+     "Risk puanı, birden fazla göstergeyi bir araya getiren 0 ile 100 arasında bir sayıdır. Her puanın nedeni de yanında gösterilir; böylece kara kutu olmadan kendiniz inceleyebilirsiniz:"
+    ],
+    "table": {
+     "head": [
+      "Gösterge",
+      "Üst sınır",
+      "Ne zaman yükselir"
+     ],
+     "rows": [
+      [
+       "Sayfadan ayrılma ihlalleri",
+       "40",
+       "Pencere veya sekme değiştirme ya da tam ekrandan çıkma."
+      ],
+      [
+       "Bağlantı kopması",
+       "18",
+       "Bağlantı sinyalinin 25 saniyeden uzun süre kesilmesi."
+      ],
+      [
+       "Aşırı hızlı cevaplar",
+       "20",
+       "Cevapların %40'ından fazlasının soru başına 1,2 saniyeden kısa sürede verilmesi."
+      ],
+      [
+       "Birden fazla sekme",
+       "20",
+       "Devam eden bir deneme sırasında quizin başka bir pencerede açılması."
+      ],
+      [
+       "Kopyala/yapıştır ve kısayollar",
+       "12",
+       "Kopyalama, kesme, sağ tık menüsü veya kısayol girişimleri."
+      ],
+      [
+       "IP değişikliği",
+       "12",
+       "Sınav sırasında ağ adresinin değişmesi."
+      ],
+      [
+       "Cihaz parmak izi değişikliği",
+       "10",
+       "Deneme sırasında tarayıcı parmak izinin değişmesi."
+      ],
+      [
+       "Yanlış cevap benzerliği",
+       "30",
+       "Bir veya daha fazla arkadaşla aynı olan yanlış cevaplar."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Risk düzeyleri",
+    "id": "levels",
+    "p": [
+     "Puan, değerine göre renklendirilir: **düşük** 25'ten az, **orta** 25 ile 49 arası, **yüksek** 50 ve üzeri. Yüksek puanlı bir deneme teslim edildiğinde size bir uyarı iletisi ulaşır ve olay güvenlik kaydına yüksek önem derecesiyle işlenir."
+    ],
+    "warn": "Risk puanı bir inceleme göstergesidir, hüküm değildir. İnternet zayıflığı (kopmalar) veya ağ değişikliği nedeniyle yükselebilir; bu yüzden herhangi bir karar vermeden önce nedenleri okuyun."
+   },
+   {
+    "h": "Yanlış cevap benzerliğinin tespiti",
+    "id": "pairs",
+    "p": [
+     "İki öğrenci üç veya daha fazla soruda yanlış yapar **ve yüksek oranda aynı yanlış seçeneği işaretlerse**, bu doğru cevapların örtüşmesinden daha güçlü bir göstergedir; çünkü doğru cevapları herkes bilebilir. Şüpheli çiftler, eşleşme oranıyla ve ikisinin birbirine yakın zamanda veya aynı ağdan teslim edip etmediğiyle birlikte ayrı bir tabloda görünür."
+    ]
+   },
+   {
+    "h": "Şüphelenirseniz ne yapmalısınız?",
+    "id": "act",
+    "steps": [
+     {
+      "t": "Nedenleri inceleyin",
+      "d": "Risk puanı ayrıntılarını açın ve hangi göstergelerin katkıda bulunduğuna bakın."
+     },
+     {
+      "t": "Bağlamla karşılaştırın",
+      "d": "İnternet zayıflığı belirgin mi? İki öğrenci yan yana mı oturuyordu?"
+     },
+     {
+      "t": "İşlem yapın",
+      "d": "Notu sıfırlamak için denemeyi geçersiz kılın, sınavı yinelemek için denemeyi sıfırlayın ya da yalnızca izlemekle yetinin."
+     },
+     {
+      "t": "Belgeleyin",
+      "d": "Her işlem, adınız ve zamanıyla birlikte denetim kaydına işlenir."
+     }
+    ]
+   }
+  ]
+ },
+ "doctor-materials": {
+  "group": "doctor",
+  "icon": "link",
+  "art": "materials",
+  "title": "Ders materyalleri, bağlantılar ve yorumlar",
+  "desc": "Dosya, video ve bağlantıları nasıl yükleyip materyallere bağlayacağınız, indirmeyi nasıl denetleyeceğiniz, yorumları nasıl yöneteceğiniz ve öğrencilerinizle Discord ile Telegram bağlantılarını nasıl paylaşacağınız.",
+  "read": "8 dakikalık okuma",
+  "related": [
+   "student-materials",
+   "doctor-permissions",
+   "doctor-courses"
+  ],
+  "sections": [
+   {
+    "h": "Materyal türleri",
+    "id": "types",
+    "art": "materials",
+    "p": [
+     "**Materyaller** sayfası üç tür içeriği destekler:"
+    ],
+    "list": [
+     "**Dosya:** Varsayılan olarak en fazla 25 MB olan belge, sunum, görsel veya arşiv.",
+     "**YouTube videosu:** Öğrenciye gömülü olarak gösterilen bir bağlantı.",
+     "**Bağlantı:** `http` veya `https` ile başlayan herhangi bir web sayfası."
+    ]
+   },
+   {
+    "h": "Materyal yükleme",
+    "id": "upload",
+    "steps": [
+     {
+      "t": "Dersi seçin",
+      "d": "Yoksa önce dersi oluşturun."
+     },
+     {
+      "t": "Başlığı yazın",
+      "d": "«3. ders özeti» gibi açık bir ad verin."
+     },
+     {
+      "t": "Türü seçin",
+      "d": "Dosya, YouTube veya bağlantı."
+     },
+     {
+      "t": "İndirme iznini belirleyin",
+      "d": "Materyal görüntülenebilir kalırken öğrencilerin indirmesini engelleyebilirsiniz."
+     },
+     {
+      "t": "Yükle düğmesine basın",
+      "d": "Materyal, derse bağlı grubun tüm öğrencilerine görünür."
+     }
+    ],
+    "warn": "Öğrencilerin güvenliği için çalıştırılabilir dosyalar ve web sayfaları (exe, bat, html ve js gibi) kabul edilmez."
+   },
+   {
+    "h": "Kimler indirebilir?",
+    "id": "download",
+    "p": [
+     "Hesap sahibi ve yükleyen kişi her zaman indirebilir. Öğrencinin ise materyalin indirilebilir olması ve **Dosya indirme** yetkisine sahip olması gerekir; bu yetkiyi tüm öğrencilere, bir gruba veya belirli bir öğrenciye verebilirsiniz ([Yetkiler](/learn/doctor-permissions) bölümüne bakın)."
+    ]
+   },
+   {
+    "h": "Yorumlar",
+    "id": "comments",
+    "p": [
+     "Öğrenciler her materyalin altına yorum yazabilir (en fazla 1000 karakter); öğrenci kendi yorumunu kendisi siler, siz ise her yorumu silebilirsiniz. Yorumları ayarlardan tamamen kapatabilirsiniz. Rahatsızlığı önlemek için dakika başına yorum sayısı sınırlandırılır."
+    ]
+   },
+   {
+    "h": "İletişim bağlantıları",
+    "id": "links",
+    "p": [
+     "**İletişim bağlantıları** bölümünden Discord, Telegram ve WhatsApp gruplarının bağlantılarını veya başka herhangi bir bağlantıyı ekleyin; yalnızca ilgili öğrencilere görünmesi için bunları bir materyale veya gruba bağlayın."
+    ]
+   },
+   {
+    "h": "Depolama hakkında not",
+    "id": "storage",
+    "p": [
+     "Ücretsiz barındırmada, yüklenen dosyalar sunucu yeniden başladıktan sonra kalmayabilir. Önemli materyaller için doğrudan yükleme yerine YouTube veya Google Drive bağlantıları kullanmanızı öneririz."
+    ]
+   }
+  ]
+ }
+}

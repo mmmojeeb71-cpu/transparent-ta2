@@ -1,0 +1,612 @@
+{
+ "ta-daily-workflow": {
+  "group": "ta",
+  "icon": "check",
+  "art": "phone",
+  "title": "El flujo de trabajo diario del ayudante en el laboratorio",
+  "desc": "Una guía práctica de lo que hace el ayudante antes, durante y después de la sesión: preparación, pase de lista, cuestionario, seguimiento y cierre del día.",
+  "read": "Lectura de 9 minutos",
+  "related": [
+   "ta-lab-sync",
+   "doctor-attendance",
+   "doctor-quizzes"
+  ],
+  "sections": [
+   {
+    "h": "El papel del ayudante en la plataforma",
+    "id": "role",
+    "p": [
+     "El ayudante es quien dirige realmente el laboratorio: pasa lista, hace el seguimiento de los ejercicios, realiza cuestionarios breves y sube los materiales. Al registrarse, el ayudante obtiene una cuenta con exactamente las mismas capacidades que el profesor, y su espacio está aislado del de los demás, por lo que gestiona sus grupos y sus estudiantes con independencia. Si dos ayudantes trabajan con un mismo profesor, cada uno puede registrar una cuenta propia para sus grupos."
+    ]
+   },
+   {
+    "h": "Antes de la sesión (10 minutos)",
+    "id": "before",
+    "steps": [
+     {
+      "t": "Abre el panel de control",
+      "d": "Comprueba las alertas de seguridad sin leer y el estado del correo."
+     },
+     {
+      "t": "Crea la sesión de hoy",
+      "d": "Con un título claro y el grupo correcto."
+     },
+     {
+      "t": "Prepara el cuestionario",
+      "d": "Si en este encuentro hay cuestionario, añádelo y revisa su vista previa antes de que lleguen los estudiantes."
+     },
+     {
+      "t": "Prepara la pantalla de proyección",
+      "d": "Abre la página del pase de lista en el equipo conectado a la pantalla."
+     }
+    ]
+   },
+   {
+    "h": "Durante la sesión",
+    "id": "during",
+    "art": "phone",
+    "steps": [
+     {
+      "t": "Abre el pase de lista cuando los estudiantes estén sentados",
+      "d": "Durante 5–10 minutos con la opción «Exigir el código»."
+     },
+     {
+      "t": "Muestra el código cambiante",
+      "d": "Solo desde tu pantalla, y evita que se fotografíe."
+     },
+     {
+      "t": "Sigue la lista «Aún no han llegado»",
+      "d": "Avisa a los que llegan tarde o regístralos manualmente si hace falta."
+     },
+     {
+      "t": "Cierra el pase de lista",
+      "d": "Cuando compruebes que están todos los presentes."
+     },
+     {
+      "t": "Inicia el cuestionario y supervisa",
+      "d": "Abre la pantalla de supervisión y vigila la conexión y las infracciones."
+     }
+    ]
+   },
+   {
+    "h": "Después de la sesión",
+    "id": "after",
+    "list": [
+     "Revisa los resultados del cuestionario y anula o repite cualquier intento que haya tenido un fallo.",
+     "Sube a la asignatura los archivos del ejercicio, las soluciones o los enlaces de vídeo.",
+     "Exporta la tabla de asistencia para guardar una copia fuera de la plataforma.",
+     "Lee las alertas de seguridad y márcalas como leídas."
+    ]
+   },
+   {
+    "h": "Cómo actuar en situaciones imprevistas",
+    "id": "emergency",
+    "table": {
+     "head": [
+      "Situación",
+      "Solución"
+     ],
+     "rows": [
+      [
+       "Un estudiante no puede entrar porque ha cambiado de teléfono",
+       "En «Estudiantes», pulsa «Restablecer dispositivo» en su ficha."
+      ],
+      [
+       "Un estudiante ha olvidado su contraseña",
+       "Pulsa «Nueva contraseña» y envíasela por correo."
+      ],
+      [
+       "A un estudiante se le cortó internet durante el cuestionario",
+       "Sus respuestas se guardan; si vuelve la conexión, continúa, y si no, permítele repetir el intento."
+      ],
+      [
+       "Un estudiante faltó y presentó un justificante",
+       "Registra «justificado» desde la edición manual."
+      ],
+      [
+       "El pase de lista se cerró antes de tiempo",
+       "Vuelve a abrirlo o registra manualmente al resto."
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "ta-lab-sync": {
+  "group": "ta",
+  "icon": "link",
+  "art": "sync",
+  "title": "La copia local y la sincronización con la nube",
+  "desc": "Para el ayudante principal: cómo funciona sin internet la copia local del laboratorio, cómo se sincronizan los datos automáticamente con el sitio web y cómo comprobar la conexión y resolver problemas.",
+  "read": "Lectura de 8 minutos",
+  "related": [
+   "ta-daily-workflow",
+   "troubleshooting",
+   "doctor-security"
+  ],
+  "sections": [
+   {
+    "h": "¿Por qué dos copias?",
+    "id": "why",
+    "art": "sync",
+    "p": [
+     "Puede que internet no sea estable en el laboratorio. Por eso la plataforma funciona en el **ordenador del laboratorio** con una copia local que opera en una red wifi interna (un punto de acceso), a la que los estudiantes entran mediante un enlace local y que sigue funcionando aunque se corte internet. Al mismo tiempo, sus datos se sincronizan con el **sitio web**, para que los estudiantes entren desde casa y vean sus registros y resultados."
+    ]
+   },
+   {
+    "h": "¿Qué se sincroniza?",
+    "id": "what",
+    "list": [
+     "Las cuentas de los estudiantes y los grupos.",
+     "Las sesiones y los estados de asistencia, incluido el pase de lista local.",
+     "Los cuestionarios y los resultados de los estudiantes.",
+     "Del sitio web al laboratorio: el pase de lista que los estudiantes registraron en línea y los eventos de seguridad.",
+     "Los correos que el sitio no ha podido enviar pueden ser enviados por el laboratorio en su nombre."
+    ]
+   },
+   {
+    "h": "¿Cómo funciona la sincronización?",
+    "id": "how",
+    "p": [
+     "La sincronización funciona **automáticamente en segundo plano** más o menos cada minuto, y solo envía datos cuando estos cambian. Al abrir un pase de lista en línea, el cambio se envía de inmediato al sitio web. Si los intentos fallan de forma consecutiva, el sistema reduce su frecuencia (un intento cada 10 minutos) y vuelve a la normalidad cuando se logra."
+    ]
+   },
+   {
+    "h": "Probar la conexión",
+    "id": "test",
+    "steps": [
+     {
+      "t": "Abre los ajustes",
+      "d": "En la copia local."
+     },
+     {
+      "t": "Pulsa «Probar la conexión con la nube»",
+      "d": "Aparecen los pasos de la comprobación con una marca ✓ o ✗."
+     },
+     {
+      "t": "Lee el paso que falla",
+      "d": "¿Enlace erróneo? ¿Clave de sincronización que no coincide? ¿Alojamiento suspendido? ¿Base de datos temporal?"
+     },
+     {
+      "t": "Pulsa «Sincronizar ahora»",
+      "d": "Cuando los pasos salgan bien, para enviarlo todo de inmediato."
+     }
+    ],
+    "tip": "El alojamiento gratuito se suspende tras 15 minutos sin uso, y la primera solicitud posterior puede tardar cerca de un minuto. Abre el sitio web antes de sincronizar."
+   },
+   {
+    "h": "Alcance del ayudante principal",
+    "id": "limits",
+    "p": [
+     "La sincronización, el diagnóstico general y los ajustes de la red local son exclusivos del ayudante principal, titular de la copia local. Los ayudantes y profesores que se registran desde el sitio web trabajan directamente en la copia en la nube y no necesitan sincronizar."
+    ]
+   }
+  ]
+ },
+ "ta-batches-groups": {
+  "group": "ta",
+  "icon": "users",
+  "art": "students",
+  "title": "Organizar a los estudiantes en grupos y grupos de laboratorio",
+  "desc": "Cómo dividir a los estudiantes en grupos de laboratorio, vincular cada sesión con su grupo y mantener ordenadas las listas a lo largo del cuatrimestre.",
+  "read": "Lectura de 6 minutos",
+  "related": [
+   "doctor-students",
+   "doctor-attendance",
+   "ta-daily-workflow"
+  ],
+  "sections": [
+   {
+    "h": "El grupo es la unidad de organización",
+    "id": "unit",
+    "p": [
+     "En la plataforma no existe un concepto separado de «subgrupo»; para ese fin se usa el **grupo**: un curso, una sección o un grupo de laboratorio. Todo lo vinculado al grupo (sesiones, materiales y enlaces) aparece solo para sus estudiantes."
+    ]
+   },
+   {
+    "h": "Cómo nombrar los grupos",
+    "id": "names",
+    "list": [
+     "Usa un patrón constante: «Segundo curso – Sección A – Grupo 1».",
+     "Crea un grupo independiente para cada grupo de laboratorio que se reúna a una hora distinta.",
+     "Crea un grupo «Oyentes» o «Repetidores» para los estudiantes no regulares."
+    ]
+   },
+   {
+    "h": "Vincular las sesiones con los grupos",
+    "id": "link",
+    "p": [
+     "Al crear la sesión, elige el grupo correcto. Si la sesión reúne a más de un grupo, déjala sin grupo para que aparezca para todos. Recuerda que el estudiante solo ve el portal de asistencia de las sesiones de su grupo o de las abiertas a todos."
+    ]
+   },
+   {
+    "h": "Reasignación",
+    "id": "move",
+    "p": [
+     "Para trasladar a un estudiante de un grupo a otro, usa la edición o la acción masiva «Trasladar a un grupo». Sus registros de asistencia anteriores no se ven afectados. Si eliminas un grupo, sus estudiantes se quedan sin grupo y no se borran."
+    ]
+   }
+  ]
+ },
+ "student-first-login": {
+  "group": "student",
+  "icon": "user",
+  "art": "phone",
+  "title": "Primer acceso: la cuenta del estudiante y la vinculación del dispositivo",
+  "desc": "Cómo accede el estudiante a su cuenta, dónde encuentra sus datos, cómo inicia sesión y cambia la contraseña, por qué su cuenta se vincula a un único dispositivo y qué hacer si cambia de teléfono.",
+  "read": "Lectura de 7 minutos",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "¿Cómo obtienes tu cuenta?",
+    "id": "get",
+    "p": [
+     "El estudiante no se registra por su cuenta. Tu cuenta la crea **tu ayudante o tu profesor**, y recibes en tu correo un mensaje con tu **nombre de usuario**, tu **contraseña** y el enlace de la plataforma (y si el laboratorio ofrece una red wifi y un enlace local, también vendrán en el mensaje)."
+    ],
+    "list": [
+     "Revisa la bandeja de entrada y la carpeta de correo no deseado.",
+     "Si no te llega el mensaje, pide a tu ayudante que lo envíe de nuevo o que te dé los datos."
+    ]
+   },
+   {
+    "h": "Iniciar sesión",
+    "id": "login",
+    "steps": [
+     {
+      "t": "Abre el enlace de la plataforma",
+      "d": "Desde el mensaje o el que te dé tu ayudante, y pulsa «Iniciar sesión»."
+     },
+     {
+      "t": "Escribe el nombre de usuario y la contraseña",
+      "d": "Tal como te llegaron, fijándote en las mayúsculas y minúsculas."
+     },
+     {
+      "t": "Pulsa «Entrar»",
+      "d": "Se abre tu página principal: asistencia, cuestionario, materiales y registro."
+     }
+    ]
+   },
+   {
+    "h": "Vinculación de la cuenta a un único dispositivo",
+    "id": "device",
+    "p": [
+     "En el primer acceso, tu cuenta se vincula al dispositivo desde el que iniciaste sesión (por ejemplo, tu teléfono), y no podrás entrar desde otro; tampoco se permite que otro estudiante entre desde tu dispositivo. Esto evita que alguien registre la asistencia de otra persona o haga su examen."
+    ],
+    "warn": "Usa siempre tu teléfono personal y no entres desde el de un amigo ni desde un equipo compartido del laboratorio; de lo contrario, se rechazará tu acceso y se avisará al ayudante."
+   },
+   {
+    "h": "Has cambiado de teléfono o se te ha impedido el acceso",
+    "id": "reset",
+    "p": [
+     "Díselo a tu ayudante para que pulse «Restablecer dispositivo» en tu cuenta; después entra desde tu teléfono nuevo y quedará vinculado a él."
+    ]
+   },
+   {
+    "h": "Cambiar la contraseña",
+    "id": "password",
+    "p": [
+     "Tras el primer acceso, cambia la contraseña desde el menú «Contraseña»: introduce la actual y después la nueva (de 6 caracteres como mínimo). Que sea difícil de adivinar y no la compartas con nadie."
+    ],
+    "tip": "Si la olvidas, no insistas en adivinarla: tras 5 intentos erróneos la cuenta se bloquea durante 10 minutos. Pide una nueva a tu ayudante."
+   },
+   {
+    "h": "Una sola sesión",
+    "id": "session",
+    "p": [
+     "Si inicias sesión de nuevo, tu sesión anterior termina automáticamente. Es lo normal y sirve para proteger tu cuenta."
+    ]
+   }
+  ]
+ },
+ "student-attendance": {
+  "group": "student",
+  "icon": "check",
+  "art": "code",
+  "title": "Registrar la asistencia: los pasos del estudiante y el código cambiante",
+  "desc": "Explicación completa de cómo registrar la asistencia en el laboratorio, cómo introducir el código cambiante, qué significan los estados presente y tarde, y por qué se rechaza el registro y cómo solucionarlo.",
+  "read": "Lectura de 6 minutos",
+  "related": [
+   "student-quiz",
+   "student-results",
+   "anti-cheat"
+  ],
+  "sections": [
+   {
+    "h": "¿Cuándo aparece el pase de lista?",
+    "id": "when",
+    "p": [
+     "Cuando el ayudante abre el portal de asistencia de una sesión de tu grupo, en tu página principal aparece la sección de **asistencia** con una cuenta atrás del tiempo restante. Si no aparece, espera un momento (la página se actualiza sola) o comprueba que estás en la red correcta."
+    ]
+   },
+   {
+    "h": "Pasos para pasar lista",
+    "id": "steps",
+    "art": "code",
+    "steps": [
+     {
+      "t": "Comprueba tu conexión",
+      "d": "Conéctate a la red del laboratorio o a internet según las indicaciones del ayudante."
+     },
+     {
+      "t": "Abre tu página",
+      "d": "Entra con tu cuenta desde tu teléfono."
+     },
+     {
+      "t": "Lee el código en la pantalla del ayudante",
+      "d": "Un código de 4 dígitos que cambia cada 30 segundos aparece en la pantalla del ayudante."
+     },
+     {
+      "t": "Escribe el código",
+      "d": "En el campo «Código de asistencia» y pulsa «Registrar asistencia»."
+     },
+     {
+      "t": "Espera la confirmación",
+      "d": "Aparece el mensaje «Tu asistencia ha quedado registrada» y tu estado pasa a «presente»."
+     }
+    ]
+   },
+   {
+    "h": "¿Presente o tarde?",
+    "id": "late",
+    "p": [
+     "Si el ayudante ha fijado un tiempo de retraso, quien registre la asistencia después de que pase tendrá el estado de **tarde**. El ayudante ve tu hora y tu estado, y a ti te aparecen en «Mi registro»."
+    ]
+   },
+   {
+    "h": "Si el registro no funciona",
+    "id": "fail",
+    "table": {
+     "head": [
+      "Mensaje",
+      "Causa",
+      "Solución"
+     ],
+     "rows": [
+      [
+       "El portal de asistencia está cerrado",
+       "Ha terminado el plazo o se ha cerrado",
+       "Pide al ayudante que lo abra o que te registre manualmente."
+      ],
+      [
+       "El código es incorrecto o ha caducado",
+       "Escribiste un número equivocado o tardaste",
+       "Lee el código nuevo y escríbelo rápido."
+      ],
+      [
+       "Esta cuenta está vinculada a otro dispositivo",
+       "Entras desde un dispositivo distinto del registrado",
+       "Entra desde tu teléfono original o pide que se restablezca el dispositivo."
+      ],
+      [
+       "Demasiados intentos",
+       "Pulsaste o escribiste demasiado en pocos minutos",
+       "Espera un minuto y vuelve a intentarlo."
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Consejos",
+    "id": "tips",
+    "list": [
+     "No des el código a un compañero que no ha venido; queda anotado y se revisa.",
+     "Registra siempre tú mismo tu asistencia desde tu teléfono y no registres la de nadie más.",
+     "Comprueba tu registro después de la sesión para asegurarte de que tu asistencia consta."
+    ]
+   }
+  ]
+ },
+ "student-quiz": {
+  "group": "student",
+  "icon": "quiz",
+  "art": "quiz",
+  "title": "Cómo hacer bien el cuestionario: acceso, navegación, entrega y normas",
+  "desc": "Todo lo que necesita el estudiante durante el cuestionario: cómo empezar, cómo moverse y responder, qué pasa con sus respuestas si se corta internet, qué se considera una infracción y cómo entregar.",
+  "read": "Lectura de 10 minutos",
+  "related": [
+   "student-results",
+   "anti-cheat",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "Antes de empezar",
+    "id": "before",
+    "list": [
+     "Registra primero tu asistencia si el cuestionario la exige.",
+     "Carga el teléfono y usa una red estable.",
+     "Cierra las demás aplicaciones y desactiva las notificaciones, porque salir de la página cuenta como infracción.",
+     "Entra desde el dispositivo y el navegador con los que vas a terminar."
+    ]
+   },
+   {
+    "h": "Empezar el cuestionario",
+    "id": "start",
+    "art": "quiz",
+    "steps": [
+     {
+      "t": "Abre tu página",
+      "d": "Cuando el ayudante inicia el cuestionario, te aparece la sección «Cuestionario» y el botón de inicio."
+     },
+     {
+      "t": "Lee las instrucciones",
+      "d": "La duración, el número de preguntas y el modo de tiempo."
+     },
+     {
+      "t": "Pulsa «Empezar»",
+      "d": "Tu reloj arranca. Si cierras la página, el tiempo sigue corriendo y puedes volver desde la misma página."
+     },
+     {
+      "t": "Responde a las preguntas",
+      "d": "Elige una opción en cada pregunta y tu respuesta se guarda al instante en el servidor."
+     }
+    ]
+   },
+   {
+    "h": "El modo de tiempo",
+    "id": "time",
+    "p": [
+     "El ayudante elige uno de dos modos: **tiempo total**, en el que te mueves libremente entre las preguntas y cambias tus respuestas hasta entregar, o **tiempo por pregunta**, en el que el tiempo se reparte a partes iguales y no puedes volver atrás ni modificar lo respondido. La barra de tiempo muestra lo que queda y, cuando se acaba, el cuestionario se entrega automáticamente."
+    ]
+   },
+   {
+    "h": "¿Y si se corta internet?",
+    "id": "offline",
+    "p": [
+     "No te preocupes por las respuestas que muestran la marca de guardado: están guardadas en el servidor. Cuando vuelva la conexión, continúa donde lo dejaste y recarga la página si hace falta. Si el corte se prolonga hasta que se acaba el tiempo, solo se cuentan las respuestas guardadas."
+    ],
+    "tip": "Los cortes de conexión se anotan dentro del nivel de riesgo, pero un corte evidente y ocasional no basta por sí solo para juzgarte."
+   },
+   {
+    "h": "¿Qué se considera una infracción?",
+    "id": "rules",
+    "table": {
+     "head": [
+      "Comportamiento",
+      "Resultado"
+     ],
+     "rows": [
+      [
+       "Salir de la página o cambiar de aplicación o de pestaña",
+       "Se anota una infracción y te aparece una advertencia."
+      ],
+      [
+       "Salir del modo de pantalla completa",
+       "Infracción."
+      ],
+      [
+       "Copiar, pegar, el menú contextual o los atajos de teclado",
+       "Se bloquean y se anotan."
+      ],
+      [
+       "Abrir el cuestionario en dos ventanas",
+       "La ventana más antigua se detiene y se anota el evento."
+      ],
+      [
+       "Alcanzar el máximo de infracciones",
+       "El cuestionario se entrega automáticamente con tus respuestas actuales."
+      ]
+     ]
+    },
+    "warn": "El máximo predeterminado de infracciones es tres. Permanece en la página del cuestionario hasta entregarlo."
+   },
+   {
+    "h": "La entrega",
+    "id": "submit",
+    "p": [
+     "En la última pregunta aparece el botón **Entregar respuestas**. Una vez entregado, no se puede modificar nada. El resultado puede mostrarse al instante, tras el cierre del cuestionario o no mostrarse, según la configuración de tu ayudante, y es posible que te llegue por correo."
+    ]
+   }
+  ]
+ },
+ "student-materials": {
+  "group": "student",
+  "icon": "book",
+  "art": "materials",
+  "title": "Materiales de estudio, comentarios y enlaces de apoyo",
+  "desc": "Cómo explorar los materiales que ha subido tu ayudante, ver los vídeos, descargar los archivos si se te permite, participar en los comentarios y unirte a los grupos de comunicación.",
+  "read": "Lectura de 5 minutos",
+  "related": [
+   "student-results",
+   "doctor-materials",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "¿Dónde encuentro los materiales?",
+    "id": "find",
+    "p": [
+     "En el menú, elige **Materiales**. Selecciona la asignatura de la lista y aparecerán tus materiales ordenados del más reciente al más antiguo, con el tipo de cada uno, su tamaño, su fecha y el número de comentarios."
+    ]
+   },
+   {
+    "h": "Tipos de materiales",
+    "id": "types",
+    "list": [
+     "**Archivo:** se descarga si tu ayudante te lo permite.",
+     "**Vídeo:** se ve dentro de la página.",
+     "**Enlace:** se abre en una pestaña nueva."
+    ]
+   },
+   {
+    "h": "Si no puedes descargar",
+    "id": "nodownload",
+    "p": [
+     "Puede que el material sea solo para consulta o que no tengas permiso de descarga. Pide a tu ayudante que te conceda el permiso a ti o a tu grupo."
+    ]
+   },
+   {
+    "h": "Comentarios",
+    "id": "comments",
+    "p": [
+     "Escribe tu pregunta o tu observación bajo el material (hasta 1000 caracteres). Respeta a tus compañeros y no publiques datos personales ni contenido inapropiado: el ayudante puede eliminar cualquier comentario, y los comentarios se publican con tu nombre. Tú mismo puedes borrar tu comentario."
+    ]
+   },
+   {
+    "h": "Enlaces de comunicación",
+    "id": "links",
+    "p": [
+     "Tu ayudante puede añadir enlaces a grupos de Discord, Telegram o WhatsApp. Aparecen en la sección de enlaces; únete solo desde los enlaces que ponga tu ayudante."
+    ]
+   }
+  ]
+ },
+ "student-results": {
+  "group": "student",
+  "icon": "chart",
+  "art": "reports",
+  "title": "Mi registro: seguimiento de la asistencia, los resultados y el porcentaje de ausencias",
+  "desc": "Cómo revisa el estudiante su asistencia en cada sesión y las notas de sus cuestionarios, calcula su porcentaje de ausencias y actúa ante un error en el registro.",
+  "read": "Lectura de 5 minutos",
+  "related": [
+   "student-attendance",
+   "student-quiz",
+   "troubleshooting"
+  ],
+  "sections": [
+   {
+    "h": "La página Mi registro",
+    "id": "record",
+    "p": [
+     "La página **Mi registro** muestra todas las sesiones de tu grupo, de la más reciente a la más antigua, y junto a cada una tu estado: **presente**, **tarde**, **ausente** o **justificado**, y debajo los resultados de los cuestionarios que hiciste, si tu ayudante permite mostrar la nota."
+    ]
+   },
+   {
+    "h": "¿Cómo calculo mi porcentaje de ausencias?",
+    "id": "absence",
+    "p": [
+     "Cuenta las sesiones en las que tu estado fue «ausente» y divídelas entre el total de sesiones. Ejemplo: 2 ausencias de 10 sesiones = 20 %. Cómo se computan las sesiones «justificadas» lo decide tu ayudante."
+    ]
+   },
+   {
+    "h": "Hay un error en mi registro",
+    "id": "fix",
+    "steps": [
+     {
+      "t": "Comprueba",
+      "d": "¿Registraste de verdad tu asistencia y te apareció el mensaje de éxito?"
+     },
+     {
+      "t": "Habla con tu ayudante",
+      "d": "Indica la sesión y la fecha."
+     },
+     {
+      "t": "El ayudante lo corrige",
+      "d": "El ayudante puede modificar tu estado manualmente, y eso queda anotado en el registro de auditoría."
+     }
+    ]
+   },
+   {
+    "h": "¿Por qué no aparece mi nota?",
+    "id": "hidden",
+    "p": [
+     "El ayudante decide cuándo mostrar el resultado: de inmediato, tras el cierre del cuestionario o nunca. Si está oculta, espera a que se cierre o pregunta a tu ayudante."
+    ]
+   }
+  ]
+ }
+}
