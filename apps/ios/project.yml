@@ -1,0 +1,23 @@
+name: TransparentTA
+options:
+  bundleIdPrefix: com.mujeeb
+  deploymentTarget: { iOS: "14.0" }
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""   # ضع Team ID من حساب Apple Developer
+    # عنوان الموقع: غيّر APP_URL في Info.plist أدناه
+targets:
+  TransparentTA:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mujeeb.transparentta
+        PRODUCT_NAME: "Transparent TA"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Info.plist

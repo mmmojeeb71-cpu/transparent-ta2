@@ -118,7 +118,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
     return f"""<!doctype html>
 <html lang="{lang}" dir="{meta['dir']}" data-ok="{ui('c_ok')}">
 <head>
-<meta charset="utf-8"><meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" /><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/static/img/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png"><link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png"><meta name="theme-color" content="#6B21A8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<meta charset="utf-8"><meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" /><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/static/img/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png"><link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png"><meta name="theme-color" content="#6B21A8"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transparent TA"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 {'<meta name="robots" content="noindex">' if noindex else '<meta name="robots" content="index,follow,max-image-preview:large">'}
@@ -127,7 +127,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="{b}/static/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="{b}/static/img/og.png"><script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"Transparent TA","url":"{b}/","logo":"{b}/static/img/logo.png"}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <script src="/static/js/theme.js?v={BUILD['v']}"></script>
-<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}">
+<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}">
 {extra_head}{jsonld}
 </head>
 <body data-page="content">
@@ -138,7 +138,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
   <nav class="sx-nav" aria-label="{ui('nav_label')}">{navh}
     <details class="sx-lang"><summary class="btn sm" aria-label="{ui('language')}"><span aria-hidden="true">🌐</span> {esc(meta['name'])}</summary><div class="sx-langs">{langs}</div></details>
     <button type="button" class="btn sm icon" id="sxTheme" aria-pressed="false" aria-label="{ui('theme')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
-    <a class="btn sm" href="/login">{ui('login')}</a><a class="btn sm pri" href="{home}?reg=1">{ui('register')}</a>
+    <a class="btn sm" href="{url(lang, '/app')}" data-install>{ui('get_app')}</a><a class="btn sm" href="/login">{ui('login')}</a><a class="btn sm pri" href="{home}?reg=1">{ui('register')}</a>
   </nav></div></header>
 <main class="sx-main" id="main"><div class="sx-wrap">
 {ad('content_top')}
@@ -147,7 +147,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 </div></main>
 <footer class="sx-foot"><div class="sx-wrap"><div class="sx-fgrid">{footer_cols}</div>
 <p class="sx-copy">© {datetime.now(timezone.utc).year} Transparent TA · AL-MUJEEB. {ui('rights')}</p>{ad('footer_banner')}</div></footer>
-<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/ads.js?v={BUILD['v']}"></script>
+<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script><script src="/static/js/ads.js?v={BUILD['v']}"></script>
 </body></html>"""
 
 

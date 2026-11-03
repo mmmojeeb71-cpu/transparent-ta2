@@ -6,7 +6,8 @@
 <script src="/static/js/i18n.js?v=__V__"></script>
 <script src="/static/js/theme.js?v=__V__"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__">
+<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transparent TA"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="/static/js/pwa.js?v=__V__" defer></script>
 </head>
 <body data-page="login">
 <div class="lang-float" data-no-i18n><span class="lang-slot" data-lang-switch></span></div>
@@ -21,7 +22,7 @@
     <button class="btn pri block mt-4" id="go">دخول</button>
     <p class="tx-danger mt-3 hide" id="diag" role="alert"></p>
     <p class="muted mt-3">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
-    <p class="mt-2 row"><button type="button" class="btn sm" id="thm" aria-pressed="false">تبديل المظهر</button><a class="btn sm" href="/welcome">الصفحة الرئيسية</a></p>
+    <p class="mt-2 row"><button type="button" class="btn sm" id="thm" aria-pressed="false">تبديل المظهر</button><a class="btn sm" href="/welcome">الصفحة الرئيسية</a><button type="button" class="btn sm" data-install>تحميل التطبيق</button></p>
     <p class="muted mt-3">معيد أو دكتور جديد؟ <a href="/welcome">سجّل من الصفحة الرئيسية</a>.</p>
     <aside class="ad-slot hide" data-ad="login_side" aria-label="إعلان"></aside>
     <aside class="ad-slot hide" data-ad="login_bottom" aria-label="إعلان"></aside>

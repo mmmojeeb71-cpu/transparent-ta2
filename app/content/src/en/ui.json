@@ -52,5 +52,6 @@
   "art_roles": "Animation: the instructor, TA, and student on one platform",
   "art_phone": "Animation: a phone confirming attendance",
   "art_globe": "Animation: a rotating globe",
-  "art_lock": "Animation: a security lock"
+  "art_lock": "Animation: a security lock",
+  "get_app": "Get the app"
 }

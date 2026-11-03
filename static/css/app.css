@@ -1,0 +1,31 @@
+/* صفحة التطبيقات + شريط التثبيت + صفحة عدم الاتصال */
+.off-body { min-height: 100dvh; display: grid; place-items: center; padding: var(--s-5); }
+.off-box { max-width: 460px; text-align: center; display: grid; gap: var(--s-4); justify-items: center; }
+.off-logo { border-radius: 24px; box-shadow: 0 20px 50px rgba(124, 58, 237, 0.3); }
+.off-note { min-height: 1.5em; font-size: 0.9rem; }
+.ap-wrap { max-width: 1040px; margin-inline: auto; padding: var(--s-6) var(--s-4) var(--s-8); display: grid; gap: var(--s-6); }
+.ap-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.ap-brand { display: flex; align-items: center; gap: var(--s-3); text-decoration: none; color: inherit; font-weight: 800; font-size: 1.1rem; }
+.ap-brand img { width: 44px; height: 44px; border-radius: 12px; }
+.ap-hero { display: grid; gap: var(--s-4); text-align: center; justify-items: center; }
+.ap-hero h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); margin: 0; line-height: 1.35; }
+.ap-hero p { max-width: 60ch; margin: 0; color: var(--tx-mute); font-size: 1.1rem; }
+.ap-hero img { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 24px 60px rgba(124, 58, 237, 0.35); }
+.ap-grid { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.ap-card { display: grid; gap: var(--s-3); align-content: start; position: relative; }
+.ap-card.rec { outline: 3px solid var(--brand); outline-offset: 2px; }
+.ap-card h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: var(--s-2); }
+.ap-card h2 svg { width: 26px; height: 26px; flex: none; color: var(--brand-tx); }
+.ap-card p { margin: 0; color: var(--tx-mute); }
+.ap-card ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: var(--s-2); }
+.ap-tag { position: absolute; inset-block-start: -12px; inset-inline-start: 16px; background: var(--brand); color: #fff; font-size: 0.8rem; font-weight: 800; padding: 2px 12px; border-radius: 999px; }
+.ap-note { font-size: 0.88rem; color: var(--tx-mute); }
+.ap-soon { opacity: 0.75; }
+.pwa-bar { position: fixed; inset-inline: 12px; inset-block-end: max(12px, env(safe-area-inset-bottom)); z-index: 70; display: none; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(91, 33, 182, 0.35); }
+.pwa-bar.on { display: flex; }
+.pwa-bar img { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.pwa-bar p { margin: 0; flex: 1 1 auto; font-weight: 700; font-size: 0.95rem; line-height: 1.4; }
+.pwa-bar .btn { flex: none; }
+.pwa-sheet p { margin: 0 0 var(--s-3); }
+.pwa-sheet ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: var(--s-2); }
+@media (min-width: 700px) { .pwa-bar { inset-inline: auto 24px; width: 420px; } }

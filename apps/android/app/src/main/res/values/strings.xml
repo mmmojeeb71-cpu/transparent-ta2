@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Transparent TA</string>
+    <string name="loading">جارٍ التحميل…</string>
+    <string name="downloading">جارٍ التنزيل…</string>
+    <string name="saved">تم حفظ الملف في التنزيلات</string>
+</resources>

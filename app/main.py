@@ -19,7 +19,7 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import ads, site
+from . import ads, apps, site
 from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
@@ -123,6 +123,7 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, ads):
     app.include_router(r.router)
 site.BUILD["v"] = BUILD
+apps.BUILD["v"] = BUILD
 
 
 def _err_page(code: int):
@@ -210,4 +211,5 @@ def ads_txt():
 def robots():
     return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
 
+app.include_router(apps.router)
 app.include_router(site.router)

@@ -1,0 +1,110 @@
+name: build-apps
+# يبني: APK لأندرويد + مثبّتات سطح المكتب (ويندوز/ماك/لينكس) + نسخة iOS اختيارية غير موقّعة.
+# التشغيل: تبويب Actions ← build-apps ← Run workflow، أو بدفع وسم مثل v1.0.0 (فيُنشأ Release تلقائياً).
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "عنوان الموقع الذي تفتحه التطبيقات"
+        default: "https://transparent-ta2.onrender.com"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  APP_URL: ${{ github.event.inputs.app_url || vars.APP_URL || 'https://transparent-ta2.onrender.com' }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: "8.5" }
+      - name: مفتاح التوقيع (من الأسرار، وإلا مفتاح ذاتي التوقيع)
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/tta.jks"
+            echo "KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+            echo "KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> $GITHUB_ENV
+          else
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/tta.jks" -alias tta -keyalg RSA -keysize 2048 -validity 10000 -storepass tta-build-pass -keypass tta-build-pass -dname "CN=Transparent TA, O=AL-MUJEEB"
+            echo "KEYSTORE_PASSWORD=tta-build-pass" >> $GITHUB_ENV
+            echo "KEY_ALIAS=tta" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=tta-build-pass" >> $GITHUB_ENV
+          fi
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/tta.jks" >> $GITHUB_ENV
+      - name: Build APK
+        working-directory: apps/android
+        run: gradle --no-daemon assembleRelease -PappUrl="$APP_URL"
+      - name: تسمية الملف
+        run: cp apps/android/app/build/outputs/apk/release/app-release.apk TransparentTA.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: TransparentTA.apk }
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, flag: "--win" }
+          - { os: macos-latest, flag: "--mac" }
+          - { os: ubuntu-latest, flag: "--linux" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: ضبط العنوان
+        shell: bash
+        working-directory: apps/desktop
+        run: node -e "const f='config.json',c=require('./'+f);c.url=process.env.APP_URL;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+      - name: Build
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder ${{ matrix.flag }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            apps/desktop/dist/TransparentTA-Setup.exe
+            apps/desktop/dist/TransparentTA.dmg
+            apps/desktop/dist/TransparentTA.AppImage
+            apps/desktop/dist/TransparentTA.deb
+          if-no-files-found: error
+
+  ios:
+    # اختياري: يبني نسخة غير موقّعة للتحقق فقط. التثبيت على آيفون حقيقي يتطلب حساب Apple Developer.
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: ضبط العنوان
+        working-directory: apps/ios
+        run: /usr/libexec/PlistBuddy -c "Set :APP_URL $APP_URL" App/Info.plist
+      - name: Build (unsigned)
+        working-directory: apps/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project TransparentTA.xcodeproj -scheme TransparentTA -sdk iphonesimulator -configuration Release CODE_SIGNING_ALLOWED=NO build
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: out/* }

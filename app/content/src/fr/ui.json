@@ -52,5 +52,6 @@
   "art_roles": "Animation : l'enseignant, l'assistant et l'étudiant sur une seule plateforme",
   "art_phone": "Animation : un téléphone confirmant l'enregistrement de la présence",
   "art_globe": "Animation : un globe terrestre en rotation",
-  "art_lock": "Animation : un cadenas de protection"
+  "art_lock": "Animation : un cadenas de protection",
+  "get_app": "Télécharger l'app"
 }
