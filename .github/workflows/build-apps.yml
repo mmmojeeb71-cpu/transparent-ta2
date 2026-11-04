@@ -47,8 +47,6 @@ jobs:
 
   windows:
     runs-on: windows-2022
-    env:
-      CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
     defaults: { run: { shell: bash, working-directory: apps/flutter } }
     steps:
       - uses: actions/checkout@v4

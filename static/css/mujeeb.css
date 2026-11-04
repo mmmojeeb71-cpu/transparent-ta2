@@ -641,7 +641,7 @@ dialog.modal[open] { animation: rise var(--dur-3) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .err-spin { animation: none; } }
 
 /* مبدّل اللغة */
-.lang-sel{font:inherit;font-size:.85rem;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--tx);cursor:pointer;box-shadow:0 2px 0 var(--line-strong)}
+.lang-sel{font:inherit;font-size:.85rem;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--tx);cursor:pointer;box-shadow:0 2px 0 var(--line-strong)}
 .lang-float{position:fixed;inset-block-start:8px;inset-inline-end:8px;z-index:60}
 html[data-lang="zh"] body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 html[data-lang="ru"] body,html[data-lang="tr"] body,html[data-lang="fr"] body,html[data-lang="es"] body,html[data-lang="en"] body{font-family:"IBM Plex Sans",system-ui,"Segoe UI",sans-serif}
@@ -677,50 +677,53 @@ dialog.modal { max-height: calc(100vh - 24px); max-height: calc(100svh - 24px); 
 
 @media (max-width: 479.98px) { .lp-wrap .row.mt-5 > .btn.lg { flex: 1 1 100%; justify-content: center; text-align: center; } }
 
-/* ═══ أزرار كلاسيكية ثلاثية الأبعاد (v5.3) ═══
-   حافة سفلية صلبة + لمعان علوي + ظل ناعم؛ ترتفع عند المرور وتنضغط عند اللمس. تدعم الفاتح/الداكن وكل الأحجام. */
+/* ═══ أزرار فاخرة ثلاثية الأبعاد (v5.4) ═══
+   شكل حبّة (pill) ناعم، زجاج لامع علوي، حافة سفلية رقيقة، توهّج ملوّن؛ ترتفع عند المرور وتنضغط عند اللمس. فاتح/داكن وكل الأحجام. */
 .btn {
-  --b1: rgba(255, 255, 255, 0.17); --b2: rgba(255, 255, 255, 0.05); --be: rgba(0, 0, 0, 0.62); --bb: rgba(255, 255, 255, 0.22);
-  --bx: var(--tx); --bs: rgba(0, 0, 0, 0.35); --ed: 4px;
-  background: linear-gradient(180deg, var(--b1), var(--b2)); border: 1px solid var(--bb); color: var(--bx);
-  box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 5px) 14px var(--bs), inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -2px 4px rgba(0, 0, 0, 0.12);
-  margin-block-end: var(--ed);
-  transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease), filter var(--dur-2) var(--ease), background var(--dur-2) var(--ease);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  --b1: rgba(255, 255, 255, 0.20); --b2: rgba(255, 255, 255, 0.05); --be: rgba(0, 0, 0, 0.55); --bb: rgba(255, 255, 255, 0.26);
+  --bx: var(--tx); --bs: rgba(0, 0, 0, 0.38); --ed: 3px; --gl: rgba(255, 255, 255, 0.55);
+  border-radius: 999px; padding-inline: calc(var(--s-4) + 8px); letter-spacing: 0.01em;
+  background: radial-gradient(130% 95% at 50% -25%, var(--gl), transparent 58%), linear-gradient(180deg, var(--b1), var(--b2));
+  border: 1px solid var(--bb); color: var(--bx);
+  box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 6px) 18px -2px var(--bs), inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 6px rgba(0, 0, 0, 0.14);
+  margin-block-end: var(--ed); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease), filter var(--dur-2) var(--ease);
 }
 :root[data-theme="light"] .btn {
-  --b1: #ffffff; --b2: #ede9fe; --be: rgba(76, 29, 149, 0.38); --bb: rgba(76, 29, 149, 0.28); --bs: rgba(76, 29, 149, 0.22);
-  text-shadow: none; box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 5px) 12px var(--bs), inset 0 1px 0 #fff, inset 0 -2px 4px rgba(76, 29, 149, 0.08);
+  --b1: #ffffff; --b2: #f1eafe; --be: rgba(91, 33, 182, 0.30); --bb: rgba(91, 33, 182, 0.22); --bs: rgba(91, 33, 182, 0.26); --gl: rgba(255, 255, 255, 0.95);
+  text-shadow: none;
+  box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 6px) 16px -2px var(--bs), inset 0 1px 0 #fff, inset 0 -3px 6px rgba(91, 33, 182, 0.07);
 }
-.btn:hover { background: linear-gradient(180deg, var(--b1), var(--b2)); border-color: var(--bb); color: var(--bx); filter: brightness(1.1) saturate(1.05); transform: translateY(-1px); }
-.btn:active, .btn[aria-pressed="true"]:active {
+.btn:hover { background: radial-gradient(130% 95% at 50% -25%, var(--gl), transparent 58%), linear-gradient(180deg, var(--b1), var(--b2)); border-color: var(--bb); color: var(--bx); filter: brightness(1.07) saturate(1.08); transform: translateY(-2px); }
+.btn:active {
   transform: translateY(calc(var(--ed) - 1px)); filter: brightness(0.96);
-  box-shadow: 0 1px 0 var(--be), 0 2px 5px var(--bs), inset 0 2px 5px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 0 var(--be), 0 2px 6px var(--bs), inset 0 3px 7px rgba(0, 0, 0, 0.28);
 }
-.btn[aria-pressed="true"], .sx-nav a.btn[aria-current="page"] { box-shadow: 0 1px 0 var(--be), 0 2px 5px var(--bs), inset 0 2px 6px rgba(0, 0, 0, 0.25); transform: translateY(calc(var(--ed) - 1px)); }
-.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; filter: grayscale(0.4); transform: translateY(calc(var(--ed) - 1px)); box-shadow: 0 1px 0 var(--be), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.btn[aria-pressed="true"], .sx-nav a.btn[aria-current="page"] { box-shadow: 0 1px 0 var(--be), 0 2px 6px var(--bs), inset 0 3px 7px rgba(0, 0, 0, 0.26); transform: translateY(calc(var(--ed) - 1px)); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; filter: grayscale(0.45); transform: translateY(calc(var(--ed) - 1px)); box-shadow: 0 1px 0 var(--be), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
 
 .btn.pri, :root[data-theme="light"] .btn.pri {
-  --b1: #a855f7; --b2: #6b21a8; --be: #3b0764; --bb: #4c1d95; --bx: #fff; --bs: rgba(107, 33, 168, 0.5);
-  background: linear-gradient(180deg, var(--b1), #7e22ce 45%, var(--b2)); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-  box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 5px) 16px var(--bs), inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 4px rgba(0, 0, 0, 0.22);
+  --b1: #b66dff; --b2: #6b21a8; --be: #3b0764; --bb: rgba(255, 255, 255, 0.28); --bx: #fff; --bs: rgba(124, 58, 237, 0.6); --gl: rgba(255, 255, 255, 0.55);
+  background: radial-gradient(130% 95% at 50% -25%, var(--gl), transparent 58%), linear-gradient(180deg, var(--b1), #7e22ce 48%, var(--b2));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 8px) 22px -2px var(--bs), inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 7px rgba(0, 0, 0, 0.25);
 }
-.btn.pri:hover { background: linear-gradient(180deg, var(--b1), #7e22ce 45%, var(--b2)); color: #fff; }
-.btn.gold, .btn.gold:hover { --b1: #fde68a; --b2: #d4a017; --be: #8a6508; --bb: #a37a0c; --bx: #1a1000; --bs: rgba(212, 160, 23, 0.45); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); background: linear-gradient(180deg, var(--b1), var(--b2)); color: #1a1000; }
-.btn.amber, .btn.amber:hover { --b1: #fde68a; --b2: #f59e0b; --be: #92560a; --bb: #b45309; --bx: var(--on-amber); --bs: rgba(245, 158, 11, 0.4); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); background: linear-gradient(180deg, var(--b1), var(--b2)); color: var(--on-amber); }
-.btn.danger { --b1: rgba(244, 63, 94, 0.14); --b2: rgba(244, 63, 94, 0.04); --be: rgba(159, 18, 57, 0.7); --bb: var(--danger); --bx: var(--danger-tx); --bs: rgba(244, 63, 94, 0.3); background: linear-gradient(180deg, var(--b1), var(--b2)); }
-.btn.danger:hover { background: linear-gradient(180deg, #fb7185, #e11d48); border-color: #be123c; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
-.btn.danger.solid, :root[data-theme="light"] .btn.danger.solid { --b1: #fb7185; --b2: #e11d48; --be: #881337; --bb: #be123c; --bx: #fff; --bs: rgba(225, 29, 72, 0.45); background: linear-gradient(180deg, var(--b1), var(--b2)); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
+.btn.pri:hover { background: radial-gradient(130% 95% at 50% -25%, var(--gl), transparent 58%), linear-gradient(180deg, var(--b1), #7e22ce 48%, var(--b2)); color: #fff; box-shadow: 0 var(--ed) 0 var(--be), 0 calc(var(--ed) + 10px) 28px -2px var(--bs), 0 0 0 3px rgba(168, 85, 247, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 7px rgba(0, 0, 0, 0.25); }
+.btn.gold, .btn.gold:hover { --b1: #fff1b8; --b2: #d4a017; --be: #7a5806; --bb: rgba(255, 255, 255, 0.45); --bx: #1a1000; --bs: rgba(212, 160, 23, 0.5); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45); background: radial-gradient(130% 95% at 50% -25%, rgba(255, 255, 255, 0.7), transparent 58%), linear-gradient(180deg, var(--b1), var(--b2)); color: #1a1000; }
+.btn.amber, .btn.amber:hover { --b1: #fff1b8; --b2: #f59e0b; --be: #8a4f08; --bb: rgba(255, 255, 255, 0.45); --bx: var(--on-amber); --bs: rgba(245, 158, 11, 0.45); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); background: radial-gradient(130% 95% at 50% -25%, rgba(255, 255, 255, 0.7), transparent 58%), linear-gradient(180deg, var(--b1), var(--b2)); color: var(--on-amber); }
+.btn.danger { --b1: rgba(244, 63, 94, 0.16); --b2: rgba(244, 63, 94, 0.04); --be: rgba(159, 18, 57, 0.65); --bb: var(--danger); --bx: var(--danger-tx); --bs: rgba(244, 63, 94, 0.32); }
+.btn.danger:hover { background: radial-gradient(130% 95% at 50% -25%, rgba(255, 255, 255, 0.5), transparent 58%), linear-gradient(180deg, #fb7185, #e11d48); border-color: #be123c; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
+.btn.danger.solid, :root[data-theme="light"] .btn.danger.solid { --b1: #ff8fa3; --b2: #e11d48; --be: #7f1230; --bb: rgba(255, 255, 255, 0.3); --bx: #fff; --bs: rgba(225, 29, 72, 0.5); background: radial-gradient(130% 95% at 50% -25%, rgba(255, 255, 255, 0.5), transparent 58%), linear-gradient(180deg, var(--b1), var(--b2)); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
 .btn.danger.solid:hover { color: #fff; }
 
-.btn.sm { --ed: 3px; }
-.btn.lg { --ed: 5px; }
+.btn.sm { --ed: 3px; padding-inline: calc(var(--s-3) + 6px); }
+.btn.lg { --ed: 4px; padding-inline: calc(var(--s-5) + 8px); }
 .btn.block { width: 100%; }
-.btn.icon { border-radius: var(--r-2); }
+.btn.icon, .btn.sm.icon, .btn.lg.icon { padding: 0; width: var(--touch); border-radius: 50%; }
 .chip .btn, .lp-head .btn.icon, .sx-nav .btn.icon { --ed: 2px; }
 .pwa-bar .btn { --ed: 3px; }
-dialog.modal .btn, .toasts .btn { margin-block-end: var(--ed); }
 
+@media (max-width: 767.98px) { .btn.icon { width: 48px; } }
 @media (hover: none) { .btn:hover { transform: none; filter: none; } .btn:active { transform: translateY(calc(var(--ed) - 1px)); } }
 @media (prefers-reduced-motion: reduce) { .btn, .btn:hover, .btn:active { transition: none; } }
 @media (forced-colors: active) { .btn { box-shadow: none; margin-block-end: 0; border: 1px solid CanvasText; } }
