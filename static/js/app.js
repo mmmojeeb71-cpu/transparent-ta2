@@ -53,23 +53,22 @@
   function render(info) {
     var g = document.getElementById('grid'); g.innerHTML = '';
     var f = (info && info.files) || {}, items = [
-      ['and', ICON.and, S.and, S.andS, f.android, S.dl + ' ' + S.apk],
+      ['and', ICON.and, S.and, S.andS, (info && info.play) || f.android, (info && info.play) ? 'Google Play' : S.dl + ' ' + S.apk],
       ['ios', ICON.ios, S.ios, S.iosS, null, ''],
       ['win', ICON.desk, S.win, S.winS, f.windows, S.dl + ' .exe'],
-      ['mac', ICON.desk, S.mac, S.macS, f.mac, S.dl + ' .dmg'],
-      ['lin', ICON.desk, S.lin, S.linS, f.linux, S.dl + ' AppImage']
+      ['mac', ICON.desk, S.mac, S.macS, f.mac, S.dl + ' .dmg']
     ];
     items.forEach(function (it) {
       var c = card(it[0], it[1], it[2], it[3], it[4], it[5], it[0] === 'ios' ? S.pwa : '');
-      if (it[0] === 'ios') { var a = document.createElement('button'); a.type = 'button'; a.className = 'btn pri block'; a.textContent = S.inst; a.setAttribute('data-install', ''); a.setAttribute('data-force-link', ''); a.addEventListener('click', function () { if (window.TTAApp) window.TTAApp.install(); }); c.querySelector('.ap-note') && c.querySelector('.ap-note').remove(); c.appendChild(a); }
+      if (it[0] === 'ios') { var a = document.createElement('button'); a.type = 'button'; a.className = 'btn pri block'; a.textContent = S.inst; a.setAttribute('data-install', ''); a.setAttribute('data-force-link', ''); a.addEventListener('click', function () { if (window.TTAApp) window.TTAApp.pwa(); }); c.querySelector('.ap-note') && c.querySelector('.ap-note').remove(); c.appendChild(a); }
       g.appendChild(c);
     });
-    if (os && g.children.length) { var idx = { and: 0, ios: 1, win: 2, mac: 3, lin: 4 }[os]; if (idx > 0) g.insertBefore(g.children[idx], g.firstChild); }
+    if (os && g.children.length) { var idx = { and: 0, ios: 1, win: 2, mac: 3 }[os]; if (idx > 0) g.insertBefore(g.children[idx], g.firstChild); }
     if (os !== 'ios') {
       var p = document.createElement('article'); p.className = 'card ap-card';
       p.innerHTML = '<h2>' + ICON.desk + 'PWA</h2><p>' + esc(S.pwa) + '</p>';
       var b = document.createElement('button'); b.type = 'button'; b.className = 'btn block'; b.textContent = S.inst; b.setAttribute('data-install', ''); b.setAttribute('data-force-link', '');
-      b.addEventListener('click', function () { if (window.TTAApp) window.TTAApp.install(); });
+      b.addEventListener('click', function () { if (window.TTAApp) window.TTAApp.pwa(); });
       p.appendChild(b); g.appendChild(p);
     }
     if (window.TTAApp) window.TTAApp.wire();

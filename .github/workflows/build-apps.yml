@@ -1,6 +1,6 @@
 name: build-apps
-# يبني: APK لأندرويد + مثبّتات سطح المكتب (ويندوز/ماك/لينكس) + نسخة iOS اختيارية غير موقّعة.
-# التشغيل: تبويب Actions ← build-apps ← Run workflow، أو بدفع وسم مثل v1.0.0 (فيُنشأ Release تلقائياً).
+# يبني تطبيقات Flutter: APK (أندرويد) + مثبّت ويندوز + DMG (ماك) + نسخة iOS غير موقّعة اختيارية.
+# التشغيل: Actions ← build-apps ← Run workflow، أو وسم v1.0.0 لإنشاء Release تلقائياً.
 on:
   workflow_dispatch:
     inputs:
@@ -19,92 +19,87 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/flutter } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v3
-        with: { gradle-version: "8.5" }
-      - name: مفتاح التوقيع (من الأسرار، وإلا مفتاح ذاتي التوقيع)
-        run: |
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/tta.jks"
-            echo "KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
-            echo "KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> $GITHUB_ENV
-            echo "KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> $GITHUB_ENV
-          else
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/tta.jks" -alias tta -keyalg RSA -keysize 2048 -validity 10000 -storepass tta-build-pass -keypass tta-build-pass -dname "CN=Transparent TA, O=AL-MUJEEB"
-            echo "KEYSTORE_PASSWORD=tta-build-pass" >> $GITHUB_ENV
-            echo "KEY_ALIAS=tta" >> $GITHUB_ENV
-            echo "KEY_PASSWORD=tta-build-pass" >> $GITHUB_ENV
-          fi
-          echo "KEYSTORE_FILE=$RUNNER_TEMP/tta.jks" >> $GITHUB_ENV
-      - name: Build APK
-        working-directory: apps/android
-        run: gradle --no-daemon assembleRelease -PappUrl="$APP_URL"
-      - name: تسمية الملف
-        run: cp apps/android/app/build/outputs/apk/release/app-release.apk TransparentTA.apk
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: bash setup.sh
+      - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL
+      - run: cp build/app/outputs/flutter-apk/app-release.apk TransparentTA.apk
       - uses: actions/upload-artifact@v4
-        with: { name: android, path: TransparentTA.apk }
+        with: { name: android, path: apps/flutter/TransparentTA.apk }
+      # حزمة Google Play (AAB): تُبنى وتُوقَّع بمفتاح الرفع إذا أضفت أسرار المستودع الأربعة (انظر PLAY_STORE_GUIDE.md)
+      - name: Build AAB
+        env: { KS: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
+        if: env.KS != ''
+        run: |
+          flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" -storepass "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" -keypass "${{ secrets.ANDROID_KEY_PASSWORD }}" build/app/outputs/bundle/release/app-release.aab "${{ secrets.ANDROID_KEY_ALIAS }}"
+          cp build/app/outputs/bundle/release/app-release.aab TransparentTA.aab
+      - uses: actions/upload-artifact@v4
+        if: env.KS != ''
+        env: { KS: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
+        with: { name: playstore-aab, path: apps/flutter/TransparentTA.aab }
 
-  desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows-latest, flag: "--win" }
-          - { os: macos-latest, flag: "--mac" }
-          - { os: ubuntu-latest, flag: "--linux" }
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash, working-directory: apps/flutter } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "20" }
-      - name: ضبط العنوان
-        shell: bash
-        working-directory: apps/desktop
-        run: node -e "const f='config.json',c=require('./'+f);c.url=process.env.APP_URL;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
-      - name: Build
-        working-directory: apps/desktop
-        shell: bash
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: |
-          npm install --no-audit --no-fund
-          npx electron-builder ${{ matrix.flag }} --publish never
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: bash setup.sh
+      - run: flutter build windows --release --dart-define=APP_URL=$APP_URL
+      - run: choco install innosetup -y --no-progress
+      - run: '"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" installer/windows.iss'
       - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-${{ matrix.os }}
-          path: |
-            apps/desktop/dist/TransparentTA-Setup.exe
-            apps/desktop/dist/TransparentTA.dmg
-            apps/desktop/dist/TransparentTA.AppImage
-            apps/desktop/dist/TransparentTA.deb
-          if-no-files-found: error
+        with: { name: windows, path: apps/flutter/dist/TransparentTA-Setup.exe }
+
+  macos:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: apps/flutter } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: bash setup.sh
+      - run: flutter build macos --release --dart-define=APP_URL=$APP_URL
+      - run: |
+          APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
+          hdiutil create -volname "Transparent TA" -srcfolder "$APP" -ov -format UDZO TransparentTA.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: apps/flutter/TransparentTA.dmg }
 
   ios:
-    # اختياري: يبني نسخة غير موقّعة للتحقق فقط. التثبيت على آيفون حقيقي يتطلب حساب Apple Developer.
+    # اختياري: بناء غير موقّع للتحقق فقط. التثبيت على آيفون حقيقي يتطلب حساب Apple Developer.
     runs-on: macos-latest
     continue-on-error: true
+    defaults: { run: { working-directory: apps/flutter } }
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - name: ضبط العنوان
-        working-directory: apps/ios
-        run: /usr/libexec/PlistBuddy -c "Set :APP_URL $APP_URL" App/Info.plist
-      - name: Build (unsigned)
-        working-directory: apps/ios
-        run: |
-          xcodegen generate
-          xcodebuild -project TransparentTA.xcodeproj -scheme TransparentTA -sdk iphonesimulator -configuration Release CODE_SIGNING_ALLOWED=NO build
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: bash setup.sh
+      - run: flutter build ios --release --no-codesign --dart-define=APP_URL=$APP_URL
 
+  # ينشر الملفات في Release ثابت، فيعمل رابط التحميل المباشر الدائم:
+  # https://github.com/<user>/<repo>/releases/latest/download/TransparentTA.apk
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, desktop]
+    needs: [android, windows, macos]
+    if: always() && needs.android.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
+      - run: rm -f out/*.aab; ls -la out
       - uses: softprops/action-gh-release@v2
-        with: { files: out/* }
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'apps-latest' }}
+          name: Transparent TA apps
+          make_latest: true
+          files: out/*

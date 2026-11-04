@@ -79,4 +79,4 @@ ar (الافتراضية) · en · fr · es · tr · ru · zh · ur — أدلة
 
 
 ## v5.0 — التطبيقات
-زر «تحميل التطبيق» + PWA + صفحة `/app` + مشاريع أندرويد/سطح المكتب/آيفون في `apps/` + `.github/workflows/build-apps.yml`. التفاصيل والحدود في `APPS_GUIDE.md`. متغيرات `DL_*_URL` اختيارية.
+زر «تحميل التطبيق» + PWA + صفحة `/app` + مشروع Flutter موحّد في `apps/flutter` + `.github/workflows/build-apps.yml`. التفاصيل والحدود في `APPS_GUIDE.md`. متغيرات `DL_*_URL` اختيارية.

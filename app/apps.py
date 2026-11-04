@@ -17,9 +17,8 @@ FILES = {  # المفتاح → (اسم الملف المحلي، متغير ا�
     "android": ("TransparentTA.apk", "DL_ANDROID_URL", "application/vnd.android.package-archive"),
     "windows": ("TransparentTA-Setup.exe", "DL_WINDOWS_URL", "application/vnd.microsoft.portable-executable"),
     "mac": ("TransparentTA.dmg", "DL_MAC_URL", "application/x-apple-diskimage"),
-    "linux": ("TransparentTA.AppImage", "DL_LINUX_URL", "application/octet-stream"),
 }
-EXTRA = {"TransparentTA.deb": "application/vnd.debian.binary-package"}
+EXTRA = {}
 MIME = {v[0]: v[2] for v in FILES.values()} | EXTRA
 
 
@@ -28,7 +27,10 @@ def _link(key):
     ext = (os.getenv(env) or "").strip()
     if ext.startswith("https://"):
         return ext
-    return f"/download/{name}" if (DL / name).is_file() else None
+    if (DL / name).is_file():
+        return f"/download/{name}"
+    repo = (os.getenv("GH_REPO") or "").strip().strip("/")  # مثال: user/transparent-ta ← أحدث Release
+    return f"https://github.com/{repo}/releases/latest/download/{name}" if repo else None
 
 
 @router.get("/manifest.webmanifest", include_in_schema=False)
@@ -45,8 +47,7 @@ def sw():
 @router.get("/api/app/info", include_in_schema=False)
 def info():
     files = {k: _link(k) for k in FILES}
-    files["linux_deb"] = f"/download/TransparentTA.deb" if (DL / "TransparentTA.deb").is_file() else None
-    return JSONResponse({"files": files, "ios": (os.getenv("DL_IOS_URL") or "").strip() or None}, headers={"Cache-Control": "no-cache"})
+    return JSONResponse({"files": files, "ios": (os.getenv("DL_IOS_URL") or "").strip() or None, "play": (os.getenv("DL_PLAY_URL") or "").strip() or None}, headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/download/{name}", include_in_schema=False)

@@ -1,0 +1,42 @@
+name: transparent_ta
+description: Transparent TA - تحضير المعيد الشفاف. تطبيق يفتح الموقع بنفس شكله.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_inappwebview: ^6.1.5
+  url_launcher: ^6.3.0
+  path_provider: ^2.1.4
+  share_plus: ^10.1.4
+  shared_preferences: ^2.3.2
+  connectivity_plus: ^6.0.5
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon.png"
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: "#6B21A8"
+  adaptive_icon_foreground: "assets/icon_fg.png"
+  windows:
+    generate: true
+    image_path: "assets/icon.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/icon.png"

@@ -24,18 +24,48 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dp = e; });
   window.addEventListener('appinstalled', function () { dp = null; hide(); try { localStorage.setItem('tta_installed', '1'); } catch (e) {} });
 
-  function sheet() {
+  var G = {
+    ar: ['التثبيت من المتصفح', 'افتح قائمة المتصفح (⋮ أو ⋯)', 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»'],
+    en: ['Install from the browser', 'Open the browser menu (⋮ or ⋯)', 'Choose "Install app" or "Add to Home screen"'],
+    fr: ['Installer depuis le navigateur', 'Ouvrez le menu du navigateur (⋮ ou ⋯)', 'Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil »'],
+    es: ['Instalar desde el navegador', 'Abre el menú del navegador (⋮ o ⋯)', 'Elige «Instalar app» o «Añadir a pantalla de inicio»'],
+    tr: ['Tarayıcıdan yükle', 'Tarayıcı menüsünü açın (⋮ veya ⋯)', '«Uygulamayı yükle» veya «Ana ekrana ekle» seçin'],
+    ru: ['Установка из браузера', 'Откройте меню браузера (⋮ или ⋯)', 'Выберите «Установить приложение» или «Добавить на главный экран»'],
+    zh: ['从浏览器安装', '打开浏览器菜单（⋮ 或 ⋯）', '选择“安装应用”或“添加到主屏幕”'],
+    ur: ['براؤزر سے انسٹال کریں', 'براؤزر مینو کھولیں (⋮ یا ⋯)', '«ایپ انسٹال کریں» یا «ہوم اسکرین میں شامل کریں» منتخب کریں']
+  };
+  function sheet(kind) {
     var d = document.createElement('dialog'); d.className = 'modal';
-    d.innerHTML = '<div class="mbox"><div class="card pwa-sheet"><div class="mhead"><h2>' + t('iosT') + '</h2></div><ol><li>' + t('i1') + '</li><li>' + t('i2') + '</li><li>' + t('i3') + '</li></ol><button type="button" class="btn pri block mt-4">' + t('ok') + '</button></div></div>';
+    var g = G[lang()], ttl = kind === 'ios' ? t('iosT') : g[0], l1 = kind === 'ios' ? [t('i1'), t('i2'), t('i3')] : [g[1], g[2]];
+    d.innerHTML = '<div class="mbox"><div class="card pwa-sheet"><div class="mhead"><h2>' + ttl + '</h2></div><ol>' + l1.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol><button type="button" class="btn pri block mt-4">' + t('ok') + '</button></div></div>';
     d.addEventListener('click', function (e) { if (e.target === d || e.target.tagName === 'BUTTON') d.close(); });
     d.addEventListener('close', function () { d.remove(); });
     document.body.appendChild(d); d.showModal();
   }
-  function install() {
+  /* تثبيت PWA فقط (مطالبة المتصفح، أو خطوات يدوية). */
+  function pwa() {
     if (dp) { var p = dp; dp = null; p.prompt(); return p.userChoice.catch(function () {}); }
-    if (iOS && !/\/app\/?$/.test(location.pathname)) { sheet(); return; }
-    if (/\/app\/?$/.test(location.pathname)) { alert(lang() === 'ar' ? 'المتصفح لا يدعم التثبيت المباشر. استخدم أحد خيارات التحميل.' : 'This browser does not support direct install. Use one of the download options.'); return; }
-    location.href = '/app';
+    sheet(iOS ? 'ios' : 'browser');
+  }
+  var infoP = null;
+  function info() { return infoP || (infoP = fetch('/api/app/info', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return null; })); }
+  function direct(i) {
+    if (!i) return null; var f = i.files || {};
+    if (/Android/.test(UA)) return i.play || f.android;
+    if (iOS) return i.ios;
+    if (/Windows/.test(UA)) return f.windows;
+    if (/Macintosh|Mac OS X/.test(UA)) return f.mac;
+    return null;
+  }
+  /* الزر الذكي: تنزيل مباشر لما يناسب جهاز الزائر؛ وإلا PWA؛ وإلا صفحة /app. */
+  function install() {
+    return info().then(function (i) {
+      var u = direct(i);
+      if (u) { if (/^https?:\/\//.test(u) && u.indexOf(location.origin) !== 0) window.open(u, '_blank', 'noopener'); else location.href = u; return; }
+      if (dp || iOS) return pwa();
+      if (/\/app\/?$/.test(location.pathname)) return pwa();
+      location.href = '/app';
+    });
   }
   function hide() { [].forEach.call(document.querySelectorAll('[data-install]'), function (b) { b.classList.add('hide'); }); var bar = document.getElementById('pwaBar'); if (bar) bar.classList.remove('on'); }
   function wire() {
@@ -59,5 +89,5 @@
     document.body.appendChild(el); setTimeout(function () { el.classList.add('on'); }, 2500);
   }
   document.addEventListener('DOMContentLoaded', function () { wire(); bar(); });
-  window.TTAApp = { install: install, inApp: inApp, ios: iOS, wire: wire };
+  window.TTAApp = { install: install, pwa: pwa, inApp: inApp, ios: iOS, wire: wire };
 })();
