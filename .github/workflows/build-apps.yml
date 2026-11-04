@@ -25,10 +25,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - name: Apply dependency patch
-        run: dart run tool/patch.dart
       - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL
       - run: cp build/app/outputs/flutter-apk/app-release.apk TransparentTA.apk
       - uses: actions/upload-artifact@v4
@@ -48,15 +46,15 @@ jobs:
         with: { name: playstore-aab, path: apps/flutter/TransparentTA.aab }
 
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
+    env:
+      CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
     defaults: { run: { shell: bash, working-directory: apps/flutter } }
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - name: Apply dependency patch
-        run: dart run tool/patch.dart
       - run: flutter build windows --release --dart-define=APP_URL=$APP_URL
       - run: choco install innosetup -y --no-progress
       - run: '"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" installer/windows.iss'
@@ -69,10 +67,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - name: Apply dependency patch
-        run: dart run tool/patch.dart
       - run: flutter build macos --release --dart-define=APP_URL=$APP_URL
       - run: |
           APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
@@ -88,10 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - name: Apply dependency patch
-        run: dart run tool/patch.dart
       - run: flutter build ios --release --no-codesign --dart-define=APP_URL=$APP_URL
 
   # ينشر الملفات في Release ثابت، فيعمل رابط التحميل المباشر الدائم:
