@@ -1,13 +1,13 @@
 /* لوحة مدير النظام: المعيدون والدكاترة، الإعلانات، الاشتراكات بلا إعلانات، إعدادات المنصة، الأحداث. */
 let ME = null, AD = null;
 const view = () => $('#view');
-const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'key'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'bell'], ['pw', 'كلمة السر', 'lock']];
+const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'users'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'key'], ['bk', 'البنية والنسخ الاحتياطي', 'chart'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'bell'], ['pw', 'كلمة السر', 'lock']];
 const fld = (id, label, v, extra = '') => `<label for="${id}">${esc(label)}</label><input id="${id}" value="${esc(v)}" ${extra}>`;
 const ckb = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(label)}</label>`;
 
 function go(id) {
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, te, ad, sub, pf, ev, pw }[id];
+  const f = { ov, te, inst, ad, sub, bk, pf, ev, pw }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
@@ -36,6 +36,41 @@ async function te() {
 ACT.tfind = () => te();
 ACT.tst = async d => { await act(() => api(`/api/super/teachers/${d.id}/status`, { method: 'PUT', body: { status: d.s } }), 'تم'); te(); };
 ACT.tdel = async d => { if (await ask(`حذف الحساب «${d.n}» وكل طلابه وكويزاته ومواده نهائياً؟ لا يمكن التراجع.`, { danger: true, ok: 'حذف نهائي' })) { await act(() => api('/api/super/teachers/' + d.id, { method: 'DELETE' }), 'حُذف'); te(); } };
+
+/* ───── المؤسسات: طلبات التسجيل (بوثائق) والمؤسسات المعتمدة وسياسة الوثائق ───── */
+let INST = { st: 'review', q: '' };
+async function inst() {
+  const [a, l, p] = await Promise.all([api('/api/super/inst/applications?' + qs({ status: INST.st, q: INST.q, limit: 50 })), api('/api/super/inst/list?limit=50'), api('/api/super/inst/policy')]);
+  const rows = a.rows.map(x => [`<b>${esc(x.name)}</b><br><small>${esc(x.ref)}</small>`, esc(x.type), esc(x.country), esc(x.contact), esc(x.label), esc(x.created), `<button class="btn sm pri" data-a="iopen" data-ref="${esc(x.ref)}">مراجعة</button>`]);
+  const lrows = l.rows.map(i => [esc(i.name), esc(i.type), esc(i.country), esc(i.status === 'active' ? 'نشطة' : 'موقوفة' + (i.reason ? ' — ' + i.reason : '')), String(i.users),
+    `<div class="row">${i.status === 'active' ? `<button class="btn sm danger" data-a="isus" data-id="${i.id}">إيقاف</button>` : `<button class="btn sm pri" data-a="iact" data-id="${i.id}">تفعيل</button>`}<button class="btn sm" data-a="iinv" data-id="${i.id}">إعادة إرسال الدعوة</button></div>`]);
+  view().innerHTML = `<div class="page-head"><h1>المؤسسات والطلبات${a.pending ? ` <span class="badge">${a.pending} قيد المراجعة</span>` : ''}</h1></div>
+  <div class="card"><div class="row"><div class="grow"><label for="ist">الحالة</label><select id="ist">${opts([['review', 'قيد المراجعة'], ['need_info', 'مطلوب استكمال'], ['approved', 'مقبول'], ['rejected', 'مرفوض']], INST.st, 'الكل')}</select></div><div class="grow"><label for="iq">بحث</label><input id="iq" value="${esc(INST.q)}"></div><button class="btn" data-a="ifind">بحث</button></div></div>
+  <div class="card mt-4"><h2>طلبات التسجيل (${a.total})</h2><div class="scroll">${tableHtml(['المؤسسة', 'النوع', 'الدولة', 'المسؤول', 'الحالة', 'التاريخ', ''], rows, true)}</div></div>
+  <div class="card mt-4"><h2>المؤسسات المعتمدة (${l.total})</h2><div class="scroll">${tableHtml(['المؤسسة', 'النوع', 'الدولة', 'الحالة', 'المستخدمون', ''], lrows, true)}</div></div>
+  <div class="card mt-4"><h2>سياسة وثائق التسجيل</h2>${ckb('p_open', 'تسجيل المؤسسات مفتوح', p.inst_reg_open !== '0')}${fld('p_types', 'الأنواع المسموحة (pdf,jpg,png,webp)', p.inst_doc_types, 'dir="ltr"')}${fld('p_mb', 'أقصى حجم للملف (MB)', p.inst_doc_max_mb, 'type="number" min="1" max="25"')}${fld('p_cnt', 'أقصى عدد وثائق للطلب', p.inst_doc_max_count, 'type="number" min="1" max="20"')}<p class="mt-3"><button class="btn pri" data-a="ipol">حفظ السياسة</button></p></div>`;
+}
+ACT.ifind = () => { INST.st = $('#ist').value; INST.q = $('#iq').value; return inst(); };
+ACT.ipol = async () => { await act(() => api('/api/super/inst/policy', { method: 'PUT', body: { inst_doc_types: $('#p_types').value, inst_doc_max_mb: +$('#p_mb').value, inst_doc_max_count: +$('#p_cnt').value, inst_reg_open: $('#p_open').checked } }), 'تم الحفظ'); };
+ACT.iopen = async d => {
+  const a = await api('/api/super/inst/applications/' + encodeURIComponent(d.ref));
+  const info = [['النوع', a.type], ['الاسم الرسمي', a.name], ['الدولة / المدينة', a.country + ' / ' + a.city], ['العنوان', a.address], ['الموقع', a.website], ['المسؤول', a.contact + ' — ' + a.title], ['البريد', a.email], ['الهاتف', a.phone], ['الطلاب المتوقع', a.students], ['الموظفون المتوقع', a.staff], ['الحالة', a.label]];
+  const dm = modal(`<ul class="flags">${info.map(([k, v]) => `<li>${esc(k)}: <b>${esc(String(v || '—'))}</b></li>`).join('')}</ul>
+  <h3 class="mt-3">الوثائق (${a.docs.length})</h3><ul class="flags">${a.docs.map(x => `<li>${esc(x.name)} · ${Math.round(x.size / 1024)}KB · <span class="ltr">${esc(x.sha256)}</span> <button class="btn sm" data-a="idoc" data-id="${x.id}" data-n="${esc(x.name)}">تنزيل</button></li>`).join('') || '<li>لا وثائق</li>'}</ul>
+  ${a.internal ? `<h3 class="mt-3">ملاحظات داخلية</h3><pre class="muted">${esc(a.internal)}</pre>` : ''}
+  ${['approved', 'cancelled'].includes(a.status) ? '' : `<label for="rn">ملاحظة لمقدم الطلب (إلزامية للرفض/الاستكمال)</label><textarea id="rn" rows="3" maxlength="600"></textarea><label for="ri">ملاحظة داخلية</label><textarea id="ri" rows="2" maxlength="2000"></textarea>
+  <div class="row mt-3"><button class="btn pri" data-a="irev" data-ref="${esc(a.ref)}" data-x="approve">قبول وإرسال الدعوة</button><button class="btn" data-a="irev" data-ref="${esc(a.ref)}" data-x="need_info">طلب استكمال</button><button class="btn danger" data-a="irev" data-ref="${esc(a.ref)}" data-x="reject">رفض</button></div>`}`, { title: a.name });
+  dm.dataset.ref = a.ref;
+};
+ACT.idoc = d => download('/api/super/inst/docs/' + d.id, d.n || 'document');
+ACT.irev = async (d, el) => {
+  if (d.x === 'approve' && !(await ask('قبول المؤسسة وإنشاء حساب مديرها وإرسال دعوة التفعيل؟', { ok: 'قبول' }))) return;
+  const r = await act(() => api(`/api/super/inst/applications/${encodeURIComponent(d.ref)}/review`, { method: 'POST', body: { action: d.x, notes: $('#rn').value, internal: $('#ri').value } }), 'تم');
+  if (r) { el.closest('dialog').close(); inst(); }
+};
+ACT.isus = async d => { const why = prompt('سبب الإيقاف (يُسجَّل):'); if (!why) return; await act(() => api(`/api/super/inst/${d.id}/status`, { method: 'PUT', body: { status: 'suspended', reason: why } }), 'أُوقفت المؤسسة'); inst(); };
+ACT.iact = async d => { await act(() => api(`/api/super/inst/${d.id}/status`, { method: 'PUT', body: { status: 'active' } }), 'فُعّلت'); inst(); };
+ACT.iinv = async d => { await act(() => api(`/api/super/inst/${d.id}/resend-invite`, { method: 'POST' }), 'أُعيد إرسال الدعوة'); };
 
 async function ad() {
   const r = await api('/api/super/ads'); AD = r;
@@ -78,6 +113,23 @@ ACT.ufind = async () => {
     `<div class="row"><button class="btn sm pri" data-a="adf" data-id="${u.id}" data-d="30">+30 يوماً</button><button class="btn sm" data-a="adf" data-id="${u.id}" data-d="365">+سنة</button><button class="btn sm danger" data-a="adf" data-id="${u.id}" data-d="0">إلغاء</button></div>`]), true)}</div>`;
 };
 ACT.adf = async d => { const r = await act(() => api(`/api/super/users/${d.id}/adfree`, { method: 'POST', body: { days: +d.d } }), 'تم'); if (r) ACT.ufind(); };
+
+async function bk() {
+  const [b, sy] = await Promise.all([api('/api/super/backups'), api('/api/super/system')]);
+  const KIND = { daily: 'يومية', weekly: 'أسبوعية', monthly: 'شهرية', manual: 'يدوية' };
+  const mb = n => (n / 1048576).toFixed(n > 1048576 * 10 ? 0 : 1) + ' MB';
+  const rows = b.items.map(r => [esc(r.at.replace('T', ' ').slice(0, 16)), KIND[r.kind] || r.kind, r.ok ? (r.verified ? 'ناجحة ✓ ومُختبرة' : 'ناجحة (غير مُختبرة)') : 'فشلت/محذوفة', mb(r.size), String(r.rows),
+    esc(r.dests.map(d => (d.ok ? '✓ ' : '✗ ') + d.name).join(' · ') || r.detail)]);
+  view().innerHTML = `<div class="page-head"><h1>البنية والنسخ الاحتياطي</h1><button class="btn pri" data-a="bkrun"${b.running ? ' disabled' : ''}>${b.running ? 'جارٍ النسخ…' : 'نسخة احتياطية الآن'}</button></div>
+  <div class="grid"><div class="card stat"><b>${esc(sy.db)}</b><span>قاعدة البيانات</span></div><div class="card stat"><b>${esc(sy.cache)}</b><span>الكاش وحدود المعدل</span></div>
+  <div class="card stat"><b>${b.destinations.length}</b><span>وجهات النسخ</span></div><div class="card stat"><b>${b.last_verified ? 'نعم' : 'لا'}</b><span>اختُبرت استعادة نسخة</span></div></div>
+  <div class="card mt-4"><h2>الوجهات والتشفير</h2><ul class="flags">${b.destinations.map(d => `<li>${esc(d.name)} <span class="muted">(${d.type === 's3' ? 'تخزين سحابي S3' : 'مجلد'})</span></li>`).join('')}
+  <li>التشفير: AES-256 بمفتاح من ${esc(b.encrypted_with)}</li><li>الجدولة: كل ${b.every_hours} ساعة ${b.enabled ? '' : '(متوقفة)'} · آخر نسخة ناجحة: ${esc(b.last_ok ? b.last_ok.replace('T', ' ').slice(0, 16) : '—')}</li></ul>
+  <p class="muted">الاستعادة تتم بأمر <span class="ltr">python tools/restore.py</span> (راجع BACKUP_GUIDE.md) وليس من الواجهة، لتفادي الاستعادة الخاطئة فوق بيانات حية.</p></div>
+  ${sy.warnings.length ? `<div class="card mt-4"><h2>تحذيرات</h2><ul class="flags">${sy.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}
+  <div class="card mt-4"><h2>آخر النسخ</h2><div class="scroll">${tableHtml(['الوقت', 'النوع', 'الحالة', 'الحجم', 'الصفوف', 'الوجهات'], rows)}</div></div>`;
+}
+ACT.bkrun = async () => { const r = await act(() => api('/api/super/backups/run', { method: 'POST' }), 'بدأت النسخة؛ حدّث الصفحة بعد دقيقة'); if (r) setTimeout(bk, 4000); };
 
 async function pf() {
   const p = await api('/api/super/platform');

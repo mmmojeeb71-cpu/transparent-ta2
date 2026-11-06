@@ -1,7 +1,7 @@
 import re, uuid
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
@@ -103,7 +103,7 @@ async def add_material(request: Request, title: str = Form(...), kind: str = For
         if len(data) > max_mb * 1024 * 1024:
             raise HTTPException(413, f"الحد الأقصى {max_mb} ميجابايت")
         name = f"{uuid.uuid4().hex[:12]}_{re.sub(r'[^A-Za-z0-9._-]', '_', file.filename)}"
-        (C.UPLOAD_DIR / name).write_bytes(data)
+        storage.save(name, data)
         m.url, m.filename, m.size = name, file.filename, len(data)
     elif kind == "youtube":
         if not _yt_ok(url):
@@ -127,7 +127,7 @@ def del_material(mid: int, request: Request, db: Session = Depends(get_db), me: 
     if not (me.role in STAFF or (m.uploader_id == me.id and has_perm(db, me, "materials.upload"))):
         raise HTTPException(403, "لا تملك صلاحية الحذف")
     if m.kind == "file":
-        (C.UPLOAD_DIR / Path(m.url).name).unlink(missing_ok=True)
+        storage.delete(m.url)
     db.query(Comment).filter_by(material_id=mid).delete()
     log(db, "material_delete", "warn", me, target=m.title, request=request)
     db.delete(m)
@@ -143,13 +143,15 @@ def download(mid: int, request: Request, u: User = Depends(current), db: Session
     if not can_download(db, u, m):
         log(db, "permission_denied", "warn", u, target="materials.download", detail=m.title, request=request)
         raise HTTPException(403, "التنزيل غير مسموح لك. اطلب الصلاحية من المعيد.")
-    p = C.UPLOAD_DIR / Path(m.url).name
-    if not p.exists():
+    if not storage.exists(m.url):
         raise HTTPException(404, "الملف غير موجود على الخادم (قد يكون حُذف عند إعادة تشغيل الاستضافة)")
     m.downloads += 1
     db.commit()
     log(db, "material_download", "info", u, target=m.title, request=request)
-    return FileResponse(p, filename=m.filename or p.name)
+    link = storage.signed_url(m.url, m.filename)
+    if link:
+        return RedirectResponse(link, status_code=302, headers={"Cache-Control": "no-store"})
+    return FileResponse(C.UPLOAD_DIR / Path(m.url).name, filename=m.filename or m.url)
 
 
 # ── التعليقات

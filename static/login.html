@@ -60,7 +60,7 @@
         if (!x.ok) throw new Error(typeof x.d.detail === 'string' ? x.d.detail : 'فشل تسجيل الدخول');
         try { localStorage.setItem('tta_token', x.d.token); } catch (e) { throw new Error('المتصفح يمنع التخزين المحلي؛ عطّل وضع الخصوصية'); }
         try { sessionStorage.setItem('tta_login_ad', '1'); } catch (e) {}
-        location.href = x.d.role === 'super' ? '/super' : (x.d.role === 'admin' || x.d.role === 'teacher') ? '/admin' : '/student';
+        location.href = x.d.home ? x.d.home : x.d.role === 'super' ? '/super' : (x.d.role === 'admin' || x.d.role === 'teacher') ? '/admin' : '/student';
       })
       .catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); b.disabled = false; });
   });

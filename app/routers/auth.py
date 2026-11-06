@@ -22,6 +22,15 @@ class LoginIn(BaseModel):
     fp: str = ""
 
 
+def home_of(u: User) -> str:
+    """الصفحة التي يُوجَّه إليها المستخدم بعد الدخول."""
+    if u.role == "super":
+        return "/super"
+    if u.institution_id and u.role != "student":
+        return "/org"
+    return "/student" if u.role == "student" else "/admin"
+
+
 @router.get("/api/config")
 def config(db: Session = Depends(get_db)):
     return {"mode": C.MODE, "name": C.SITE_NAME, "register": C.MODE == "cloud" and setting(db, "reg_open", None) != "0"}
@@ -47,11 +56,17 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
             db.commit()
         log(db, "login_fail", "warn", u, target=uname, detail="كلمة سر خاطئة" if u else "اسم مستخدم غير موجود", request=request)
         raise HTTPException(401, "اسم المستخدم أو كلمة السر غير صحيحة")
+    if u.status == "invited":
+        raise HTTPException(403, "فعّل حسابك من رابط الدعوة المرسل إلى بريدك")
     if u.status == "pending":
         raise HTTPException(403, "لم يُؤكَّد بريدك بعد. افتح رسالة التفعيل في بريدك (أو اطلب إرسالها من جديد من الصفحة الترحيبية).")
     if u.status != "active" and u.role not in ("admin", "super"):
         log(db, "login_fail", "warn", u, target=uname, detail="حساب موقوف", request=request)
         raise HTTPException(403, "الحساب موقوف، تواصل مع المعيد" if u.role == "student" else "الحساب موقوف، تواصل مع مدير المنصة")
+    from ..core import inst_id_for, inst_suspended
+    _iid = inst_id_for(db, u)
+    if _iid and inst_suspended(db, _iid):
+        raise HTTPException(403, "المؤسسة موقوفة. تواصل مع إدارة المنصة")
     db.tenant = u.owner_id
     if u.role == "student":
         if not b.device_id:
@@ -90,7 +105,7 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
                     ("الوقت", lt(now(), "%Y-%m-%d %H:%M:%S")), ("عنوان IP", ip or "—"),
                     ("المتصفح / الجهاز", ua_short(ua)), ("النسخة", "محلية (داخل المعمل)" if C.MODE == "local" else "سحابية (الموقع)")],
                     "إن لم تكن أنت من سجّل الدخول فأبلغ المعيد فوراً.", level="verify"))
-    return {"token": u.token, "role": u.role, "name": u.name or u.username, "ad_free": ad_free(u)}
+    return {"token": u.token, "role": u.role, "name": u.name or u.username, "ad_free": ad_free(u), "home": home_of(u)}
 
 
 @router.post("/api/logout")
@@ -106,7 +121,8 @@ def me(u: User = Depends(current), db: Session = Depends(get_db)):
     b = db.get(Batch, u.batch_id) if u.batch_id else None
     return {"id": u.id, "name": u.name or u.username, "username": u.username, "role": u.role,
             "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE, "kind": u.kind,
-            "ad_free": ad_free(u), "ad_free_until": lt(u.ad_free_until) if u.ad_free_until else "", "email": u.email}
+            "ad_free": ad_free(u), "ad_free_until": lt(u.ad_free_until) if u.ad_free_until else "", "email": u.email,
+            "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u)}
 
 
 @router.get("/api/meta")

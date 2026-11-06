@@ -1,0 +1,73 @@
+"""ترحيلات المخطط بإصدارات: كل خطوة تُنفَّذ مرة واحدة وتُسجَّل في schema_migrations.
+تضيف الفهارس المركّبة التي تُسرّع الاستعلامات الأكثر تكراراً عند الأحمال الكبيرة. لا حذف ولا تعديل لبيانات.
+لإضافة خطوة: أضف عنصراً جديداً في STEPS بإصدار أكبر (لا تغيّر خطوة سبق نشرها)."""
+from __future__ import annotations
+
+from sqlalchemy import inspect, text
+
+from .database import SchemaMigration, engine
+
+# (الإصدار، الاسم، [(جدول، اسم الفهرس، الأعمدة)])
+STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
+    (1, "فهارس الأداء الأساسية", [
+        ("attempts", "ix_attempts_quiz_user", "quiz_id, user_id"),
+        ("attempts", "ix_attempts_owner_quiz", "owner_id, quiz_id"),
+        ("attendance", "ix_attendance_owner_session", "owner_id, session_id"),
+        ("events", "ix_events_owner_at", "owner_id, at"),
+        ("events", "ix_events_owner_sev_read", "owner_id, severity, is_read"),
+        ("users", "ix_users_owner_role", "owner_id, role"),
+        ("users", "ix_users_owner_batch", "owner_id, batch_id"),
+        ("outbox", "ix_outbox_pending", "sent_at, tries"),
+    ]),
+    (2, "فهارس الإشعارات والدعم", [
+        ("notifications", "ix_notif_user_read", "user_id, read_at"),
+        ("notifications", "ix_notif_user_created", "user_id, created_at"),
+        ("support_replies", "ix_reply_ticket_created", "ticket_id, created_at"),
+        ("support_tickets", "ix_ticket_user_status", "user_id, status"),
+    ]),
+    (3, "فهارس المؤسسات", [
+        ("users", "ix_users_inst_role", "institution_id, inst_role"),
+        ("inst_applications", "ix_instapp_status_created", "status, created_at"),
+        ("app_documents", "ix_appdoc_scope_app", "scope, app_id"),
+        ("invitations", "ix_inv_user_accepted", "user_id, accepted_at"),
+    ]),
+    (4, "فهارس الهيكل والصلاحيات المؤسسية", [
+        ("org_units", "ix_unit_inst_parent", "institution_id, parent_id"),
+        ("org_units", "ix_unit_inst_path", "institution_id, path"),
+        ("user_units", "ix_uu_inst_user", "institution_id, user_id"),
+        ("org_grants", "ix_og_user_perm", "user_id, perm"),
+    ]),
+]
+
+
+def run() -> list[int]:
+    """ينفّذ الخطوات غير المنفَّذة. يرجع أرقام ما نُفِّذ الآن. أي فشل في فهرس لا يوقف التشغيل."""
+    done_now: list[int] = []
+    SchemaMigration.__table__.create(engine, checkfirst=True)
+    insp = inspect(engine)
+    with engine.connect() as con:
+        applied = {r[0] for r in con.execute(text("SELECT version FROM schema_migrations"))}
+    for ver, name, idx in STEPS:
+        if ver in applied:
+            continue
+        for table, iname, cols in idx:
+            if not insp.has_table(table):
+                continue
+            try:
+                with engine.begin() as con:
+                    con.execute(text(f"CREATE INDEX IF NOT EXISTS {iname} ON {table} ({cols})"))
+            except Exception as e:                                      # noqa: BLE001
+                print(f"[ترحيل {ver}] تعذّر {iname}: {str(e)[:120]}")
+        with engine.begin() as con:
+            con.execute(text("INSERT INTO schema_migrations (version, name, applied_at) VALUES (:v, :n, CURRENT_TIMESTAMP)"),
+                        {"v": ver, "n": name})
+        done_now.append(ver)
+    return done_now
+
+
+def current_version() -> int:
+    try:
+        with engine.connect() as con:
+            return int(con.execute(text("SELECT COALESCE(MAX(version),0) FROM schema_migrations")).scalar() or 0)
+    except Exception:                                                   # noqa: BLE001
+        return 0

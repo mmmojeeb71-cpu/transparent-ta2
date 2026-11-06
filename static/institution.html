@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#6B21A8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>بوابة المؤسسات التعليمية — Transparent TA</title>
+<meta name="description" content="سجّل مدرستك أو جامعتك أو معهدك أو مدرسة التحفيظ، وارفع وثائق الإثبات، وتابع حالة الطلب.">
+<script src="/static/js/i18n.js?v=__V__"></script>
+<script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
+</head>
+<body data-page="institution">
+<main class="auth" id="view">
+  <div class="card inst-card">
+    <div class="auth-brand"><img class="brand-logo" src="/static/img/icon-192.png" width="56" height="56" alt="" decoding="async"><div><b>Transparent TA</b><small>بوابة المؤسسات التعليمية</small></div></div>
+    <p class="row mb-3"><button class="btn sm pri" id="tA" type="button">تسجيل مؤسسة</button><button class="btn sm" id="tS" type="button">متابعة طلب</button><a class="btn sm" href="/welcome">الرئيسية</a></p>
+
+    <form id="fa" autocomplete="off" novalidate>
+      <label for="type">نوع المؤسسة</label><select id="type" required></select>
+      <p class="muted" id="hint"></p>
+      <label for="name">الاسم الرسمي</label><input id="name" maxlength="200" required>
+      <label for="dn">اسم العرض (اختياري)</label><input id="dn" maxlength="120">
+      <label for="country">الدولة</label><select id="country" required></select>
+      <label for="city">المدينة</label><input id="city" maxlength="80">
+      <label for="addr">العنوان</label><input id="addr" maxlength="250">
+      <label for="web">الموقع الإلكتروني (إن وجد)</label><input id="web" dir="ltr" inputmode="url" maxlength="200">
+      <label for="cn">اسم المسؤول</label><input id="cn" maxlength="120" required>
+      <label for="ct">صفته الوظيفية</label><input id="ct" maxlength="80">
+      <label for="em">البريد الرسمي</label><input id="em" type="email" dir="ltr" autocomplete="email" required>
+      <label for="ph">الهاتف</label><input id="ph" dir="ltr" inputmode="tel" maxlength="40">
+      <label for="es">عدد الطلاب المتوقع</label><input id="es" type="number" min="0" inputmode="numeric">
+      <label for="ef">عدد الموظفين وأعضاء هيئة التدريس</label><input id="ef" type="number" min="0" inputmode="numeric">
+      <label for="docs">وثائق الإثبات <small id="dpol"></small></label><input id="docs" type="file" multiple>
+      <div class="hide" aria-hidden="true"><label for="hp">اترك هذا الحقل فارغاً</label><input id="hp" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="ag"> أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط</a> و<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a></label>
+      <p class="sticky-act"><button class="btn pri block" id="go" type="submit">إرسال الطلب</button></p>
+    </form>
+
+    <section id="done" class="hide">
+      <h2 class="fs-lg">تم استلام طلبك</h2>
+      <p>احتفظ بالبيانات التالية لمتابعة الطلب (أرسلناها أيضاً إلى بريدك):</p>
+      <p>الرقم المرجعي: <b class="ltr" id="oref"></b></p>
+      <p>رمز المتابعة: <b class="ltr" id="ocode"></b></p>
+      <p class="muted">لن يظهر الرمز مرة أخرى في هذه الصفحة.</p>
+    </section>
+
+    <form id="fs" class="hide" autocomplete="off">
+      <label for="sr">الرقم المرجعي</label><input id="sr" dir="ltr" required>
+      <label for="sc">رمز المتابعة</label><input id="sc" dir="ltr" required>
+      <button class="btn pri block mt-3" type="submit">عرض الحالة</button>
+      <div id="sres" class="mt-3 hide">
+        <p><b id="sl"></b></p><p id="sn" class="muted"></p><p class="muted" id="sm"></p>
+        <div id="sadd" class="hide"><label for="sf">إضافة وثائق</label><input id="sf" type="file" multiple><button class="btn sm mt-2" id="sgo" type="button">رفع</button></div>
+      </div>
+    </form>
+
+    <form id="fi" class="hide" autocomplete="off">
+      <h2 class="fs-lg">تفعيل حساب مدير المؤسسة</h2>
+      <p class="muted" id="iinfo"></p>
+      <label for="iu">اسم المستخدم</label><input id="iu" dir="ltr" autocapitalize="off" autocomplete="username" required>
+      <label for="ip">كلمة السر (10 أحرف على الأقل)</label><input id="ip" type="password" dir="ltr" autocomplete="new-password" minlength="10" required>
+      <button class="btn pri block mt-3" type="submit">تفعيل</button>
+    </form>
+    <p class="tx-danger mt-3 hide" id="err" role="alert"></p>
+    <p class="muted mt-3 hide" id="ok" role="status"></p>
+  </div>
+</main>
+<script src="/static/js/institution.js?v=__V__"></script>
+</body>
+</html>

@@ -728,3 +728,8 @@ dialog.modal { max-height: calc(100vh - 24px); max-height: calc(100svh - 24px); 
 @media (prefers-reduced-motion: reduce) { .btn, .btn:hover, .btn:active { transition: none; } }
 @media (forced-colors: active) { .btn { box-shadow: none; margin-block-end: 0; border: 1px solid CanvasText; } }
 @media print { .btn { box-shadow: none; } }
+
+/* بوابة المؤسسات */
+.inst-card { width: min(640px, 100%) !important; }
+.auth:has(.inst-card) { align-items: start; }
+.ind1 { padding-inline-start: 1rem; } .ind2 { padding-inline-start: 2rem; } .ind3 { padding-inline-start: 3rem; } .ind4 { padding-inline-start: 4rem; } .ind5 { padding-inline-start: 5rem; }

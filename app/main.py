@@ -19,8 +19,8 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import ads, apps, site
-from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, sync
+from . import ads, apps, institutions, org, site
+from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, support, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
 
@@ -61,6 +61,13 @@ def init():
         migrate()
     except Exception as e:                                # noqa: BLE001
         print("[تحذير ترقية القاعدة]", str(e)[:200])
+    try:
+        from . import migrations
+        ran = migrations.run()
+        if ran:
+            print("[ترحيلات المخطط] نُفِّذت:", ran)
+    except Exception as e:                                # noqa: BLE001
+        print("[تحذير ترحيلات المخطط]", str(e)[:200])
     with SessionLocal() as db:
         adm = db.query(User).filter_by(username=C.ADMIN_USER).first()
         if not adm:
@@ -120,10 +127,39 @@ async def lifespan(app: FastAPI):
 # التوثيق التلقائي مُعطَّل عمداً: لا نكشف قائمة مسارات الإدارة للعموم
 app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)
-for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, ads):
+for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, ads, institutions, org):
     app.include_router(r.router)
 site.BUILD["v"] = BUILD
 apps.BUILD["v"] = BUILD
+
+
+@app.get("/healthz", include_in_schema=False)
+def healthz():
+    """حيوية العملية فقط (بلا قاعدة بيانات): لموازن الأحمال/Render health check."""
+    return {"ok": True, "version": C.VERSION}
+
+
+@app.get("/readyz", include_in_schema=False)
+def readyz():
+    """جاهزية الخدمة: القاعدة، الكاش، آخر نسخة احتياطية، إصدار المخطط. لا يكشف أسراراً ولا بيانات مستخدمين."""
+    from sqlalchemy import text as _t
+    from . import cache, migrations
+    out = {"version": C.VERSION, "mode": C.MODE, "db": False, "cache": cache.backend(), "schema": migrations.current_version()}
+    try:
+        with engine.connect() as con:
+            con.execute(_t("SELECT 1"))
+        out["db"] = True
+    except Exception:                                      # noqa: BLE001
+        pass
+    try:
+        from .database import BackupLog
+        with SessionLocal() as db:
+            b = db.query(BackupLog).filter(BackupLog.ok == 1).order_by(BackupLog.id.desc()).first()
+            out["last_backup_hours"] = round((now() - b.at).total_seconds() / 3600, 1) if b else None
+    except Exception:                                      # noqa: BLE001
+        out["last_backup_hours"] = None
+    out["ok"] = out["db"]
+    return JSONResponse(out, status_code=200 if out["ok"] else 503, headers={"Cache-Control": "no-store"})
 
 
 def _err_page(code: int):
@@ -192,7 +228,7 @@ def _page(name):
 
 
 for path, f in (("/", "landing.html" if C.MODE == "cloud" else "login.html"), ("/welcome", "landing.html"), ("/login", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"),
-                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html")):
+                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html")):
     app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")
 
 

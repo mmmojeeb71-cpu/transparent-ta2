@@ -7,7 +7,7 @@ from . import config as C
 _sqlite = C.DATABASE_URL.startswith("sqlite")
 engine = create_engine(
     C.DATABASE_URL,
-    **({"connect_args": {"check_same_thread": False, "timeout": 20}} if _sqlite else {"pool_pre_ping": True, "pool_recycle": 280, "pool_size": 10, "max_overflow": 20, "pool_timeout": 30}),
+    **({"connect_args": {"check_same_thread": False, "timeout": 20}} if _sqlite else {"pool_pre_ping": True, "pool_recycle": 280, "pool_size": C.DB_POOL_SIZE, "max_overflow": C.DB_MAX_OVERFLOW, "pool_timeout": 30}),
 )
 if _sqlite:
     @event.listens_for(engine, "connect")
@@ -58,6 +58,22 @@ class TenantSession(Session):
 SessionLocal = sessionmaker(bind=engine, class_=TenantSession, autoflush=False)
 
 
+class TenantViolation(RuntimeError):
+    """محاولة كتابة سجل يخص مستأجراً/مؤسسة أخرى. لا تُنفَّذ الكتابة أبداً."""
+
+
+@event.listens_for(TenantSession, "before_flush")
+def _tenant_guard(session, _ctx, _instances):
+    """حارس كتابة: جلسة مقيّدة بمستأجر لا تستطيع إضافة/تعديل سجل owner_id فيه لمستأجر آخر (حتى لو أخطأ الكود).
+    owner_id=None مسموح (سجلات عامة مثل إشعار موجّه لمدير النظام). يُعطَّل بـ TENANT_STRICT=0."""
+    t = session.tenant
+    if t is None or not C.TENANT_STRICT:
+        return
+    for o in list(session.new) + list(session.dirty):
+        if isinstance(o, HasOwner) and o.owner_id is not None and o.owner_id != t:
+            raise TenantViolation(f"{type(o).__name__}: owner {o.owner_id} != tenant {t}")
+
+
 class Batch(HasOwner, Base):
     __tablename__ = "batches"
     id = Column(Integer, primary_key=True)
@@ -90,6 +106,8 @@ class User(HasOwner, Base):
     ad_free_until = Column(DateTime, nullable=True)       # اشتراك بدون إعلانات
     fp = Column(String(64), default="")                   # بصمة الجهاز التقريبية
     created_ip = Column(String(60), default="")
+    institution_id = Column(Integer, index=True, nullable=True)   # المؤسسة التي يتبع لها (فارغ = معيد مستقل)
+    inst_role = Column(String(20), default="")            # owner | admin | dept_head | staff | teacher | student | guardian
 
 
 class Grant(HasOwner, Base):                                        # صلاحية ممنوحة: لشخص / لدفعة / للجميع
@@ -261,6 +279,183 @@ class SyncLog(Base):                                      # سجل محاولا�
     direction = Column(String(10), default="push")        # push | pull | test
     ok = Column(Integer, default=0)
     detail = Column(String(300), default="")
+
+
+class BackupLog(Base):                                    # سجل النسخ الاحتياطية وحالة التحقق من استعادتها
+    __tablename__ = "backup_log"
+    id = Column(Integer, primary_key=True)
+    at = Column(DateTime, default=now, index=True)
+    kind = Column(String(10), default="daily")            # daily | weekly | monthly | manual
+    name = Column(String(160), default="")
+    size = Column(Integer, default=0)
+    sha256 = Column(String(64), default="")
+    rows = Column(Integer, default=0)
+    ok = Column(Integer, default=0)
+    verified = Column(Integer, default=0)                 # 1 = جُرّبت استعادتها فعلياً في قاعدة مؤقتة ونجحت
+    dests = Column(Text, default="[]")                    # [{name, ok, error}] لكل وجهة
+    detail = Column(String(300), default="")
+
+
+class Notification(HasOwner, Base):                       # إشعارات داخل المنصة (جرس الإشعارات)
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    kind = Column(String(30), default="info")             # info | quiz | attendance | grade | support | system
+    title = Column(String(160), default="")
+    body = Column(String(500), default="")
+    url = Column(String(200), default="")
+    dedupe = Column(String(80), default="", index=True)   # يمنع تكرار الإشعار نفسه عند إعادة المحاولة
+    created_at = Column(DateTime, default=now, index=True)
+    read_at = Column(DateTime, nullable=True)
+
+
+class SupportTicket(Base):                                # تذاكر الدعم: ترى المنصة كلها؛ والمستخدم يرى تذاكره فقط
+    __tablename__ = "support_tickets"
+    id = Column(Integer, primary_key=True)
+    ref = Column(String(16), unique=True, index=True)     # رقم مرجعي مثل TTA-7F3K9Q
+    user_id = Column(Integer, index=True)
+    user_name = Column(String(120), default="")
+    subject = Column(String(160), default="")
+    category = Column(String(20), default="other")        # bug | account | quiz | attendance | billing | other
+    priority = Column(String(8), default="normal")        # low | normal | high
+    status = Column(String(12), default="new", index=True)  # new | open | waiting | solved | closed
+    rating = Column(Integer, nullable=True)               # تقييم الدعم بعد الإغلاق 1-5
+    created_at = Column(DateTime, default=now, index=True)
+    updated_at = Column(DateTime, default=now)
+
+
+class SupportReply(Base):
+    __tablename__ = "support_replies"
+    id = Column(Integer, primary_key=True)
+    ticket_id = Column(Integer, index=True)
+    author_id = Column(Integer, index=True)
+    author_name = Column(String(120), default="")
+    is_staff = Column(Integer, default=0)
+    is_internal = Column(Integer, default=0)              # ملاحظة داخلية لا يراها صاحب التذكرة
+    body = Column(Text, default="")
+    created_at = Column(DateTime, default=now)
+
+
+class Institution(Base):                                  # سجل المؤسسات المعتمدة (عام؛ العزل يتم عبر institution_id/owner_id)
+    __tablename__ = "institutions"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(200), default="")
+    display_name = Column(String(120), default="")
+    type = Column(String(12), default="school", index=True)   # school | university | college | institute | quran
+    country = Column(String(60), default="")
+    city = Column(String(80), default="")
+    address = Column(String(250), default="")
+    website = Column(String(200), default="")
+    timezone = Column(String(40), default="")
+    status = Column(String(12), default="active", index=True)  # active | suspended
+    status_reason = Column(String(300), default="")
+    admin_user_id = Column(Integer, nullable=True, index=True)
+    plan_id = Column(Integer, nullable=True)
+    approved_by = Column(Integer, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=now)
+
+
+class InstApplication(Base):                              # طلب تسجيل مؤسسة (عام بلا حساب؛ المتابعة برقم مرجعي + رمز سري)
+    __tablename__ = "inst_applications"
+    id = Column(Integer, primary_key=True)
+    ref = Column(String(16), unique=True, index=True)
+    code_hash = Column(String(64), default="")
+    type = Column(String(12), default="school", index=True)
+    name = Column(String(200), default="")
+    display_name = Column(String(120), default="")
+    country = Column(String(60), default="")
+    city = Column(String(80), default="")
+    address = Column(String(250), default="")
+    website = Column(String(200), default="")
+    contact_name = Column(String(120), default="")
+    contact_title = Column(String(80), default="")
+    email = Column(String(190), index=True, default="")
+    phone = Column(String(40), default="")
+    expected_students = Column(Integer, default=0)
+    expected_staff = Column(Integer, default=0)
+    plan_wanted = Column(String(40), default="")
+    status = Column(String(12), default="review", index=True)   # review | need_info | approved | rejected | cancelled
+    review_notes = Column(String(600), default="")             # يراها مقدم الطلب (سبب الرفض/المطلوب استكماله)
+    internal_notes = Column(Text, default="")                  # ملاحظات داخلية لا يراها مقدم الطلب
+    reviewed_by = Column(Integer, nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    institution_id = Column(Integer, nullable=True)
+    ip = Column(String(60), default="")
+    created_at = Column(DateTime, default=now, index=True)
+    updated_at = Column(DateTime, default=now)
+
+
+class AppDocument(Base):                                  # وثائق الإثبات (مؤسسة/طالب) — تُخزَّن بمفاتيح عشوائية خاصة
+    __tablename__ = "app_documents"
+    id = Column(Integer, primary_key=True)
+    scope = Column(String(8), default="inst", index=True)     # inst | student
+    app_id = Column(Integer, index=True)
+    doc_type = Column(String(30), default="proof")
+    orig_name = Column(String(200), default="")
+    mime = Column(String(60), default="")
+    size = Column(Integer, default=0)
+    sha256 = Column(String(64), default="")
+    key = Column(String(80), default="")
+    created_at = Column(DateTime, default=now)
+
+
+class Invitation(Base):                                   # دعوة تفعيل مؤقتة (تُخزَّن بصمة الرمز لا الرمز)
+    __tablename__ = "invitations"
+    id = Column(Integer, primary_key=True)
+    email = Column(String(190), default="")
+    institution_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    inst_role = Column(String(20), default="owner")
+    token_hash = Column(String(64), unique=True, index=True)
+    expires_at = Column(DateTime)
+    accepted_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=now)
+
+
+class OrgUnit(HasOwner, Base):                            # وحدة هيكلية عامة: مرحلة/صف/شعبة · كلية/قسم/تخصص/مستوى · برنامج/دفعة/حلقة
+    __tablename__ = "org_units"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    kind = Column(String(16), index=True)
+    name = Column(String(120), default="")
+    code = Column(String(30), default="")
+    parent_id = Column(Integer, nullable=True, index=True)
+    path = Column(String(300), default="/", index=True)   # مسار مادّي "/1/5/9/" لاستعلام كل الأبناء ببادئة واحدة
+    head_user_id = Column(Integer, nullable=True, index=True)
+    status = Column(String(10), default="active")         # active | archived (لا حذف نهائي لبيانات أكاديمية)
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
+    updated_at = Column(DateTime, default=now)
+
+
+class UserUnit(HasOwner, Base):                           # عضوية مستخدم في وحدة (تحدد نطاقه)
+    __tablename__ = "user_units"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)
+    role = Column(String(10), default="member")           # member | head
+    __table_args__ = (UniqueConstraint("user_id", "unit_id"),)
+
+
+class OrgGrant(HasOwner, Base):                           # صلاحية ممنوحة من مدير أعلى (بنطاق وحدة اختيارياً وبمدة)
+    __tablename__ = "org_grants"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    perm = Column(String(30), index=True)
+    unit_id = Column(Integer, nullable=True)              # فارغ = على مستوى المؤسسة (يمنحه المدير/الأعلى فقط)
+    granted_by = Column(Integer)
+    expires_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=now)
+
+
+class SchemaMigration(Base):                              # سجل ترحيلات المخطط المنفَّذة (لا تُنفَّذ خطوة مرتين)
+    __tablename__ = "schema_migrations"
+    version = Column(Integer, primary_key=True, autoincrement=False)
+    name = Column(String(120), default="")
+    applied_at = Column(DateTime, default=now)
 
 
 def migrate():

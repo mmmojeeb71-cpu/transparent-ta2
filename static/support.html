@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#6B21A8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>الدعم والإشعارات — Transparent TA</title>
+<script src="/static/js/i18n.js?v=__V__"></script>
+<script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
+</head>
+<body data-page="support">
+<main class="auth" id="view">
+  <div class="card" id="box">
+    <h1 class="fs-lg mb-3">الدعم والإشعارات</h1>
+    <p class="row mb-3"><button class="btn sm pri" id="tabN" type="button">الإشعارات <span id="cnt"></span></button><button class="btn sm" id="tabT" type="button">تذاكر الدعم</button><a class="btn sm" id="back" href="/login">رجوع</a></p>
+
+    <section id="pN">
+      <p class="row mb-3"><button class="btn sm" id="readAll" type="button">تعليم الكل كمقروء</button></p>
+      <ul id="nList" class="list"></ul>
+      <p class="muted hide" id="nEmpty">لا توجد إشعارات.</p>
+    </section>
+
+    <section id="pT" class="hide">
+      <form id="tf" class="mb-4">
+        <label for="ts">عنوان المشكلة</label><input id="ts" maxlength="160" required>
+        <label for="tc">النوع</label>
+        <select id="tc"><option value="bug">خطأ تقني</option><option value="account">الحساب</option><option value="quiz">الاختبارات</option><option value="attendance">الحضور</option><option value="billing">الاشتراك</option><option value="other">أخرى</option></select>
+        <label for="tp">الأولوية</label>
+        <select id="tp"><option value="low">منخفضة</option><option value="normal" selected>عادية</option><option value="high">عالية</option></select>
+        <label for="tb">الوصف (لا تكتب كلمات مرور)</label><textarea id="tb" rows="4" maxlength="4000" required></textarea>
+        <button class="btn pri block mt-3" type="submit">إرسال التذكرة</button>
+      </form>
+      <ul id="tList" class="list"></ul>
+      <p class="muted hide" id="tEmpty">لا توجد تذاكر.</p>
+      <div id="tv" class="hide">
+        <h2 class="fs-md" id="tvh"></h2>
+        <ul id="tvr" class="list"></ul>
+        <form id="rf"><textarea id="rb" rows="3" maxlength="4000" required></textarea>
+          <label class="hide" id="intL"><input type="checkbox" id="rint"> ملاحظة داخلية (لا تظهر للمستخدم)</label>
+          <p class="row mt-2"><button class="btn sm pri" type="submit">رد</button><button class="btn sm" id="tClose" type="button">إغلاق التذكرة</button><button class="btn sm" id="tBack" type="button">القائمة</button></p>
+        </form>
+      </div>
+    </section>
+    <p class="tx-danger mt-3 hide" id="err" role="alert"></p>
+  </div>
+</main>
+<script src="/static/js/support.js?v=__V__"></script>
+</body>
+</html>

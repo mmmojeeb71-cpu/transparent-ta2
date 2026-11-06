@@ -5,9 +5,12 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from .. import ads as ADS
+from .. import backup as BK
+from .. import cache
 from .. import config as C
 from ..mailer import provider
 from ..core import get_db, log, lt, set_setting, setting, super_only
+from ..database import engine
 from ..database import (Attempt, Attendance, Batch, Comment, Event, Grant, LabSession, Link, Material, Outbox, Quiz,
                         Subject, User, now)
 from pathlib import Path
@@ -153,3 +156,26 @@ def events(limit: int = 100, severity: str = "", db: Session = Depends(get_db), 
         q = q.filter(Event.severity == severity)
     return [{"at": lt(e.at, "%Y-%m-%d %H:%M:%S"), "severity": e.severity, "actor": e.actor_name, "kind": e.kind, "target": e.target,
              "detail": e.detail, "ip": e.ip, "owner": e.owner_id} for e in q.limit(min(limit, 300))]
+
+
+# ───────── النسخ الاحتياطي (مدير النظام فقط)
+@router.get("/backups")
+def backups(db: Session = Depends(get_db), _=S):
+    return BK.status(db)
+
+
+@router.post("/backups/run")
+def backups_run(request: Request, db: Session = Depends(get_db), me=S):
+    if BK._state["running"]:
+        raise HTTPException(409, "نسخة قيد التنفيذ الآن")
+    log(db, "platform_settings", "info", me, "backup", "تشغيل نسخة احتياطية يدوية", request)
+    BK.run_async(manual=True)
+    return {"ok": True}
+
+
+@router.get("/system")
+def system(db: Session = Depends(get_db), _=S):
+    """حالة البنية: قاعدة البيانات، الكاش، العامل، الاتصالات."""
+    pool = getattr(engine.pool, "status", lambda: "")()
+    return {"db": engine.dialect.name, "pool": pool, "cache": cache.backend(), "worker": C.RUN_WORKER,
+            "version": C.VERSION, "mode": C.MODE, "warnings": C.warnings()}

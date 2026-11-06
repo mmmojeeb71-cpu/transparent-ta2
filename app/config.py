@@ -6,7 +6,8 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "3.0"
+VERSION = "6.2"
+TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
 MODE = os.getenv("APP_MODE", "local").strip().lower()          # local | cloud
 (BASE / "data").mkdir(exist_ok=True)
@@ -45,6 +46,33 @@ BREVO_API_KEY = clean_secret(os.getenv("BREVO_API_KEY", ""))   # بريد عبر
 MAIL_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL", "").strip()
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", SITE_NAME).strip()
 
+# ───────── التوسع (v6): كلها اختيارية؛ بدونها يعمل النظام كما كان على عملية واحدة
+REDIS_URL = os.getenv("REDIS_URL", "").strip()                   # كاش وحدود معدل مشتركة بين الخوادم
+DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "10") or 10)
+DB_MAX_OVERFLOW = int(os.getenv("DB_MAX_OVERFLOW", "20") or 20)
+UPLOADS_S3 = os.getenv("UPLOADS_S3", "").strip()                    # JSON: {"endpoint","bucket","key","secret","region","prefix"} لتخزين الملفات خارج الخادم
+RUN_WORKER = os.getenv("RUN_WORKER", "1").strip() in ("1", "true", "True")   # 0 على خوادم الويب عند تشغيل عامل مستقل
+
+# ───────── النسخ الاحتياطي المتعدد (v6)
+BACKUP_ENABLED = os.getenv("BACKUP_ENABLED", "1").strip() in ("1", "true", "True")
+BACKUP_EVERY_HOURS = float(os.getenv("BACKUP_EVERY_HOURS", "24") or 24)
+BACKUP_PASSPHRASE = clean_secret(os.getenv("BACKUP_PASSPHRASE", ""))
+BACKUP_DIRS = [d.strip() for d in os.getenv("BACKUP_DIRS", "").split(",") if d.strip()]     # مجلدات إضافية (قرص خارجي/مثبّت)
+BACKUP_S3 = os.getenv("BACKUP_S3", "").strip()                    # JSON: قائمة وجهات متوافقة مع S3 (R2/B2/Wasabi/AWS)
+BACKUP_INCLUDE_UPLOADS = os.getenv("BACKUP_INCLUDE_UPLOADS", "1").strip() in ("1", "true", "True")
+BACKUP_KEEP_DAILY = int(os.getenv("BACKUP_KEEP_DAILY", "7") or 7)
+BACKUP_KEEP_WEEKLY = int(os.getenv("BACKUP_KEEP_WEEKLY", "4") or 4)
+BACKUP_KEEP_MONTHLY = int(os.getenv("BACKUP_KEEP_MONTHLY", "6") or 6)
+
+
+def warnings_scale() -> list[str]:
+    w = []
+    if MODE == "cloud" and not REDIS_URL:
+        w.append("REDIS_URL غير مضبوط: حدود المعدل والكاش محلية لكل عملية. مطلوب عند تشغيل أكثر من عملية/خادم")
+    if MODE == "cloud" and not UPLOADS_S3:
+        w.append("UPLOADS_S3 غير مضبوط: الملفات على قرص الخادم (تضيع على الخطة المجانية ولا تُشارَك بين الخوادم)")
+    return w
+
 
 def warnings() -> list[str]:
     """مشاكل إعداد واضحة تُعرض في لوحة المعيد وفي سجل التشغيل."""
@@ -68,6 +96,10 @@ def warnings() -> list[str]:
         w.append("DATABASE_URL فارغ على الاستضافة: ستُمسح البيانات عند كل إعادة تشغيل. ضع رابط Neon")
     if SITE_URL and url_problem(SITE_URL, want_https=(MODE == "cloud")):
         w.append(f"SITE_URL: {url_problem(SITE_URL, want_https=False)}")
+    if BACKUP_ENABLED and not BACKUP_PASSPHRASE:
+        w.append("BACKUP_PASSPHRASE غير مضبوط: النسخ الاحتياطية ستُشفَّر بمفتاح مشتق من APP_SECRET؛ ضع عبارة سر مستقلة واحفظها خارج الخادم وإلا تستحيل الاستعادة عند ضياعها")
+    if BACKUP_ENABLED and MODE == "cloud" and not BACKUP_S3 and not BACKUP_DIRS:
+        w.append("النسخ الاحتياطي على قرص الخادم فقط (يضيع مع الخادم المجاني): أضف وجهة خارجية BACKUP_S3 (Cloudflare R2 مجاني حتى 10GB)")
     has_brevo = bool(BREVO_API_KEY and MAIL_FROM_EMAIL)
     has_smtp = bool(SMTP_HOST and SMTP_USER and SMTP_PASS)
     if not has_brevo and not has_smtp:

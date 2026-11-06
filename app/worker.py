@@ -4,6 +4,7 @@ from . import config as C
 from .core import setting
 from .database import Outbox, SessionLocal, now
 from .mailer import MailError, mail_configured, send_mail
+from . import backup
 from .routers.sync import push_now
 
 MAX_TRIES = 8
@@ -57,8 +58,15 @@ def _loop():
                         push_now(db)
         except Exception:                                        # noqa: BLE001
             pass
+        try:
+            if tick % 20 == 0 and backup.due():                   # فحص كل ~5 دقائق؛ القفل الموزّع يمنع التكرار بين الخوادم
+                backup.run_backup()
+        except Exception:                                        # noqa: BLE001
+            pass
         time.sleep(15)
 
 
 def start():
+    if not C.RUN_WORKER:                                         # خوادم الويب بلا عامل عند تشغيل عامل مستقل
+        return
     threading.Thread(target=_loop, daemon=True, name="tta-worker").start()

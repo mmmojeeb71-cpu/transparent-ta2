@@ -20,6 +20,9 @@ PERMS = {
 }
 STATUS_AR = {"present": "حاضر", "late": "متأخر", "absent": "غائب", "excused": "معتذر"}
 KIND_AR = {
+    "org_unit": "تعديل هيكل المؤسسة", "org_user": "إدارة مستخدمي المؤسسة", "org_grant": "تفويض صلاحية",
+    "inst_apply": "طلب تسجيل مؤسسة", "inst_review": "مراجعة طلب مؤسسة", "inst_status": "تغيير حالة مؤسسة", "inst_activate": "تفعيل مدير مؤسسة",
+    "inst_doc_view": "عرض وثيقة مؤسسة", "support_ticket": "تذكرة دعم",
     "login": "تسجيل دخول", "login_fail": "محاولة دخول فاشلة", "account_locked": "قفل حساب مؤقت",
     "device_mismatch": "دخول من جهاز غير مسجّل", "device_shared": "جهاز مشترك بين حسابين",
     "login_new_ip": "دخول من IP جديد", "session_replaced": "استبدال جلسة سابقة", "logout": "تسجيل خروج",
@@ -98,16 +101,9 @@ def set_setting(db, key, val, owner="auto"):
 
 
 def rate(key: str, limit: int, window: int, msg: str = "محاولات كثيرة، حاول بعد قليل"):
-    t = time.time()
-    arr = [x for x in _RL.get(key, []) if t - x < window]
-    if len(arr) >= limit:
-        _RL[key] = arr
+    from . import cache                                    # Redis إن وُجد (مشترك بين الخوادم) وإلا ذاكرة العملية
+    if not cache.hit(key, limit, window):
         raise HTTPException(429, msg)
-    arr.append(t)
-    _RL[key] = arr
-    if len(_RL) > 30000:                                   # تنظيف دوري لمنع تضخم الذاكرة
-        for k in [k for k, v in _RL.items() if not v or t - v[-1] > 3600]:
-            _RL.pop(k, None)
 
 
 def lt(dt, f="%Y-%m-%d %H:%M"):
@@ -191,6 +187,34 @@ def ad_free(u: User) -> bool:
     return bool(u.ad_free_until and u.ad_free_until > now()) or u.role == "super"
 
 
+def inst_id_for(db, u) -> int:
+    """المؤسسة التي يتبعها المستخدم: مباشرةً، أو عبر مالك بياناته (طلاب أُنشئوا بأدوات المعيد داخل مؤسسة). 0 = مستقل."""
+    if u.institution_id:
+        return u.institution_id
+    if not u.owner_id or u.role == "super":
+        return 0
+    from . import cache
+    from .database import Institution
+    v = cache.get(f"instown:{u.owner_id}")
+    if v is None:
+        i = db.query(Institution.id).filter(Institution.admin_user_id == u.owner_id).first()
+        v = i[0] if i else 0
+        cache.put(f"instown:{u.owner_id}", v, 60)
+    return v
+
+
+def inst_suspended(db, iid: int) -> bool:
+    """حالة المؤسسة مخزَّنة 30 ثانية في الكاش (لا استعلام لكل طلب)."""
+    from . import cache
+    from .database import Institution
+    st = cache.get(f"inststat:{iid}")
+    if st is None:
+        i = db.get(Institution, iid)
+        st = i.status if i else "suspended"
+        cache.put(f"inststat:{iid}", st, 30)
+    return st != "active"
+
+
 def current(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> User:
     t = authorization.replace("Bearer ", "").strip()
     u = db.query(User).filter(User.token == t).first() if (t and len(t) > 16) else None
@@ -198,6 +222,9 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
         raise HTTPException(401, "انتهت الجلسة، سجّل الدخول من جديد")
     if u.status != "active" and u.role not in ("admin", "super"):
         raise HTTPException(403, "الحساب موقوف، تواصل مع المعيد")
+    _iid = inst_id_for(db, u)
+    if _iid and inst_suspended(db, _iid):
+        raise HTTPException(403, "المؤسسة موقوفة. تواصل مع إدارة المنصة")
     db.tenant = u.owner_id          # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
     return u
 
@@ -216,6 +243,8 @@ def admin_only(request: Request, u: User = Depends(current), db: Session = Depen
     if u.role not in STAFF:
         log(db, "permission_denied", "high", u, target="admin", detail=request.url.path, request=request)
         raise HTTPException(403, "هذا الإجراء للمعيد فقط")
+    if u.institution_id and u.inst_role not in ("owner", "admin"):
+        raise HTTPException(403, "أدوات الإدارة العامة للمؤسسة لمالك المؤسسة ومديرها فقط؛ استخدم بوابة المؤسسة")
     return u
 
 
