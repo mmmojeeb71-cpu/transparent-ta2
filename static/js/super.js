@@ -7,7 +7,7 @@ const ckb = (id, label, on) => `<label class="check"><input type="checkbox" id="
 
 function go(id) {
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, te, inst, bl, ad, sub, bk, pf, ev, pw }[id];
+  const f = { ov, te, in: inst, bl, ad, sub, bk, pf, ev, pw }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
