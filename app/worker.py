@@ -59,6 +59,13 @@ def _loop():
         except Exception:                                        # noqa: BLE001
             pass
         try:
+            if tick % 240 == 0:                                    # كل ~ساعة: دورة حياة الاشتراكات (تذكير، تجديد، انتهاء)
+                from . import billing
+                with SessionLocal() as db:
+                    billing.tick(db)
+        except Exception:                                        # noqa: BLE001
+            pass
+        try:
             if tick % 20 == 0 and backup.due():                   # فحص كل ~5 دقائق؛ القفل الموزّع يمنع التكرار بين الخوادم
                 backup.run_backup()
         except Exception:                                        # noqa: BLE001

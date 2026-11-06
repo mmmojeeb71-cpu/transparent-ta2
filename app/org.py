@@ -176,6 +176,8 @@ def unit_create(b: UnitIn, request: Request, u: User = Depends(org_user), db: Se
     parent = _unit(db, u, b.parent_id, paths) if b.parent_id else None
     if parent is None and paths is not None:
         raise HTTPException(403, "الوحدات الجذرية للمالك والمدير فقط")
+    from .billing import check_limit
+    check_limit(db, u, "units", 1)
     allowed = TREE.get(inst.type, {}).get(parent.kind if parent else None, [])
     if b.kind not in allowed:
         raise HTTPException(422, "نوع الوحدة غير مسموح هنا. المسموح: " + ("، ".join(KIND_AR[k] for k in allowed) or "لا شيء"))
@@ -293,6 +295,8 @@ def user_create(b: UserIn, request: Request, u: User = Depends(org_user), db: Se
     if paths is not None and not units_:
         raise HTTPException(422, "حدّد وحدة واحدة على الأقل ضمن نطاقك")
     inst = _inst(db, u)
+    from .billing import check_limit
+    check_limit(db, u, "students" if b.role == "student" else "staff", 1)
     email = b.email.strip().lower()
     if email and not MAIL_RE.match(email):
         raise HTTPException(422, "البريد غير صالح")

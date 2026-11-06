@@ -507,6 +507,108 @@ class QuranLog(HasOwner, Base):                           # متابعة الح�
     created_at = Column(DateTime, default=now)
 
 
+class Plan(Base):                                         # باقة اشتراك (تُدار كلها من الإدارة العامة)
+    __tablename__ = "plans"
+    id = Column(Integer, primary_key=True)
+    key = Column(String(40), unique=True, index=True)
+    name = Column(String(100), default="")
+    description = Column(String(400), default="")
+    audience = Column(String(12), default="individual", index=True)   # individual | institution
+    price = Column(Integer, default=0)                    # بأصغر وحدة للعملة (سنت/هللة): 1999 = 19.99
+    currency = Column(String(3), default="USD")
+    period = Column(String(8), default="month")           # month | year | free | lifetime
+    trial_days = Column(Integer, default=0)
+    limits = Column(Text, default="{}")                   # JSON: students, staff, units, quizzes (فارغ/غير موجود = بلا حد)
+    features = Column(Text, default="[]")                 # JSON: قائمة نصوص تُعرض للعميل
+    status = Column(String(10), default="active")         # active | hidden | archived
+    sort = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now)
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+    id = Column(Integer, primary_key=True)
+    owner_type = Column(String(12), index=True)           # user | institution
+    owner_id = Column(Integer, index=True)
+    plan_id = Column(Integer, index=True)
+    pending_plan_id = Column(Integer, nullable=True)      # تخفيض يُطبَّق عند نهاية الفترة
+    status = Column(String(12), default="active", index=True)   # incomplete | trialing | active | past_due | expired | canceled
+    starts_at = Column(DateTime, default=now)
+    ends_at = Column(DateTime, nullable=True, index=True)
+    trial_used = Column(Integer, default=0)
+    auto_renew = Column(Integer, default=1)
+    canceled_at = Column(DateTime, nullable=True)
+    note = Column(String(200), default="")
+    created_at = Column(DateTime, default=now)
+    updated_at = Column(DateTime, default=now)
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+    id = Column(Integer, primary_key=True)
+    number = Column(String(20), unique=True, index=True)
+    subscription_id = Column(Integer, index=True)
+    owner_type = Column(String(12), index=True)
+    owner_id = Column(Integer, index=True)
+    plan_id = Column(Integer)
+    amount = Column(Integer, default=0)                   # الإجمالي المستحق بعد الخصم والضريبة (أصغر وحدة)
+    subtotal = Column(Integer, default=0)
+    discount = Column(Integer, default=0)
+    tax = Column(Integer, default=0)
+    currency = Column(String(3), default="USD")
+    coupon_id = Column(Integer, nullable=True)
+    status = Column(String(10), default="open", index=True)    # open | paid | void | refunded
+    description = Column(String(200), default="")
+    issued_at = Column(DateTime, default=now)
+    due_at = Column(DateTime, nullable=True)
+    paid_at = Column(DateTime, nullable=True)
+    period_days = Column(Integer, default=30)
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id = Column(Integer, primary_key=True)
+    invoice_id = Column(Integer, index=True)
+    provider = Column(String(20), default="manual", index=True)
+    reference = Column(String(120), default="")
+    amount = Column(Integer, default=0)
+    currency = Column(String(3), default="USD")
+    status = Column(String(10), default="pending", index=True)  # pending | succeeded | failed | refunded
+    note = Column(String(300), default="")
+    submitted_by = Column(Integer, nullable=True)
+    verified_by = Column(Integer, nullable=True)
+    verified_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=now)
+    __table_args__ = (UniqueConstraint("provider", "reference"),)
+
+
+class Coupon(Base):
+    __tablename__ = "coupons"
+    id = Column(Integer, primary_key=True)
+    code = Column(String(40), unique=True, index=True)
+    kind = Column(String(8), default="percent")           # percent | fixed
+    value = Column(Integer, default=0)                    # نسبة (0-100) أو مبلغ ثابت بأصغر وحدة
+    currency = Column(String(3), default="")
+    starts_at = Column(DateTime, nullable=True)
+    ends_at = Column(DateTime, nullable=True)
+    usage_limit = Column(Integer, default=0)              # 0 = بلا حد
+    used_count = Column(Integer, default=0)
+    plan_keys = Column(String(300), default="")           # فارغ = كل الباقات
+    status = Column(String(8), default="active")
+    created_at = Column(DateTime, default=now)
+
+
+class WebhookEvent(Base):                                 # يمنع معالجة الحدث نفسه مرتين
+    __tablename__ = "webhook_events"
+    id = Column(Integer, primary_key=True)
+    provider = Column(String(20))
+    event_id = Column(String(120))
+    kind = Column(String(60), default="")
+    outcome = Column(String(120), default="")
+    created_at = Column(DateTime, default=now)
+    __table_args__ = (UniqueConstraint("provider", "event_id"),)
+
+
 class SchemaMigration(Base):                              # سجل ترحيلات المخطط المنفَّذة (لا تُنفَّذ خطوة مرتين)
     __tablename__ = "schema_migrations"
     version = Column(Integer, primary_key=True, autoincrement=False)

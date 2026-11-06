@@ -12,10 +12,12 @@ function tabs() {
   if (has('admissions.manage')) t.push(['ad', 'طلبات القبول', 'users']);
   if (O.institution.type === 'quran' && has('quran.log')) t.push(['qr', 'متابعة الحفظ', 'home']);
   if (O.role === 'owner' || O.role === 'admin') t.push(['cf', 'الإعدادات والقوالب', 'key'], ['au', 'سجل التدقيق', 'bell']);
+  if (O.role === 'owner') t.push(['bl', 'الاشتراك', 'key']);
   t.push(['pw', 'كلمة السر', 'lock']);
   return t;
 }
 function go(id) {
+  if (id === 'bl') return (location.href = '/billing');
   setActive(id); view().innerHTML = SKEL;
   const f = { ov, un, us, gr, au, pw, ad, qr, cf }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });

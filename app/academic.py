@@ -87,6 +87,7 @@ def seed(b: SeedIn, request: Request, u: User = Depends(org_user), db: Session =
     cache = {(x.parent_id, x.name): x for x in db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.status == "active")}
     cnt = [0]
     t = b.template
+    _units_before = len(cache)
     if inst.type == "school" and t in ("yemen", "p6m3s3"):
         for sname, grades in _school(t, b.sections, b.split_secondary):
             st = _add(db, u, cache, "stage", sname, None, cnt)
@@ -112,6 +113,8 @@ def seed(b: SeedIn, request: Request, u: User = Depends(org_user), db: Session =
             _add(db, u, cache, "track", tr, None, cnt)
     else:
         raise HTTPException(422, "القالب لا يناسب نوع المؤسسة")
+    from .billing import check_limit
+    check_limit(db, u, "units", cnt[0])                 # يُرفض القالب كله إن تجاوز حد الباقة (لم يُحفظ شيء بعد)
     db.commit()
     _audit(db, u, "org_unit", t, f"قالب هيكل: أُنشئ {cnt[0]} عنصراً", request)
     db.commit()
@@ -153,6 +156,8 @@ def bulk(b: BulkIn, request: Request, u: User = Depends(org_user), db: Session =
         n = n.strip()[:120]
         if n:
             _add(db, u, cache, b.kind, n, parent, cnt)
+    from .billing import check_limit
+    check_limit(db, u, "units", len(cache) - before)
     db.commit()
     _audit(db, u, "org_unit", KIND_AR[b.kind], f"إضافة جماعية: {len(cache) - before}", request)
     db.commit()

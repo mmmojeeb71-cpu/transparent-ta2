@@ -72,6 +72,8 @@ class EmailsIn(BaseModel):
 @router.post("/api/admin/students")
 def add_students(b: EmailsIn, request: Request, db: Session = Depends(get_db), me=S):
     made, skipped = 0, []
+    from ..billing import check_limit
+    check_limit(db, me, "students", len([x for x in b.emails if x.strip()]))
     cap = int(setting(db, "max_students") or 500)
     have = db.query(User).filter_by(role="student").count()
     for raw in b.emails:

@@ -278,6 +278,8 @@ def review(ref: str, b: ReviewIn, request: Request, u: User = Depends(org_user),
         unit = _unit(db, u, b.unit_id or a.unit_id, paths) if (b.unit_id or a.unit_id) else None
         if unit is None and paths is not None:
             raise HTTPException(422, "حدّد الوحدة التي يُقبل فيها الطالب")
+        from .billing import check_limit
+        check_limit(db, u, "students", 1)
         uname, temp, st_ = "", "", "active"
         if a.email:
             uname, st_, pw = "inv-" + secrets.token_hex(6), "invited", secrets.token_urlsafe(24)

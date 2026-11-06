@@ -1,13 +1,13 @@
 /* لوحة مدير النظام: المعيدون والدكاترة، الإعلانات، الاشتراكات بلا إعلانات، إعدادات المنصة، الأحداث. */
 let ME = null, AD = null;
 const view = () => $('#view');
-const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'users'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'key'], ['bk', 'البنية والنسخ الاحتياطي', 'chart'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'bell'], ['pw', 'كلمة السر', 'lock']];
+const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'users'], ['bl', 'الاشتراكات والفوترة', 'key'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'key'], ['bk', 'البنية والنسخ الاحتياطي', 'chart'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'bell'], ['pw', 'كلمة السر', 'lock']];
 const fld = (id, label, v, extra = '') => `<label for="${id}">${esc(label)}</label><input id="${id}" value="${esc(v)}" ${extra}>`;
 const ckb = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(label)}</label>`;
 
 function go(id) {
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, te, inst, ad, sub, bk, pf, ev, pw }[id];
+  const f = { ov, te, inst, bl, ad, sub, bk, pf, ev, pw }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
@@ -71,6 +71,59 @@ ACT.irev = async (d, el) => {
 ACT.isus = async d => { const why = prompt('سبب الإيقاف (يُسجَّل):'); if (!why) return; await act(() => api(`/api/super/inst/${d.id}/status`, { method: 'PUT', body: { status: 'suspended', reason: why } }), 'أُوقفت المؤسسة'); inst(); };
 ACT.iact = async d => { await act(() => api(`/api/super/inst/${d.id}/status`, { method: 'PUT', body: { status: 'active' } }), 'فُعّلت'); inst(); };
 ACT.iinv = async d => { await act(() => api(`/api/super/inst/${d.id}/resend-invite`, { method: 'POST' }), 'أُعيد إرسال الدعوة'); };
+
+/* ───── الاشتراكات والفوترة ───── */
+const MONEY = n => (n / 100).toFixed(2);
+async function bl() {
+  const [st, sm, pl, sb, iv, cp] = await Promise.all([api('/api/super/billing/settings'), api('/api/super/billing/summary'), api('/api/super/billing/plans'), api('/api/super/billing/subscriptions?limit=40'), api('/api/super/billing/invoices?limit=40'), api('/api/super/billing/coupons')]);
+  window.__PL = pl.rows; const L = pl.limit_labels;
+  const subLbl = { active: 'نشط', trialing: 'تجربة', past_due: 'متأخر', expired: 'منتهٍ', canceled: 'ملغي', incomplete: 'غير مكتمل' };
+  const prow = pl.rows.map(p => [`<b>${esc(p.name)}</b><br><small class="ltr">${esc(p.key)}</small>`, p.audience === 'institution' ? 'مؤسسة' : 'فرد', esc(p.price_label), Object.entries(p.limits).map(([k, v]) => `${L[k] || k}: ${v}`).join('، ') || 'بلا حدود', String(p.subscribers), esc(p.status), `<button class="btn sm" data-a="bplan" data-id="${p.id}">تعديل</button>`]);
+  const srow = sb.rows.map(s => [`<b>${esc(s.owner)}</b><br><small>${s.owner_type === 'institution' ? 'مؤسسة' : 'فرد'} #${s.owner_id}</small>`, esc(s.plan), esc(subLbl[s.status] || s.status), esc(s.ends || '—'), esc(s.note || ''),
+    `<div class="row"><button class="btn sm danger" data-a="bsub" data-id="${s.id}" data-s="canceled">إلغاء</button><button class="btn sm" data-a="bsub" data-id="${s.id}" data-s="active">تفعيل</button></div>`]);
+  const irow = iv.rows.map(i => [`<b class="ltr">${esc(i.number)}</b><br><small>${esc(i.desc)}</small>`, esc(i.owner_type === 'institution' ? 'مؤسسة' : 'فرد') + ' #' + i.owner_id, esc(i.label), esc(i.status), esc(i.issued), i.pending.map(p => `<small>مرجع: <b class="ltr">${esc(p.reference)}</b> ${esc(p.note)}</small>`).join('<br>'),
+    i.status === 'open' ? `<div class="row"><button class="btn sm pri" data-a="bpay" data-n="${esc(i.number)}" data-r="${esc((i.pending[0] || {}).reference || '')}">تأكيد الدفع</button><button class="btn sm danger" data-a="bvoid" data-n="${esc(i.number)}">إلغاء</button></div>` : i.status === 'paid' ? `<button class="btn sm danger" data-a="bref" data-n="${esc(i.number)}">استرداد</button>` : '']);
+  const crow = cp.rows.map(c => [`<b class="ltr">${esc(c.code)}</b>`, c.kind === 'percent' ? c.value + '%' : MONEY(c.value) + ' ' + c.currency, `${c.used}/${c.limit || '∞'}`, esc(c.ends || '—'), esc(c.plans || 'الكل'), c.status === 'active' ? `<button class="btn sm" data-a="bcp" data-id="${c.id}" data-s="off">إيقاف</button>` : `<button class="btn sm pri" data-a="bcp" data-id="${c.id}" data-s="active">تفعيل</button>`]);
+  view().innerHTML = `<div class="page-head"><h1>الاشتراكات والفوترة</h1></div>
+  <div class="card"><h2>الإعدادات العامة</h2>${ckb('b_on', 'تفعيل نظام الاشتراكات (عند الإيقاف: لا حدود ولا فواتير)', st.billing_enabled)}${fld('b_cur', 'العملة الافتراضية (3 أحرف)', st.billing_currency, 'dir="ltr" maxlength="3"')}${fld('b_tax', 'الضريبة %', st.billing_tax, 'type="number" min="0" max="100" step="0.01"')}${fld('b_gr', 'مهلة السماح بعد الانتهاء (أيام)', st.billing_grace_days, 'type="number" min="0" max="90"')}${fld('b_rm', 'تذكير قبل الانتهاء (أيام، مفصولة بفاصلة)', st.billing_remind_days, 'dir="ltr"')}
+  <p class="muted">مزوّدو الدفع المفعّلون عبر BILLING_WEBHOOK_SECRETS: ${esc(st.providers.join('، ') || 'لا يوجد (الدفع اليدوي فقط)')}. رابط الويب‑هوك: <span class="ltr">${esc(location.origin)}/api/billing/webhook/&lt;provider&gt;</span></p><p class="mt-3"><button class="btn pri" data-a="bset">حفظ</button></p></div>
+  <div class="card mt-4"><h2>ملخص</h2><ul class="flags"><li>اشتراكات: ${Object.entries(sm.subs).map(([k, v]) => `${esc(subLbl[k] || k)}: <b>${v}</b>`).join(' · ') || '—'}</li><li>إيراد آخر 30 يوماً: <b>${esc(Object.values(sm.revenue_30d).join(' · ') || '—')}</b></li><li>إيراد شهري متكرر تقريبي: <b>${esc(Object.values(sm.mrr).join(' · ') || '—')}</b></li><li>فواتير مفتوحة: <b>${sm.open_invoices}</b> · إشعارات دفع بانتظار التأكيد: <b>${sm.pending_proofs}</b></li></ul></div>
+  <div class="card mt-4"><div class="page-head"><h2>الباقات</h2><button class="btn pri" data-a="bplan" data-id="">+ باقة</button></div><div class="scroll">${tableHtml(['الباقة', 'الفئة', 'السعر', 'الحدود', 'مشتركون', 'الحالة', ''], prow, true)}</div></div>
+  <div class="card mt-4"><div class="page-head"><h2>الاشتراكات (${sb.total})</h2><button class="btn" data-a="bassign">منح/تغيير اشتراك يدوياً</button></div><div class="scroll">${tableHtml(['المشترك', 'الباقة', 'الحالة', 'ينتهي', 'ملاحظة', ''], srow, true)}</div></div>
+  <div class="card mt-4"><h2>الفواتير (${iv.total})</h2><div class="scroll">${tableHtml(['الفاتورة', 'المالك', 'المبلغ', 'الحالة', 'التاريخ', 'إشعارات الدفع', ''], irow, true)}</div></div>
+  <div class="card mt-4"><div class="page-head"><h2>الكوبونات</h2><button class="btn pri" data-a="bcnew">+ كوبون</button></div><div class="scroll">${tableHtml(['الكود', 'الخصم', 'الاستخدام', 'ينتهي', 'الباقات', ''], crow, true)}</div></div>`;
+}
+ACT.bset = async () => { await act(() => api('/api/super/billing/settings', { method: 'PUT', body: { billing_enabled: $('#b_on').checked, billing_currency: $('#b_cur').value, billing_tax: +$('#b_tax').value || 0, billing_grace_days: +$('#b_gr').value || 0, billing_remind_days: $('#b_rm').value } }), 'حُفظت'); bl(); };
+ACT.bplan = d => {
+  const p = d.id ? window.__PL.find(x => String(x.id) === d.id) : { key: '', name: '', description: '', audience: 'individual', price: 0, currency: 'USD', period: 'month', trial_days: 0, limits: {}, features: [], status: 'active', sort: 0 };
+  const L = { students: 'الطلاب', staff: 'الموظفون والمعلمون', units: 'الوحدات', quizzes: 'الاختبارات' };
+  const m = modal(`${fld('pk', 'المفتاح (إنجليزي صغير و-)', p.key, 'dir="ltr"')}${fld('pn', 'الاسم', p.name)}${fld('pd', 'الوصف', p.description)}
+  <label for="pa">الفئة</label><select id="pa">${opts([['individual', 'فرد'], ['institution', 'مؤسسة']], p.audience)}</select>
+  ${fld('pp', 'السعر (بالعملة، مثال 19.99؛ 0 = مجانية)', MONEY(p.price), 'type="number" min="0" step="0.01"')}${fld('pc', 'العملة', p.currency, 'dir="ltr" maxlength="3"')}
+  <label for="pe">الفترة</label><select id="pe">${opts([['month', 'شهري'], ['year', 'سنوي'], ['free', 'مجانية'], ['lifetime', 'مدى الحياة']], p.period)}</select>${fld('pt', 'أيام التجربة المجانية', p.trial_days, 'type="number" min="0"')}
+  <h3 class="mt-3">الحدود (فارغ = بلا حد)</h3>${Object.entries(L).map(([k, t]) => fld('pl_' + k, t, p.limits[k] ?? '', 'type="number" min="0"')).join('')}
+  <label for="pf">المزايا (سطر لكل ميزة)</label><textarea id="pf" rows="4">${esc(p.features.join('\n'))}</textarea>
+  <label for="ps">الحالة</label><select id="ps">${opts([['active', 'ظاهرة'], ['hidden', 'مخفية'], ['archived', 'مؤرشفة']], p.status)}</select>${fld('po', 'الترتيب', p.sort, 'type="number"')}
+  <p class="mt-3"><button class="btn pri" id="psv">حفظ</button></p>`, { title: p.id ? 'تعديل باقة' : 'باقة جديدة' });
+  m.querySelector('#psv').onclick = async () => {
+    const limits = {}; Object.keys(L).forEach(k => { const v = $('#pl_' + k).value; if (v !== '') limits[k] = +v; });
+    const body = { key: $('#pk').value, name: $('#pn').value, description: $('#pd').value, audience: $('#pa').value, price: Math.round(parseFloat($('#pp').value || '0') * 100), currency: $('#pc').value, period: $('#pe').value, trial_days: +$('#pt').value || 0, limits, features: $('#pf').value.split('\n'), status: $('#ps').value, sort: +$('#po').value || 0 };
+    const r = await act(() => api(p.id ? '/api/super/billing/plans/' + p.id : '/api/super/billing/plans', { method: p.id ? 'PUT' : 'POST', body }), 'حُفظت'); if (r) { m.close(); bl(); }
+  };
+};
+ACT.bsub = async d => { if (await ask('تأكيد تغيير حالة الاشتراك؟')) { await act(() => api(`/api/super/billing/subscriptions/${d.id}/status?status=${d.s}`, { method: 'PUT' }), 'تم'); bl(); } };
+ACT.bassign = () => {
+  const m = modal(`<label for="at">النوع</label><select id="at"><option value="institution">مؤسسة</option><option value="user">فرد (معرّف حساب المعيد)</option></select>${fld('ao', 'المعرّف (رقم المؤسسة أو الحساب)', '', 'type="number"')}<label for="ap">الباقة</label><select id="ap">${window.__PL.map(p => `<option value="${esc(p.key)}">${esc(p.name)} (${p.audience === 'institution' ? 'مؤسسة' : 'فرد'})</option>`).join('')}</select>${fld('ad_', 'المدة بالأيام (0 = بلا انتهاء)', '30', 'type="number" min="0"')}${fld('an_', 'ملاحظة (سبب المنح)')}<p class="mt-3"><button class="btn pri" id="asv">منح</button></p>`, { title: 'منح اشتراك يدوي' });
+  m.querySelector('#asv').onclick = async () => { const r = await act(() => api('/api/super/billing/assign', { method: 'POST', body: { owner_type: $('#at').value, owner_id: +$('#ao').value, plan_key: $('#ap').value, days: +$('#ad_').value || 0, note: $('#an_').value } }), 'تم'); if (r) { m.close(); bl(); } };
+};
+ACT.bpay = async d => { const ref = prompt('رقم مرجع الدفع (حوالة/إيصال):', d.r || ''); if (!ref) return; await act(() => api(`/api/super/billing/invoices/${d.n}/mark-paid`, { method: 'POST', body: { reference: ref } }), 'فُعّل الاشتراك'); bl(); };
+ACT.bvoid = async d => { if (await ask('إلغاء الفاتورة؟', { danger: true })) { await act(() => api(`/api/super/billing/invoices/${d.n}/void`, { method: 'POST' }), 'أُلغيت'); bl(); } };
+ACT.bref = async d => { if (await ask('تسجيل استرداد وإنهاء الاشتراك؟ (الاسترداد المالي الفعلي عند المزوّد/المصرف)', { danger: true })) { await act(() => api(`/api/super/billing/invoices/${d.n}/refund`, { method: 'POST' }), 'سُجّل'); bl(); } };
+ACT.bcp = async d => { await act(() => api(`/api/super/billing/coupons/${d.id}/status?status=${d.s}`, { method: 'PUT' }), 'تم'); bl(); };
+ACT.bcnew = () => {
+  const m = modal(`${fld('ck', 'الكود', '', 'dir="ltr"')}<label for="cy">النوع</label><select id="cy"><option value="percent">نسبة %</option><option value="fixed">مبلغ ثابت</option></select>${fld('cv', 'القيمة (نسبة، أو مبلغ بالسنت للثابت)', '10', 'type="number" min="1"')}${fld('cu', 'عملة المبلغ الثابت', '', 'dir="ltr" maxlength="3"')}${fld('cd', 'صلاحية بالأيام (0 = بلا)', '0', 'type="number" min="0"')}${fld('cl', 'حد الاستخدام (0 = بلا)', '0', 'type="number" min="0"')}${fld('cp', 'مفاتيح الباقات (فارغ = الكل)', '', 'dir="ltr"')}<p class="mt-3"><button class="btn pri" id="csv">إنشاء</button></p>`, { title: 'كوبون جديد' });
+  m.querySelector('#csv').onclick = async () => { const r = await act(() => api('/api/super/billing/coupons', { method: 'POST', body: { code: $('#ck').value, kind: $('#cy').value, value: +$('#cv').value, currency: $('#cu').value, days: +$('#cd').value || 0, usage_limit: +$('#cl').value || 0, plan_keys: $('#cp').value } }), 'أُنشئ'); if (r) { m.close(); bl(); } };
+};
 
 async function ad() {
   const r = await api('/api/super/ads'); AD = r;

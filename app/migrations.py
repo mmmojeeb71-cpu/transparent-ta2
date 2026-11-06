@@ -44,6 +44,13 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
         ("quran_logs", "ix_quran_student_date", "student_id, on_date"),
         ("quran_logs", "ix_quran_inst_unit", "institution_id, unit_id"),
     ]),
+    (6, "فهارس الاشتراكات والفوترة", [
+        ("subscriptions", "ix_sub_owner", "owner_type, owner_id, status"),
+        ("subscriptions", "ix_sub_ends", "status, ends_at"),
+        ("invoices", "ix_inv_owner_status", "owner_type, owner_id, status"),
+        ("invoices", "ix_inv_status_due", "status, due_at"),
+        ("payments", "ix_pay_invoice_status", "invoice_id, status"),
+    ]),
 ]
 
 

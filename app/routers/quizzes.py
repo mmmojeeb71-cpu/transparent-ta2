@@ -83,6 +83,8 @@ class QuizIn(BaseModel):
 def add_quiz(b: QuizIn, request: Request, db: Session = Depends(get_db), me=Q):
     if not b.questions or not db.get(LabSession, b.session_id):
         raise HTTPException(422, "اختر محاضرة وأضف أسئلة")
+    from ..billing import check_limit
+    check_limit(db, me, "quizzes", 1)
     q = Quiz(uid=uuid.uuid4().hex, session_id=b.session_id, title=b.title.strip() or "كويز",
              duration=int(b.duration_min * 60), count=min(b.count, len(b.questions)) if b.count > 0 else 0,
              questions=json.dumps(b.questions, ensure_ascii=False), opts=json.dumps(norm_opts(b.opts)))
