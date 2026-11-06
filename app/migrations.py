@@ -37,6 +37,13 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
         ("user_units", "ix_uu_inst_user", "institution_id, user_id"),
         ("org_grants", "ix_og_user_perm", "user_id, perm"),
     ]),
+    (5, "فهارس القبول والفصول والحفظ", [
+        ("student_applications", "ix_sapp_inst_status", "institution_id, status, created_at"),
+        ("student_applications", "ix_sapp_inst_unit", "institution_id, unit_id"),
+        ("academic_terms", "ix_term_inst", "institution_id, is_current"),
+        ("quran_logs", "ix_quran_student_date", "student_id, on_date"),
+        ("quran_logs", "ix_quran_inst_unit", "institution_id, unit_id"),
+    ]),
 ]
 
 

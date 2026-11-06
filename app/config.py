@@ -6,7 +6,7 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "6.2"
+VERSION = "6.3"
 TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
 MODE = os.getenv("APP_MODE", "local").strip().lower()          # local | cloud

@@ -29,12 +29,13 @@ ROLE_AR = {"owner": "مالك المؤسسة", "admin": "مدير المؤسسة
 CREATABLE = ("admin", "dept_head", "staff", "teacher", "student")              # المالك يُنشأ بالاعتماد فقط
 PERMS = {"users.manage": "إدارة المستخدمين", "units.manage": "إدارة الهيكل", "grants.delegate": "تفويض الصلاحيات",
          "backup.create": "إنشاء نسخة احتياطية", "backup.restore": "استعادة نسخة احتياطية", "reports.export": "تصدير التقارير",
-         "students.manage": "إدارة الطلاب", "content.manage": "إدارة المحتوى", "exams.manage": "إدارة الاختبارات", "attendance.manage": "إدارة الحضور"}
+         "students.manage": "إدارة الطلاب", "content.manage": "إدارة المحتوى", "exams.manage": "إدارة الاختبارات", "attendance.manage": "إدارة الحضور",
+         "admissions.manage": "مراجعة طلبات القبول", "quran.log": "تسجيل الحفظ والمراجعة"}
 ROLE_PERMS = {
     "owner": set(PERMS),
-    "admin": {"users.manage", "units.manage", "grants.delegate", "backup.create", "reports.export", "students.manage", "content.manage", "exams.manage", "attendance.manage"},
-    "dept_head": {"users.manage", "grants.delegate", "reports.export", "students.manage", "content.manage", "exams.manage", "attendance.manage"},
-    "staff": set(), "teacher": {"content.manage", "exams.manage", "attendance.manage"}, "student": set(), "guardian": set(),
+    "admin": {"users.manage", "units.manage", "grants.delegate", "backup.create", "reports.export", "students.manage", "content.manage", "exams.manage", "attendance.manage", "admissions.manage", "quran.log"},
+    "dept_head": {"users.manage", "grants.delegate", "reports.export", "students.manage", "content.manage", "exams.manage", "attendance.manage", "admissions.manage", "quran.log"},
+    "staff": {"admissions.manage"}, "teacher": {"content.manage", "exams.manage", "attendance.manage", "quran.log"}, "student": set(), "guardian": set(),
 }
 # تسلسل الوحدات المسموح لكل نوع مؤسسة: {نوع الأب أو None للجذر: [الأنواع المسموحة للابن]}
 KIND_AR = {"stage": "مرحلة", "grade": "صف", "section": "شعبة", "faculty": "كلية", "department": "قسم", "specialization": "تخصص", "level": "مستوى",

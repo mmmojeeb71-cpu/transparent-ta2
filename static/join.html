@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#6B21A8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>التقديم للالتحاق بمؤسسة — Transparent TA</title>
+<meta name="description" content="قدّم طلب التحاق بمدرسة أو جامعة أو معهد أو مدرسة تحفيظ وأرفق وثائقك وتابع الطلب.">
+<script src="/static/js/i18n.js?v=__V__"></script>
+<script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
+</head>
+<body data-page="join">
+<main class="auth" id="view">
+  <div class="card inst-card">
+    <div class="auth-brand"><img class="brand-logo" src="/static/img/icon-192.png" width="56" height="56" alt="" decoding="async"><div><b>Transparent TA</b><small>التقديم للالتحاق بمؤسسة</small></div></div>
+    <p class="row mb-3"><button class="btn sm pri" id="tA" type="button">تقديم طلب</button><button class="btn sm" id="tS" type="button">متابعة طلب</button><a class="btn sm" href="/welcome">الرئيسية</a></p>
+
+    <section id="pick">
+      <div class="row"><div class="grow"><label for="q">ابحث عن مؤسسة</label><input id="q" maxlength="60"></div><div class="grow"><label for="ty">النوع</label><select id="ty"><option value="">الكل</option><option value="school">مدرسة</option><option value="university">جامعة</option><option value="college">كلية</option><option value="institute">معهد</option><option value="quran">مدرسة تحفيظ قرآن</option></select></div></div>
+      <ul class="list mt-3" id="ilist"></ul><p class="muted hide" id="iempty">لا توجد مؤسسات تفتح باب التقديم حالياً.</p>
+    </section>
+
+    <form id="fa" class="hide" autocomplete="off" novalidate>
+      <h2 class="fs-lg" id="ih"></h2><p class="muted" id="idocs"></p>
+      <label for="unit">الصف / التخصص / البرنامج المطلوب</label><select id="unit"></select>
+      <label for="name">الاسم الكامل</label><input id="name" maxlength="120" required>
+      <label for="em">البريد (اختياري، لاستلام الدعوة)</label><input id="em" type="email" dir="ltr" autocomplete="email">
+      <label for="ph">الهاتف</label><input id="ph" dir="ltr" inputmode="tel" maxlength="40">
+      <label for="gn">اسم ولي الأمر (للمدارس)</label><input id="gn" maxlength="120">
+      <label for="gp">هاتف ولي الأمر</label><input id="gp" dir="ltr" inputmode="tel" maxlength="40">
+      <label for="pv">المدرسة/الجامعة السابقة</label><input id="pv" maxlength="200">
+      <label for="nt">ملاحظات</label><textarea id="nt" rows="2" maxlength="500"></textarea>
+      <label for="docs">الوثائق المطلوبة <small id="dpol"></small></label><input id="docs" type="file" multiple>
+      <div class="hide" aria-hidden="true"><label for="hp">اترك فارغاً</label><input id="hp" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="ag"> أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط</a> و<a href="/privacy" target="_blank" rel="noopener">الخصوصية</a></label>
+      <p class="sticky-act"><button class="btn pri block" id="go" type="submit">إرسال الطلب</button></p>
+    </form>
+
+    <section id="done" class="hide"><h2 class="fs-lg">تم استلام طلبك</h2><p>الرقم المرجعي: <b class="ltr" id="oref"></b></p><p>رمز المتابعة: <b class="ltr" id="ocode"></b></p><p class="muted">احفظهما؛ لن يظهر الرمز مرة أخرى.</p></section>
+
+    <form id="fs" class="hide" autocomplete="off">
+      <label for="sr">الرقم المرجعي</label><input id="sr" dir="ltr" required><label for="sc">رمز المتابعة</label><input id="sc" dir="ltr" required>
+      <button class="btn pri block mt-3" type="submit">عرض الحالة</button>
+      <div id="sres" class="mt-3 hide"><p><b id="sl"></b></p><p class="muted" id="sn"></p>
+        <div id="sadd" class="hide"><label for="sf">إضافة وثائق</label><input id="sf" type="file" multiple><button class="btn sm mt-2" id="sgo" type="button">رفع</button></div></div>
+    </form>
+    <form id="fi" class="hide" autocomplete="off"><h2 class="fs-lg">تفعيل حسابك</h2><p class="muted" id="iinfo"></p>
+      <label for="iu">اسم المستخدم</label><input id="iu" dir="ltr" autocapitalize="off" autocomplete="username" required>
+      <label for="ip">كلمة السر (10 أحرف على الأقل)</label><input id="ip" type="password" dir="ltr" autocomplete="new-password" minlength="10" required>
+      <button class="btn pri block mt-3" type="submit">تفعيل</button></form>
+    <p class="tx-danger mt-3 hide" id="err" role="alert"></p><p class="muted mt-3 hide" id="ok" role="status"></p>
+  </div>
+</main>
+<script src="/static/js/join.js?v=__V__"></script>
+</body>
+</html>

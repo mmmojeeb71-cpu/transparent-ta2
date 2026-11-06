@@ -204,10 +204,12 @@ def _invite(db, request: Request, inst: Institution, user: User, email: str, rol
                       expires_at=now() + timedelta(days=INVITE_DAYS)))
     db.commit()
     url = f"{_base(request)}/institutions?invite={tok}"
-    enqueue(db, email, f"تمت الموافقة على مؤسستك — فعّل حساب المدير ({inst.display_name})",
-            mail_html("تمت الموافقة على مؤسستك", [("المؤسسة", inst.name), ("الدور", "مدير المؤسسة")],
+    from .org import ROLE_AR
+    owner = role == "owner"
+    enqueue(db, email, (f"تمت الموافقة على مؤسستك — فعّل حساب المدير ({inst.display_name})" if owner else f"دعوة للانضمام إلى {inst.display_name}"),
+            mail_html("تمت الموافقة على مؤسستك" if owner else "دعوة للانضمام", [("المؤسسة", inst.name), ("الدور", ROLE_AR.get(role, role))],
                       f"الرابط صالح {INVITE_DAYS} أيام ويُستخدم مرة واحدة. اختر فيه اسم المستخدم وكلمة السر بنفسك.", level="verify",
-                      intro="اضغط الزر لتفعيل حساب مدير المؤسسة.", button=("تفعيل الحساب", url)))
+                      intro="اضغط الزر لتفعيل حسابك.", button=("تفعيل الحساب", url)))
     return url
 
 

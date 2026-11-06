@@ -13,8 +13,8 @@ os.environ["APP_MODE"] = "local"
 
 from fastapi import HTTPException  # noqa: E402
 
-from app import org  # noqa: E402
-from app.database import (Base, Institution, Notification, OrgGrant, OrgUnit, SessionLocal, TenantViolation, User, UserUnit, engine)  # noqa: E402
+from app import admissions, org  # noqa: E402
+from app.database import (StudentApplication, Base, Institution, Notification, OrgGrant, OrgUnit, SessionLocal, TenantViolation, User, UserUnit, engine)  # noqa: E402
 
 Base.metadata.create_all(engine)
 ok = 0
@@ -121,5 +121,21 @@ db.close()
 # (5) مستخدم من مؤسسة أخرى لا يصل لسجلات أ بالمعرّف
 db, ob = as_user(ownerB)
 check("get بمعرّف من مؤسسة أخرى = None", db.get(OrgUnit, medid) is None)
+db.close()
+# (6) طلبات القبول: مدير الطب يرى طلبات طب عام فقط
+db, h = as_user(hid)
+a1 = StudentApplication(ref="TTS-AAAAAA", institution_id=A, owner_id=ownerA, unit_id=depid, name="طالب 1")
+a2 = StudentApplication(ref="TTS-BBBBBB", institution_id=A, owner_id=ownerA, unit_id=engid, name="طالب 2")
+a3 = StudentApplication(ref="TTS-CCCCCC", institution_id=A, owner_id=ownerA, unit_id=None, name="طالب 3")
+db.add_all([a1, a2, a3])
+db.commit()
+pp = org._scope_paths(db, h)
+check("يرى طلب وحدته", admissions._visible(db, h, pp, a1))
+check("لا يرى طلب قسم آخر", not admissions._visible(db, h, pp, a2))
+check("لا يرى طلباً بلا وحدة", not admissions._visible(db, h, pp, a3))
+check("الوصول بالمعرّف لطلب خارج النطاق = 404", raises(lambda: admissions._get(db, h, "TTS-BBBBBB", pp), HTTPException))
+db.close()
+db, ob = as_user(ownerB)
+check("مؤسسة ب لا ترى طلبات أ", db.query(StudentApplication).count() == 0)
 db.close()
 print(f"\nنجحت {ok} فحصاً")

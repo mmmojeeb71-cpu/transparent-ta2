@@ -1,0 +1,51 @@
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, qs = new URLSearchParams(location.search), IID = 0, timer = 0;
+  function show(id, on) { $(id).classList.toggle('hide', !on); }
+  function err(m) { var n = $('err'); n.textContent = m; show('err', true); setTimeout(function () { show('err', false); }, 7000); }
+  function ok(m) { $('ok').textContent = m; show('ok', true); }
+  function post(u, body, json) {
+    return fetch(u, { method: 'POST', headers: json ? { 'Content-Type': 'application/json' } : undefined, body: json ? JSON.stringify(body) : body })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'تحقق من البيانات'); return j; }); });
+  }
+  function tab(t) { show('pick', t === 'p'); show('fa', t === 'a'); show('fs', t === 's'); show('done', false); show('fi', t === 'i'); $('tA').classList.toggle('pri', t !== 's'); $('tS').classList.toggle('pri', t === 's'); }
+  $('tA').onclick = function () { tab('p'); }; $('tS').onclick = function () { tab('s'); };
+
+  function list() {
+    fetch('/api/join/institutions?' + new URLSearchParams({ q: $('q').value, type: $('ty').value })).then(function (r) { return r.json(); }).then(function (j) {
+      var ul = $('ilist'); ul.textContent = ''; show('iempty', !j.rows.length);
+      j.rows.forEach(function (i) { var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn block'; b.textContent = i.name + ' — ' + i.type + ' — ' + i.country + (i.city ? '، ' + i.city : ''); b.onclick = function () { choose(i.id); }; li.appendChild(b); ul.appendChild(li); });
+    }).catch(function () { err('تعذّر التحميل'); });
+  }
+  $('q').oninput = function () { clearTimeout(timer); timer = setTimeout(list, 350); }; $('ty').onchange = list;
+  function choose(id) {
+    fetch('/api/join/institutions/' + id).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || 'غير متاح'); return j; }); }).then(function (j) {
+      IID = id; $('ih').textContent = j.name; $('idocs').textContent = j.required_docs ? 'المطلوب: ' + j.required_docs : '';
+      $('dpol').textContent = '(حد أدنى ' + j.min_docs + ' وثيقة)';
+      var s = $('unit'); s.textContent = ''; var o0 = document.createElement('option'); o0.value = '0'; o0.textContent = 'بدون تحديد'; s.appendChild(o0);
+      j.units.forEach(function (u) { var o = document.createElement('option'); o.value = u.id; o.textContent = u.name; s.appendChild(o); });
+      show('pick', false); show('fa', true);
+    }).catch(function (x) { err(x.message); });
+  }
+  $('fa').onsubmit = function (e) {
+    e.preventDefault(); var fd = new FormData();
+    [['institution_id', IID], ['unit_id', $('unit').value], ['name', $('name').value], ['email', $('em').value], ['phone', $('ph').value], ['guardian_name', $('gn').value], ['guardian_phone', $('gp').value], ['previous', $('pv').value], ['notes', $('nt').value], ['hp', $('hp').value], ['agree', $('ag').checked ? '1' : '']].forEach(function (p) { fd.append(p[0], p[1]); });
+    Array.prototype.forEach.call($('docs').files, function (f) { fd.append('docs', f); });
+    $('go').disabled = true;
+    post('/api/join/apply', fd).then(function (j) { show('fa', false); $('oref').textContent = j.ref; $('ocode').textContent = j.code; show('done', true); }).catch(function (x) { err(x.message); }).then(function () { $('go').disabled = false; });
+  };
+  $('fs').onsubmit = function (e) {
+    e.preventDefault();
+    post('/api/join/status', { ref: $('sr').value, code: $('sc').value }, true).then(function (j) { show('sres', true); $('sl').textContent = j.institution + ' — ' + j.label; $('sn').textContent = j.notes || ''; show('sadd', j.can_add_docs); }).catch(function (x) { show('sres', false); err(x.message); });
+  };
+  $('sgo').onclick = function () {
+    var fd = new FormData(); fd.append('ref', $('sr').value); fd.append('code', $('sc').value); Array.prototype.forEach.call($('sf').files, function (f) { fd.append('docs', f); });
+    post('/api/join/docs', fd).then(function () { ok('أُضيفت الوثائق'); $('fs').requestSubmit(); }).catch(function (x) { err(x.message); });
+  };
+  var inv = qs.get('invite');
+  if (inv) {
+    tab('i'); show('pick', false);
+    fetch('/api/inst/invite?t=' + encodeURIComponent(inv)).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || 'رابط غير صالح'); return j; }); }).then(function (j) { $('iinfo').textContent = j.institution; }).catch(function (x) { show('fi', false); err(x.message); });
+    $('fi').onsubmit = function (e) { e.preventDefault(); post('/api/inst/accept', { t: inv, username: $('iu').value, password: $('ip').value }, true).then(function () { show('fi', false); ok('تم التفعيل. سجّل الدخول الآن.'); setTimeout(function () { location.href = '/login'; }, 2500); }).catch(function (x) { err(x.message); }); };
+  } else if (qs.get('ref')) { tab('s'); $('sr').value = qs.get('ref'); } else list();
+})();

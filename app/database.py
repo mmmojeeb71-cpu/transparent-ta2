@@ -351,6 +351,7 @@ class Institution(Base):                                  # سجل المؤسس�
     status_reason = Column(String(300), default="")
     admin_user_id = Column(Integer, nullable=True, index=True)
     plan_id = Column(Integer, nullable=True)
+    settings = Column(Text, default="")                   # JSON: admissions_open, required_docs, min_docs ...
     approved_by = Column(Integer, nullable=True)
     approved_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=now)
@@ -448,6 +449,61 @@ class OrgGrant(HasOwner, Base):                           # صلاحية ممن�
     unit_id = Column(Integer, nullable=True)              # فارغ = على مستوى المؤسسة (يمنحه المدير/الأعلى فقط)
     granted_by = Column(Integer)
     expires_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=now)
+
+
+class StudentApplication(HasOwner, Base):                 # طلب التحاق طالب بمؤسسة (يقدَّم بلا حساب؛ يُراجعه المخوَّلون داخل المؤسسة فقط)
+    __tablename__ = "student_applications"
+    id = Column(Integer, primary_key=True)
+    ref = Column(String(16), unique=True, index=True)
+    code_hash = Column(String(64), default="")
+    institution_id = Column(Integer, index=True)
+    unit_id = Column(Integer, nullable=True, index=True)  # الصف/التخصص/البرنامج/المسار المطلوب
+    name = Column(String(120), default="")
+    email = Column(String(190), default="", index=True)
+    phone = Column(String(40), default="")
+    guardian_name = Column(String(120), default="")
+    guardian_phone = Column(String(40), default="")
+    previous = Column(String(200), default="")            # المدرسة/الجامعة السابقة
+    notes = Column(String(500), default="")
+    status = Column(String(12), default="review", index=True)   # review | need_info | approved | rejected
+    review_notes = Column(String(600), default="")
+    internal_notes = Column(Text, default="")
+    reviewed_by = Column(Integer, nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    user_id = Column(Integer, nullable=True)
+    ip = Column(String(60), default="")
+    created_at = Column(DateTime, default=now, index=True)
+    updated_at = Column(DateTime, default=now)
+
+
+class AcademicTerm(HasOwner, Base):                       # العام/الفصل الدراسي
+    __tablename__ = "academic_terms"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    name = Column(String(80), default="")
+    kind = Column(String(8), default="year")              # year | term
+    parent_id = Column(Integer, nullable=True)
+    starts = Column(String(10), default="")               # YYYY-MM-DD
+    ends = Column(String(10), default="")
+    is_current = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now)
+
+
+class QuranLog(HasOwner, Base):                           # متابعة الحفظ والمراجعة في مدارس التحفيظ
+    __tablename__ = "quran_logs"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True)
+    unit_id = Column(Integer, nullable=True)
+    teacher_id = Column(Integer)
+    kind = Column(String(8), default="hifz")              # hifz | muraja | talqin
+    surah = Column(Integer, default=1)
+    from_ayah = Column(Integer, default=1)
+    to_ayah = Column(Integer, default=1)
+    rating = Column(Integer, default=0)                   # 0-5
+    note = Column(String(300), default="")
+    on_date = Column(String(10), default="", index=True)
     created_at = Column(DateTime, default=now)
 
 
