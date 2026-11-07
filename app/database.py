@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import (create_engine, event, Column, Integer, String, Text,
-                        DateTime, UniqueConstraint)
+                        DateTime, UniqueConstraint, Float)
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 from . import config as C
 
@@ -100,6 +100,12 @@ class User(HasOwner, Base):
     fail_count = Column(Integer, default=0)
     locked_until = Column(DateTime, nullable=True)
     kind = Column(String(20), default="")                 # معيد | دكتور (للحسابات السحابية)
+    phone = Column(String(40), default="")                # بيانات الموظف (تُدخلها إدارة المؤسسة)
+    job_title = Column(String(80), default="")
+    emp_no = Column(String(30), default="")
+    hired_on = Column(String(10), default="")
+    gender = Column(String(8), default="")
+    note = Column(String(300), default="")
     institution = Column(String(160), default="")
     verify_hash = Column(String(64), default="", index=True)
     verify_exp = Column(DateTime, nullable=True)
@@ -352,6 +358,11 @@ class Institution(Base):                                  # سجل المؤسس�
     admin_user_id = Column(Integer, nullable=True, index=True)
     plan_id = Column(Integer, nullable=True)
     settings = Column(Text, default="")                   # JSON: admissions_open, required_docs, min_docs ...
+    lat = Column(Float, nullable=True)                    # موقع المؤسسة على الخريطة
+    lng = Column(Float, nullable=True)
+    logo_key = Column(String(120), default="")            # شعار المؤسسة (مفتاح تخزين عشوائي)
+    banner_key = Column(String(120), default="")          # بنر الترويسة (يُطبع مع التقارير)
+    brand = Column(Text, default="")                      # JSON: color, tagline, phone, print_footer, show_banner
     approved_by = Column(Integer, nullable=True)
     approved_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=now)
@@ -376,6 +387,8 @@ class InstApplication(Base):                              # طلب تسجيل م
     expected_students = Column(Integer, default=0)
     expected_staff = Column(Integer, default=0)
     plan_wanted = Column(String(40), default="")
+    lat = Column(Float, nullable=True)
+    lng = Column(Float, nullable=True)
     status = Column(String(12), default="review", index=True)   # review | need_info | approved | rejected | cancelled
     review_notes = Column(String(600), default="")             # يراها مقدم الطلب (سبب الرفض/المطلوب استكماله)
     internal_notes = Column(Text, default="")                  # ملاحظات داخلية لا يراها مقدم الطلب
@@ -465,6 +478,7 @@ class StudentApplication(HasOwner, Base):                 # طلب التحاق 
     guardian_name = Column(String(120), default="")
     guardian_phone = Column(String(40), default="")
     previous = Column(String(200), default="")            # المدرسة/الجامعة السابقة
+    details = Column(Text, default="")                    # JSON: الحقول الإضافية التي طلبتها المؤسسة + إجابات أسئلتها
     notes = Column(String(500), default="")
     status = Column(String(12), default="review", index=True)   # review | need_info | approved | rejected
     review_notes = Column(String(600), default="")
@@ -607,6 +621,63 @@ class WebhookEvent(Base):                                 # يمنع معالج�
     outcome = Column(String(120), default="")
     created_at = Column(DateTime, default=now)
     __table_args__ = (UniqueConstraint("provider", "event_id"),)
+
+
+class TenantBackup(Base):                                 # نسخة احتياطية لمستأجر واحد (معيد مستقل أو مؤسسة أو نطاق وحدة منها)
+    __tablename__ = "tenant_backups"
+    id = Column(Integer, primary_key=True)
+    owner_id = Column(Integer, index=True)                # المستأجر (حساب المعيد/مالك المؤسسة)
+    institution_id = Column(Integer, nullable=True, index=True)
+    scope_units = Column(Text, default="")                # "" = كامل المستأجر؛ وإلا JSON لمعرّفات الوحدات (نسخة بنطاق)
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now, index=True)
+    kind = Column(String(8), default="manual")            # manual | auto | safety
+    status = Column(String(8), default="queued")          # queued | running | ok | failed
+    name = Column(String(160), default="")                # اسم الملف في وجهات التخزين
+    size = Column(Integer, default=0)
+    sha256 = Column(String(64), default="")
+    counts = Column(Text, default="{}")
+    with_files = Column(Integer, default=0)
+    note = Column(String(200), default="")
+    detail = Column(String(300), default="")
+    restore_state = Column(String(8), default="")         # "" | running | ok | failed
+    restore_at = Column(DateTime, nullable=True)
+    restore_by = Column(Integer, nullable=True)
+    restore_detail = Column(String(400), default="")
+
+
+class ChatRoom(HasOwner, Base):                           # غرفة دردشة داخل مؤسسة (موظفين/أولياء أمور/مخصصة)
+    __tablename__ = "chat_rooms"
+    __table_args__ = (UniqueConstraint("institution_id", "slug", name="uq_chat_room_slug"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    slug = Column(String(40), default="")                 # staff | guardians | c-xxxx
+    kind = Column(String(10), default="custom")           # staff | guardians | custom
+    name = Column(String(80), default="")
+    roles = Column(String(120), default="")               # أدوار المؤسسة المسموح لها (CSV)
+    unit_id = Column(Integer, nullable=True)              # تقييد بوحدة (وأبنائها) إن لزم
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
+    archived = Column(Integer, default=0)
+
+
+class ChatMessage(HasOwner, Base):
+    __tablename__ = "chat_messages"
+    id = Column(Integer, primary_key=True)
+    room_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    body = Column(Text, default="")
+    created_at = Column(DateTime, default=now)
+    deleted = Column(Integer, default=0)
+
+
+class ChatRead(Base):                                     # آخر رسالة قرأها المستخدم في الغرفة
+    __tablename__ = "chat_reads"
+    __table_args__ = (UniqueConstraint("room_id", "user_id", name="uq_chat_read"),)
+    id = Column(Integer, primary_key=True)
+    room_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    last_id = Column(Integer, default=0)
 
 
 class SchemaMigration(Base):                              # سجل ترحيلات المخطط المنفَّذة (لا تُنفَّذ خطوة مرتين)

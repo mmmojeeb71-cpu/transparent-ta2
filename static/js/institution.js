@@ -27,6 +27,8 @@
     var fd = new FormData();
     var map = { type: 'type', name: 'name', display_name: 'dn', country: 'country', city: 'city', address: 'addr', website: 'web', contact_name: 'cn', contact_title: 'ct', email: 'em', phone: 'ph', expected_students: 'es', expected_staff: 'ef', hp: 'hp' };
     Object.keys(map).forEach(function (k) { var v = $(map[k]).value; if (k.indexOf('expected') === 0 && !v) v = '0'; fd.append(k, v); });
+    if (!$('glat').value) { err('حدّد موقع المؤسسة على الخريطة أولاً'); $('gmap').scrollIntoView({ block: 'center' }); return; }
+    fd.append('lat', $('glat').value); fd.append('lng', $('glng').value);
     fd.append('agree', $('ag').checked ? '1' : '');
     Array.prototype.forEach.call($('docs').files, function (f) { fd.append('docs', f); });
     $('go').disabled = true;
@@ -34,6 +36,7 @@
       .catch(function (x) { err(x.message); }).then(function () { $('go').disabled = false; });
   };
 
+  if (window.GeoMap) GeoMap.picker({ map: $('gmap'), lat: $('glat'), lng: $('glng'), out: $('gout'), q: $('gq'), search: $('gsearch'), me: $('gme'), res: $('gres') });
   var cur = null;
   $('fs').onsubmit = function (e) {
     e.preventDefault();

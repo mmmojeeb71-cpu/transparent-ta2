@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from urllib.parse import quote
 
@@ -26,7 +27,18 @@ router = APIRouter(prefix="/api/org/admissions")
 
 # الوحدة التي يتقدّم الطالب إليها حسب نوع المؤسسة
 APPLY_KIND = {"school": "grade", "university": "specialization", "college": "specialization", "institute": "program", "quran": "track"}
-DEFAULT_SET = {"open": False, "required_docs": "", "min_docs": 1}
+FIELD_CAT = [  # (المفتاح، العنوان، النوع، الخيارات) — الأوضاع: 0 مخفي، 1 اختياري، 2 مطلوب
+    ("name_en", "الاسم بالإنجليزية", "text", ""), ("birth_date", "تاريخ الميلاد", "date", ""), ("birth_place", "مكان الميلاد", "text", ""),
+    ("gender", "الجنس", "select", "ذكر|أنثى"), ("nationality", "الجنسية", "text", ""), ("national_id", "رقم الهوية / الجواز", "text", ""),
+    ("address", "عنوان السكن", "text", ""), ("city", "المدينة", "text", ""), ("emergency_phone", "هاتف للطوارئ", "tel", ""),
+    ("guardian_relation", "صلة ولي الأمر", "text", ""), ("guardian_email", "بريد ولي الأمر", "email", ""), ("guardian_job", "وظيفة ولي الأمر", "text", ""),
+    ("prev_grade", "آخر صف/مستوى أنهاه", "text", ""), ("prev_gpa", "المعدل / النسبة السابقة", "text", ""), ("prev_year", "سنة الانتهاء", "text", ""),
+    ("blood_type", "فصيلة الدم", "select", "A+|A-|B+|B-|AB+|AB-|O+|O-"), ("health_notes", "ملاحظات صحية", "textarea", ""),
+    ("special_needs", "احتياجات خاصة", "textarea", ""), ("siblings", "إخوة مسجلون في المؤسسة", "text", ""), ("transport", "يحتاج مواصلات", "select", "نعم|لا"),
+]
+CAT = {k: (lab, typ, opt) for k, lab, typ, opt in FIELD_CAT}
+BASE_FIELDS = {"email": "البريد الإلكتروني", "phone": "الهاتف", "guardian_name": "اسم ولي الأمر", "guardian_phone": "هاتف ولي الأمر", "previous": "المدرسة/الجامعة السابقة"}
+DEFAULT_SET = {"open": False, "required_docs": "", "min_docs": 1, "fields": {}, "questions": [], "photo": 0}
 
 
 def _settings(inst: Institution) -> dict:
@@ -60,14 +72,22 @@ def institution(iid: int, request: Request, db: Session = Depends(get_db)):
     st = _settings(i)
     kind = APPLY_KIND.get(i.type)
     units = db.query(OrgUnit).filter(OrgUnit.institution_id == i.id, OrgUnit.kind == kind, OrgUnit.status == "active").order_by(OrgUnit.path).limit(500).all()
+    from .branding import get_brand
+    br = get_brand(i)
+    form = [{"key": k, "label": CAT[k][0], "type": CAT[k][1], "options": CAT[k][2].split("|") if CAT[k][2] else [], "mode": int(st["fields"].get(k, 0))}
+            for k, *_ in FIELD_CAT if int(st["fields"].get(k, 0)) > 0]
+    base = {k: int(st["fields"].get(k, 1)) for k in BASE_FIELDS}
     return {"id": i.id, "name": i.name, "type": TYPES.get(i.type, i.type), "country": i.country, "city": i.city, "required_docs": st["required_docs"],
-            "min_docs": st["min_docs"], "units": [{"id": x.id, "name": x.name} for x in units]}
+            "min_docs": st["min_docs"], "units": [{"id": x.id, "name": x.name} for x in units], "form": form, "base": base, "photo": int(st.get("photo", 0)),
+            "questions": [{"i": n, "q": q["q"], "req": int(q.get("req", 0))} for n, q in enumerate(st.get("questions", []))],
+            "logo": br["logo"], "tagline": br["tagline"], "color": br["color"]}
 
 
 @pub.post("/apply")
 async def apply(request: Request, db: Session = Depends(get_db), institution_id: int = Form(...), unit_id: int = Form(0), name: str = Form(...),
                 email: str = Form(""), phone: str = Form(""), guardian_name: str = Form(""), guardian_phone: str = Form(""), previous: str = Form(""),
-                notes: str = Form(""), agree: str = Form(""), hp: str = Form(""), docs: list[UploadFile] = File(default=[])):
+                notes: str = Form(""), agree: str = Form(""), hp: str = Form(""), extra: str = Form("{}"), docs: list[UploadFile] = File(default=[]),
+                photo: UploadFile | None = File(default=None)):
     ip, _ = client(request)
     rate(f"joinapp:{ip}", 6, 3600, "طلبات كثيرة من نفس الشبكة")
     if hp:
@@ -81,7 +101,7 @@ async def apply(request: Request, db: Session = Depends(get_db), institution_id:
         raise HTTPException(422, "اكتب الاسم الكامل")
     if email and not MAIL_RE.match(email):
         raise HTTPException(422, "البريد غير صالح")
-    if not email and len(phone.strip()) < 6:
+    if not email and len(phone.strip()) < 6 and (int(st["fields"].get("email", 1)) or int(st["fields"].get("phone", 1))):
         raise HTTPException(422, "اكتب بريداً أو رقم هاتف للتواصل")
     if agree != "1":
         raise HTTPException(422, "يجب الموافقة على الشروط وسياسة الخصوصية")
@@ -90,6 +110,45 @@ async def apply(request: Request, db: Session = Depends(get_db), institution_id:
         unit = db.query(OrgUnit).filter_by(id=unit_id, institution_id=inst.id, kind=APPLY_KIND.get(inst.type), status="active").first()
         if not unit:
             raise HTTPException(422, "اختيار غير صالح")
+    # الحقول التي طلبتها المؤسسة
+    try:
+        ex = json.loads(extra or "{}")
+        ex = ex if isinstance(ex, dict) else {}
+    except ValueError:
+        ex = {}
+    base_vals = {"email": email, "phone": phone, "guardian_name": guardian_name, "guardian_phone": guardian_phone, "previous": previous}
+    for k, lab in BASE_FIELDS.items():
+        if int(st["fields"].get(k, 1)) == 2 and not str(base_vals[k]).strip():
+            raise HTTPException(422, f"الحقل مطلوب: {lab}")
+    details: dict = {}
+    for k, lab, typ, opt in FIELD_CAT:
+        mode = int(st["fields"].get(k, 0))
+        if not mode:
+            continue
+        v = str(ex.get(k, "")).strip()[:300 if typ == "textarea" else 120]
+        if mode == 2 and not v:
+            raise HTTPException(422, f"الحقل مطلوب: {lab}")
+        if v and typ == "select" and v not in opt.split("|"):
+            raise HTTPException(422, f"قيمة غير صالحة: {lab}")
+        if v and typ == "date" and not re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+            raise HTTPException(422, f"تاريخ غير صالح: {lab}")
+        if v:
+            details[k] = v
+    answers = ex.get("q") if isinstance(ex.get("q"), dict) else {}
+    for n, qq in enumerate(st.get("questions", [])):
+        v = str(answers.get(str(n), "")).strip()[:400]
+        if int(qq.get("req", 0)) and not v:
+            raise HTTPException(422, f"السؤال مطلوب: {qq['q']}")
+        if v:
+            details["q:" + qq["q"][:80]] = v
+    pmode = int(st.get("photo", 0))
+    pfile = []
+    if photo is not None and photo.filename:
+        pfile = await _read_docs(db, [photo])
+        if pfile[0][1] not in ("png", "jpg"):
+            raise HTTPException(422, "الصورة الشخصية: PNG أو JPG")
+    if pmode == 2 and not pfile:
+        raise HTTPException(422, "ارفع صورتك الشخصية")
     files = await _read_docs(db, [d for d in docs if d and d.filename])
     if len(files) < int(st["min_docs"]):
         raise HTTPException(422, f"أرفق {st['min_docs']} وثيقة على الأقل")
@@ -101,9 +160,13 @@ async def apply(request: Request, db: Session = Depends(get_db), institution_id:
     ref, code = "TTS-" + secrets.token_hex(3).upper(), secrets.token_urlsafe(9)
     a = StudentApplication(ref=ref, code_hash=_h(code), institution_id=inst.id, owner_id=inst.admin_user_id, unit_id=unit.id if unit else None,
                            name=name.strip()[:120], email=email, phone=phone.strip()[:40], guardian_name=guardian_name.strip()[:120],
-                           guardian_phone=guardian_phone.strip()[:40], previous=previous.strip()[:200], notes=notes.strip()[:500], ip=ip)
+                           guardian_phone=guardian_phone.strip()[:40], previous=previous.strip()[:200], notes=notes.strip()[:500], ip=ip,
+                           details=json.dumps(details, ensure_ascii=False))
     db.add(a)
     db.flush()
+    if pfile:
+        pfile = [("صورة شخصية — " + pfile[0][0], pfile[0][1], pfile[0][2], pfile[0][3])]
+        _store(db, a.id, pfile, scope="student", doc_type="photo")
     _store(db, a.id, files, scope="student")
     db.commit()
     if email:
@@ -159,6 +222,11 @@ def _adict(a: StudentApplication, unit_name: str, docs=None):
     d = {"ref": a.ref, "name": a.name, "email": a.email, "phone": a.phone, "guardian": a.guardian_name, "guardian_phone": a.guardian_phone, "previous": a.previous,
          "notes": a.notes, "unit_id": a.unit_id, "unit": unit_name, "status": a.status, "label": STATUS_AR.get(a.status, a.status), "review_notes": a.review_notes,
          "internal": a.internal_notes, "created": lt(a.created_at), "user_id": a.user_id}
+    try:
+        dj = json.loads(a.details or "{}")
+    except ValueError:
+        dj = {}
+    d["details"] = [[(CAT[k][0] if k in CAT else k[2:] if k.startswith("q:") else k), v] for k, v in dj.items()]
     if docs is not None:
         d["docs"] = [{"id": x.id, "name": x.orig_name, "size": x.size, "sha256": x.sha256[:12]} for x in docs]
     return d
@@ -202,13 +270,16 @@ def listing(status: str = "", q: str = "", limit: int = 30, offset: int = 0, u: 
 def get_settings(u: User = Depends(org_user), db: Session = Depends(get_db)):
     if u.inst_role not in ("owner", "admin"):
         raise HTTPException(403, "للمالك والمدير فقط")
-    return _settings(_inst(db, u))
+    return {**_settings(_inst(db, u)), "catalog": [{"key": k, "label": lab} for k, lab, *_ in FIELD_CAT], "base": BASE_FIELDS}
 
 
 class SettingsIn(BaseModel):
     open: bool = False
     required_docs: str = Field(default="", max_length=800)
     min_docs: int = Field(default=1, ge=0, le=10)
+    fields: dict[str, int] = {}
+    questions: list[dict] = []
+    photo: int = Field(default=0, ge=0, le=2)
 
 
 @router.put("/settings")
@@ -216,7 +287,9 @@ def put_settings(b: SettingsIn, request: Request, u: User = Depends(org_user), d
     if u.inst_role not in ("owner", "admin"):
         raise HTTPException(403, "للمالك والمدير فقط")
     i = _inst(db, u)
-    i.settings = json.dumps({"open": b.open, "required_docs": b.required_docs.strip(), "min_docs": b.min_docs}, ensure_ascii=False)
+    fields = {k: max(0, min(2, int(v))) for k, v in b.fields.items() if k in CAT or k in BASE_FIELDS}
+    qs_ = [{"q": str(q.get("q", "")).strip()[:120], "req": 1 if q.get("req") else 0} for q in b.questions[:10] if str(q.get("q", "")).strip()]
+    i.settings = json.dumps({"open": b.open, "required_docs": b.required_docs.strip(), "min_docs": b.min_docs, "fields": fields, "questions": qs_, "photo": b.photo}, ensure_ascii=False)
     db.commit()
     log(db, "org_unit", "info", u, target=i.name, detail="إعدادات القبول", request=request, owner=u.owner_id)
     db.commit()

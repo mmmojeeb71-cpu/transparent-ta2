@@ -168,7 +168,7 @@ VIEW.mat = async () => {
     const d = await api('/api/materials?' + qs({ subject_id: $('#sf').value }));
     $('#mgrid').innerHTML = d.map((m, n) => (n % 3 === 2 ? ADH('materials_inline') : '') + `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
      <div class="row mt-2">${m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">تشغيل داخل الموقع</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">فتح في يوتيوب</a>` :
-       m.kind === 'link' ? `<a class="btn sm pri" href="${esc(m.url)}" target="_blank" rel="noopener">فتح الرابط</a>` :
+       m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.title)}">فتح داخل المنصة</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">فتح خارجياً</a>` :
        m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">تنزيل الملف</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>'}
      <button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">التعليقات (${m.comments})</button></div><div id="cm${m.id}"></div></div>`).join('') || '<p class="muted">لا توجد مواد بعد</p>';
   };
@@ -188,7 +188,7 @@ ACT.rmc = async d => { await act(() => api('/api/comments/' + d.c, { method: 'DE
 /* ── المجتمع ── */
 VIEW.com = async () => {
   const d = await api('/api/links');
-  html(`<div class="page-head"><h1>المجتمع</h1></div><div class="grid">${d.map(l => `<div class="card"><h2>${esc(l.title)} <span class="badge">${esc(l.platform)}</span></h2><p class="muted">${esc(l.subject)} ${esc(l.batch)}</p><a class="btn pri" href="${esc(l.url)}" target="_blank" rel="noopener">انضمام</a></div>`).join('') || '<p class="muted">لم تُضف روابط بعد</p>'}</div>`);
+  html(`<div class="page-head"><h1>المجتمع</h1></div><div class="grid">${d.map(l => `<div class="card"><h2>${esc(l.title)} <span class="badge">${esc(l.platform)}</span></h2><p class="muted">${esc(l.subject)} ${esc(l.batch)}</p><div class="row"><button class="btn pri" data-a="olink" data-u="${esc(l.url)}" data-t="${esc(l.title)}">فتح داخل المنصة</button><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">فتح خارجياً</a></div></div>`).join('') || '<p class="muted">لم تُضف روابط بعد</p>'}</div>`);
 };
 
 /* ── السجل ── */

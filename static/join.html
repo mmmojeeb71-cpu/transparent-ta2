@@ -21,7 +21,7 @@
     </section>
 
     <form id="fa" class="hide" autocomplete="off" novalidate>
-      <h2 class="fs-lg" id="ih"></h2><p class="muted" id="idocs"></p>
+      <div class="inst-id"><img id="ilogo" class="brand-logo hide" alt=""><h2 class="fs-lg" id="ih"></h2></div><p class="muted" id="idocs"></p>
       <label for="unit">الصف / التخصص / البرنامج المطلوب</label><select id="unit"></select>
       <label for="name">الاسم الكامل</label><input id="name" maxlength="120" required>
       <label for="em">البريد (اختياري، لاستلام الدعوة)</label><input id="em" type="email" dir="ltr" autocomplete="email">
@@ -30,6 +30,8 @@
       <label for="gp">هاتف ولي الأمر</label><input id="gp" dir="ltr" inputmode="tel" maxlength="40">
       <label for="pv">المدرسة/الجامعة السابقة</label><input id="pv" maxlength="200">
       <label for="nt">ملاحظات</label><textarea id="nt" rows="2" maxlength="500"></textarea>
+      <div id="xf"></div>
+      <div id="xphoto" class="hide"><label for="photo">الصورة الشخصية <small id="phm"></small></label><input id="photo" type="file" accept="image/png,image/jpeg"></div>
       <label for="docs">الوثائق المطلوبة <small id="dpol"></small></label><input id="docs" type="file" multiple>
       <div class="hide" aria-hidden="true"><label for="hp">اترك فارغاً</label><input id="hp" tabindex="-1" autocomplete="off"></div>
       <label class="check"><input type="checkbox" id="ag"> أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط</a> و<a href="/privacy" target="_blank" rel="noopener">الخصوصية</a></label>

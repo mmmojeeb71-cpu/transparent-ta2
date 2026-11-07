@@ -5,6 +5,7 @@ from pathlib import Path
 import logging
 import logging.handlers
 import traceback
+import time
 import uuid
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -19,7 +20,7 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import academic, admissions, ads, apps, billing, institutions, org, site
+from . import academic, admissions, ads, apps, billing, institutions, org, site, tenant_backup, branding, org_stats, chat
 from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, support, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
@@ -132,7 +133,7 @@ async def lifespan(app: FastAPI):
 # التوثيق التلقائي مُعطَّل عمداً: لا نكشف قائمة مسارات الإدارة للعموم
 app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)
-for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, ads, institutions, org, academic, admissions, billing):
+for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, ads, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat):
     app.include_router(r.router)
 site.BUILD["v"] = BUILD
 apps.BUILD["v"] = BUILD
@@ -200,9 +201,19 @@ async def any_exc(request: Request, exc: Exception):
     return JSONResponse({"detail": f"حدث خطأ غير متوقع، حاول مرة أخرى بعد قليل. (رمز المرجع {ref})"}, status_code=500)
 
 
+SLOW: dict = {}                                                       # مسار → [عدد، مجموع ms، أقصى ms] للطلبات الأبطأ من 800ms (تشخيص الأداء)
+
+
 @app.middleware("http")
 async def security_headers(request, call_next):
+    _t0 = time.perf_counter()
     resp = await call_next(request)
+    _ms = (time.perf_counter() - _t0) * 1000
+    if _ms > 800 and request.url.path.startswith("/api/") and len(SLOW) < 300:
+        e = SLOW.setdefault(request.method + " " + request.url.path, [0, 0.0, 0.0])
+        e[0] += 1
+        e[1] += _ms
+        e[2] = max(e[2], _ms)
     h = resp.headers
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
@@ -233,7 +244,7 @@ def _page(name):
 
 
 for path, f in (("/", "landing.html" if C.MODE == "cloud" else "login.html"), ("/welcome", "landing.html"), ("/login", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"),
-                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html"), ("/join", "join.html"), ("/billing", "billing.html")):
+                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html"), ("/join", "join.html"), ("/billing", "billing.html"), ("/backups", "backups.html")):
     app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")
 
 

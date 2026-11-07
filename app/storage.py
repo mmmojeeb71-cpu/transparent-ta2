@@ -73,3 +73,15 @@ def signed_url(name: str, filename: str, ttl: int = 300) -> str | None:
     return _client().generate_presigned_url("get_object", ExpiresIn=ttl, Params={
         "Bucket": cfg()["bucket"], "Key": _k(name),
         "ResponseContentDisposition": "attachment; filename*=UTF-8''" + quote(filename or name)})
+
+
+def read(name: str) -> bytes | None:
+    """يقرأ ملفاً مخزَّناً (محلي أو S3). None إن لم يوجد."""
+    name = Path(name).name
+    try:
+        if enabled():
+            return _client().get_object(Bucket=cfg()["bucket"], Key=_k(name))["Body"].read()
+        p = C.UPLOAD_DIR / name
+        return p.read_bytes() if p.exists() else None
+    except Exception:                                                # noqa: BLE001
+        return None

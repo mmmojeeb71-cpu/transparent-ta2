@@ -51,6 +51,13 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
         ("invoices", "ix_inv_status_due", "status, due_at"),
         ("payments", "ix_pay_invoice_status", "invoice_id, status"),
     ]),
+    (7, "فهارس النسخ الاحتياطي للمستأجرين", [
+        ("tenant_backups", "ix_tbk_owner_created", "owner_id, created_at"),
+        ("tenant_backups", "ix_tbk_owner_kind", "owner_id, kind, status"),
+    ]),
+    (8, "فهارس الدردشة", [
+        ("chat_messages", "ix_chat_room_id", "room_id, id"),
+    ]),
 ]
 
 

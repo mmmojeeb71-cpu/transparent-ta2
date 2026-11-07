@@ -5,50 +5,262 @@ const fld = (id, label, v = '', extra = '') => `<label for="${id}">${esc(label)}
 const has = p => O.perms.includes(p);
 
 function tabs() {
-  const t = [['ov', 'نظرة عامة', 'home']];
+  const t = [['ov', 'نظرة عامة', 'home'], ['ch', 'الدردشة وغرف الاجتماع', 'bell']];
   if (has('units.manage') || O.whole || O.role === 'dept_head') t.push(['un', 'الهيكل', 'users']);
   if (has('users.manage')) t.push(['us', 'المستخدمون', 'users']);
+  if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) t.push(['rp', 'الإحصائيات والتقارير', 'bell']);
   if (has('grants.delegate')) t.push(['gr', 'الصلاحيات', 'key']);
   if (has('admissions.manage')) t.push(['ad', 'طلبات القبول', 'users']);
   if (O.institution.type === 'quran' && has('quran.log')) t.push(['qr', 'متابعة الحفظ', 'home']);
-  if (O.role === 'owner' || O.role === 'admin') t.push(['cf', 'الإعدادات والقوالب', 'key'], ['au', 'سجل التدقيق', 'bell']);
+  if (O.role === 'owner' || O.role === 'admin') t.push(['br', 'الهوية والموقع', 'home'], ['cf', 'الإعدادات والقوالب', 'key'], ['au', 'سجل التدقيق', 'bell']);
+  if (has('backup.create') || has('backup.restore')) t.push(['bkp', 'النسخ الاحتياطي', 'key']);
   if (O.role === 'owner') t.push(['bl', 'الاشتراك', 'key']);
   t.push(['pw', 'كلمة السر', 'lock']);
   return t;
 }
 function go(id) {
   if (id === 'bl') return (location.href = '/billing');
+  if (id === 'bkp') return (location.href = '/backups');
+  CH.timers.forEach(clearInterval); CH.timers = [];
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, un, us, gr, au, pw, ad, qr, cf }[id];
+  const f = { ov, un, us, gr, au, pw, ad, qr, cf, br, rp, ch }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
 
 async function ov() {
   const u = await api('/api/org/units'); const n = u.rows.length;
-  view().innerHTML = `<div class="page-head"><h1>${esc(O.institution.name)}</h1></div>
+  const B = O.institution.brand || {};
+  view().innerHTML = `${B.banner ? `<img class="inst-banner" src="${esc(B.banner)}" alt="">` : ''}<div class="page-head"><div class="inst-id">${B.logo ? `<img class="brand-logo" src="${esc(B.logo)}" alt="شعار المؤسسة">` : ''}<div><h1>${esc(O.institution.name)}</h1>${B.tagline ? `<p class="muted">${esc(B.tagline)}</p>` : ''}</div></div></div>
   <div class="card"><ul class="flags"><li>دورك: <b>${esc(O.role_label)}</b></li><li>النطاق: <b>${O.whole ? 'كل المؤسسة' : 'وحداتك وما تحتها فقط'}</b></li><li>عدد الوحدات الظاهرة لك: <b>${n}</b></li><li>صلاحياتك: ${O.perms.map(p => esc(O.all_perms[p] || p)).join('، ') || 'لا شيء'}</li></ul>
   ${O.legacy_tools ? '<p class="mt-3"><a class="btn pri" href="/admin">أدوات الحضور والاختبارات والتقارير</a></p>' : ''}</div>`;
 }
 
-/* ───── الهيكل ───── */
+/* ───── الهوية والموقع ───── */
+async function br() {
+  const b = await api('/api/org/branding'); O.institution.brand = b; applyBrand(b);
+  const img = (k, src, label) => `<div class="card mt-3"><h3>${label}</h3>${src ? `<img class="brand-prev" src="${esc(src)}" alt="${label}">` : '<p class="muted">لم يُرفع بعد</p>'}
+    <div class="row mt-3"><label class="btn sm">رفع صورة<input type="file" id="f_${k}" accept="image/png,image/jpeg,image/webp" hidden data-ch="up" data-k="${k}"></label>${src ? `<button class="btn sm danger" data-a="brm" data-k="${k}">إزالة</button>` : ''}</div></div>`;
+  view().innerHTML = `<div class="page-head"><h1>هوية المؤسسة وموقعها</h1></div>
+  <div class="grid">${img('logo', b.logo, 'الشعار (PNG/JPG/WEBP حتى 1MB، مربع يفضَّل)')}${img('banner', b.banner, 'البنر (عريض، حتى 2.5MB) — يظهر أعلى لوحة المؤسسة ويُطبع في ترويسة التقارير')}</div>
+  <div class="card mt-4"><h2>بيانات الترويسة والألوان</h2>
+  ${fld('b_dn', 'الاسم المعروض', b.name, 'maxlength="120"')}${fld('b_tg', 'شعار نصي قصير (يظهر تحت الاسم)', b.tagline, 'maxlength="120"')}
+  <div class="row"><div class="grow">${fld('b_ph', 'هاتف المؤسسة', b.phone, 'maxlength="40" dir="ltr"')}</div><div class="grow">${fld('b_em', 'بريد المؤسسة', b.email, 'maxlength="120" dir="ltr"')}</div></div>
+  ${fld('b_web', 'الموقع الإلكتروني', b.website, 'maxlength="200" dir="ltr"')}${fld('b_ad', 'العنوان', b.address, 'maxlength="250"')}
+  <label for="b_co">لون المؤسسة</label><input id="b_co" type="color" value="${esc(b.color || '#6b21a8')}">
+  ${fld('b_ft', 'تذييل الطباعة (مثل: ختم/عنوان/ملاحظة رسمية)', b.print_footer, 'maxlength="200"')}
+  <label class="check"><input type="checkbox" id="b_sl"${b.show_logo ? ' checked' : ''}> إظهار الشعار في التقارير المطبوعة</label>
+  <label class="check"><input type="checkbox" id="b_sb"${b.show_banner ? ' checked' : ''}> إظهار البنر في التقارير المطبوعة</label></div>
+  <fieldset class="geo mt-4"><legend>موقع المؤسسة على الخريطة</legend>
+  <div class="row"><input id="gq" placeholder="ابحث عن مكان" aria-label="بحث"><button type="button" class="btn" id="gsearch">بحث</button><button type="button" class="btn" id="gme">استخدم موقعي الحالي</button></div>
+  <ul id="gres" class="flags"></ul><div id="gmap" class="gmap"></div><p class="muted" id="gout"></p><input type="hidden" id="glat" value="${b.lat ?? ''}"><input type="hidden" id="glng" value="${b.lng ?? ''}"></fieldset>
+  <p class="mt-3"><button class="btn pri" data-a="bsave">حفظ الهوية والموقع</button> <button class="btn" data-a="bprev">معاينة الطباعة</button></p>`;
+  GeoMap.picker({ map: $('#gmap'), lat: $('#glat'), lng: $('#glng'), out: $('#gout'), q: $('#gq'), search: $('#gsearch'), me: $('#gme'), res: $('#gres') });
+}
+document.addEventListener('change', async e => {
+  const el = e.target.closest('[data-ch="up"]'); if (!el || !el.files[0]) return;
+  const fd = new FormData(); fd.append('file', el.files[0]);
+  try { await api('/api/org/branding/' + el.dataset.k, { method: 'POST', form: fd }); toast('تم الرفع'); br(); } catch (x) { toast(x.message, true); }
+});
+ACT.brm = async d => { if (!await ask('إزالة الصورة؟', { ok: 'إزالة' })) return; await act(() => api('/api/org/branding/' + d.k, { method: 'DELETE' }), 'أُزيلت'); br(); };
+ACT.bsave = async () => {
+  const r = await act(() => api('/api/org/branding', { method: 'PUT', body: { display_name: $('#b_dn').value, tagline: $('#b_tg').value, phone: $('#b_ph').value, email: $('#b_em').value, website: $('#b_web').value, address: $('#b_ad').value,
+    color: $('#b_co').value, print_footer: $('#b_ft').value, show_logo: $('#b_sl').checked, show_banner: $('#b_sb').checked, lat: $('#glat').value ? +$('#glat').value : null, lng: $('#glng').value ? +$('#glng').value : null } }), 'تم الحفظ');
+  if (r) { O.institution.brand = r; applyBrand(r); }
+};
+ACT.bprev = () => printDoc('معاينة ترويسة التقارير', '<p>هكذا ستظهر الترويسة في التقارير المطبوعة.</p>', O.institution.brand);
+
+/* ───── الدردشة وغرف الاجتماع ───── */
+let CH = { rooms: [], cur: null, last: 0, timers: [] };
+const linkify = t => esc(t).replace(/https?:\/\/[^\s<>"']+/g, u0 => { const u = u0.replace(/[).,;!؟،]+$/, ''), tail = u0.slice(u.length); let h = ''; try { h = new URL(u.replace(/&amp;/g, '&')).hostname.replace(/^www\./, ''); } catch (e) { return u0; }
+  return `<button type="button" class="lnk" data-a="olink" data-u="${u.replace(/&amp;/g, '&')}" data-t="${esc(h)}">${esc(h)} ↗</button>${tail}`; });
+const msgHtml = m => `<div class="msg${m.mine ? ' mine' : ''}" data-id="${m.id}"><div class="mh"><b>${esc(m.name)}</b> <small>${esc(m.role)} · ${esc(m.at)}</small>${m.can_del ? `<button type="button" class="btn sm ghost" data-a="chdel" data-id="${m.id}" aria-label="حذف الرسالة">حذف</button>` : ''}</div><div class="mb">${m.deleted ? '<i class="muted">رسالة محذوفة</i>' : linkify(m.body)}</div></div>`;
+async function ch() {
+  CH.timers.forEach(clearInterval); CH.timers = [];
+  const r = await api('/api/chat/rooms'); CH.rooms = r.rows;
+  if (!CH.rooms.find(x => x.id === CH.cur)) CH.cur = CH.rooms[0] && CH.rooms[0].id;
+  view().innerHTML = `<div class="page-head"><h1>الدردشة وغرف الاجتماع</h1>${r.can_manage ? '<button class="btn" data-a="chnew">غرفة جديدة</button>' : ''}</div>
+  <div class="chat"><aside class="chat-rooms" aria-label="الغرف">${CH.rooms.map(x => `<button type="button" class="room" data-a="chroom" data-id="${x.id}" aria-current="${x.id === CH.cur}"><span>${esc(x.name)}</span>${x.unread ? `<b class="badge">${x.unread}</b>` : ''}<small>${esc(x.kind === 'guardians' ? 'مع أولياء الأمور' : x.kind === 'staff' ? 'الموظفون والإدارة' : x.roles.join('، '))}</small></button>`).join('')}</aside>
+  <section class="chat-main"><div id="msgs" class="msgs" role="log" aria-live="polite"></div>
+  <form id="cf_" class="chat-in" autocomplete="off"><textarea id="cb" rows="2" maxlength="2000" placeholder="اكتب رسالة… الروابط (Discord، واتساب، يوتيوب…) تُفتح داخل المنصة" aria-label="الرسالة"></textarea><button class="btn pri" type="submit">إرسال</button></form>
+  <p class="muted">${CH.rooms.length ? 'تُعرض الروابط كأزرار تُفتح داخل المنصة مع خيار الفتح الخارجي.' : 'لا غرف متاحة لدورك.'}</p></section></div>`;
+  if (!CH.cur) return;
+  $('#cf_').onsubmit = async e => { e.preventDefault(); const b = $('#cb').value.trim(); if (!b) return; $('#cb').value = ''; try { await api(`/api/chat/rooms/${CH.cur}/messages`, { method: 'POST', body: { body: b } }); await chPoll(); } catch (x) { toast(x.message, true); $('#cb').value = b; } };
+  $('#cb').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cf_').requestSubmit(); } };
+  CH.last = 0; $('#msgs').innerHTML = ''; await chPoll(true);
+  every(() => chPoll().catch(() => {}), 4000, CH.timers);
+}
+async function chPoll(first) {
+  const box = $('#msgs'); if (!box || !CH.cur) return;
+  const r = await api(`/api/chat/rooms/${CH.cur}/messages${CH.last ? '?after=' + CH.last : ''}`);
+  if (!r.rows.length) return;
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || first;
+  box.insertAdjacentHTML('beforeend', r.rows.map(msgHtml).join('')); CH.last = r.rows[r.rows.length - 1].id;
+  if (near) box.scrollTop = box.scrollHeight;
+}
+ACT.chroom = d => { CH.cur = +d.id; ch(); };
+ACT.chdel = async d => { if (!await ask('حذف الرسالة؟', { ok: 'حذف', danger: true })) return; await act(() => api('/api/chat/messages/' + d.id, { method: 'DELETE' })); const el = document.querySelector(`.msg[data-id="${d.id}"] .mb`); if (el) el.innerHTML = '<i class="muted">رسالة محذوفة</i>'; };
+ACT.chnew = () => {
+  const roles = Object.entries(O.roles).concat([[O.role, O.role_label]]);
+  const m = modal(`${fld('rn', 'اسم الغرفة')}<label>الأدوار المسموح لها</label><div class="checks">${roles.map(([k, v]) => `<label class="check"><input type="checkbox" class="rr" value="${esc(k)}"> ${esc(v)}</label>`).join('')}</div>
+  <label for="ru">تقييد بوحدة (اختياري)</label><select id="ru"><option value="">كل المؤسسة</option>${UN.map(x => `<option value="${x.id}">${esc(x.kind_label + ': ' + x.name)}</option>`).join('')}</select><p class="mt-3"><button class="btn pri" id="rsv">إنشاء</button></p>`, { title: 'غرفة جديدة' });
+  m.querySelector('#rsv').onclick = async () => { const r = await act(() => api('/api/chat/rooms', { method: 'POST', body: { name: $('#rn').value, roles: [...document.querySelectorAll('.rr:checked')].map(x => x.value), unit_id: $('#ru').value ? +$('#ru').value : null } }), 'أُنشئت'); if (r) { m.close(); CH.cur = r.id; ch(); } };
+};
+
+/* ───── الهيكل ─────
 const TREE = { school: { '': ['stage'], stage: ['grade'], grade: ['section'] }, university: { '': ['faculty'], faculty: ['department'], department: ['specialization'], specialization: ['level'], level: ['group'] }, college: { '': ['department'], department: ['specialization'], specialization: ['level'], level: ['group'] }, institute: { '': ['program'], program: ['cohort'], cohort: ['group'] }, quran: { '': ['track'], track: ['halaqa'] } };
-let UN = [];
+let UN = [], TAB = 'all', OPEN = new Set();
+const kidsOf = id => UN.filter(x => (x.parent_id || null) === (id || null));
+const roots = () => kidsOf(null);
+const ROOT_KIND = { school: 'stage', university: 'faculty', college: 'department', institute: 'program', quran: 'track' };
+const canEdit = () => has('units.manage');
+const subtree = x => UN.filter(y => y.path.startsWith(x.path));
+const depthOf = x => x.path.match(/\//g).length - 2;
+const uOpts = (sel, filter) => UN.filter(filter || (() => true)).map(x => `<option value="${x.id}"${String(sel) === String(x.id) ? ' selected' : ''}>${'— '.repeat(depthOf(x))}${esc(x.kind_label + ': ' + x.name)}</option>`).join('');
+
 async function un() {
   UN = (await api('/api/org/units')).rows;
-  const depth = x => (x.path.match(/\//g).length - 2);
-  const rows = UN.map(x => [`<span class="ind${Math.min(depth(x), 5)}">${esc(x.kind_label)}: <b>${esc(x.name)}</b></span>`, esc(x.code || '—'), esc(x.head || '—'), String(x.members),
-    `<div class="row">${(TREE[O.institution.type] || {})[x.kind] ? `<button class="btn sm" data-a="uadd" data-id="${x.id}">+ إضافة تحتها</button>` : ''}<button class="btn sm" data-a="uarc" data-id="${x.id}">أرشفة</button></div>`]);
-  view().innerHTML = `<div class="page-head"><h1>الهيكل</h1>${O.whole && has('units.manage') ? '<button class="btn pri" data-a="uadd" data-id="">+ إضافة وحدة رئيسية</button>' : ''}</div>
-  <div class="card"><div class="scroll">${tableHtml(['الوحدة', 'الرمز', 'المدير', 'الأعضاء', ''], rows, true)}</div></div>`;
+  const rs = roots();
+  if (TAB !== 'all' && !rs.find(x => String(x.id) === String(TAB))) TAB = 'all';
+  const rk = (TREE[O.institution.type] || {})[''] || [];
+  const tabsH = `<div class="otabs" role="tablist" aria-label="أقسام الهيكل"><button type="button" role="tab" class="otab" aria-selected="${TAB === 'all'}" data-a="utab" data-id="all">الكل <span class="cnt">${UN.length}</span></button>${rs.map(x => `<button type="button" role="tab" class="otab" aria-selected="${String(TAB) === String(x.id)}" data-a="utab" data-id="${x.id}">${esc(x.name)} <span class="cnt">${subtree(x).length - 1}</span></button>`).join('')}</div>`;
+  const shown = TAB === 'all' ? rs : rs.filter(x => String(x.id) === String(TAB));
+  if (!OPEN.size && shown.length) shown.forEach(x => OPEN.add(x.id));
+  const addMenu = canEdit() && O.whole ? `<details class="menu"><summary class="btn pri">+ إضافة</summary><div class="menu-list">
+    <button type="button" data-a="uadd" data-id="">+ ${esc(O.kinds[rk[0]] || 'وحدة')} جديدة</button>
+    <button type="button" data-a="uwiz" data-id="">قالب جاهز (اختيار الأقسام)</button>
+    <button type="button" data-a="uclone" data-id="">نسخ هيكل قائم وتعديله</button></div></details>` : '';
+  view().innerHTML = `<div class="page-head"><h1>الهيكل</h1><div class="row">${addMenu}<button class="btn" data-a="uexp" data-v="1">توسيع الكل</button><button class="btn" data-a="uexp" data-v="0">طيّ الكل</button><button class="btn" data-a="ustat" data-id="">إحصائيات</button></div></div>
+  ${UN.length ? tabsH : ''}
+  <div class="card otree" id="otree">${shown.length ? `<ul class="tree" role="tree">${shown.map(treeNode).join('')}</ul>` : `<div class="empty"><p>لا توجد وحدات بعد.</p>${canEdit() && O.whole ? '<p class="muted">ابدأ من «+ إضافة» ← «قالب جاهز» لإنشاء الأقسام التي تحتاجها فقط، أو أضف وحدة يدوياً.</p>' : ''}</div>`}</div>`;
 }
+function treeNode(x) {
+  const ks = kidsOf(x.id), open = OPEN.has(x.id), child = (TREE[O.institution.type] || {})[x.kind] || [];
+  const tog = ks.length ? `<button type="button" class="tg" data-a="utog" data-id="${x.id}" aria-expanded="${open}" aria-label="${open ? 'طيّ' : 'عرض'} ${esc(x.name)}"><span aria-hidden="true">${open ? '▾' : '▸'}</span></button>` : '<span class="tg tg0" aria-hidden="true">•</span>';
+  const menu = `<details class="menu"><summary class="btn sm" aria-label="خيارات ${esc(x.name)}">⋯</summary><div class="menu-list">
+    ${canEdit() && child.length ? `<button type="button" data-a="uadd" data-id="${x.id}">+ ${esc(O.kinds[child[0]])} فرعية</button><button type="button" data-a="ubulk" data-id="${x.id}">إضافة عدة عناصر فرعية</button>` : ''}
+    ${canEdit() ? `<button type="button" data-a="unitedit" data-id="${x.id}">تعديل الاسم/الرمز/المدير</button><button type="button" data-a="uclone" data-id="${x.id}">نسخ هذه الوحدة</button>` : ''}
+    <button type="button" data-a="ustat" data-id="${x.id}">إحصائيات الوحدة</button>
+    ${canEdit() ? `<button type="button" class="danger" data-a="uarc" data-id="${x.id}">أرشفة</button>` : ''}</div></details>`;
+  return `<li class="tn" role="treeitem" aria-expanded="${ks.length ? open : 'false'}" data-id="${x.id}"><div class="tn-row">${tog}<span class="tn-k">${esc(x.kind_label)}</span><b class="tn-n">${esc(x.name)}</b>${x.code ? `<small class="muted ltr">${esc(x.code)}</small>` : ''}
+    <span class="tn-b">${ks.length ? `<span class="chip">${ks.length} فرعي</span>` : ''}${x.members ? `<span class="chip">${x.members} عضو</span>` : ''}${x.head ? `<span class="chip">المدير: ${esc(x.head)}</span>` : ''}</span>
+    <span class="tn-a">${canEdit() && child.length ? `<button type="button" class="btn sm" data-a="uadd" data-id="${x.id}">+ ${esc(O.kinds[child[0]])}</button>` : ''}${menu}</span></div>
+    ${ks.length ? `<ul class="tn-kids" role="group"${open ? '' : ' hidden'}>${ks.map(treeNode).join('')}</ul>` : ''}</li>`;
+}
+/* تمييز الوحدة وفروعها فقط عند المرور أو التركيز */
+(function () {
+  let cur = null;
+  const set = li => { if (cur === li) return; if (cur) cur.classList.remove('hl'); cur = li; if (li) li.classList.add('hl'); };
+  document.addEventListener('mouseover', e => { const r = e.target.closest && e.target.closest('.otree .tn'); if (r || cur) set(r); });
+  document.addEventListener('focusin', e => { const r = e.target.closest && e.target.closest('.otree .tn'); if (r) set(r); });
+  document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
+})();
+ACT.utab = d => { TAB = d.id; OPEN = new Set(); un(); };
+ACT.utog = d => { const id = +d.id; OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); un(); };
+ACT.uexp = d => { OPEN = d.v === '1' ? new Set(UN.map(x => x.id)) : new Set(); un(); };
+function closeMenus() { document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open')); }
 ACT.uadd = d => {
+  closeMenus();
   const parent = UN.find(x => String(x.id) === d.id); const kinds = (TREE[O.institution.type] || {})[parent ? parent.kind : ''] || [];
   if (!kinds.length) return toast('لا مستوى أدنى هنا', true);
-  const m = modal(`${parent ? `<p class="muted">تحت: ${esc(parent.name)}</p>` : ''}<label for="uk">النوع</label><select id="uk">${kinds.map(k => `<option value="${k}">${esc(O.kinds[k])}</option>`).join('')}</select>${fld('un_', 'الاسم')}${fld('uc', 'الرمز (اختياري)')}<p class="mt-3"><button class="btn pri" id="usv">حفظ</button></p>`, { title: 'إضافة وحدة' });
-  m.querySelector('#usv').onclick = async () => { const r = await act(() => api('/api/org/units', { method: 'POST', body: { kind: $('#uk').value, name: $('#un_').value, code: $('#uc').value, parent_id: parent ? parent.id : null } }), 'أُضيفت'); if (r) { m.close(); un(); } };
+  const m = modal(`${parent ? `<p class="muted">تحت: ${esc(parent.name)}</p>` : ''}<label for="uk">النوع</label><select id="uk">${kinds.map(k => `<option value="${k}">${esc(O.kinds[k])}</option>`).join('')}</select>${fld('un_', 'الاسم')}${fld('uc', 'الرمز (اختياري)')}
+  <p class="mt-3"><button class="btn pri" id="usv">إضافة</button></p>`, { title: parent ? 'إضافة وحدة فرعية' : 'إضافة وحدة رئيسية' });
+  m.querySelector('#usv').onclick = async () => { const r = await act(() => api('/api/org/units', { method: 'POST', body: { kind: $('#uk').value, name: $('#un_').value, code: $('#uc').value, parent_id: parent ? parent.id : null } }), 'أُضيفت'); if (r) { if (parent) OPEN.add(parent.id); m.close(); un(); } };
 };
-ACT.uarc = async d => { if (await ask('أرشفة الوحدة؟ تبقى سجلاتها ولا تُحذف.', { ok: 'أرشفة' })) { await act(() => api('/api/org/units/' + d.id, { method: 'PUT', body: { status: 'archived' } }), 'أُرشفت'); un(); } };
+ACT.ubulk = d => {
+  closeMenus();
+  const parent = UN.find(x => String(x.id) === d.id), kinds = (TREE[O.institution.type] || {})[parent.kind] || [];
+  const m = modal(`<p class="muted">تحت: ${esc(parent.name)} — اكتب كل اسم في سطر.</p><label for="bk_">النوع</label><select id="bk_">${kinds.map(k => `<option value="${k}">${esc(O.kinds[k])}</option>`).join('')}</select><label for="bn_">الأسماء</label><textarea id="bn_" rows="8"></textarea><p class="mt-3"><button class="btn pri" id="bsv">إضافة</button></p>`, { title: 'إضافة عدة عناصر' });
+  m.querySelector('#bsv').onclick = async () => { const names = $('#bn_').value.split('\n').map(x => x.trim()).filter(Boolean); if (!names.length) return; const r = await act(() => api('/api/org/units/bulk', { method: 'POST', body: { parent_id: parent.id, kind: $('#bk_').value, names } }), 'أُضيفت'); if (r) { OPEN.add(parent.id); m.close(); un(); } };
+};
+ACT.unitedit = async d => {
+  closeMenus();
+  const x = UN.find(y => String(y.id) === d.id);
+  const staff = O.role === 'owner' || O.role === 'admin' ? (await api('/api/org/users?limit=200')).rows.filter(t => t.role !== 'student') : [];
+  const m = modal(`${fld('en', 'الاسم', x.name)}${fld('ec', 'الرمز', x.code)}${staff.length ? `<label for="eh">مدير الوحدة</label><select id="eh"><option value="">— بلا تغيير —</option>${staff.map(t => `<option value="${t.id}"${t.id === x.head_user_id ? ' selected' : ''}>${esc(t.name)} (${esc(t.role_label)})</option>`).join('')}</select>` : ''}<p class="mt-3"><button class="btn pri" id="esv">حفظ</button></p>`, { title: 'تعديل: ' + x.name });
+  m.querySelector('#esv').onclick = async () => { const r = await act(() => api('/api/org/units/' + x.id, { method: 'PUT', body: { name: $('#en').value, code: $('#ec').value, head_user_id: $('#eh') && $('#eh').value ? +$('#eh').value : null } }), 'حُفظ'); if (r) { m.close(); un(); } };
+};
+ACT.uarc = async d => { closeMenus(); if (await ask('أرشفة الوحدة؟ تبقى سجلاتها ولا تُحذف.', { ok: 'أرشفة' })) { await act(() => api('/api/org/units/' + d.id, { method: 'PUT', body: { status: 'archived' } }), 'أُرشفت'); un(); } };
+ACT.uclone = d => {
+  closeMenus();
+  const src = UN.find(x => String(x.id) === d.id);
+  const m = modal(`<p class="muted">يُنسخ الهيكل (الأسماء والرموز والفروع) دون الأعضاء، لتعدّل عليه بعدها: عام جديد، كلية مشابهة، صف بشعب مثله…</p>
+  <label for="cs">المصدر</label><select id="cs">${uOpts(src && src.id)}</select>${fld('cn_', 'اسم النسخة الجديدة', src ? src.name + ' (نسخة)' : '')}
+  <label for="cp">مكان النسخة</label><select id="cp"><option value="same">نفس مكان المصدر</option>${O.whole ? '<option value="root">المستوى الرئيسي</option>' : ''}${uOpts('')}</select>
+  <label class="check"><input type="checkbox" id="cc" checked> نسخ الفروع أيضاً</label><p class="mt-3"><button class="btn pri" id="csv">نسخ</button></p>`, { title: 'نسخ هيكل قائم' });
+  m.querySelector('#csv').onclick = async () => { const pv = $('#cp').value; const body = { name: $('#cn_').value, with_children: $('#cc').checked, to_root: pv === 'root', parent_id: pv !== 'same' && pv !== 'root' ? +pv : null };
+    const r = await act(() => api(`/api/org/units/${$('#cs').value}/clone`, { method: 'POST', body }), 'تم النسخ'); if (r) { m.close(); un(); } };
+};
+/* معالج القوالب: معاينة شجرة القالب واختيار ما يُنشأ فقط */
+ACT.uwiz = async () => {
+  closeMenus();
+  const t = await api('/api/org/seed/templates'), type = O.institution.type, rk = ROOT_KIND[type];
+  if (!t.rows.length) return toast('لا قوالب لهذا النوع', true);
+  const m = modal(`<label for="wt">القالب (نظام تعليمي)</label><select id="wt">${t.rows.map(r => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('')}</select>
+  <div class="row">${type === 'school' ? `<div class="grow">${fld('wsec', 'عدد الشُّعب لكل صف (0 = بلا شعب)', '0', 'type="number" min="0" max="10"')}</div>` : ''}${type === 'institute' ? `<div class="grow">${fld('wsec', 'عدد المجموعات لكل دفعة', '0', 'type="number" min="0" max="10"')}</div><div class="grow">${fld('wco', 'اسم الدفعة', '')}</div>` : ''}
+  ${t.uni ? `<div class="grow"><label for="wls">تسمية السنوات</label><select id="wls"><option value="levels">المستوى الأول…</option><option value="years">السنة الأولى…</option><option value="semesters">فصول دراسية</option><option value="us">Freshman…Senior</option></select></div><div class="grow">${fld('wlv', 'عدد السنوات (0 = حسب الكلية)', '0', 'type="number" min="0" max="8"')}</div>` : ''}</div>
+  ${type === 'school' ? '<label class="check"><input type="checkbox" id="wkg"> إضافة رياض الأطفال</label><label class="check"><input type="checkbox" id="wsp"> تفريع الثانوي إلى مسارات (علمي/أدبي أو ما يقابله)</label>' : ''}
+  <label for="wpar">إنشاء تحت</label><select id="wpar"><option value="">المستوى الرئيسي</option>${O.whole ? uOpts('', x => ((TREE[type] || {})[x.kind] || []).includes(rk)) : ''}</select>
+  <p class="mt-3"><button class="btn" id="wpv">عرض المحتوى واختيار الأقسام</button></p><div id="wbox"></div>`, { title: 'إنشاء هيكل من قالب' });
+  m.classList.add('wide');
+  const body = extra => ({ template: $('#wt').value, sections: $('#wsec') ? +$('#wsec').value || 0 : 0, split_secondary: !!($('#wsp') && $('#wsp').checked), kg: !!($('#wkg') && $('#wkg').checked), levels: $('#wlv') ? +$('#wlv').value || 0 : 0, level_style: $('#wls') ? $('#wls').value : 'levels', cohort: $('#wco') ? $('#wco').value : '', parent_id: $('#wpar').value ? +$('#wpar').value : null, ...extra });
+  const nodeHtml = n => `<li><div class="wn"><label class="check"><input type="checkbox" class="wk" data-k="${esc(n.k)}"${n.exists ? ' disabled' : ' checked'}> <span class="tn-k">${esc(n.label)}</span> <b>${esc(n.name)}</b>${n.exists ? ' <small class="muted">(موجود)</small>' : ''}</label></div>${n.kids.length ? `<ul class="wl">${n.kids.map(nodeHtml).join('')}</ul>` : ''}</li>`;
+  m.querySelector('#wpv').onclick = async () => {
+    const r = await act(() => api('/api/org/seed/preview', { method: 'POST', body: body() }));
+    if (!r) return;
+    const by = {}; r.nodes.forEach(n => { n.kids = []; by[n.k] = n; }); const top = []; r.nodes.forEach(n => (n.p === null ? top : by[n.p].kids).push(n));
+    $('#wbox').innerHTML = `<p class="muted mt-3">${r.new} عنصراً جديداً من ${r.total}. اختر ما تريد إنشاءه (اختيار عنصر يضيف الأعلى منه تلقائياً).</p><div class="row"><button type="button" class="btn sm" id="wall">تحديد الكل</button><button type="button" class="btn sm" id="wnone">إلغاء الكل</button></div>
+    <div class="wtree"><ul class="wl">${top.map(nodeHtml).join('')}</ul></div><p class="mt-3"><button class="btn pri" id="wgo">إنشاء المحدد</button></p>`;
+    $('#wall').onclick = () => $('#wbox').querySelectorAll('.wk:not(:disabled)').forEach(c => { c.checked = true; });
+    $('#wnone').onclick = () => $('#wbox').querySelectorAll('.wk').forEach(c => { c.checked = false; });
+    $('#wbox').addEventListener('change', e => { const c = e.target.closest('.wk'); if (!c) return; c.closest('li').querySelectorAll('ul .wk:not(:disabled)').forEach(k => { k.checked = c.checked; }); });
+    $('#wgo').onclick = async () => {
+      const pick = [...$('#wbox').querySelectorAll('.wk:checked')].map(c => c.dataset.k);
+      if (!pick.length) return toast('اختر عنصراً واحداً على الأقل', true);
+      const x = await act(() => api('/api/org/seed', { method: 'POST', body: body({ pick }) }), 'أُنشئت العناصر المحددة');
+      if (x) { m.close(); un(); }
+    };
+  };
+};
+
+/* ───── الإحصائيات والتقارير ───── */
+let RP = { unit: '' }, LASTREP = null;
+ACT.ustat = d => { closeMenus(); RP.unit = d.id || ''; go('rp'); };
+const T2 = (cols, rows) => `<table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(String(c))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}">—</td></tr>`}</tbody></table>`;
+const kv = o => Object.entries(o || {}).map(([k, v]) => [k, v]);
+function reportBody(d) {
+  const t = d.totals, parts = [];
+  parts.push(`<p>النطاق: <b>${esc(d.scope)}</b> — أُنشئ ${esc(d.generated)}</p>`);
+  parts.push(T2(['المؤشر', 'القيمة'], [['الوحدات الفعّالة', t.units], ['الوحدات المؤرشفة', t.archived], ['إجمالي الأعضاء', t.users], ['الطلاب', t.students], ['الموظفون والهيئة', t.staff], ['بانتظار التفعيل', t.invited], ['الموقوفون', t.suspended]]));
+  if (Object.keys(d.by_kind).length) parts.push('<h3>الوحدات حسب النوع</h3>' + T2(['النوع', 'العدد'], kv(d.by_kind)));
+  if (Object.keys(d.roles).length) parts.push('<h3>الأعضاء حسب الدور</h3>' + T2(['الدور', 'العدد'], kv(d.roles)));
+  if (Object.keys(d.growth).length) parts.push('<h3>الأعضاء الجدد (آخر 6 أشهر)</h3>' + T2(['الشهر', 'العدد'], kv(d.growth)));
+  parts.push('<h3>تفصيل الوحدات</h3>' + T2(['الوحدة', 'النوع', 'التابعة لـ', 'الطلاب', 'الموظفون', 'الفروع'], d.units.map(x => ['— '.repeat(x.depth) + x.name, x.kind, x.parent || '—', x.students, x.staff, x.children])));
+  if (d.admissions) parts.push('<h3>طلبات القبول</h3>' + T2(['الحالة', 'العدد'], kv(d.admissions.by_status).concat([['آخر 30 يوماً', d.admissions.last30]])));
+  if (d.learning) { const l = d.learning; parts.push('<h3>التعلّم والحضور</h3>' + T2(['المؤشر', 'القيمة'], [['الدفعات', l.batches], ['الجلسات', l.sessions], ['سجلات الحضور', l.attendance_total], ...kv(l.attendance).map(([k, v]) => ['— ' + k, v]), ['الاختبارات', l.quizzes], ['محاولات الاختبار', l.attempts], ['متوسط الدرجات %', l.avg_score], ['المواد التعليمية', l.materials], ['الروابط', l.links], ['التعليقات', l.comments]])); }
+  if (d.quran) parts.push('<h3>متابعة الحفظ</h3>' + T2(['المؤشر', 'القيمة'], [['إجمالي السجلات', d.quran.logs], ['الطلاب المتابَعون', d.quran.students], ['متوسط التقييم', d.quran.avg_rating], ...kv(d.quran.kinds).map(([k, v]) => ['— ' + k, v])]));
+  if (d.activity) parts.push('<h3>النشاط خلال 30 يوماً</h3>' + T2(['الحدث', 'العدد'], d.activity.top.map(([k, c]) => [k, c])));
+  if (d.chat) parts.push(`<p>رسائل غرفة الاجتماع: <b>${d.chat.messages}</b></p>`);
+  return parts.join('');
+}
+async function rp() {
+  if (!UN.length && O.whole) UN = (await api('/api/org/units')).rows;
+  const d = await api('/api/org/stats' + (RP.unit ? '?unit_id=' + RP.unit : '')); LASTREP = d;
+  const t = d.totals;
+  const kpi = (n, l) => `<div class="card stat"><b>${n}</b><span>${esc(l)}</span></div>`;
+  view().innerHTML = `<div class="page-head"><h1>الإحصائيات والتقارير</h1><div class="row"><button class="btn pri" data-a="rprint">طباعة بترويسة المؤسسة</button><button class="btn" data-a="rcsv">تصدير CSV</button></div></div>
+  <div class="card"><label for="rsc">النطاق</label><select id="rsc" data-ch="rscope"><option value="">${O.whole ? 'كل المؤسسة' : 'كل وحداتي'}</option>${uOpts(RP.unit)}</select></div>
+  <div class="grid mt-4">${kpi(t.units, 'وحدات')}${kpi(t.students, 'طلاب')}${kpi(t.staff, 'موظفون')}${kpi(t.invited, 'بانتظار التفعيل')}${d.learning ? kpi(d.learning.attendance_total, 'سجلات حضور') : ''}${d.admissions ? kpi(d.admissions.by_status.review || 0, 'قبول قيد المراجعة') : ''}</div>
+  <div class="card mt-4 report-view">${reportBody(d)}</div>`;
+}
+document.addEventListener('change', e => { const el = e.target.closest('[data-ch="rscope"]'); if (el) { RP.unit = el.value; rp(); } });
+ACT.rprint = () => LASTREP && printDoc('تقرير إحصائي — ' + LASTREP.scope, reportBody(LASTREP), O.institution.brand);
+ACT.rcsv = () => {
+  const d = LASTREP; if (!d) return;
+  const rows = [['النطاق', d.scope], ['أُنشئ', d.generated], [], ['الوحدة', 'النوع', 'التابعة لـ', 'الطلاب', 'الموظفون', 'الفروع'], ...d.units.map(x => [x.name, x.kind, x.parent, x.students, x.staff, x.children]), [], ['الدور', 'العدد'], ...kv(d.roles)];
+  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'report.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
 
 /* ───── المستخدمون ───── */
 async function us() {
@@ -64,11 +276,28 @@ async function us() {
 ACT.ufind = () => { US.role = $('#fr').value; US.q = $('#fq').value; return us(); };
 const unitOpts = sel => UN.map(x => `<option value="${x.id}"${(sel || []).includes(x.id) ? ' selected' : ''}>${esc(x.kind_label + ': ' + x.name)}</option>`).join('');
 ACT.unew = () => {
-  const m = modal(`${fld('nn', 'الاسم الكامل')}<label for="nr">الدور</label><select id="nr">${opts(Object.entries(O.roles), '')}</select>${fld('ne', 'البريد (يُرسل دعوة تفعيل). اتركه فارغاً للطلاب فيُنشأ اسم مستخدم وكلمة سر مؤقتة', '', 'type="email" dir="ltr"')}${fld('nu', 'اسم المستخدم (عند عدم وجود بريد)', '', 'dir="ltr"')}<label for="nun">الوحدات</label><select id="nun" multiple size="6">${unitOpts()}</select><p class="mt-3"><button class="btn pri" id="nsv">إنشاء</button></p>`, { title: 'مستخدم جديد' });
-  m.querySelector('#nsv').onclick = async () => {
-    const r = await act(() => api('/api/org/users', { method: 'POST', body: { name: $('#nn').value, role: $('#nr').value, email: $('#ne').value, username: $('#nu').value, unit_ids: [...$('#nun').selectedOptions].map(o => +o.value) } }));
+  const perms = O.perms.filter(p => !['grants.delegate', 'backup.restore'].includes(p) || ['owner', 'admin'].includes(O.role));
+  const m = modal(`<form id="nf" autocomplete="off" novalidate>
+  <h3>البيانات الأساسية</h3>${fld('nn', 'الاسم الكامل')}
+  <div class="row"><div class="grow"><label for="nr">الدور</label><select id="nr">${opts(Object.entries(O.roles), '')}</select></div><div class="grow"><label for="ng">الجنس</label><select id="ng"><option value="">—</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div></div>
+  <div class="row"><div class="grow">${fld('njt', 'المسمى الوظيفي')}</div><div class="grow">${fld('nen', 'الرقم الوظيفي')}</div></div>
+  <div class="row"><div class="grow">${fld('nph', 'الهاتف', '', 'dir="ltr" inputmode="tel"')}</div><div class="grow">${fld('nh', 'تاريخ التعيين', '', 'type="date"')}</div></div>
+  <h3 class="mt-3">الدخول</h3>${fld('ne', 'البريد الإلكتروني', '', 'type="email" dir="ltr"')}
+  <label class="check"><input type="checkbox" id="ni" checked> إرسال دعوة تفعيل بالبريد (مرة واحدة؛ يختار اسمه وكلمة سره)</label>
+  <p class="muted">بدون دعوة: ${fld('nu', 'اسم المستخدم (اختياري)', '', 'dir="ltr"').replace('<label', '<label class="inl"')} وتُعرض كلمة سر مؤقتة مرة واحدة لتسلّمها له.</p>
+  <h3 class="mt-3">مكان العمل</h3><label for="nun">الوحدات (اختر واحدة أو أكثر؛ Ctrl للتعدد)</label><select id="nun" multiple size="6">${unitOpts()}</select>
+  ${['owner', 'admin'].includes(O.role) ? '<label for="nhd">يكون مديراً للوحدات (اختياري)</label><select id="nhd" multiple size="4">' + unitOpts() + '</select>' : ''}
+  <h3 class="mt-3">صلاحيات إضافية</h3><p class="muted">فوق صلاحيات دوره، ضمن ما تملكه أنت فقط.</p>
+  <div class="checks">${perms.map(p => `<label class="check"><input type="checkbox" class="np" value="${esc(p)}"> ${esc((O.all_perms && O.all_perms[p]) || p)}</label>`).join('')}</div>
+  <label for="nnt">ملاحظة داخلية</label><textarea id="nnt" rows="2" maxlength="300"></textarea>
+  <p class="mt-3"><button class="btn pri" id="nsv" type="submit">إنشاء</button></p></form>`, { title: 'مستخدم جديد' });
+  m.querySelector('#nf').onsubmit = async e => {
+    e.preventDefault();
+    const sel = id => [...$(id).selectedOptions].map(o => +o.value);
+    const r = await act(() => api('/api/org/users', { method: 'POST', body: { name: $('#nn').value, role: $('#nr').value, gender: $('#ng').value, job_title: $('#njt').value, emp_no: $('#nen').value, phone: $('#nph').value, hired_on: $('#nh').value,
+      email: $('#ne').value, send_invite: $('#ni').checked, username: $('#nu').value, unit_ids: sel('#nun'), head_unit_ids: $('#nhd') ? sel('#nhd') : [], perms: [...document.querySelectorAll('.np:checked')].map(x => x.value), note: $('#nnt').value } }));
     if (!r) return; m.close();
-    if (r.temp_password) modal(`<p>اسم المستخدم: <b class="ltr">${esc(r.username)}</b></p><p>كلمة السر المؤقتة: <b class="ltr">${esc(r.temp_password)}</b></p><p class="muted">تظهر مرة واحدة فقط؛ سلّمها للمستخدم.</p>`, { title: 'بيانات الدخول' }); else toast('أُرسلت دعوة التفعيل');
+    if (r.temp_password) modal(`<p>اسم المستخدم: <b class="ltr">${esc(r.username)}</b></p><p>كلمة السر المؤقتة: <b class="ltr">${esc(r.temp_password)}</b></p><p class="muted">تظهر مرة واحدة فقط؛ سلّمها للمستخدم.</p>`, { title: 'بيانات الدخول' }); else toast('أُرسلت دعوة التفعيل مرة واحدة');
     us();
   };
 };
@@ -121,6 +350,7 @@ ACT.aopen = async d => {
   if (!UN.length) UN = (await api('/api/org/units')).rows;
   const a = await api('/api/org/admissions/' + encodeURIComponent(d.ref));
   const info = [['الاسم', a.name], ['البريد', a.email], ['الهاتف', a.phone], ['ولي الأمر', (a.guardian || '') + ' ' + (a.guardian_phone || '')], ['السابق', a.previous], ['ملاحظات', a.notes], ['المطلوب', a.unit], ['الحالة', a.label]];
+  (a.details || []).forEach(x => info.push(x));
   const done = a.status === 'approved';
   const m = modal(`<ul class="flags">${info.map(([k, v]) => `<li>${esc(k)}: <b>${esc(String(v || '—'))}</b></li>`).join('')}</ul>
   <h3 class="mt-3">الوثائق (${a.docs.length})</h3><ul class="flags">${a.docs.map(x => `<li>${esc(x.name)} · ${Math.round(x.size / 1024)}KB <button class="btn sm" data-a="adoc" data-id="${x.id}" data-n="${esc(x.name)}">تنزيل</button></li>`).join('') || '<li>لا وثائق</li>'}</ul>
@@ -160,18 +390,15 @@ async function cf() {
   const [t, s, tm] = await Promise.all([api('/api/org/seed/templates'), api('/api/org/admissions/settings'), api('/api/org/terms')]);
   const school = t.school, type = O.institution.type;
   view().innerHTML = `<div class="page-head"><h1>الإعدادات والقوالب</h1></div>
-  <div class="card"><h2>قوالب الهيكل</h2><p class="muted">تُنشئ الهيكل دفعةً واحدة ولا تكرّر الموجود.</p>
-  ${t.rows.length ? `<label for="sT">القالب</label><select id="sT">${t.rows.map(r => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('')}</select>` : '<p class="muted">لا قوالب لهذا النوع؛ استخدم الإضافة الجماعية.</p>'}
-  ${school ? `${fld('sS', 'عدد الشُّعب لكل صف', '0', 'type="number" min="0" max="10"')}<label class="check"><input type="checkbox" id="sSp"> علمي/أدبي للثاني والثالث الثانوي (اليمن)</label>` : ''}
-  ${t.rows.length ? '<p class="mt-3"><button class="btn pri" data-a="seed">إنشاء الهيكل</button></p>' : ''}</div>
+  <div class="card"><h2>قوالب الهيكل</h2><p class="muted">قوالب لأنظمة تعليمية عالمية (يمني، خليجي، مصري، أمريكي K-12، بريطاني، IB، فرنسي، ألماني، تركي، هندي، وجامعات ومعاهد وتحفيظ). تختار القالب ثم تحدد الأقسام التي تريدها فقط.</p><p class="mt-3"><button class="btn pri" data-a="uwiz">فتح معالج القوالب</button></p></div>
   <div class="card mt-4"><h2>إضافة جماعية</h2><label for="bP">تحت الوحدة</label><select id="bP"><option value="">الجذر</option>${UN.concat([]).map(x => `<option value="${x.id}">${esc(x.kind_label + ': ' + x.name)}</option>`).join('')}</select><label for="bN">الأسماء (اسم في كل سطر)</label><textarea id="bN" rows="5"></textarea><p class="mt-3"><button class="btn" data-a="bulk">إضافة</button></p></div>
-  <div class="card mt-4"><h2>القبول وتقديم الطلاب</h2><label class="check"><input type="checkbox" id="cO"${s.open ? ' checked' : ''}> فتح باب التقديم للطلاب</label><label for="cD">الوثائق المطلوبة من المتقدم (نص يظهر له)</label><textarea id="cD" rows="3" maxlength="800">${esc(s.required_docs)}</textarea>${fld('cM', 'الحد الأدنى لعدد الوثائق', s.min_docs, 'type="number" min="0" max="10"')}<p class="mt-3"><button class="btn pri" data-a="csave">حفظ</button></p></div>
+  <div class="card mt-4"><h2>القبول وتقديم الطلاب</h2><label class="check"><input type="checkbox" id="cO"${s.open ? ' checked' : ''}> فتح باب التقديم للطلاب</label><label for="cD">الوثائق المطلوبة من المتقدم (نص يظهر له)</label><textarea id="cD" rows="3" maxlength="800">${esc(s.required_docs)}</textarea>${fld('cM', 'الحد الأدنى لعدد الوثائق', s.min_docs, 'type="number" min="0" max="10"')}<h3 class="mt-4">حقول نموذج التقديم</h3><p class="muted">لكل حقل: مخفي / اختياري / مطلوب.</p><div class="scroll"><table><tbody>${[...Object.entries(s.base).map(([k, l]) => [k, l, (s.fields[k] ?? 1)]), ...s.catalog.map(c => [c.key, c.label, (s.fields[c.key] ?? 0)])].map(([k, l, v]) => `<tr><td>${esc(l)}</td><td><select data-fk="${esc(k)}"><option value="0"${v == 0 ? ' selected' : ''}>مخفي</option><option value="1"${v == 1 ? ' selected' : ''}>اختياري</option><option value="2"${v == 2 ? ' selected' : ''}>مطلوب</option></select></td></tr>`).join('')}<tr><td>الصورة الشخصية</td><td><select id="cPh"><option value="0"${!s.photo ? ' selected' : ''}>مخفي</option><option value="1"${s.photo == 1 ? ' selected' : ''}>اختياري</option><option value="2"${s.photo == 2 ? ' selected' : ''}>مطلوب</option></select></td></tr></tbody></table></div>
+  <label for="cQ">أسئلة إضافية من المؤسسة (سؤال في كل سطر؛ ضع * في أول السطر ليكون إلزامياً)</label><textarea id="cQ" rows="4" maxlength="1500">${esc((s.questions || []).map(q => (q.req ? '*' : '') + q.q).join('\n'))}</textarea><p class="mt-3"><button class="btn pri" data-a="csave">حفظ</button></p></div>
   <div class="card mt-4"><h2>الأعوام والفصول</h2>${fld('tN', 'الاسم (مثال: 2026/2027)')}<label for="tK">النوع</label><select id="tK"><option value="year">عام دراسي</option><option value="term">فصل</option></select>${fld('tS', 'البداية', '', 'type="date"')}${fld('tE', 'النهاية', '', 'type="date"')}<p class="mt-3"><button class="btn" data-a="tadd">إضافة</button></p>
   <div class="scroll mt-3">${tableHtml(['الاسم', 'النوع', 'من', 'إلى', ''], tm.rows.map(x => [esc(x.name), x.kind === 'year' ? 'عام' : 'فصل', x.starts, x.ends, x.current ? 'الحالي' : `<button class="btn sm" data-a="tcur" data-id="${x.id}">تعيين كحالي</button>`]), true)}</div></div>`;
 }
-ACT.seed = async () => { if (!(await ask('إنشاء الهيكل من القالب؟', { ok: 'إنشاء' }))) return; const r = await act(() => api('/api/org/seed', { method: 'POST', body: { template: $('#sT').value, sections: $('#sS') ? +$('#sS').value : 0, split_secondary: $('#sSp') ? $('#sSp').checked : false } })); if (r) { toast(`أُنشئ ${r.created} عنصراً`); UN = []; } };
 ACT.bulk = async () => { const names = $('#bN').value.split('\n').map(x => x.trim()).filter(Boolean); const p = UN.find(x => String(x.id) === $('#bP').value); const kinds = (TREE[O.institution.type] || {})[p ? p.kind : ''] || []; if (!kinds.length || !names.length) return toast('اختر وحدة وأسماء', true); const r = await act(() => api('/api/org/units/bulk', { method: 'POST', body: { parent_id: p ? p.id : null, kind: kinds[0], names } })); if (r) { toast(`أُضيف ${r.created}`); UN = []; } };
-ACT.csave = async () => { await act(() => api('/api/org/admissions/settings', { method: 'PUT', body: { open: $('#cO').checked, required_docs: $('#cD').value, min_docs: +$('#cM').value || 0 } }), 'حُفظ'); };
+ACT.csave = async () => { await act(() => api('/api/org/admissions/settings', { method: 'PUT', body: { open: $('#cO').checked, required_docs: $('#cD').value, min_docs: +$('#cM').value || 0, photo: +$('#cPh').value, fields: Object.fromEntries([...document.querySelectorAll('[data-fk]')].map(e => [e.dataset.fk, +e.value])), questions: $('#cQ').value.split('\n').map(x => x.trim()).filter(Boolean).map(x => ({ q: x.replace(/^\*/, '').trim(), req: x.startsWith('*') })) } }), 'حُفظ'); };
 ACT.tadd = async () => { const r = await act(() => api('/api/org/terms', { method: 'POST', body: { name: $('#tN').value, kind: $('#tK').value, starts: $('#tS').value, ends: $('#tE').value } }), 'أُضيف'); if (r) cf(); };
 ACT.tcur = async d => { await act(() => api(`/api/org/terms/${d.id}/current`, { method: 'PUT' }), 'عُيّن'); cf(); };
 
@@ -179,7 +406,8 @@ ACT.tcur = async d => { await act(() => api(`/api/org/terms/${d.id}/current`, { 
   try { ME = await api('/api/me'); } catch (e) { return; }
   if (!ME.institution_id) return (location.href = ME.home || '/admin');
   O = await api('/api/org/me');
-  if (O.whole) UN = (await api('/api/org/units')).rows;
+  UN = (await api('/api/org/units')).rows;
   shell({ items: tabs().map(t => ({ id: t[0], t: t[1], i: t[2] })), who: `<b>${esc(ME.name)}</b>${esc(O.role_label)}`, status: false });
-  go('ov');
+  applyBrand(O.institution.brand);
+  go(location.hash.slice(1) && tabs().some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'ov');
 })();

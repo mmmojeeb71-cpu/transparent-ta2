@@ -82,11 +82,11 @@ async def _read_docs(db, files: list[UploadFile], already: int = 0) -> list[tupl
     return out
 
 
-def _store(db, app_id: int, docs, scope="inst"):
+def _store(db, app_id: int, docs, scope="inst", doc_type="proof"):
     for name, ext, mime, data in docs:
         key = f"idoc-{secrets.token_hex(16)}.{ext}"
         storage.save(key, data)
-        db.add(AppDocument(scope=scope, app_id=app_id, doc_type="proof", orig_name=name, mime=mime, size=len(data),
+        db.add(AppDocument(scope=scope, app_id=app_id, doc_type=doc_type, orig_name=name, mime=mime, size=len(data),
                            sha256=hashlib.sha256(data).hexdigest(), key=key))
 
 
@@ -108,6 +108,7 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
                 country: str = Form(...), city: str = Form(""), address: str = Form(""), website: str = Form(""),
                 contact_name: str = Form(...), contact_title: str = Form(""), email: str = Form(...), phone: str = Form(""),
                 expected_students: int = Form(0), expected_staff: int = Form(0), plan_wanted: str = Form(""),
+                lat: float = Form(...), lng: float = Form(...),
                 hp: str = Form(""), agree: str = Form(""), docs: list[UploadFile] = File(default=[])):
     if C.MODE != "cloud" or pol(db, "inst_reg_open") == "0":
         raise HTTPException(403, "تسجيل المؤسسات مغلق حالياً")
@@ -126,6 +127,8 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
         raise HTTPException(422, "اختر الدولة")
     if agree != "1":
         raise HTTPException(422, "يجب الموافقة على الشروط وسياسة الخصوصية")
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (abs(lat) < 0.001 and abs(lng) < 0.001):
+        raise HTTPException(422, "حدّد موقع المؤسسة على الخريطة")
     if not [d for d in docs if d and d.filename]:
         raise HTTPException(422, "أرفق وثيقة إثبات واحدة على الأقل")
     rate(f"instmail:{email}", 3, 86400, "طلبات كثيرة لهذا البريد")
@@ -137,7 +140,7 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
                         country=country, city=city.strip()[:80], address=address.strip()[:250], website=website.strip()[:200],
                         contact_name=contact_name.strip()[:120], contact_title=contact_title.strip()[:80], email=email, phone=phone.strip()[:40],
                         expected_students=max(0, min(expected_students, 10_000_000)), expected_staff=max(0, min(expected_staff, 1_000_000)),
-                        plan_wanted=plan_wanted.strip()[:40], ip=ip)
+                        plan_wanted=plan_wanted.strip()[:40], ip=ip, lat=round(lat, 6), lng=round(lng, 6))
     db.add(a)
     db.flush()
     _store(db, a.id, files)
@@ -198,6 +201,10 @@ async def add_docs(request: Request, db: Session = Depends(get_db), ref: str = F
 
 # ═════════════ دعوة التفعيل
 def _invite(db, request: Request, inst: Institution, user: User, email: str, role="owner") -> str:
+    """دعوة واحدة فقط: ضغطة مزدوجة/إعادة طلب خلال دقيقة لا ترسل رسالة ثانية؛ وإعادة الإرسال بعد ذلك تُبطل الرمز السابق وترسل رمزاً جديداً."""
+    if db.query(Invitation.id).filter(Invitation.user_id == user.id, Invitation.accepted_at == None,                # noqa: E711
+                                      Invitation.created_at > now() - timedelta(seconds=60)).first():
+        return ""
     tok = secrets.token_urlsafe(32)
     db.query(Invitation).filter(Invitation.user_id == user.id, Invitation.accepted_at == None).delete(synchronize_session=False)  # noqa: E711
     db.add(Invitation(email=email, institution_id=inst.id, user_id=user.id, inst_role=role, token_hash=_h(tok),
@@ -209,7 +216,7 @@ def _invite(db, request: Request, inst: Institution, user: User, email: str, rol
     enqueue(db, email, (f"تمت الموافقة على مؤسستك — فعّل حساب المدير ({inst.display_name})" if owner else f"دعوة للانضمام إلى {inst.display_name}"),
             mail_html("تمت الموافقة على مؤسستك" if owner else "دعوة للانضمام", [("المؤسسة", inst.name), ("الدور", ROLE_AR.get(role, role))],
                       f"الرابط صالح {INVITE_DAYS} أيام ويُستخدم مرة واحدة. اختر فيه اسم المستخدم وكلمة السر بنفسك.", level="verify",
-                      intro="اضغط الزر لتفعيل حسابك.", button=("تفعيل الحساب", url)))
+                      intro="اضغط الزر لتفعيل حسابك.", button=("تفعيل الحساب", url)), dedupe_s=0)
     return url
 
 
@@ -264,7 +271,7 @@ def _adict(a: InstApplication, docs=None):
          "city": a.city, "address": a.address, "website": a.website, "contact": a.contact_name, "title": a.contact_title, "email": a.email,
          "phone": a.phone, "students": a.expected_students, "staff": a.expected_staff, "plan": a.plan_wanted, "status": a.status,
          "label": STATUS_AR.get(a.status, a.status), "notes": a.review_notes, "internal": a.internal_notes, "created": lt(a.created_at),
-         "updated": lt(a.updated_at), "institution_id": a.institution_id}
+         "updated": lt(a.updated_at), "institution_id": a.institution_id, "lat": a.lat, "lng": a.lng}
     if docs is not None:
         d["docs"] = [{"id": x.id, "name": x.orig_name, "mime": x.mime, "size": x.size, "sha256": x.sha256[:12]} for x in docs]
     return d
@@ -337,7 +344,7 @@ def review(ref: str, b: ReviewIn, request: Request, db: Session = Depends(get_db
         if db.query(User).filter(User.email == a.email, User.institution_id != None, User.inst_role == "owner").first():       # noqa: E711
             raise HTTPException(409, "هذا البريد مدير لمؤسسة أخرى")
         inst = Institution(name=a.name, display_name=a.display_name, type=a.type, country=a.country, city=a.city, address=a.address,
-                           website=a.website, status="active", approved_by=me.id, approved_at=now())
+                           website=a.website, status="active", approved_by=me.id, approved_at=now(), lat=a.lat, lng=a.lng)
         db.add(inst)
         db.flush()
         u = User(username="inv-" + secrets.token_hex(6), email=a.email, name=a.contact_name, role="teacher", kind="مدير مؤسسة",

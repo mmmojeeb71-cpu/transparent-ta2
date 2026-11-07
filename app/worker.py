@@ -31,6 +31,10 @@ def process_outbox(limit=10):
                 sent += 1
             except MailError as e:
                 m.last_error = str(e)[:240]
+                if getattr(e, "ambiguous", False):                # قد تكون وصلت: لا إعادة تلقائية (يمنع الرسائل المكررة)
+                    m.sent_at, m.html = now(), ""
+                    db.commit()
+                    continue
                 if e.offline:
                     m.tries = max(0, m.tries - 1)
                     db.commit()
@@ -63,6 +67,12 @@ def _loop():
                 from . import billing
                 with SessionLocal() as db:
                     billing.tick(db)
+        except Exception:                                        # noqa: BLE001
+            pass
+        try:
+            if tick % 60 == 0 and tick:                            # كل ~15 دقيقة: النسخ التلقائية للمستخدمين/المؤسسات المفعِّلين
+                from . import tenant_backup
+                tenant_backup.tick_auto()
         except Exception:                                        # noqa: BLE001
             pass
         try:

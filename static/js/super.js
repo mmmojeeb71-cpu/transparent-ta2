@@ -52,10 +52,12 @@ async function inst() {
 }
 ACT.ifind = () => { INST.st = $('#ist').value; INST.q = $('#iq').value; return inst(); };
 ACT.ipol = async () => { await act(() => api('/api/super/inst/policy', { method: 'PUT', body: { inst_doc_types: $('#p_types').value, inst_doc_max_mb: +$('#p_mb').value, inst_doc_max_count: +$('#p_cnt').value, inst_reg_open: $('#p_open').checked } }), 'تم الحفظ'); };
+ACT.imap = d => { const la = +d.lat, ln = +d.lng, e = 0.004; openLink('https://www.openstreetmap.org/export/embed.html?bbox=' + [ln - e, la - e, ln + e, la + e].join('%2C') + '&layer=mapnik&marker=' + la + '%2C' + ln, d.n); };
 ACT.iopen = async d => {
   const a = await api('/api/super/inst/applications/' + encodeURIComponent(d.ref));
   const info = [['النوع', a.type], ['الاسم الرسمي', a.name], ['الدولة / المدينة', a.country + ' / ' + a.city], ['العنوان', a.address], ['الموقع', a.website], ['المسؤول', a.contact + ' — ' + a.title], ['البريد', a.email], ['الهاتف', a.phone], ['الطلاب المتوقع', a.students], ['الموظفون المتوقع', a.staff], ['الحالة', a.label]];
   const dm = modal(`<ul class="flags">${info.map(([k, v]) => `<li>${esc(k)}: <b>${esc(String(v || '—'))}</b></li>`).join('')}</ul>
+  ${a.lat != null ? `<p class="mt-2">موقع المؤسسة: <span class="ltr">${a.lat}, ${a.lng}</span> <button class="btn sm" data-a="imap" data-lat="${a.lat}" data-lng="${a.lng}" data-n="${esc(a.name)}">عرض على الخريطة</button></p>` : '<p class="muted mt-2">لم يُحدَّد موقع (طلب قديم)</p>'}
   <h3 class="mt-3">الوثائق (${a.docs.length})</h3><ul class="flags">${a.docs.map(x => `<li>${esc(x.name)} · ${Math.round(x.size / 1024)}KB · <span class="ltr">${esc(x.sha256)}</span> <button class="btn sm" data-a="idoc" data-id="${x.id}" data-n="${esc(x.name)}">تنزيل</button></li>`).join('') || '<li>لا وثائق</li>'}</ul>
   ${a.internal ? `<h3 class="mt-3">ملاحظات داخلية</h3><pre class="muted">${esc(a.internal)}</pre>` : ''}
   ${['approved', 'cancelled'].includes(a.status) ? '' : `<label for="rn">ملاحظة لمقدم الطلب (إلزامية للرفض/الاستكمال)</label><textarea id="rn" rows="3" maxlength="600"></textarea><label for="ri">ملاحظة داخلية</label><textarea id="ri" rows="2" maxlength="2000"></textarea>
@@ -168,20 +170,53 @@ ACT.ufind = async () => {
 ACT.adf = async d => { const r = await act(() => api(`/api/super/users/${d.id}/adfree`, { method: 'POST', body: { days: +d.d } }), 'تم'); if (r) ACT.ufind(); };
 
 async function bk() {
-  const [b, sy] = await Promise.all([api('/api/super/backups'), api('/api/super/system')]);
-  const KIND = { daily: 'يومية', weekly: 'أسبوعية', monthly: 'شهرية', manual: 'يدوية' };
+  const [b, sy, po] = await Promise.all([api('/api/super/backups'), api('/api/super/system'), api('/api/super/backups/policy')]);
+  const KIND = { daily: 'يومية', weekly: 'أسبوعية', monthly: 'شهرية', manual: 'يدوية', safety: 'أمان قبل استعادة' };
   const mb = n => (n / 1048576).toFixed(n > 1048576 * 10 ? 0 : 1) + ' MB';
+  const c = b.conf;
   const rows = b.items.map(r => [esc(r.at.replace('T', ' ').slice(0, 16)), KIND[r.kind] || r.kind, r.ok ? (r.verified ? 'ناجحة ✓ ومُختبرة' : 'ناجحة (غير مُختبرة)') : 'فشلت/محذوفة', mb(r.size), String(r.rows),
-    esc(r.dests.map(d => (d.ok ? '✓ ' : '✗ ') + d.name).join(' · ') || r.detail)]);
+    esc(r.dests.map(d => (d.ok ? '✓ ' : '✗ ') + d.name).join(' · ') || r.detail),
+    r.ok && r.name ? `<button class="btn sm" data-a="bkdl" data-n="${esc(r.name)}">تنزيل</button> <button class="btn sm danger" data-a="bkrs" data-n="${esc(r.name)}">استعادة كاملة</button>` : '']);
+  const pol = (k, p) => `<div class="row">${ckb(`pc_${k}`, 'إنشاء', p.create)}${ckb(`pr_${k}`, 'استعادة', p.restore)}${ckb(`pa_${k}`, 'جدولة تلقائية', p.auto)}${ckb(`pf_${k}`, 'تضمين الملفات', p.files)}</div>
+    <div class="row"><div class="grow">${fld(`pk_${k}`, 'عدد النسخ اليدوية المحفوظة', p.keep, 'type="number" min="1" max="30"')}</div><div class="grow">${fld(`pm_${k}`, 'أقصى حجم ملفات (MB)', p.max_mb, 'type="number" min="5" max="2000"')}</div></div>`;
+  const ov = po.overrides.map(o => [o.kind === 'user' ? 'معيد/دكتور' : 'مؤسسة', `${esc(o.name)} <small class="ltr">#${o.id}</small>`, esc(Object.entries(o.policy).map(([k, v]) => k + '=' + v).join(' · ')), `<button class="btn sm danger" data-a="ovrm" data-k="${esc(o.kind)}" data-id="${o.id}">إزالة</button>`]);
+  const top = po.top.map(t => [esc(t.name) + ` <small class="ltr">#${t.owner}</small>`, String(t.count), mb(t.size)]);
   view().innerHTML = `<div class="page-head"><h1>البنية والنسخ الاحتياطي</h1><button class="btn pri" data-a="bkrun"${b.running ? ' disabled' : ''}>${b.running ? 'جارٍ النسخ…' : 'نسخة احتياطية الآن'}</button></div>
   <div class="grid"><div class="card stat"><b>${esc(sy.db)}</b><span>قاعدة البيانات</span></div><div class="card stat"><b>${esc(sy.cache)}</b><span>الكاش وحدود المعدل</span></div>
   <div class="card stat"><b>${b.destinations.length}</b><span>وجهات النسخ</span></div><div class="card stat"><b>${b.last_verified ? 'نعم' : 'لا'}</b><span>اختُبرت استعادة نسخة</span></div></div>
-  <div class="card mt-4"><h2>الوجهات والتشفير</h2><ul class="flags">${b.destinations.map(d => `<li>${esc(d.name)} <span class="muted">(${d.type === 's3' ? 'تخزين سحابي S3' : 'مجلد'})</span></li>`).join('')}
-  <li>التشفير: AES-256 بمفتاح من ${esc(b.encrypted_with)}</li><li>الجدولة: كل ${b.every_hours} ساعة ${b.enabled ? '' : '(متوقفة)'} · آخر نسخة ناجحة: ${esc(b.last_ok ? b.last_ok.replace('T', ' ').slice(0, 16) : '—')}</li></ul>
-  <p class="muted">الاستعادة تتم بأمر <span class="ltr">python tools/restore.py</span> (راجع BACKUP_GUIDE.md) وليس من الواجهة، لتفادي الاستعادة الخاطئة فوق بيانات حية.</p></div>
+  <div class="card mt-4"><h2>جدولة النسخ الكامل (تحكّم الإدارة العامة)</h2>${ckb('k_en', 'تفعيل النسخ التلقائي', c.bk_enabled === '1')}
+  <div class="row"><div class="grow">${fld('k_ev', 'كل كم ساعة', c.bk_every, 'type="number" min="0.25" max="720" step="0.25"')}</div><div class="grow">${fld('k_hr', 'الساعة المفضلة UTC (-1 = أي وقت)', c.bk_hour, 'type="number" min="-1" max="23"')}</div></div>
+  <div class="row"><div class="grow">${fld('k_d', 'يومية محفوظة', c.bk_daily, 'type="number" min="1" max="60"')}</div><div class="grow">${fld('k_w', 'أسبوعية محفوظة', c.bk_weekly, 'type="number" min="0" max="52"')}</div><div class="grow">${fld('k_m', 'شهرية محفوظة', c.bk_monthly, 'type="number" min="0" max="36"')}</div></div>
+  ${ckb('k_up', 'تضمين الملفات المرفوعة في النسخة الكاملة', c.bk_uploads === '1')}
+  <p class="mt-3"><button class="btn pri" data-a="bkconf">حفظ الجدولة</button></p>
+  <ul class="flags mt-3">${b.destinations.map(d => `<li>${esc(d.name)} <span class="muted">(${d.type === 's3' ? 'تخزين سحابي S3' : 'مجلد'})</span></li>`).join('')}<li>التشفير: AES-256 بمفتاح من ${esc(b.encrypted_with)}</li><li>آخر نسخة ناجحة: ${esc(b.last_ok ? b.last_ok.replace('T', ' ').slice(0, 16) : '—')}</li></ul>
+  <p class="muted">الاستعادة الكاملة تستبدل كل بيانات المنصة بمحتوى النسخة داخل معاملة واحدة بعد نسخة أمان تلقائية، وتحتاج كلمة مرورك وكتابة «استعادة كاملة». وإن كانت القاعدة نفسها تالفة تماماً فاستخدم <span class="ltr">python tools/restore.py</span> على قاعدة جديدة.</p></div>
+  <div class="card mt-4"><h2>صلاحيات النسخ للمستخدمين</h2><p class="muted">الافتراضي لكل المعيدين/الدكاترة المستقلين، وللمؤسسات؛ ويمكنك استثناء حساب أو مؤسسة بعينها. داخل المؤسسة يفوّض المالك الصلاحية للأسفل ضمن حدود ما تسمح به هنا.</p>
+  <div class="grid"><div><h3>المعيدون المستقلون</h3>${pol('user', po.user)}<p class="mt-3"><button class="btn" data-a="polsave" data-k="user">حفظ</button></p></div>
+  <div><h3>المؤسسات</h3>${pol('inst', po.inst)}<p class="mt-3"><button class="btn" data-a="polsave" data-k="inst">حفظ</button></p></div></div>
+  <h3 class="mt-4">استثناءات</h3><div class="scroll">${tableHtml(['النوع', 'الحساب', 'السياسة', ''], ov, true)}</div><p class="mt-3"><button class="btn" data-a="ovadd">إضافة استثناء</button></p>
+  <h3 class="mt-4">أكثر الحسابات استهلاكاً للنسخ</h3><div class="scroll">${tableHtml(['الحساب', 'عدد النسخ', 'الحجم'], top, true)}</div></div>
   ${sy.warnings.length ? `<div class="card mt-4"><h2>تحذيرات</h2><ul class="flags">${sy.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}
-  <div class="card mt-4"><h2>آخر النسخ</h2><div class="scroll">${tableHtml(['الوقت', 'النوع', 'الحالة', 'الحجم', 'الصفوف', 'الوجهات'], rows)}</div></div>`;
+  <div class="card mt-4"><h2>آخر النسخ الكاملة</h2><div class="scroll">${tableHtml(['الوقت', 'النوع', 'الحالة', 'الحجم', 'الصفوف', 'الوجهات', ''], rows, true)}</div></div>`;
 }
+const polRead = k => ({ create: $('#pc_' + k).checked, restore: $('#pr_' + k).checked, auto: $('#pa_' + k).checked, files: $('#pf_' + k).checked, keep: +$('#pk_' + k).value, max_mb: +$('#pm_' + k).value });
+ACT.bkconf = async () => { const r = await act(() => api('/api/super/backups/settings', { method: 'POST', body: { bk_enabled: $('#k_en').checked, bk_every: +$('#k_ev').value, bk_hour: +$('#k_hr').value, bk_daily: +$('#k_d').value, bk_weekly: +$('#k_w').value, bk_monthly: +$('#k_m').value, bk_uploads: $('#k_up').checked } }), 'تم حفظ الجدولة'); if (r) bk(); };
+ACT.polsave = async d => { const r = await act(() => api('/api/super/backups/policy', { method: 'POST', body: { kind: d.k, policy: polRead(d.k) } }), 'تم الحفظ'); if (r) bk(); };
+ACT.ovrm = async d => { if (!await ask('إزالة الاستثناء؟')) return; const r = await act(() => api('/api/super/backups/policy', { method: 'POST', body: { kind: d.k, ident: +d.id, policy: null } }), 'تمت الإزالة'); if (r) bk(); };
+ACT.ovadd = () => {
+  const m = modal(`<label for="ok_">النوع</label><select id="ok_"><option value="user">معيد/دكتور (معرّف الحساب)</option><option value="inst">مؤسسة (رقم المؤسسة)</option></select>${fld('oi_', 'المعرّف', '', 'type="number" min="1"')}
+  <div class="row">${ckb('oc_', 'إنشاء', true)}${ckb('or_', 'استعادة', true)}${ckb('oa_', 'جدولة', true)}${ckb('of_', 'ملفات', true)}</div>
+  <div class="row"><div class="grow">${fld('ok2', 'عدد النسخ', '5', 'type="number" min="1" max="30"')}</div><div class="grow">${fld('om_', 'أقصى حجم MB', '200', 'type="number" min="5" max="2000"')}</div></div>
+  <p class="mt-3"><button class="btn pri" id="osv">حفظ</button></p>`, { title: 'استثناء نسخ احتياطي' });
+  m.querySelector('#osv').onclick = async () => { const r = await act(() => api('/api/super/backups/policy', { method: 'POST', body: { kind: $('#ok_').value, ident: +$('#oi_').value, policy: { create: $('#oc_').checked, restore: $('#or_').checked, auto: $('#oa_').checked, files: $('#of_').checked, keep: +$('#ok2').value, max_mb: +$('#om_').value } } }), 'تم'); if (r) { m.close(); bk(); } };
+};
+ACT.bkdl = d => download('/api/super/backups/download/' + encodeURIComponent(d.n), d.n);
+ACT.bkrs = d => {
+  const m = modal(`<p class="tx-danger"><b>تحذير:</b> سيُستبدل كل ما في المنصة (حسابات، مؤسسات، فواتير…) بمحتوى النسخة <span class="ltr">${esc(d.n)}</span>. تؤخذ نسخة أمان أولاً، وإن فشل أي إدخال تُلغى العملية بلا تغيير. قد يُنهى تسجيل دخول المستخدمين.</p>
+  <label for="sp">كلمة مرورك</label><input id="sp" type="password" autocomplete="current-password"><label for="sc">اكتب: استعادة كاملة</label><input id="sc" autocomplete="off">
+  ${ckb('su', 'استعادة الملفات المرفوعة أيضاً (إن وُجدت)', true)}<p class="mt-3"><button class="btn danger solid" id="ssv">استعادة كاملة</button></p>`, { title: 'استعادة كاملة للنظام' });
+  m.querySelector('#ssv').onclick = async () => { const r = await act(() => api('/api/super/backups/restore', { method: 'POST', body: { name: d.n, password: $('#sp').value, confirm: $('#sc').value, uploads: $('#su').checked } })); if (r) { m.close(); toast('تمت الاستعادة: ' + (r.detail || '') + ' — أعد تسجيل الدخول'); setTimeout(() => location.href = '/login', 2500); } };
+};
 ACT.bkrun = async () => { const r = await act(() => api('/api/super/backups/run', { method: 'POST' }), 'بدأت النسخة؛ حدّث الصفحة بعد دقيقة'); if (r) setTimeout(bk, 4000); };
 
 async function pf() {

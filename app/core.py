@@ -20,6 +20,8 @@ PERMS = {
 }
 STATUS_AR = {"present": "حاضر", "late": "متأخر", "absent": "غائب", "excused": "معتذر"}
 KIND_AR = {
+    "backup_create": "إنشاء نسخة احتياطية", "backup_restore": "استعادة نسخة احتياطية", "backup_restore_start": "بدء استعادة نسخة", "backup_delete": "حذف نسخة احتياطية",
+    "system_restore": "استعادة كاملة للنظام", "system_restore_start": "بدء استعادة كاملة للنظام", "backup_download": "تنزيل نسخة احتياطية",
     "org_unit": "تعديل هيكل المؤسسة", "org_user": "إدارة مستخدمي المؤسسة", "org_grant": "تفويض صلاحية",
     "inst_apply": "طلب تسجيل مؤسسة", "inst_review": "مراجعة طلب مؤسسة", "inst_status": "تغيير حالة مؤسسة", "inst_activate": "تفعيل مدير مؤسسة",
     "inst_doc_view": "عرض وثيقة مؤسسة", "support_ticket": "تذكرة دعم",
@@ -136,10 +138,15 @@ def mail_html(title, rows, note="", level="info", **kw):
     return render(title, rows=rows, note=note, level=level, **kw)
 
 
-def enqueue(db, to, subject, html):
-    if to:
-        db.add(Outbox(to_addr=to, subject=subject[:250], html=html))
-        db.commit()
+def enqueue(db, to, subject, html, dedupe_s: int = 120):
+    """يضيف رسالة للطابور. نفس (المستلم، العنوان) خلال dedupe_s ثانية لا تُكرَّر (يمنع الضغط المزدوج والإرسال المتكرر)."""
+    if not to:
+        return
+    if dedupe_s and db.query(Outbox.id).filter(Outbox.to_addr == to, Outbox.subject == subject[:250],
+                                                Outbox.created_at > now() - timedelta(seconds=dedupe_s)).first():
+        return
+    db.add(Outbox(to_addr=to, subject=subject[:250], html=html))
+    db.commit()
 
 
 def log(db, kind, severity="info", actor=None, target="", detail="", request=None, ip="", ua="", owner="auto"):

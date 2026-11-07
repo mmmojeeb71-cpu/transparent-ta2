@@ -8,6 +8,7 @@
 الصلاحية الممنوحة تُفوَّض لمن هم أدنى رتبةً وداخل نطاق المانح، ولا يمنح أحد ما لا يملكه."""
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import timedelta
 
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/api/org")
 RANK = {"owner": 100, "admin": 80, "dept_head": 60, "staff": 40, "teacher": 30, "student": 10, "guardian": 5}
 ROLE_AR = {"owner": "مالك المؤسسة", "admin": "مدير المؤسسة", "dept_head": "مدير قسم/وحدة", "staff": "موظف إداري", "teacher": "معلم/مدرّس",
            "student": "طالب", "guardian": "ولي أمر"}
-CREATABLE = ("admin", "dept_head", "staff", "teacher", "student")              # المالك يُنشأ بالاعتماد فقط
+CREATABLE = ("admin", "dept_head", "staff", "teacher", "student", "guardian")              # المالك يُنشأ بالاعتماد فقط
 PERMS = {"users.manage": "إدارة المستخدمين", "units.manage": "إدارة الهيكل", "grants.delegate": "تفويض الصلاحيات",
          "backup.create": "إنشاء نسخة احتياطية", "backup.restore": "استعادة نسخة احتياطية", "reports.export": "تصدير التقارير",
          "students.manage": "إدارة الطلاب", "content.manage": "إدارة المحتوى", "exams.manage": "إدارة الاختبارات", "attendance.manage": "إدارة الحضور",
@@ -127,7 +128,8 @@ def _audit(db, u, kind, target="", detail="", request=None):
 def me(u: User = Depends(org_user), db: Session = Depends(get_db)):
     i = _inst(db, u)
     paths = _scope_paths(db, u)
-    return {"institution": {"id": i.id, "name": i.name, "type": i.type, "country": i.country}, "role": u.inst_role, "role_label": ROLE_AR[u.inst_role],
+    from .branding import get_brand
+    return {"institution": {"id": i.id, "name": i.name, "type": i.type, "country": i.country, "brand": get_brand(i)}, "role": u.inst_role, "role_label": ROLE_AR[u.inst_role],
             "perms": sorted(_my_perms(db, u)), "all_perms": PERMS, "roles": {k: ROLE_AR[k] for k in CREATABLE if RANK[k] < RANK[u.inst_role]},
             "kinds": KIND_AR, "whole": paths is None, "legacy_tools": u.inst_role in ("owner", "admin")}
 
@@ -235,6 +237,15 @@ class UserIn(BaseModel):
     email: str = ""
     username: str = ""
     unit_ids: list[int] = []
+    phone: str = Field(default="", max_length=40)
+    job_title: str = Field(default="", max_length=80)
+    emp_no: str = Field(default="", max_length=30)
+    hired_on: str = Field(default="", max_length=10)
+    gender: str = Field(default="", max_length=8)
+    note: str = Field(default="", max_length=300)
+    perms: list[str] = []                 # صلاحيات إضافية تُمنح عند الإنشاء (ضمن ما يملكه المنشئ)
+    head_unit_ids: list[int] = []         # وحدات يصبح مديرها (للمالك/المدير)
+    send_invite: bool = True              # دعوة بالبريد، أو كلمة سر مؤقتة تُعرض مرة واحدة
 
 
 class UserEdit(BaseModel):
@@ -242,12 +253,19 @@ class UserEdit(BaseModel):
     role: str | None = None
     status: str | None = None
     unit_ids: list[int] | None = None
+    phone: str | None = Field(default=None, max_length=40)
+    job_title: str | None = Field(default=None, max_length=80)
+    emp_no: str | None = Field(default=None, max_length=30)
+    hired_on: str | None = Field(default=None, max_length=10)
+    gender: str | None = Field(default=None, max_length=8)
+    note: str | None = Field(default=None, max_length=300)
 
 
 def _udict2(db, t: User, unit_names: dict, mem: dict):
     return {"id": t.id, "name": t.name, "username": t.username if t.status != "invited" else "", "email": t.email, "role": t.inst_role,
             "role_label": ROLE_AR.get(t.inst_role, t.inst_role), "status": t.status, "last_login": lt(t.last_login) if t.last_login else "",
-            "units": [unit_names.get(i, "") for i in mem.get(t.id, [])], "unit_ids": mem.get(t.id, [])}
+            "units": [unit_names.get(i, "") for i in mem.get(t.id, [])], "unit_ids": mem.get(t.id, []), "phone": t.phone or "", "job_title": t.job_title or "",
+            "emp_no": t.emp_no or "", "hired_on": t.hired_on or "", "gender": t.gender or "", "note": t.note or ""}
 
 
 @router.get("/users")
@@ -302,10 +320,13 @@ def user_create(b: UserIn, request: Request, u: User = Depends(org_user), db: Se
         raise HTTPException(422, "البريد غير صالح")
     uname = b.username.strip().lower()
     temp = ""
-    if email:                                                  # دعوة تفعيل مؤقتة: يختار اسمه وكلمة سره
+    use_invite = bool(email) and b.send_invite
+    if use_invite:                                             # دعوة تفعيل مؤقتة: يختار اسمه وكلمة سره
         uname, status = "inv-" + secrets.token_hex(6), "invited"
         pw = secrets.token_urlsafe(24)
-    else:                                                      # بلا بريد (طلاب عادةً): اسم مستخدم + كلمة سر مؤقتة تُعرض مرة واحدة
+    else:                                                      # بلا دعوة: اسم مستخدم + كلمة سر مؤقتة تُعرض مرة واحدة
+        if not uname and email:
+            uname = (re.sub(r"[^a-z0-9_.]", "", email.split("@")[0])[:20] or "user") + secrets.token_hex(2)
         if not USER_RE.match(uname):
             raise HTTPException(422, "اسم المستخدم: 3–32 حرفاً إنجليزياً صغيراً أو أرقاماً أو _ أو .")
         if username_taken(uname):
@@ -314,17 +335,33 @@ def user_create(b: UserIn, request: Request, u: User = Depends(org_user), db: Se
         status = "active"
     t = User(username=uname, name=b.name.strip(), email=email, role="student" if b.role == "student" else "teacher", kind=ROLE_AR[b.role],
              institution=inst.display_name, institution_id=inst.id, inst_role=b.role, status=status, pw_hash=hash_pw(pw), owner_id=inst_tenant(db, inst),
-             created_ip="")
+             created_ip="", phone=b.phone.strip(), job_title=b.job_title.strip(), emp_no=b.emp_no.strip(), hired_on=b.hired_on.strip(),
+             gender=b.gender.strip(), note=b.note.strip())
     db.add(t)
     db.flush()
     for x in units_:
         db.add(UserUnit(institution_id=inst.id, user_id=t.id, unit_id=x.id, role="member"))
+    # صلاحيات إضافية عند الإنشاء: لا تتجاوز ما يملكه المنشئ، ولا تُفوَّض الأعلى منه
+    mine = _my_perms(db, u)
+    for pm in dict.fromkeys(b.perms):
+        if pm not in PERMS or pm not in mine or pm in ROLE_PERMS.get(b.role, set()):
+            continue
+        if (pm == "grants.delegate" and u.inst_role not in ("owner", "admin")) or (pm == "backup.restore" and u.inst_role != "owner"):
+            continue
+        if b.role == "student":
+            continue
+        targets = [None] if paths is None else [x.id for x in units_]
+        for uid_ in targets:
+            db.add(OrgGrant(institution_id=inst.id, user_id=t.id, perm=pm, unit_id=uid_, granted_by=u.id))
+    if b.head_unit_ids and u.inst_role in ("owner", "admin"):
+        for hu in _check_units(db, u, b.head_unit_ids, paths):
+            _set_head(db, u, hu, t.id)
     db.commit()
-    if email:
+    if use_invite:
         _invite(db, request, inst, t, email, b.role)
     _audit(db, u, "org_user", t.name, f"إنشاء {ROLE_AR[b.role]}", request)
     db.commit()
-    return {"id": t.id, "invited": bool(email), "username": uname if temp else "", "temp_password": temp}
+    return {"id": t.id, "invited": use_invite, "username": uname if temp else "", "temp_password": temp}
 
 
 def inst_tenant(db, inst: Institution) -> int:
@@ -349,6 +386,10 @@ def user_edit(tid: int, b: UserEdit, request: Request, u: User = Depends(org_use
         t.inst_role, t.kind = b.role, ROLE_AR[b.role]
         t.role = "student" if b.role == "student" else "teacher"
         t.token = ""                                          # إنهاء الجلسة الحالية ليُطبَّق الدور الجديد فوراً
+    for f_ in ("phone", "job_title", "emp_no", "hired_on", "gender", "note"):
+        v_ = getattr(b, f_)
+        if v_ is not None:
+            setattr(t, f_, v_.strip())
     if b.status in ("active", "suspended") and t.status != "invited":
         t.status = b.status
         if b.status == "suspended":

@@ -10,7 +10,8 @@ from .. import cache
 from .. import config as C
 from ..mailer import provider
 from ..core import get_db, log, lt, set_setting, setting, super_only
-from ..database import engine
+from ..database import engine, SessionLocal, Setting
+import json
 from ..database import (Attempt, Attendance, Batch, Comment, Event, Grant, LabSession, Link, Material, Outbox, Quiz,
                         Subject, User, now)
 from pathlib import Path
@@ -173,9 +174,126 @@ def backups_run(request: Request, db: Session = Depends(get_db), me=S):
     return {"ok": True}
 
 
+class BkConf(BaseModel):
+    bk_enabled: bool | None = None
+    bk_every: float | None = None
+    bk_daily: int | None = None
+    bk_weekly: int | None = None
+    bk_monthly: int | None = None
+    bk_uploads: bool | None = None
+    bk_hour: int | None = None
+
+
+@router.post("/backups/settings")
+def backups_settings(b: BkConf, request: Request, db: Session = Depends(get_db), me=S):
+    BK.save_conf(db, {k: v for k, v in b.model_dump().items() if v is not None})
+    log(db, "platform_settings", "info", me, "backup", "تعديل جدولة النسخ الاحتياطي", request)
+    return BK.conf(db)
+
+
+class BkRestore(BaseModel):
+    name: str
+    password: str
+    confirm: str
+    uploads: bool = True
+
+
+@router.post("/backups/restore")
+def backups_restore(b: BkRestore, request: Request, db: Session = Depends(get_db), me=S):
+    """استعادة كاملة للنظام من نسخة مسجّلة: تحقق ← نسخة أمان ← استبدال في معاملة واحدة."""
+    from ..database import BackupLog
+    from ..security import verify_pw
+    from ..core import rate
+    rate(f"sysrestore:{me.id}", 3, 3600, "محاولات استعادة كثيرة")
+    if not verify_pw(b.password, me.pw_hash):
+        raise HTTPException(403, "كلمة المرور غير صحيحة")
+    if b.confirm.strip() != "استعادة كاملة":
+        raise HTTPException(400, "اكتب «استعادة كاملة» للتأكيد")
+    row = db.query(BackupLog).filter(BackupLog.name == b.name, BackupLog.ok == 1).first()
+    if not row:
+        raise HTTPException(404, "النسخة غير موجودة")
+    log(db, "system_restore_start", "high", me, b.name, "بدء استعادة كاملة", request)
+    res = BK.restore_full(b.name, b.uploads)
+    try:
+        with SessionLocal() as d2:                                    # قد تكون الجلسة الحالية قد أُبطلت بالاستعادة
+            d2.add(Event(uid=__import__("uuid").uuid4().hex, severity="high", kind="system_restore", actor_id=me.id, actor_name=me.name or me.username,
+                         target=b.name, detail=str(res.get("detail"))[:900], node=C.MODE))
+            d2.commit()
+    except Exception:                                                # noqa: BLE001
+        pass
+    if not res.get("ok"):
+        raise HTTPException(500, res.get("detail", "فشلت الاستعادة"))
+    return res
+
+
+@router.get("/backups/download/{name}")
+def backups_download(name: str, request: Request, db: Session = Depends(get_db), me=S):
+    """تنزيل ملف نسخة (مشفّر) لحفظه خارج الخادم."""
+    from fastapi.responses import FileResponse
+    from starlette.background import BackgroundTask
+    import shutil
+    from ..database import BackupLog
+    if not db.query(BackupLog).filter(BackupLog.name == name, BackupLog.ok == 1).first():
+        raise HTTPException(404, "غير موجودة")
+    try:
+        p = BK.fetch(name)
+    except FileNotFoundError:
+        raise HTTPException(404, "الملف غير موجود في أي وجهة")
+    log(db, "backup_download", "high", me, name, "", request)
+    return FileResponse(p, filename=name, media_type="application/octet-stream", background=BackgroundTask(shutil.rmtree, p.parent, True))
+
+
+@router.get("/backups/policy")
+def backups_policy(db: Session = Depends(get_db), _=S):
+    from .. import tenant_backup as TB
+    from ..database import Institution, TenantBackup
+    ov = []
+    for r in db.query(Setting).filter(Setting.key.like("bk_ov_%")).all():
+        kind, ident = r.key[len("bk_ov_"):].split(":", 1)
+        nm = ""
+        if kind == "user":
+            u = db.get(User, int(ident))
+            nm = (u.name or u.username) if u else "؟"
+        else:
+            i = db.get(Institution, int(ident))
+            nm = i.name if i else "؟"
+        ov.append({"kind": kind, "id": int(ident), "name": nm, "policy": json.loads(r.value or "{}")})
+    agg = db.query(TenantBackup.owner_id, func.count(TenantBackup.id), func.coalesce(func.sum(TenantBackup.size), 0)).filter(
+        TenantBackup.status == "ok").group_by(TenantBackup.owner_id).order_by(func.sum(TenantBackup.size).desc()).limit(30).all()
+    top = []
+    for oid, n, sz in agg:
+        u = db.get(User, oid)
+        top.append({"owner": oid, "name": (u.name or u.username) if u else "؟", "count": n, "size": int(sz or 0)})
+    return {"user": TB.policy(db, "user", None), "inst": TB.policy(db, "inst", None), "overrides": ov, "top": top, "defaults": TB.POL_DEF}
+
+
+class PolIn(BaseModel):
+    kind: str
+    ident: int | None = None
+    policy: dict | None = None
+
+
+@router.post("/backups/policy")
+def backups_policy_set(b: PolIn, request: Request, db: Session = Depends(get_db), me=S):
+    """يضبط السياسة العامة (ident فارغ) أو استثناءً لمعيد/مؤسسة؛ policy=null يزيل الاستثناء."""
+    from .. import tenant_backup as TB
+    if b.kind not in ("user", "inst"):
+        raise HTTPException(400, "نوع غير صحيح")
+    if b.ident is None:
+        TB._setj(db, f"bk_pol_{b.kind}", TB.clean_policy(b.policy or {}))
+    else:
+        if b.kind == "user" and not db.get(User, b.ident):
+            raise HTTPException(404, "الحساب غير موجود")
+        TB._setj(db, f"bk_ov_{b.kind}:{b.ident}", TB.clean_policy(b.policy) if b.policy else None)
+    log(db, "platform_settings", "info", me, "backup_policy", f"{b.kind}:{b.ident}", request)
+    return {"ok": True}
+
+
 @router.get("/system")
 def system(db: Session = Depends(get_db), _=S):
     """حالة البنية: قاعدة البيانات، الكاش، العامل، الاتصالات."""
     pool = getattr(engine.pool, "status", lambda: "")()
-    return {"db": engine.dialect.name, "pool": pool, "cache": cache.backend(), "worker": C.RUN_WORKER,
+    from ..main import SLOW
+    slow = sorted(([k, v[0], round(v[1] / v[0]), round(v[2])] for k, v in SLOW.items()), key=lambda x: -x[1] * x[2])[:15]
+    return {"slow": slow, "db": engine.dialect.name, "pool": pool, "cache": cache.backend(), "worker": C.RUN_WORKER,
             "version": C.VERSION, "mode": C.MODE, "warnings": C.warnings()}

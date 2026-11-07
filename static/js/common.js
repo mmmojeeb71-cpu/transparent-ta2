@@ -8,6 +8,7 @@ const ltr = s => `<span class="ltr">${esc(s)}</span>`;
 
 /* ───── أيقونات SVG (sprite) ───── */
 const ICONS = {
+  back: 'M9 6l6 6-6 6',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   users: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
   check: 'M20 6L9 17l-5-5',
@@ -187,6 +188,7 @@ function shell({ items, foot = '', who = '', status = true }) {
    ${status ? `<div class="nav-status"><p class="nav-h" id="sth">حالة النظام الآن</p><ul class="st-list" aria-labelledby="sth">${STATUS_ROWS.map(([k, t]) => `<li class="st" data-k="${k}" data-s=""><span class="dot" aria-hidden="true"></span><span class="st-k">${t}</span><span class="st-v">—</span></li>`).join('')}</ul></div>` : ''}
    <div class="nav-foot">${who ? `<p class="who">${who}</p>` : ''}${foot}<a href="/support" class="nav-item" data-tip="الدعم والإشعارات">${ic('bell')}<span class="nav-label">الدعم والإشعارات</span></a><button type="button" class="nav-item" data-a="theme" data-tip="الوضع الفاتح/الداكن" aria-pressed="false">${ic('sun')}<span class="nav-label">تبديل المظهر</span></button><button type="button" class="nav-item" data-a="logout" data-tip="تسجيل الخروج">${ic('out')}<span class="nav-label">خروج</span></button></div>`;
   document.body.prepend(nav);
+  addBack();
   const sk = document.createElement('a'); sk.className = 'skip'; sk.href = '#view'; sk.textContent = 'تخطي إلى المحتوى'; document.body.prepend(sk);
   ACT.more = () => {
     const d = modal(`<div class="sheet-list">${items.map(i => `<${i.href ? 'a href="' + esc(i.href) + '"' : 'button type="button" data-a="nav" data-sheet="1"'} class="nav-item" data-id="${i.id}">${ic(i.i)}<span class="nav-label">${esc(i.t)}</span></${i.href ? 'a' : 'button'}>`).join('')}<button type="button" class="nav-item" data-a="theme">${ic('sun')}<span class="nav-label">تبديل المظهر</span></button><button type="button" class="nav-item" data-a="logout">${ic('out')}<span class="nav-label">خروج</span></button></div>`, { title: 'القائمة' });
@@ -194,7 +196,21 @@ function shell({ items, foot = '', who = '', status = true }) {
   };
   return nav;
 }
-function setActive(id) { $$('.nav-item[data-id]').forEach(b => { if (b.dataset.id === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+function setActive(id) {
+  if (window.__cur === undefined) { window.__first = id; window.__cur = id; try { history.replaceState({ t: id }, '', '#' + id); } catch (e) {} }
+  else if (id !== window.__cur) { window.__cur = id; if (!window.__pop) { try { history.pushState({ t: id }, '', '#' + id); } catch (e) {} } }
+  syncBack();
+  $$('.nav-item[data-id]').forEach(b => { if (b.dataset.id === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+/* ── زر الرجوع خطوة للخلف (يتتبع تنقل التبويبات أيضاً) ── */
+function addBack() {
+  const v = document.getElementById('view'); if (!v || document.getElementById('backbtn')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'backbtn'; b.className = 'btn sm back-btn'; b.dataset.a = 'back'; b.hidden = true;
+  b.innerHTML = ic('back') + '<span>رجوع</span>'; b.setAttribute('aria-label', 'رجوع خطوة للخلف');
+  v.parentNode.insertBefore(b, v);
+  window.addEventListener('popstate', () => { const id = location.hash.slice(1) || window.__first; if (id && ACT.nav) { window.__pop = true; try { ACT.nav({ id }); } finally { setTimeout(() => { window.__pop = false; }, 0); } } });
+}
+function syncBack() { const b = document.getElementById('backbtn'); if (b) b.hidden = !(window.__cur && window.__cur !== window.__first) && history.length < 2; }
+ACT.back = () => { if (window.__cur && window.__cur !== window.__first || history.length > 1) history.back(); else location.href = '/'; };
 function setStatus(k, text, s) { const r = $(`.st[data-k="${k}"]`); if (!r) return; r.dataset.s = s || ''; const v = $('.st-v', r); if (v.textContent !== text) v.textContent = text; r.title = r.querySelector('.st-k').textContent + ': ' + text; }
 const SKEL = '<div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>';
 
@@ -202,4 +218,52 @@ const SKEL = '<div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>';
 function every(fn, ms, bag) {
   const id = setInterval(() => { if (!document.hidden) fn(); }, ms + Math.floor(Math.random() * 400));
   if (bag) bag.push(id); return id;
+}
+
+/* ── فتح الروابط داخل المنصة مع خيار الفتح الخارجي ──
+   المواقع التي تمنع العرض داخل صفحات أخرى (Discord وواتساب وتيليغرام وفيسبوك…) لا تُحمَّل في إطار؛ تظهر لها بطاقة بزر فتح خارجي.
+   الإطار معزول (sandbox) وبلا مرجع (no-referrer)، ولا يُحمَّل أي رابط من أصل المنصة نفسه. وروابط غير http(s) تُرفض. */
+const NOFRAME = /(^|\.)(discord\.com|discord\.gg|discordapp\.com|whatsapp\.com|wa\.me|t\.me|telegram\.me|telegram\.org|facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|linkedin\.com|github\.com|zoom\.us|meet\.google\.com|teams\.microsoft\.com|tiktok\.com|snapchat\.com)$/i;
+function safeUrl(u) { try { const x = new URL(String(u || ''), location.href); return /^https?:$/.test(x.protocol) ? x : null; } catch (e) { return null; } }
+function embedUrl(x) {
+  const h = x.hostname.replace(/^www\./, '');
+  if (h === 'youtu.be' && x.pathname.length > 1) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(x.pathname.slice(1));
+  if (/(^|\.)youtube\.com$/.test(h) && x.pathname === '/watch' && x.searchParams.get('v')) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(x.searchParams.get('v'));
+  return x.href;
+}
+function openLink(url, title) {
+  const x = safeUrl(url);
+  if (!x) return toast('رابط غير صالح', true);
+  const host = x.hostname.replace(/^www\./, ''), same = x.origin === location.origin, blocked = NOFRAME.test(host) || same;
+  const ext = `<a class="btn pri" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer">فتح خارجياً</a>`;
+  const body = blocked
+    ? `<p>هذا الموقع (<b class="ltr">${esc(host)}</b>) لا يسمح بعرضه داخل صفحات أخرى لأسباب أمنية، لذلك يُفتح في نافذة خارجية.</p><p class="mt-3">${ext}</p>`
+    : `<div class="row between"><span class="muted ltr">${esc(host)}</span><span class="row">${ext}<button type="button" class="btn sm" data-a="olcopy" data-u="${esc(x.href)}">نسخ الرابط</button></span></div>
+       <iframe class="linkframe mt-3" title="${esc(title || host)}" src="${esc(embedUrl(x))}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" referrerpolicy="no-referrer" loading="lazy" allowfullscreen></iframe>
+       <p class="muted mt-2">إن ظهر الإطار فارغاً فالموقع يمنع العرض داخل المنصة؛ استخدم «فتح خارجياً».</p>`;
+  const m = modal(body, { title: title || host });
+  m.classList.add('wide');
+  return m;
+}
+ACT.olink = d => openLink(d.u, d.t);
+ACT.olcopy = d => { try { navigator.clipboard.writeText(d.u); toast('تم النسخ'); } catch (e) { toast('تعذّر النسخ', true); } };
+
+
+/* ── هوية المؤسسة وطباعة التقارير بترويسة المؤسسة ── */
+function applyBrand(b) {
+  if (!b) return;
+  const nb = document.querySelector('.nav-brand');
+  if (nb && (b.logo || b.name)) nb.innerHTML = (b.logo ? `<img class="brand-logo" src="${esc(b.logo)}" alt="شعار ${esc(b.name)}">` : '') + `<div><b>${esc(b.name)}</b><small>${esc(b.tagline || 'Transparent TA')}</small></div>`;
+  if (/^#[0-9a-fA-F]{6}$/.test(b.color || '')) { document.documentElement.style.setProperty('--brand', b.color); document.documentElement.dataset.instBrand = '1'; }
+}
+function printDoc(title, html, b) {
+  b = b || {}; $('#pr') && $('#pr').remove();
+  const d = document.createElement('div'); d.id = 'pr'; d.className = 'print-sheet';
+  const head = (b.show_banner && b.banner) ? `<img class="pr-banner" src="${esc(b.banner)}" alt="">` : '';
+  d.innerHTML = `<header class="pr-head">${head}<div class="pr-id">${b.show_logo !== 0 && b.logo ? `<img class="pr-logo" src="${esc(b.logo)}" alt="">` : ''}<div><h1>${esc(b.name || '')}</h1><p>${esc([b.city, b.country].filter(Boolean).join(' — '))}${b.phone ? ' · ' + esc(b.phone) : ''}${b.email ? ' · ' + esc(b.email) : ''}</p></div></div><h2>${esc(title)}</h2><p class="pr-date">${new Date().toLocaleDateString('ar')}</p></header><div class="pr-body">${html}</div><footer class="pr-foot">${esc(b.print_footer || '')}</footer>`;
+  document.body.appendChild(d); document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); d.remove(); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  const imgs = Array.from(d.querySelectorAll('img')).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }));
+  Promise.all(imgs).then(() => setTimeout(() => window.print(), 100));
 }

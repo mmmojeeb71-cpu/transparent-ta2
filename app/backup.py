@@ -41,6 +41,17 @@ def _key(passphrase: str, salt: bytes) -> bytes:
     return Scrypt(salt=salt, length=32, n=2 ** 15, r=8, p=1).derive(passphrase.encode())
 
 
+_BOOT = time.time()
+
+
+def polite():
+    """يخفّض أولوية الخيط الحالي (Linux) كي لا تبطّئ النسخ الاحتياطية خدمة المستخدمين."""
+    try:
+        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 15)
+    except Exception:                                                # noqa: BLE001
+        pass
+
+
 def _pass() -> str:
     return C.BACKUP_PASSPHRASE or ("derived:" + C.APP_SECRET)
 
@@ -121,6 +132,8 @@ def dump_tables(outdir: Path) -> dict:
                 for row in con.execution_options(stream_results=True).execute(select(t)):
                     g.write(json.dumps({k: _ser(v) for k, v in row._mapping.items()}, ensure_ascii=False) + "\n")
                     n += 1
+                    if n % 400 == 0:
+                        time.sleep(0.003)                           # يترك الـGIL لخدمة الطلبات
             counts[t.name] = n
     return counts
 
@@ -223,30 +236,35 @@ def fetch(name: str, dest_name: str | None = None) -> Path:
 
 
 # ───────────────────────── التنفيذ
-def _kind(manual: bool) -> str:
+def _kind(manual) -> str:
+    if manual in ("safety", "manual"):
+        return manual
     if manual:
         return "manual"
     d = datetime.utcnow()
     return "monthly" if d.day == 1 else ("weekly" if d.weekday() == 6 else "daily")
 
 
-def run_backup(manual: bool = False) -> dict:
+def run_backup(manual=False) -> dict:
     """ينشئ نسخة كاملة ويرفعها لكل الوجهات ثم يتحقق منها ويدوّر القديم. آمن للاستدعاء من عدة خوادم (قفل موزّع)."""
     if not cache.lock("backup", 3 * 3600):
         return {"ok": False, "detail": "نسخة قيد التنفيذ في خادم آخر"}
     _state["running"] = True
+    polite()
+    with SessionLocal() as _d:
+        inc_up = conf(_d)["bk_uploads"] == "1"
     work = Path(tempfile.mkdtemp(prefix="ttabak_"))
     log = BackupLog(kind=_kind(manual), at=now(), ok=0)
     try:
         counts = dump_tables(work)
         manifest = {"version": C.VERSION, "created": datetime.utcnow().isoformat(), "mode": C.MODE,
-                    "db": engine.dialect.name, "tables": counts, "uploads": bool(C.BACKUP_INCLUDE_UPLOADS)}
+                    "db": engine.dialect.name, "tables": counts, "uploads": bool(inc_up)}
         (work / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         tar_path = work / "bundle.tar.gz"
         with tarfile.open(tar_path, "w:gz", compresslevel=6) as tf:
             tf.add(work / "manifest.json", "manifest.json")
             tf.add(work / "tables", "tables")
-            if C.BACKUP_INCLUDE_UPLOADS and C.UPLOAD_DIR.exists():
+            if inc_up and C.UPLOAD_DIR.exists():
                 tf.add(C.UPLOAD_DIR, "uploads")
         stamp = datetime.utcnow().strftime("%Y%m%d-%H%M%S")
         name = f"tta-{C.MODE}-{log.kind}-{stamp}.ttabak"
@@ -304,7 +322,8 @@ def verify_file(path: Path, expect: dict | None = None, passphrase: str | None =
 
 def rotate(db):
     """يحتفظ بآخر N من كل نوع (يومي/أسبوعي/شهري) ويحذف الباقي من كل الوجهات. اليدوية: آخر 5."""
-    keep = {"daily": C.BACKUP_KEEP_DAILY, "weekly": C.BACKUP_KEEP_WEEKLY, "monthly": C.BACKUP_KEEP_MONTHLY, "manual": 5}
+    c = conf(db)
+    keep = {"daily": int(float(c["bk_daily"])), "weekly": int(float(c["bk_weekly"])), "monthly": int(float(c["bk_monthly"])), "manual": 5, "safety": 3}
     dests = destinations()
     for kind, n in keep.items():
         rows = db.query(BackupLog).filter(BackupLog.kind == kind, BackupLog.ok == 1, BackupLog.name != "").order_by(BackupLog.id.desc()).all()
@@ -316,18 +335,71 @@ def rotate(db):
     db.commit()
 
 
+# ───────────────────────── إعدادات تتحكم بها الإدارة العامة (تُخزَّن في settings وتتغلب على متغيرات البيئة)
+SK = {"bk_enabled": "1" if C.BACKUP_ENABLED else "0", "bk_every": str(C.BACKUP_EVERY_HOURS), "bk_daily": str(C.BACKUP_KEEP_DAILY),
+      "bk_weekly": str(C.BACKUP_KEEP_WEEKLY), "bk_monthly": str(C.BACKUP_KEEP_MONTHLY), "bk_uploads": "1" if C.BACKUP_INCLUDE_UPLOADS else "0",
+      "bk_hour": "2"}                                             # bk_hour: ساعة UTC المفضّلة للتشغيل (-1 = أي وقت)
+
+
+def conf(db) -> dict:
+    from .database import Setting
+    out = {}
+    for k, d in SK.items():
+        r = db.get(Setting, k)
+        out[k] = r.value if r is not None else d
+    return out
+
+
+def _num(v, d, lo, hi):
+    try:
+        return min(hi, max(lo, float(v)))
+    except (TypeError, ValueError):
+        return d
+
+
+def save_conf(db, data: dict):
+    from .database import Setting
+    lim = {"bk_every": (0.25, 720), "bk_daily": (1, 60), "bk_weekly": (0, 52), "bk_monthly": (0, 36), "bk_hour": (-1, 23)}
+    for k in SK:
+        if k not in data:
+            continue
+        v = data[k]
+        if k in ("bk_enabled", "bk_uploads"):
+            v = "1" if v in (1, True, "1", "true") else "0"
+        else:
+            v = str(_num(v, float(SK[k]), *lim[k]))
+        r = db.get(Setting, k)
+        if r:
+            r.value = v
+        else:
+            db.add(Setting(key=k, value=v))
+    db.commit()
+
+
 def due() -> bool:
-    if not C.BACKUP_ENABLED or _state["running"]:
+    if _state["running"]:
         return False
+    if time.time() - _BOOT < 600:
+        return False                                                  # لا نبدأ نسخة ثقيلة أثناء إقلاع الخادم
     with SessionLocal() as db:
-        last = db.query(func.max(BackupLog.at)).filter(BackupLog.kind != "manual").scalar()
-    return last is None or (now() - last).total_seconds() >= C.BACKUP_EVERY_HOURS * 3600
+        c = conf(db)
+        if c["bk_enabled"] != "1":
+            return False
+        last = db.query(func.max(BackupLog.at)).filter(BackupLog.kind.in_(("daily", "weekly", "monthly"))).scalar()
+    every = float(c["bk_every"]) * 3600
+    hr = int(float(c["bk_hour"]))
+    if last is not None and (now() - last).total_seconds() < every:
+        return False
+    if hr >= 0 and last is not None and datetime.utcnow().hour != hr and (now() - last).total_seconds() < every * 2:
+        return False                                              # انتظر الساعة المفضلة (إلا إن تأخرت أكثر من ضعف الفترة)
+    return True
 
 
 def status(db) -> dict:
     rows = db.query(BackupLog).order_by(BackupLog.id.desc()).limit(30).all()
     last_ok = next((r for r in rows if r.ok), None)
-    return {"enabled": C.BACKUP_ENABLED, "running": _state["running"], "every_hours": C.BACKUP_EVERY_HOURS,
+    c = conf(db)
+    return {"enabled": c["bk_enabled"] == "1", "running": _state["running"], "every_hours": float(c["bk_every"]), "conf": c,
             "destinations": [{"name": d["name"], "type": d["type"]} for d in destinations()],
             "encrypted_with": "BACKUP_PASSPHRASE" if C.BACKUP_PASSPHRASE else "APP_SECRET (غير مستحسن)",
             "last_ok": last_ok.at.isoformat() if last_ok else None,
@@ -339,3 +411,77 @@ def status(db) -> dict:
 
 def run_async(manual=True):
     threading.Thread(target=run_backup, args=(manual,), daemon=True, name="tta-backup").start()
+
+
+# ───────────────────────── الاستعادة الكاملة من الواجهة (مدير النظام فقط)
+KEEP_TABLES = {"backup_log", "schema_migrations", "webhook_events"}      # سجلات تشغيلية لا تُستبدل بالاستعادة
+
+
+def restore_full(name: str, restore_uploads: bool = True) -> dict:
+    """يستعيد النظام كله من نسخة موجودة. الأمان:
+      1) يفك التشفير ويتحقق من النسخة في قاعدة SQLite مؤقتة أولاً (إن فشل لا يُلمس شيء)،
+      2) يأخذ «نسخة أمان» من الحالة الحالية قبل أي تغيير،
+      3) يستبدل البيانات داخل معاملة واحدة: إن فشل أي إدخال تُلغى المعاملة كلها وتبقى البيانات كما كانت،
+      4) لا يمسّ backup_log وschema_migrations."""
+    if not cache.lock("backup", 3 * 3600):
+        return {"ok": False, "detail": "نسخة/استعادة قيد التنفيذ"}
+    cache.unlock("backup")                                           # نتحقق فقط؛ run_backup يأخذ القفل بنفسه
+    src = fetch(name)
+    tmp = Path(tempfile.mkdtemp(prefix="ttarest_"))
+    try:
+        if not verify_file(src):
+            return {"ok": False, "detail": "فشل التحقق من النسخة (تالفة أو عبارة سر مختلفة) — لم يتغير شيء"}
+        safety = run_backup("safety")
+        if not safety.get("ok"):
+            return {"ok": False, "detail": "تعذّر أخذ نسخة أمان قبل الاستعادة — أُلغيت العملية: " + str(safety.get("detail"))}
+        dec = tmp / "d.tar.gz"
+        decrypt_file(src, dec)
+        with tarfile.open(dec, "r:gz") as tf:
+            tf.extractall(tmp / "x", filter="data")
+        man = json.loads((tmp / "x" / "manifest.json").read_text(encoding="utf-8"))
+        if not cache.lock("backup", 3600):
+            return {"ok": False, "detail": "نسخة قيد التنفيذ"}
+        _state["running"] = True
+        try:
+            got = {}
+            with engine.begin() as con:                              # معاملة واحدة
+                tables = [t for t in Base.metadata.sorted_tables if t.name not in KEEP_TABLES]
+                for t in reversed(tables):
+                    con.execute(t.delete())
+                for t in tables:
+                    p = tmp / "x" / "tables" / f"{t.name}.jsonl.gz"
+                    if not p.exists():
+                        continue
+                    cols = {c.name for c in t.columns}
+                    batch, n = [], 0
+                    with gzip.open(p, "rt", encoding="utf-8") as g:
+                        for line in g:
+                            batch.append({k: _de(v) for k, v in json.loads(line).items() if k in cols})
+                            n += 1
+                            if len(batch) >= 1000:
+                                con.execute(t.insert(), batch)
+                                batch = []
+                    if batch:
+                        con.execute(t.insert(), batch)
+                    got[t.name] = n
+                if engine.dialect.name == "postgresql":
+                    for t in tables:
+                        pk = [c for c in t.primary_key.columns if c.type.python_type is int]
+                        if len(pk) == 1:
+                            con.execute(text(f"SELECT setval(pg_get_serial_sequence('{t.name}','{pk[0].name}'), COALESCE((SELECT MAX({pk[0].name}) FROM {t.name}),1))"))
+                bad = {t: (n, got.get(t, 0)) for t, n in man["tables"].items() if t not in KEEP_TABLES and got.get(t, 0) != n}
+                if bad:
+                    raise RuntimeError("عدم تطابق الأعداد: " + str(list(bad.items())[:3]))
+            up = False
+            if restore_uploads and (tmp / "x" / "uploads").exists():
+                shutil.copytree(tmp / "x" / "uploads", C.UPLOAD_DIR, dirs_exist_ok=True)
+                up = True
+        finally:
+            _state["running"] = False
+            cache.unlock("backup")
+        return {"ok": True, "rows": sum(got.values()), "uploads": up, "safety": safety.get("name"), "detail": "تمت الاستعادة"}
+    except Exception as e:                                           # noqa: BLE001
+        return {"ok": False, "detail": ("فشلت الاستعادة وبقيت البيانات كما كانت: " + str(e))[:300]}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(src.parent, ignore_errors=True)

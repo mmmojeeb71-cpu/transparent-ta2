@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from . import catalog
 from .core import get_db, lt
 from .database import AcademicTerm, OrgUnit, QuranLog, User, UserUnit
 from .org import KIND_AR, TREE, _audit, _in_scope, _inst, _need, _scope_paths, _unit, org_user
@@ -15,52 +16,40 @@ from .org import KIND_AR, TREE, _audit, _in_scope, _inst, _need, _scope_paths, _
 router = APIRouter(prefix="/api/org")
 
 AR_ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"]
-MAX_SEED = 800
+MAX_SEED = 1500
 
 
-# ───────── قوالب
-def _school(tpl: str, sections: int, split_secondary: bool):
-    if tpl == "yemen":
-        stages = [("التعليم الأساسي", [f"الصف {AR_ORD[i]} الأساسي" for i in range(9)]),
-                  ("المرحلة الثانوية", [f"الصف {AR_ORD[i]} الثانوي" for i in range(3)])]
-    elif tpl == "p6m3s3":
-        stages = [("المرحلة الابتدائية", [f"الصف {AR_ORD[i]} الابتدائي" for i in range(6)]),
-                  ("المرحلة المتوسطة", [f"الصف {AR_ORD[i]} المتوسط" for i in range(3)]),
-                  ("المرحلة الثانوية", [f"الصف {AR_ORD[i]} الثانوي" for i in range(3)])]
-    else:
-        raise HTTPException(422, "قالب غير معروف")
-    out = []
-    for sname, grades in stages:
-        gl = []
-        for gi, g in enumerate(grades):
-            secs = ["شعبة " + x for x in "أبجدهوزحطي"[:sections]]
-            if split_secondary and sname.endswith("الثانوية") and gi >= 1:
-                secs = ["علمي", "أدبي"]
-            gl.append((g, secs))
-        out.append((sname, gl))
-    return out
-
-
-UNI = {
-    "medicine": ("كلية الطب والعلوم الصحية", 6, {"قسم الطب البشري": ["الطب العام"], "قسم طب الأسنان": ["طب الأسنان"], "قسم الصيدلة": ["الصيدلة"],
-                                                  "قسم التمريض": ["التمريض"], "قسم المختبرات الطبية": ["المختبرات الطبية"]}),
-    "engineering": ("كلية الهندسة", 5, {"قسم الهندسة المدنية": ["الهندسة المدنية"], "قسم الهندسة المعمارية": ["الهندسة المعمارية"],
-                                         "قسم الهندسة الكهربائية": ["هندسة القوى", "هندسة الاتصالات"], "قسم الهندسة الميكانيكية": ["الهندسة الميكانيكية"]}),
-    "computer": ("كلية الحاسوب وتقنية المعلومات", 4, {"قسم علوم الحاسوب": ["علوم الحاسوب"], "قسم نظم المعلومات": ["نظم المعلومات"], "قسم هندسة البرمجيات": ["هندسة البرمجيات"]}),
-    "education": ("كلية التربية", 4, {"قسم العلوم التربوية": ["تربية عامة"], "قسم اللغات": ["اللغة العربية", "اللغة الإنجليزية"], "قسم العلوم": ["الرياضيات", "الفيزياء", "الكيمياء", "الأحياء"]}),
-    "commerce": ("كلية العلوم الإدارية والتجارة", 4, {"قسم المحاسبة": ["المحاسبة"], "قسم إدارة الأعمال": ["إدارة الأعمال"], "قسم الاقتصاد": ["الاقتصاد"]}),
-    "sharia": ("كلية الشريعة والقانون", 4, {"قسم الشريعة": ["الشريعة الإسلامية"], "قسم القانون": ["القانون"]}),
-    "arts": ("كلية الآداب", 4, {"قسم اللغة العربية": ["اللغة العربية وآدابها"], "قسم التاريخ": ["التاريخ"], "قسم الإعلام": ["الإعلام"]}),
-    "science": ("كلية العلوم", 4, {"قسم الرياضيات": ["الرياضيات"], "قسم الفيزياء": ["الفيزياء"], "قسم الكيمياء": ["الكيمياء"], "قسم الأحياء": ["الأحياء"]}),
-}
-QURAN_TRACKS = ["مسار الحفظ", "مسار المراجعة", "مسار التلقين والتجويد"]
-
-
+# ───────── قوالب (الكتالوج في catalog.py)
 class SeedIn(BaseModel):
-    template: str                                   # yemen | p6m3s3 | uni:<key> | quran
-    sections: int = Field(default=0, ge=0, le=10)   # عدد الشُّعب لكل صف (مدرسة)
-    split_secondary: bool = False                   # علمي/أدبي للثاني والثالث الثانوي (قالب اليمن)
-    levels: int = Field(default=0, ge=0, le=8)      # تجاوز عدد المستويات (جامعة)
+    template: str                                   # معرّف القالب من /seed/templates
+    sections: int = Field(default=0, ge=0, le=10)   # شُعب لكل صف (مدرسة) / مجموعات لكل دفعة (معهد)
+    split_secondary: bool = False                   # تفريع الثانوي: علمي/أدبي أو ما يقابله في النظام
+    kg: bool = False                                # إضافة رياض الأطفال
+    levels: int = Field(default=0, ge=0, le=8)      # تجاوز عدد سنوات الدراسة (جامعة)
+    level_style: str = "levels"                     # levels | years | semesters | us
+    cohort: str = Field(default="", max_length=80)  # اسم الدفعة (معهد)
+    pick: list[str] | None = None                   # مفاتيح العناصر المختارة (None = الكل)؛ تُضاف آباؤها تلقائياً
+    parent_id: int | None = None                    # إنشاء تحت وحدة موجودة بدل الجذر
+
+
+def _opts(b: SeedIn) -> dict:
+    return {"sections": b.sections, "split": b.split_secondary, "kg": b.kg, "levels": b.levels,
+            "level_style": b.level_style if b.level_style in ("levels", "years", "semesters", "us") else "levels", "cohort": b.cohort.strip()}
+
+
+def _tree(inst, b: SeedIn):
+    try:
+        return catalog.build(inst.type, b.template, _opts(b))
+    except KeyError:
+        raise HTTPException(422, "القالب لا يناسب نوع المؤسسة")
+
+
+def _target(db, u, b: SeedIn, inst):
+    paths = _scope_paths(db, u)
+    parent = _unit(db, u, b.parent_id, paths) if b.parent_id else None
+    if parent is None and paths is not None:
+        raise HTTPException(403, "الإنشاء عند الجذر للمالك والمدير فقط")
+    return parent
 
 
 def _add(db, u, cache: dict, kind: str, name: str, parent: OrgUnit | None, counter: list) -> OrgUnit:
@@ -69,7 +58,7 @@ def _add(db, u, cache: dict, kind: str, name: str, parent: OrgUnit | None, count
         return cache[key]
     counter[0] += 1
     if counter[0] > MAX_SEED:
-        raise HTTPException(422, "حجم القالب كبير؛ قلّل الخيارات")
+        raise HTTPException(422, "حجم القالب كبير؛ اختر عناصر أقل")
     x = OrgUnit(institution_id=u.institution_id, kind=kind, name=name, parent_id=parent.id if parent else None, created_by=u.id)
     db.add(x)
     db.flush()
@@ -78,45 +67,59 @@ def _add(db, u, cache: dict, kind: str, name: str, parent: OrgUnit | None, count
     return x
 
 
+@router.post("/seed/preview")
+def seed_preview(b: SeedIn, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """يعرض شجرة القالب لاختيار ما يُنشأ، مع تعليم الموجود مسبقاً."""
+    _need(db, u, "units.manage")
+    inst = _inst(db, u)
+    parent = _target(db, u, b, inst)
+    flat = catalog.flatten(_tree(inst, b))
+    roots_ok = TREE.get(inst.type, {}).get(parent.kind if parent else None, [])
+    if flat and flat[0]["kind"] not in roots_ok:
+        raise HTTPException(422, "هذا القالب لا يُضاف تحت هذه الوحدة. اختر مستوى مناسباً (أو الجذر)")
+    have = {(x.parent_id, x.name): x.id for x in db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.status == "active")}
+    ids: dict = {}
+    for f in flat:
+        pid = (ids.get(f["p"]) if f["p"] is not None else (parent.id if parent else None))
+        ids[f["k"]] = have.get((pid, f["name"])) if pid is not None or f["p"] is None else None
+        f["exists"] = ids[f["k"]] is not None
+        f["label"] = KIND_AR.get(f["kind"], f["kind"])
+    return {"nodes": flat, "total": len(flat), "new": sum(1 for f in flat if not f["exists"])}
+
+
 @router.post("/seed")
 def seed(b: SeedIn, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
     if u.inst_role not in ("owner", "admin"):
         raise HTTPException(403, "للمالك والمدير فقط")
     _need(db, u, "units.manage")
     inst = _inst(db, u)
+    parent = _target(db, u, b, inst)
+    flat = catalog.flatten(_tree(inst, b))
+    roots_ok = TREE.get(inst.type, {}).get(parent.kind if parent else None, [])
+    if flat and flat[0]["kind"] not in roots_ok:
+        raise HTTPException(422, "هذا القالب لا يُضاف تحت هذه الوحدة")
+    keep = None
+    if b.pick is not None:
+        keep = set()
+        for k in b.pick:
+            parts = k.split(".")
+            for i in range(1, len(parts) + 1):                 # الآباء تُضاف تلقائياً مع العنصر المختار
+                keep.add(".".join(parts[:i]))
+        if not keep:
+            raise HTTPException(422, "اختر عنصراً واحداً على الأقل")
     cache = {(x.parent_id, x.name): x for x in db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.status == "active")}
-    cnt = [0]
-    t = b.template
-    _units_before = len(cache)
-    if inst.type == "school" and t in ("yemen", "p6m3s3"):
-        for sname, grades in _school(t, b.sections, b.split_secondary):
-            st = _add(db, u, cache, "stage", sname, None, cnt)
-            for g, secs in grades:
-                gr = _add(db, u, cache, "grade", g, st, cnt)
-                for sc in secs:
-                    _add(db, u, cache, "section", sc, gr, cnt)
-    elif inst.type in ("university", "college") and t.startswith("uni:"):
-        key = t[4:]
-        if key not in UNI:
-            raise HTTPException(422, "كلية غير معروفة")
-        fname, years, depts = UNI[key]
-        years = b.levels or years
-        parent = _add(db, u, cache, "faculty", fname, None, cnt) if inst.type == "university" else None
-        for dname, specs in depts.items():
-            d = _add(db, u, cache, "department", dname, parent, cnt)
-            for sp in specs:
-                s_ = _add(db, u, cache, "specialization", sp, d, cnt)
-                for lv in range(years):
-                    _add(db, u, cache, "level", f"المستوى {AR_ORD[lv]}", s_, cnt)
-    elif inst.type == "quran" and t == "quran":
-        for tr in QURAN_TRACKS:
-            _add(db, u, cache, "track", tr, None, cnt)
-    else:
-        raise HTTPException(422, "القالب لا يناسب نوع المؤسسة")
+    cnt, made = [0], {}
+    for f in flat:
+        if keep is not None and f["k"] not in keep:
+            continue
+        par = made.get(f["p"]) if f["p"] is not None else parent
+        if f["p"] is not None and par is None:
+            continue
+        made[f["k"]] = _add(db, u, cache, f["kind"], f["name"], par, cnt)
     from .billing import check_limit
     check_limit(db, u, "units", cnt[0])                 # يُرفض القالب كله إن تجاوز حد الباقة (لم يُحفظ شيء بعد)
     db.commit()
-    _audit(db, u, "org_unit", t, f"قالب هيكل: أُنشئ {cnt[0]} عنصراً", request)
+    _audit(db, u, "org_unit", b.template, f"قالب هيكل: أُنشئ {cnt[0]} عنصراً" + (" (مختار)" if keep is not None else ""), request)
     db.commit()
     return {"created": cnt[0]}
 
@@ -124,13 +127,57 @@ def seed(b: SeedIn, request: Request, u: User = Depends(org_user), db: Session =
 @router.get("/seed/templates")
 def templates(u: User = Depends(org_user), db: Session = Depends(get_db)):
     t = _inst(db, u).type
-    if t == "school":
-        return {"rows": [{"id": "yemen", "label": "اليمن: التعليم الأساسي (1–9) + الثانوية (1–3)"}, {"id": "p6m3s3", "label": "ابتدائي 6 + متوسط 3 + ثانوي 3"}], "school": True}
-    if t in ("university", "college"):
-        return {"rows": [{"id": "uni:" + k, "label": v[0]} for k, v in UNI.items()], "school": False}
-    if t == "quran":
-        return {"rows": [{"id": "quran", "label": "مسارات: حفظ / مراجعة / تلقين وتجويد"}], "school": False}
-    return {"rows": [], "school": False}
+    return {"rows": catalog.list_templates(t), "type": t, "school": t == "school", "uni": t in ("university", "college"), "institute": t == "institute"}
+
+
+class CloneIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    parent_id: int | None = None              # None = نفس أب المصدر
+    to_root: bool = False
+    with_children: bool = True
+
+
+@router.post("/units/{uid}/clone")
+def clone(uid: int, b: CloneIn, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """نسخ وحدة (وفروعها) كهيكل جديد للتعديل عليه: عام دراسي جديد، كلية مشابهة، صف بشعب مثله…  لا تُنسخ العضويات."""
+    _need(db, u, "units.manage")
+    paths = _scope_paths(db, u)
+    src = _unit(db, u, uid, paths)
+    if b.to_root:
+        parent = None
+    elif b.parent_id:
+        parent = _unit(db, u, b.parent_id, paths)
+    else:
+        parent = db.get(OrgUnit, src.parent_id) if src.parent_id else None
+    if parent is None and paths is not None:
+        raise HTTPException(403, "النسخ عند الجذر للمالك والمدير فقط")
+    inst = _inst(db, u)
+    if src.kind not in TREE.get(inst.type, {}).get(parent.kind if parent else None, []):
+        raise HTTPException(422, "لا يمكن وضع هذا النوع تحت الوحدة المختارة")
+    if parent and (parent.path + "").startswith(src.path):
+        raise HTTPException(422, "لا يمكن النسخ داخل الوحدة نفسها")
+    cache = {(x.parent_id, x.name): x for x in db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.status == "active")}
+    if (parent.id if parent else None, b.name.strip()) in cache:
+        raise HTTPException(409, "يوجد عنصر بهذا الاسم في المكان المختار")
+    kids: dict = {}
+    for x in db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.status == "active", OrgUnit.path.like(src.path + "%")):
+        kids.setdefault(x.parent_id, []).append(x)
+    cnt = [0]
+
+    def rec(node, par, name):
+        new = _add(db, u, cache, node.kind, name, par, cnt)
+        new.code = node.code
+        if b.with_children:
+            for c in sorted(kids.get(node.id, []), key=lambda z: z.id):
+                rec(c, new, c.name)
+        return new
+    top = rec(src, parent, b.name.strip())
+    from .billing import check_limit
+    check_limit(db, u, "units", cnt[0])
+    db.commit()
+    _audit(db, u, "org_unit", b.name, f"نسخ من «{src.name}»: {cnt[0]} عنصراً", request)
+    db.commit()
+    return {"id": top.id, "created": cnt[0]}
 
 
 class BulkIn(BaseModel):

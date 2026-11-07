@@ -20,7 +20,24 @@
   $('q').oninput = function () { clearTimeout(timer); timer = setTimeout(list, 350); }; $('ty').onchange = list;
   function choose(id) {
     fetch('/api/join/institutions/' + id).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || 'غير متاح'); return j; }); }).then(function (j) {
-      IID = id; $('ih').textContent = j.name; $('idocs').textContent = j.required_docs ? 'المطلوب: ' + j.required_docs : '';
+      IID = id; $('ih').textContent = j.name;
+      var lg = $('ilogo'); if (lg) { if (j.logo) { lg.src = j.logo; lg.alt = 'شعار ' + j.name; lg.classList.remove('hide'); } else lg.classList.add('hide'); }
+      var base = { em: 'email', ph: 'phone', gn: 'guardian_name', gp: 'guardian_phone', pv: 'previous' };
+      Object.keys(base).forEach(function (id2) { var m = (j.base || {})[base[id2]]; var el = $(id2); var lab = el.previousElementSibling; el.classList.toggle('hide', m === 0); if (lab) lab.classList.toggle('hide', m === 0); el.required = m === 2; });
+      var xf = $('xf'); xf.textContent = '';
+      (j.form || []).forEach(function (f) {
+        var l = document.createElement('label'); l.htmlFor = 'x_' + f.key; l.textContent = f.label + (f.mode === 2 ? ' *' : ''); xf.appendChild(l);
+        var el;
+        if (f.type === 'select') { el = document.createElement('select'); var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— اختر —'; el.appendChild(o0); f.options.forEach(function (op) { var o = document.createElement('option'); o.value = op; o.textContent = op; el.appendChild(o); }); }
+        else if (f.type === 'textarea') { el = document.createElement('textarea'); el.rows = 2; el.maxLength = 300; }
+        else { el = document.createElement('input'); el.type = f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : 'text'; el.maxLength = 120; if (f.type === 'tel' || f.type === 'email') el.dir = 'ltr'; }
+        el.id = 'x_' + f.key; el.dataset.k = f.key; el.required = f.mode === 2; xf.appendChild(el);
+      });
+      (j.questions || []).forEach(function (q) {
+        var l = document.createElement('label'); l.htmlFor = 'q_' + q.i; l.textContent = q.q + (q.req ? ' *' : ''); xf.appendChild(l);
+        var el = document.createElement('textarea'); el.rows = 2; el.maxLength = 400; el.id = 'q_' + q.i; el.dataset.q = q.i; el.required = !!q.req; xf.appendChild(el);
+      });
+      show('xphoto', j.photo > 0); $('photo').required = j.photo === 2; $('phm').textContent = j.photo === 2 ? '(مطلوبة)' : '(اختيارية)'; $('idocs').textContent = j.required_docs ? 'المطلوب: ' + j.required_docs : '';
       $('dpol').textContent = '(حد أدنى ' + j.min_docs + ' وثيقة)';
       var s = $('unit'); s.textContent = ''; var o0 = document.createElement('option'); o0.value = '0'; o0.textContent = 'بدون تحديد'; s.appendChild(o0);
       j.units.forEach(function (u) { var o = document.createElement('option'); o.value = u.id; o.textContent = u.name; s.appendChild(o); });
@@ -30,6 +47,11 @@
   $('fa').onsubmit = function (e) {
     e.preventDefault(); var fd = new FormData();
     [['institution_id', IID], ['unit_id', $('unit').value], ['name', $('name').value], ['email', $('em').value], ['phone', $('ph').value], ['guardian_name', $('gn').value], ['guardian_phone', $('gp').value], ['previous', $('pv').value], ['notes', $('nt').value], ['hp', $('hp').value], ['agree', $('ag').checked ? '1' : '']].forEach(function (p) { fd.append(p[0], p[1]); });
+    var ex = { q: {} };
+    Array.prototype.forEach.call($('xf').querySelectorAll('[data-k]'), function (el) { if (el.value) ex[el.dataset.k] = el.value; });
+    Array.prototype.forEach.call($('xf').querySelectorAll('[data-q]'), function (el) { if (el.value) ex.q[el.dataset.q] = el.value; });
+    fd.append('extra', JSON.stringify(ex));
+    if ($('photo').files[0]) fd.append('photo', $('photo').files[0]);
     Array.prototype.forEach.call($('docs').files, function (f) { fd.append('docs', f); });
     $('go').disabled = true;
     post('/api/join/apply', fd).then(function (j) { show('fa', false); $('oref').textContent = j.ref; $('ocode').textContent = j.code; show('done', true); }).catch(function (x) { err(x.message); }).then(function () { $('go').disabled = false; });
