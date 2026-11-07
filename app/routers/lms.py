@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
+from .. import storage
 from ..core import STAFF, current, get_db, has_perm, log, lt, need, rate, setting
 from ..database import Batch, Comment, Link, Material, Subject, User
 

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# فحص شامل قبل أي نشر:  bash tools/check_all.sh
+set -e
+cd "$(dirname "$0")/.."
+echo "[1/5] صياغة بايثون";  for f in app/*.py app/routers/*.py tools/*.py; do python3 -m py_compile "$f"; done
+echo "[2/5] أسماء بايثون غير المعرّفة واستيرادات/سمات الوحدات"; python3 tools/check_names.py "$PWD"
+echo "[3/5] صياغة JS";      for j in static/js/*.js; do node --check "$j"; done
+echo "[4/5] معرّفات JS غير المعرّفة"; node --expose-internals tools/lint_js.js "$PWD"
+echo "[5/5] اختبارات العزل والفوترة والنسخ (تتطلب الحزم: pip install -r requirements.txt)"
+python3 tools/test_isolation.py && python3 tools/test_billing.py && python3 tools/test_backup.py
+echo "كل الفحوص نجحت"

@@ -164,7 +164,7 @@ def send(rid: int, b: MsgIn, u: User = Depends(org_user), db: Session = Depends(
     body = b.body.strip()
     if not body:
         raise HTTPException(422, "الرسالة فارغة")
-    m = ChatMessage(owner_id=u.owner_id, room_id=r.id, user_id=u.id, body=body)
+    m = ChatMessage(owner_id=u.owner_id, institution_id=u.institution_id, room_id=r.id, user_id=u.id, body=body)
     db.add(m)
     db.commit()
     cache.put(f"chatlast:{r.id}", m.id, 3600)

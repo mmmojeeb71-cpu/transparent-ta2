@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .core import get_db
 from .database import (Attendance, Attempt, Batch, Comment, Event, LabSession, Link, Material, OrgUnit, Quiz, QuranLog, StudentApplication,
                        User, UserUnit, now)
-from .org import KIND_AR, ROLE_AR, _in_scope, _inst, _my_perms, _scope_paths, _unit, org_user
+from .org import KIND_AR, ROLE_AR, _in_scope, _inst, _member_paths, _my_perms, _perm_paths, _unit, org_user
 
 router = APIRouter(prefix="/api/org")
 
@@ -27,7 +27,7 @@ def stats(unit_id: int | None = None, u: User = Depends(org_user), db: Session =
         raise HTTPException(403, "لا تملك صلاحية عرض الإحصائيات")
     inst = _inst(db, u)
     iid = u.institution_id
-    paths = _scope_paths(db, u)
+    paths = _perm_paths(db, u, "reports.export") if "reports.export" in perms else _member_paths(db, u)
     root = _unit(db, u, unit_id, paths) if unit_id else None
     whole = paths is None and root is None
     allu = [x for x in db.query(OrgUnit).filter(OrgUnit.institution_id == iid).order_by(OrgUnit.path).limit(5000).all() if _in_scope(paths, x)]
@@ -87,9 +87,6 @@ def stats(unit_id: int | None = None, u: User = Depends(org_user), db: Session =
     # النشاط (سجل التدقيق)
     ev = db.query(Event.kind, func.count(Event.id)).filter(Event.at >= now() - timedelta(days=30)).group_by(Event.kind).order_by(func.count(Event.id).desc()).limit(12).all()
     out["activity"] = {"events30": sum(x[1] for x in ev), "top": [[k, c] for k, c in ev]}
-    try:
-        from .chat import ChatMessage
-        out["chat"] = {"messages": _count(db, ChatMessage, ChatMessage.institution_id == iid)}
-    except Exception:                                                # noqa: BLE001
-        pass
+    from .database import ChatMessage
+    out["chat"] = {"messages": _count(db, ChatMessage, ChatMessage.institution_id == iid)}
     return out

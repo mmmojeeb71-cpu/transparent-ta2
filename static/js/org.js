@@ -107,7 +107,7 @@ ACT.chnew = () => {
   m.querySelector('#rsv').onclick = async () => { const r = await act(() => api('/api/chat/rooms', { method: 'POST', body: { name: $('#rn').value, roles: [...document.querySelectorAll('.rr:checked')].map(x => x.value), unit_id: $('#ru').value ? +$('#ru').value : null } }), 'أُنشئت'); if (r) { m.close(); CH.cur = r.id; ch(); } };
 };
 
-/* ───── الهيكل ─────
+/* ───── الهيكل ───── */
 const TREE = { school: { '': ['stage'], stage: ['grade'], grade: ['section'] }, university: { '': ['faculty'], faculty: ['department'], department: ['specialization'], specialization: ['level'], level: ['group'] }, college: { '': ['department'], department: ['specialization'], specialization: ['level'], level: ['group'] }, institute: { '': ['program'], program: ['cohort'], cohort: ['group'] }, quran: { '': ['track'], track: ['halaqa'] } };
 let UN = [], TAB = 'all', OPEN = new Set();
 const kidsOf = id => UN.filter(x => (x.parent_id || null) === (id || null));

@@ -664,6 +664,7 @@ class ChatRoom(HasOwner, Base):                           # غرفة دردشة 
 class ChatMessage(HasOwner, Base):
     __tablename__ = "chat_messages"
     id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
     room_id = Column(Integer, index=True)
     user_id = Column(Integer, index=True)
     body = Column(Text, default="")

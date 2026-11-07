@@ -35,7 +35,7 @@ from .core import current, get_db, log, lt, rate
 from .database import (AcademicTerm, Attendance, Attempt, Base, Batch, Comment, Grant, Institution, LabSession, Link, Material, OrgGrant,
                        OrgUnit, QuranLog, Quiz, Setting, SessionLocal, StudentApplication, Subject, TenantBackup, User, UserUnit, engine, now)
 from .notify import notify
-from .org import RANK, _my_perms, _scope_paths
+from .org import RANK, _my_perms, _perm_paths
 from .security import verify_pw
 
 router = APIRouter(prefix="/api/backup")
@@ -95,8 +95,11 @@ class Ctx:
         self.u = u
         if u.institution_id and u.inst_role in RANK:
             self.kind, self.tenant, self.inst = "inst", u.owner_id, u.institution_id
-            self.paths = _scope_paths(db, u)
             perms = _my_perms(db, u)
+            # النطاق = أضيق نطاق بين صلاحيتي الإنشاء/الاستعادة المملوكتين (لا يتسرب نطاق صلاحية إلى أخرى)
+            pp = [_perm_paths(db, u, x) for x in ("backup.create", "backup.restore") if x in perms]
+            self.paths = None if any(x is None for x in pp) and u.inst_role in ("owner", "admin") else (
+                None if pp and all(x is None for x in pp) else sorted({q for x in pp if x for q in x}))
             ident = u.institution_id
         elif u.role in ("admin", "teacher") and not u.institution_id:
             self.kind, self.tenant, self.inst, self.paths = "user", (u.owner_id or u.id), None, None

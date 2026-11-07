@@ -414,7 +414,7 @@ def run_async(manual=True):
 
 
 # ───────────────────────── الاستعادة الكاملة من الواجهة (مدير النظام فقط)
-KEEP_TABLES = {"backup_log", "schema_migrations", "webhook_events"}      # سجلات تشغيلية لا تُستبدل بالاستعادة
+KEEP_TABLES = {"backup_log", "schema_migrations", "webhook_events", "tenant_backups", "outbox"}      # سجلات تشغيلية لا تُستبدل بالاستعادة
 
 
 def restore_full(name: str, restore_uploads: bool = True) -> dict:
@@ -469,7 +469,8 @@ def restore_full(name: str, restore_uploads: bool = True) -> dict:
                         pk = [c for c in t.primary_key.columns if c.type.python_type is int]
                         if len(pk) == 1:
                             con.execute(text(f"SELECT setval(pg_get_serial_sequence('{t.name}','{pk[0].name}'), COALESCE((SELECT MAX({pk[0].name}) FROM {t.name}),1))"))
-                bad = {t: (n, got.get(t, 0)) for t, n in man["tables"].items() if t not in KEEP_TABLES and got.get(t, 0) != n}
+                known = {t.name for t in tables}
+                bad = {t: (n, got.get(t, 0)) for t, n in man["tables"].items() if t in known and got.get(t, 0) != n}
                 if bad:
                     raise RuntimeError("عدم تطابق الأعداد: " + str(list(bad.items())[:3]))
             up = False

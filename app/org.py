@@ -64,14 +64,42 @@ def _inst(db, u: User) -> Institution:
     return i
 
 
-def _scope_paths(db, u: User) -> list[str] | None:
-    """None = كل المؤسسة (مالك/مدير). وإلا قائمة مسارات الوحدات التي ينتمي إليها (ونطاقها يشمل أبناءها)."""
+def _member_paths(db, u: User) -> list[str] | None:
+    """نطاق العضوية: None = كل المؤسسة (مالك/مدير). وإلا مسارات الوحدات التي ينتمي إليها (ونطاقها يشمل أبناءها)."""
     if u.inst_role in ("owner", "admin"):
         return None
     ids = [m.unit_id for m in db.query(UserUnit).filter(UserUnit.institution_id == u.institution_id, UserUnit.user_id == u.id)]
     if not ids:
         return []
     return [x.path for x in db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.id.in_(ids), OrgUnit.status == "active")]
+
+
+def _grants(db, u: User, perm: str | None = None):
+    q = db.query(OrgGrant).filter(OrgGrant.institution_id == u.institution_id, OrgGrant.user_id == u.id)
+    if perm:
+        q = q.filter(OrgGrant.perm == perm)
+    return [g for g in q if not g.expires_at or g.expires_at > now()]
+
+
+def _perm_paths(db, u: User, perm: str) -> list[str] | None:
+    """نطاق **هذه الصلاحية تحديداً**: None = كل المؤسسة. صلاحية الدور تسري على وحدات العضوية، وصلاحية مفوَّضة على وحدة تسري على تلك الوحدة
+    وأبنائها فقط (لا تتسرب إلى بقية وحدات المستخدم)، وتفويض على مستوى المؤسسة (unit_id فارغ، يمنحه المالك/المدير) يسري على الكل."""
+    if u.inst_role in ("owner", "admin"):
+        return None
+    paths = list(_member_paths(db, u) or []) if perm in ROLE_PERMS.get(u.inst_role, ()) else []
+    for g in _grants(db, u, perm):
+        if g.unit_id is None:
+            return None
+        x = db.get(OrgUnit, g.unit_id)
+        if x and x.institution_id == u.institution_id and x.status == "active":
+            paths.append(x.path)
+    return paths
+
+
+def _scope_paths(db, u: User) -> list[str] | None:
+    """نطاق الطلب الحالي: بعد استدعاء _need(perm) يكون نطاق تلك الصلاحية؛ وبدونه نطاق العضوية (قراءة)."""
+    ps = u.__dict__.get("_pscope", "unset")
+    return _member_paths(db, u) if ps == "unset" else ps
 
 
 def _in_scope(paths: list[str] | None, unit: OrgUnit | None) -> bool:
@@ -93,6 +121,7 @@ def _need(db, u: User, perm: str):
         log(db, "permission_denied", "warn", u, target=perm, detail="org", owner=u.owner_id)
         db.commit()
         raise HTTPException(403, "لا تملك صلاحية هذا الإجراء")
+    u.__dict__["_pscope"] = _perm_paths(db, u, perm)                 # كل فحوص النطاق التالية في هذا الطلب تخص هذه الصلاحية
 
 
 def _unit(db, u: User, uid: int, paths) -> OrgUnit:
@@ -127,7 +156,7 @@ def _audit(db, u, kind, target="", detail="", request=None):
 @router.get("/me")
 def me(u: User = Depends(org_user), db: Session = Depends(get_db)):
     i = _inst(db, u)
-    paths = _scope_paths(db, u)
+    paths = _member_paths(db, u)
     from .branding import get_brand
     return {"institution": {"id": i.id, "name": i.name, "type": i.type, "country": i.country, "brand": get_brand(i)}, "role": u.inst_role, "role_label": ROLE_AR[u.inst_role],
             "perms": sorted(_my_perms(db, u)), "all_perms": PERMS, "roles": {k: ROLE_AR[k] for k in CREATABLE if RANK[k] < RANK[u.inst_role]},
@@ -157,7 +186,15 @@ def _udict(x: OrgUnit, heads: dict, counts: dict):
 
 @router.get("/units")
 def units(status: str = "active", u: User = Depends(org_user), db: Session = Depends(get_db)):
-    paths = _scope_paths(db, u)
+    paths = _member_paths(db, u)
+    if paths is not None:                                      # للعرض: وحدات العضوية + الوحدات المفوَّضة له
+        for g in _grants(db, u):
+            if g.unit_id is None:
+                paths = None
+                break
+            x = db.get(OrgUnit, g.unit_id)
+            if x and x.status == "active":
+                paths.append(x.path)
     q = db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id)
     if status in ("active", "archived"):
         q = q.filter(OrgUnit.status == status)
@@ -350,6 +387,9 @@ def user_create(b: UserIn, request: Request, u: User = Depends(org_user), db: Se
             continue
         if b.role == "student":
             continue
+        pp = _perm_paths(db, u, pm)
+        if pp is not None and not all(_in_scope(pp, x) for x in units_):
+            continue                                              # لا تُمنح الصلاحية على وحدات لا يملكها المنشئ بها
         targets = [None] if paths is None else [x.id for x in units_]
         for uid_ in targets:
             db.add(OrgGrant(institution_id=inst.id, user_id=t.id, perm=pm, unit_id=uid_, granted_by=u.id))
@@ -461,6 +501,9 @@ def grant_create(b: GrantIn, request: Request, u: User = Depends(org_user), db: 
     unit = None
     if b.unit_id:
         unit = _unit(db, u, b.unit_id, paths)
+        pp = _perm_paths(db, u, b.perm)
+        if not _in_scope(pp, unit):
+            raise HTTPException(403, "لا تملك هذه الصلاحية على هذه الوحدة لتفوّضها")
     elif paths is not None:
         raise HTTPException(403, "الصلاحية على مستوى المؤسسة يمنحها المالك أو المدير فقط")
     if b.perm == "backup.restore" and u.inst_role != "owner" and not unit:
