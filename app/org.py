@@ -242,6 +242,7 @@ def _set_head(db, u: User, x: OrgUnit, uid: int):
     if not h or h.institution_id != u.institution_id or h.inst_role not in ("dept_head", "admin", "owner"):
         raise HTTPException(422, "مدير الوحدة يجب أن يكون «مدير قسم/وحدة» داخل المؤسسة")
     x.head_user_id = h.id
+    db.flush()                                                 # الجلسة بلا autoflush: أرسل العضويات المعلّقة قبل الفحص كي لا تتكرر
     if not db.query(UserUnit).filter_by(user_id=h.id, unit_id=x.id).first():
         db.add(UserUnit(institution_id=u.institution_id, user_id=h.id, unit_id=x.id, role="head"))
     else:
@@ -378,8 +379,12 @@ def user_create(b: UserIn, request: Request, u: User = Depends(org_user), db: Se
              gender=b.gender.strip(), note=b.note.strip())
     db.add(t)
     db.flush()
-    for x in units_:
-        db.add(UserUnit(institution_id=inst.id, user_id=t.id, unit_id=x.id, role="member"))
+    from sqlalchemy import delete
+    db.execute(delete(UserUnit).where(UserUnit.user_id == t.id))             # مستخدم جديد: لا عضويات سابقة؛ يحذف بقايا يتيمة (من استعادة/حذف قديم) تسبب تعارض المفتاح
+    db.execute(delete(OrgGrant).where(OrgGrant.user_id == t.id))
+    for uid_ in dict.fromkeys(x.id for x in units_):
+        db.add(UserUnit(institution_id=inst.id, user_id=t.id, unit_id=uid_, role="member"))
+    db.flush()
     # صلاحيات إضافية عند الإنشاء: لا تتجاوز ما يملكه المنشئ، ولا تُفوَّض الأعلى منه
     mine = _my_perms(db, u)
     for pm in dict.fromkeys(b.perms):

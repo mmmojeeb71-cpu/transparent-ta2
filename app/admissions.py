@@ -368,6 +368,8 @@ def review(ref: str, b: ReviewIn, request: Request, u: User = Depends(org_user),
                  inst_role="student", status=st_, pw_hash=hash_pw(pw), owner_id=inst.admin_user_id)
         db.add(s)
         db.flush()
+        from sqlalchemy import delete
+        db.execute(delete(UserUnit).where(UserUnit.user_id == s.id))          # بقايا يتيمة تسبب تعارض المفتاح الفريد
         if unit:
             db.add(UserUnit(institution_id=inst.id, user_id=s.id, unit_id=unit.id, role="member"))
         a.status, a.user_id, a.review_notes = "approved", s.id, b.notes.strip()
