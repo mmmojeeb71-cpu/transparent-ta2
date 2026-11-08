@@ -51,7 +51,7 @@ def _settings(inst: Institution) -> dict:
 # ═════════ عام
 @pub.get("/institutions")
 def institutions(q: str = "", type: str = "", country: str = "", limit: int = 30, offset: int = 0, request: Request = None, db: Session = Depends(get_db)):
-    rate(f"joinlist:{client(request)[0]}", 60, 600, "طلبات كثيرة")
+    rate(f"joinlist:{client(request)[0]}", 400, 600, "طلبات كثيرة، انتظر دقيقة ثم أعد المحاولة")
     qs = db.query(Institution).filter(Institution.status == "active")
     if type in TYPES:
         qs = qs.filter(Institution.type == type)
@@ -59,8 +59,8 @@ def institutions(q: str = "", type: str = "", country: str = "", limit: int = 30
         qs = qs.filter(Institution.country == country)
     if q:
         qs = qs.filter(Institution.name.ilike(f"%{q.strip()[:60]}%"))
-    rows = [i for i in qs.order_by(Institution.name).offset(max(offset, 0)).limit(min(max(limit, 1), 60) * 2).all() if _settings(i)["open"]][:min(max(limit, 1), 60)]
-    return {"rows": [{"id": i.id, "name": i.name, "type": TYPES.get(i.type, i.type), "country": i.country, "city": i.city} for i in rows]}
+    rows = [i for i in qs.order_by(Institution.name).offset(max(offset, 0)).limit(min(max(limit, 1), 200) * 2).all() if _settings(i)["open"]][:min(max(limit, 1), 200)]
+    return {"rows": [{"id": i.id, "name": i.name, "type": TYPES.get(i.type, i.type), "tkey": i.type, "country": i.country, "city": i.city} for i in rows]}
 
 
 @pub.get("/institutions/{iid}")

@@ -150,6 +150,7 @@ class LabSession(HasOwner, Base):
     att_total = Column(Integer, default=0)
     late_after = Column(Integer, default=0)               # ثوانٍ، 0 = بدون تأخير
     req_code = Column(Integer, default=0)                 # 1 = يشترط رمز التحضير المتغيّر
+    unit_id = Column(Integer, nullable=True, index=True)  # مؤسسات: وحدة (صف/فصل/حلقة…) صاحبة الحصة عبر الإنترنت؛ فارغ = النظام الفردي
 
 
 class Attendance(HasOwner, Base):

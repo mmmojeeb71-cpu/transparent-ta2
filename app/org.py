@@ -538,6 +538,52 @@ def grant_delete(gid: int, request: Request, u: User = Depends(org_user), db: Se
     return {"ok": True}
 
 
+# ───────── تفويض جماعي: عدة صلاحيات دفعة واحدة / منح الكل / سحب الكل (يعيد استخدام نفس فحوص الرتبة والنطاق لكل صلاحية)
+class GrantBulk(BaseModel):
+    user_id: int
+    perms: list[str] = Field(default_factory=list, max_length=40)
+    all: bool = False                                       # كل ما أملكه وأستطيع تفويضه
+    unit_id: int | None = None
+    days: int = Field(default=0, ge=0, le=3650)
+
+
+@router.post("/grants/bulk")
+def grants_bulk(b: GrantBulk, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    _need(db, u, "grants.delegate")
+    want = [p for p in PERMS if p in _my_perms(db, u)] if b.all else list(dict.fromkeys(b.perms))
+    if not want:
+        raise HTTPException(422, "اختر صلاحية واحدة على الأقل")
+    have = {(g.perm, g.unit_id) for g in db.query(OrgGrant).filter(OrgGrant.institution_id == u.institution_id, OrgGrant.user_id == b.user_id)}
+    done, skipped = [], []
+    for pm in want:
+        if (pm, b.unit_id) in have:
+            continue
+        try:
+            grant_create(GrantIn(user_id=b.user_id, perm=pm, unit_id=b.unit_id, days=b.days), request, u, db)
+            done.append(pm)
+        except HTTPException as e:
+            db.rollback()
+            skipped.append({"perm": pm, "label": PERMS.get(pm, pm), "why": str(e.detail)})
+    return {"ok": True, "granted": len(done), "skipped": skipped}
+
+
+@router.delete("/grants/user/{uid}")
+def grants_revoke_all(uid: int, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    _need(db, u, "grants.delegate")
+    t = db.get(User, uid)
+    if not t or t.institution_id != u.institution_id:
+        raise HTTPException(404, "غير موجود")
+    n = 0
+    for g in db.query(OrgGrant).filter(OrgGrant.institution_id == u.institution_id, OrgGrant.user_id == uid).all():
+        if g.granted_by != u.id and u.inst_role not in ("owner", "admin"):
+            continue
+        db.delete(g)
+        n += 1
+    _audit(db, u, "org_grant", t.name, f"سحب كل الصلاحيات ({n})", request)
+    db.commit()
+    return {"ok": True, "revoked": n}
+
+
 # ───────── سجل التدقيق (حدود المؤسسة فقط)
 @router.get("/audit")
 def audit(limit: int = 50, offset: int = 0, u: User = Depends(org_user), db: Session = Depends(get_db)):

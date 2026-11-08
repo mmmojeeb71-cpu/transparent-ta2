@@ -11,11 +11,16 @@
   function tab(t) { show('pick', t === 'p'); show('fa', t === 'a'); show('fs', t === 's'); show('done', false); show('fi', t === 'i'); $('tA').classList.toggle('pri', t !== 's'); $('tS').classList.toggle('pri', t === 's'); }
   $('tA').onclick = function () { tab('p'); }; $('tS').onclick = function () { tab('s'); };
 
+  var SEC = { school: 'المدارس المسجلة', university: 'الجامعات المسجلة', college: 'الكليات المسجلة', institute: 'المعاهد المسجلة', quran: 'دور التحفيظ المسجلة' };
   function list() {
-    fetch('/api/join/institutions?' + new URLSearchParams({ q: $('q').value, type: $('ty').value })).then(function (r) { return r.json(); }).then(function (j) {
+    fetch('/api/join/institutions?' + new URLSearchParams({ q: $('q').value, type: $('ty').value, limit: 200 })).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'تعذّر التحميل'); return j; }); }).then(function (j) {
       var ul = $('ilist'); ul.textContent = ''; show('iempty', !j.rows.length);
-      j.rows.forEach(function (i) { var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn block'; b.textContent = i.name + ' — ' + i.type + ' — ' + i.country + (i.city ? '، ' + i.city : ''); b.onclick = function () { choose(i.id); }; li.appendChild(b); ul.appendChild(li); });
-    }).catch(function () { err('تعذّر التحميل'); });
+      Object.keys(SEC).forEach(function (k) {
+        var rows = j.rows.filter(function (i) { return i.tkey === k; }); if (!rows.length) return;
+        var h = document.createElement('li'); h.className = 'muted'; var b0 = document.createElement('b'); b0.textContent = SEC[k] + ' (' + rows.length + ')'; h.appendChild(b0); ul.appendChild(h);
+        rows.forEach(function (i) { var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn block'; b.textContent = i.name + ' — ' + i.country + (i.city ? '، ' + i.city : ''); b.onclick = function () { choose(i.id); }; li.appendChild(b); ul.appendChild(li); });
+      });
+    }).catch(function (e) { err(e.message || 'تعذّر التحميل'); });
   }
   $('q').oninput = function () { clearTimeout(timer); timer = setTimeout(list, 350); }; $('ty').onchange = list;
   function choose(id) {

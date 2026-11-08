@@ -66,6 +66,9 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
         ("outbox", "ix_outbox_to_created", "to_addr, created_at"),
         ("user_units", "ix_uu_unit", "unit_id, user_id"),
     ]),
+    (10, "فهرس حصص المؤسسات عبر الإنترنت", [
+        ("lab_sessions", "ix_labsess_unit", "unit_id, id"),
+    ]),
 ]
 
 

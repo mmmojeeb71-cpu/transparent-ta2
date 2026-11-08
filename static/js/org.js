@@ -278,33 +278,50 @@ async function us() {
   window.__US = d.rows;
 }
 ACT.ufind = () => { US.role = $('#fr').value; US.q = $('#fq').value; return us(); };
-const unitOpts = sel => UN.map(x => `<option value="${x.id}"${(sel || []).includes(x.id) ? ' selected' : ''}>${esc(x.kind_label + ': ' + x.name)}</option>`).join('');
+const depth = x => Math.max(0, (x.path || '').split('/').filter(Boolean).length - 1);
+const unitOpts = sel => UN.map(x => `<option value="${x.id}"${(sel || []).includes(x.id) ? ' selected' : ''}>${'— '.repeat(depth(x))}${esc(x.kind_label + ': ' + x.name)}</option>`).join('');
 ACT.unew = () => {
   const perms = O.perms.filter(p => !['grants.delegate', 'backup.restore'].includes(p) || ['owner', 'admin'].includes(O.role));
   const m = modal(`<form id="nf" autocomplete="off" novalidate>
   <h3>البيانات الأساسية</h3>${fld('nn', 'الاسم الكامل')}
   <div class="row"><div class="grow"><label for="nr">الدور</label><select id="nr">${opts(Object.entries(O.roles), '')}</select></div><div class="grow"><label for="ng">الجنس</label><select id="ng"><option value="">—</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div></div>
-  <div class="row"><div class="grow">${fld('njt', 'المسمى الوظيفي')}</div><div class="grow">${fld('nen', 'الرقم الوظيفي')}</div></div>
-  <div class="row"><div class="grow">${fld('nph', 'الهاتف', '', 'dir="ltr" inputmode="tel"')}</div><div class="grow">${fld('nh', 'تاريخ التعيين', '', 'type="date"')}</div></div>
+  <div class="f-emp"><div class="row"><div class="grow">${fld('njt', 'المسمى الوظيفي')}</div><div class="grow">${fld('nen', 'الرقم الوظيفي')}</div></div>
+  <div class="row"><div class="grow">${fld('nph', 'الهاتف', '', 'dir="ltr" inputmode="tel"')}</div><div class="grow">${fld('nh', 'تاريخ التعيين', '', 'type="date"')}</div></div></div>
+  <div class="f-stu hide"><div class="row"><div class="grow">${fld('sno', 'رقم القيد / الطالب')}</div><div class="grow">${fld('sbd', 'تاريخ الميلاد', '', 'type="date"')}</div></div>
+  <div class="row"><div class="grow">${fld('sph', 'هاتف الطالب (اختياري)', '', 'dir="ltr" inputmode="tel"')}</div><div class="grow">${fld('sjd', 'تاريخ الالتحاق', '', 'type="date"')}</div></div>
+  <div class="row"><div class="grow">${fld('sgn', 'اسم ولي الأمر')}</div><div class="grow">${fld('sgp', 'هاتف ولي الأمر', '', 'dir="ltr" inputmode="tel"')}</div></div>${fld('spv', 'المدرسة/الجهة السابقة (اختياري)')}
+  <div class="row"><div class="grow"><label for="sgr">الصف / المستوى / الوحدة</label><select id="sgr"><option value="">— اختر —</option>${unitOpts()}</select></div><div class="grow"><label for="ssc">الشعبة (اختياري)</label><select id="ssc"><option value="">بدون / يحددها المعلم لاحقاً</option></select></div></div></div>
   <h3 class="mt-3">الدخول</h3>${fld('ne', 'البريد الإلكتروني', '', 'type="email" dir="ltr"')}
   <label class="check"><input type="checkbox" id="ni" checked> إرسال دعوة تفعيل بالبريد (مرة واحدة؛ يختار اسمه وكلمة سره)</label>
   <p class="muted">بدون دعوة: ${fld('nu', 'اسم المستخدم (اختياري)', '', 'dir="ltr"').replace('<label', '<label class="inl"')} وتُعرض كلمة سر مؤقتة مرة واحدة لتسلّمها له.</p>
-  <h3 class="mt-3">مكان العمل</h3><label for="nun">الوحدات (اختر واحدة أو أكثر؛ Ctrl للتعدد)</label><select id="nun" multiple size="6">${unitOpts()}</select>
+  <div class="f-emp"><h3 class="mt-3">مكان العمل</h3><label for="nun">الوحدات (اختر واحدة أو أكثر؛ Ctrl للتعدد)</label><select id="nun" multiple size="6">${unitOpts()}</select>
   ${['owner', 'admin'].includes(O.role) ? '<label for="nhd">يكون مديراً للوحدات (اختياري)</label><select id="nhd" multiple size="4">' + unitOpts() + '</select>' : ''}
   <h3 class="mt-3">صلاحيات إضافية</h3><p class="muted">فوق صلاحيات دوره، ضمن ما تملكه أنت فقط.</p>
-  <div class="checks">${perms.map(p => `<label class="check"><input type="checkbox" class="np" value="${esc(p)}"> ${esc((O.all_perms && O.all_perms[p]) || p)}</label>`).join('')}</div>
+  <div class="row"><button type="button" class="btn sm" data-a="pall" data-v="1">تحديد الكل</button><button type="button" class="btn sm" data-a="pall" data-v="0">إلغاء الكل</button></div>
+  <div class="checks">${perms.map(p => `<label class="check"><input type="checkbox" class="np" value="${esc(p)}"> ${esc((O.all_perms && O.all_perms[p]) || p)}</label>`).join('')}</div></div>
   <label for="nnt">ملاحظة داخلية</label><textarea id="nnt" rows="2" maxlength="300"></textarea>
   <p class="mt-3"><button class="btn pri" id="nsv" type="submit">إنشاء</button></p></form>`, { title: 'مستخدم جديد' });
+  const isStu = () => $('#nr').value === 'student';
+  const flip = () => { const st = isStu(); m.querySelectorAll('.f-emp').forEach(e => e.classList.toggle('hide', st)); m.querySelectorAll('.f-stu').forEach(e => e.classList.toggle('hide', !st)); };
+  $('#nr').onchange = flip; flip();
+  $('#sgr').onchange = () => { const p = UN.find(x => x.id === +$('#sgr').value); $('#ssc').innerHTML = '<option value="">بدون / يحددها المعلم لاحقاً</option>' + (p ? UN.filter(x => x.path.startsWith(p.path) && x.id !== p.id).map(x => `<option value="${x.id}">${'— '.repeat(depth(x) - depth(p) - 1)}${esc(x.kind_label + ': ' + x.name)}</option>`).join('') : ''); };
   m.querySelector('#nf').onsubmit = async e => {
     e.preventDefault();
     const sel = id => [...$(id).selectedOptions].map(o => +o.value);
-    const r = await act(() => api('/api/org/users', { method: 'POST', body: { name: $('#nn').value, role: $('#nr').value, gender: $('#ng').value, job_title: $('#njt').value, emp_no: $('#nen').value, phone: $('#nph').value, hired_on: $('#nh').value,
-      email: $('#ne').value, send_invite: $('#ni').checked, username: $('#nu').value, unit_ids: sel('#nun'), head_unit_ids: $('#nhd') ? sel('#nhd') : [], perms: [...document.querySelectorAll('.np:checked')].map(x => x.value), note: $('#nnt').value } }));
+    let body;
+    if (isStu()) {
+      const uid = +($('#ssc').value || $('#sgr').value) || 0;
+      const note = [$('#sgn').value && 'ولي الأمر: ' + $('#sgn').value, $('#sgp').value && 'هاتفه: ' + $('#sgp').value, $('#spv').value && 'الجهة السابقة: ' + $('#spv').value, $('#sbd').value && 'الميلاد: ' + $('#sbd').value, $('#nnt').value].filter(Boolean).join(' · ');
+      body = { name: $('#nn').value, role: 'student', gender: $('#ng').value, emp_no: $('#sno').value, phone: $('#sph').value, hired_on: $('#sjd').value, email: $('#ne').value, send_invite: $('#ni').checked, username: $('#nu').value, unit_ids: uid ? [uid] : [], head_unit_ids: [], perms: [], note };
+    } else body = { name: $('#nn').value, role: $('#nr').value, gender: $('#ng').value, job_title: $('#njt').value, emp_no: $('#nen').value, phone: $('#nph').value, hired_on: $('#nh').value,
+      email: $('#ne').value, send_invite: $('#ni').checked, username: $('#nu').value, unit_ids: sel('#nun'), head_unit_ids: $('#nhd') ? sel('#nhd') : [], perms: [...document.querySelectorAll('.np:checked')].map(x => x.value), note: $('#nnt').value };
+    const r = await act(() => api('/api/org/users', { method: 'POST', body }));
     if (!r) return; m.close();
     if (r.temp_password) modal(`<p>اسم المستخدم: <b class="ltr">${esc(r.username)}</b></p><p>كلمة السر المؤقتة: <b class="ltr">${esc(r.temp_password)}</b></p><p class="muted">تظهر مرة واحدة فقط؛ سلّمها للمستخدم.</p>`, { title: 'بيانات الدخول' }); else toast('أُرسلت دعوة التفعيل مرة واحدة');
     us();
   };
 };
+ACT.pall = d => document.querySelectorAll('.np').forEach(c => (c.checked = d.v === '1'));
 ACT.uedit = d => {
   const t = window.__US.find(x => String(x.id) === d.id);
   const m = modal(`${fld('en', 'الاسم', t.name)}<label for="er">الدور</label><select id="er">${opts(Object.entries(O.roles), t.role)}</select><label for="eun">الوحدات</label><select id="eun" multiple size="6">${unitOpts(t.unit_ids)}</select><p class="mt-3"><button class="btn pri" id="esv">حفظ</button></p>`, { title: t.name });
@@ -318,17 +335,30 @@ async function gr() {
   if (!UN.length) UN = (await api('/api/org/units')).rows;
   const [g, u] = await Promise.all([api('/api/org/grants'), api('/api/org/users?limit=100')]);
   const mine = O.perms.filter(p => p !== 'grants.delegate' || O.role === 'owner' || O.role === 'admin');
-  const rows = g.rows.map(x => [esc(x.user), esc(x.label), esc(x.unit), esc(x.expires || 'دائمة'), `<button class="btn sm danger" data-a="gdel" data-id="${x.id}">سحب</button>`]);
+  const by = {}; g.rows.forEach(x => (by[x.user_id] = by[x.user_id] || { name: x.user, rows: [] }).rows.push(x));
+  const groups = Object.entries(by).map(([id, v]) => `<details class="card mt-2"><summary><b>${esc(v.name)}</b> <span class="badge">${v.rows.length} صلاحية</span></summary>
+    <ul class="flags">${v.rows.map(x => `<li>${esc(x.label)} <small>· ${esc(x.unit)} · ${esc(x.expires || 'دائمة')}</small> <button class="btn sm danger" data-a="gdel" data-id="${x.id}">سحب</button></li>`).join('')}</ul>
+    <p><button class="btn sm danger" data-a="gdelall" data-id="${id}" data-n="${esc(v.name)}">سحب كل صلاحيات ${esc(v.name)}</button></p></details>`).join('');
   view().innerHTML = `<div class="page-head"><h1>الصلاحيات المفوَّضة</h1></div>
-  <div class="card"><p class="muted">تمنح فقط ما تملكه أنت، لمن هم أدنى منك رتبةً وضمن نطاقك.</p>
+  <div class="card"><p class="muted">تمنح فقط ما تملكه أنت، لمن هم أدنى منك رتبةً وضمن نطاقك. اختر عدة صلاحيات دفعة واحدة.</p>
   <label for="gu">المستخدم</label><select id="gu">${u.rows.map(t => `<option value="${t.id}">${esc(t.name + ' — ' + t.role_label)}</option>`).join('')}</select>
-  <label for="gp">الصلاحية</label><select id="gp">${mine.map(p => `<option value="${p}">${esc(O.all_perms[p])}</option>`).join('')}</select>
+  <div class="row mt-2"><b class="grow">الصلاحيات</b><button class="btn sm" data-a="gsel" data-v="1">تحديد الكل</button><button class="btn sm" data-a="gsel" data-v="0">إلغاء التحديد</button></div>
+  <div class="checks">${mine.map(p => `<label class="check"><input type="checkbox" class="gp" value="${p}"> ${esc(O.all_perms[p])}</label>`).join('')}</div>
   <label for="gun">النطاق</label><select id="gun">${O.whole ? '<option value="">كل المؤسسة</option>' : ''}${unitOpts()}</select>${fld('gd', 'المدة بالأيام (0 = دائمة)', '0', 'type="number" min="0"')}
-  <p class="mt-3"><button class="btn pri" data-a="gadd">منح</button></p></div>
-  <div class="card mt-4"><div class="scroll">${tableHtml(['المستخدم', 'الصلاحية', 'النطاق', 'تنتهي', ''], rows, true)}</div></div>`;
+  <div class="row mt-3"><button class="btn pri" data-a="gadd">منح المحدد</button><button class="btn amber" data-a="gall">منح كل الصلاحيات</button></div></div>
+  <h2 class="mt-4">الممنوحة حالياً</h2>${groups || '<p class="muted">لا صلاحيات مفوَّضة بعد.</p>'}`;
 }
-ACT.gadd = async () => { await act(() => api('/api/org/grants', { method: 'POST', body: { user_id: +$('#gu').value, perm: $('#gp').value, unit_id: $('#gun').value ? +$('#gun').value : null, days: +$('#gd').value || 0 } }), 'مُنحت'); gr(); };
+ACT.gsel = d => document.querySelectorAll('.gp').forEach(c => (c.checked = d.v === '1'));
+const gbulk = async all => {
+  const perms = [...document.querySelectorAll('.gp:checked')].map(c => c.value);
+  if (!all && !perms.length) return toast('اختر صلاحية واحدة على الأقل', true);
+  const r = await act(() => api('/api/org/grants/bulk', { method: 'POST', body: { user_id: +$('#gu').value, perms, all, unit_id: $('#gun').value ? +$('#gun').value : null, days: +$('#gd').value || 0 } }));
+  if (r) { toast(`مُنحت ${r.granted} صلاحية` + (r.skipped.length ? ` · تعذّر ${r.skipped.length}` : '')); if (r.skipped.length) modal(`<ul class="flags">${r.skipped.map(x => `<li><b>${esc(x.label)}</b>: ${esc(x.why)}</li>`).join('')}</ul>`, { title: 'صلاحيات لم تُمنح' }); gr(); }
+};
+ACT.gadd = () => gbulk(false);
+ACT.gall = async () => { if (await ask('منح كل الصلاحيات التي تملكها وتستطيع تفويضها لهذا المستخدم؟', { ok: 'منح الكل' })) gbulk(true); };
 ACT.gdel = async d => { await act(() => api('/api/org/grants/' + d.id, { method: 'DELETE' }), 'سُحبت'); gr(); };
+ACT.gdelall = async d => { if (!await ask('سحب كل صلاحيات ' + d.n + '؟', { ok: 'سحب الكل', danger: true })) return; await act(() => api('/api/org/grants/user/' + d.id, { method: 'DELETE' }), 'سُحبت كلها'); gr(); };
 
 async function au() {
   const d = await api('/api/org/audit?limit=150');
@@ -430,7 +460,7 @@ async function att() {
   const r = await api(`/api/teach/attendance?unit_id=${TU}&day=${day}`);
   const row = x => `<tr data-id="${x.id}"><td>${esc(x.name)}</td><td class="seg">${ATS.map(([k, v]) => `<label class="check"><input type="radio" name="s${x.id}" value="${k}"${(x.status || '') === k ? ' checked' : ''}> ${v}</label>`).join('')}</td><td><input class="an" maxlength="200" value="${esc(x.note)}" aria-label="ملاحظة ${esc(x.name)}"></td></tr>`;
   view().innerHTML = `<div class="page-head"><h1>التحضير</h1><button class="btn" data-a="attsum">ملخص الحضور</button></div><div class="card"><div class="row"><div class="grow">${unitSel()}</div><div>${fld('ad_', 'التاريخ', day, 'type="date"')}</div></div>
-  <p class="muted mt-2">${r.taken ? 'سبق تحضير هذا اليوم — التعديل يستبدل القيم.' : 'لم يُحضَّر هذا اليوم بعد.'}</p><div class="row mt-2"><button class="btn sm" data-a="attall" data-v="present">الكل حاضر</button><button class="btn sm" data-a="attall" data-v="absent">الكل غائب</button></div>
+  <p class="muted mt-2">${r.taken ? 'سبق تحضير هذا اليوم — التعديل يستبدل القيم.' : 'لم يُحضَّر هذا اليوم بعد.'}</p><div class="row mt-2"><button class="btn sm" data-a="attall" data-v="present">الكل حاضر</button><button class="btn sm" data-a="attall" data-v="absent">الكل غائب</button><button class="btn sm pri" data-a="onopen">فتح التحضير عبر الإنترنت</button></div>
   <div class="scroll"><table class="tbl"><thead><tr><th>الطالب</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody id="attb">${r.rows.map(row).join('') || '<tr><td colspan="3" class="muted">لا طلاب في هذه الوحدة</td></tr>'}</tbody></table></div>
   <p class="mt-3"><button class="btn pri" data-a="attsave">حفظ التحضير</button></p></div>`;
   pickUnit(att); $('#ad_').onchange = att;
@@ -452,7 +482,7 @@ async function ex() {
   if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>الاختبارات والدرجات</h1></div>` + noUnits());
   unitSel();
   const r = await api('/api/teach/assessments?unit_id=' + TU);
-  view().innerHTML = `<div class="page-head"><h1>الاختبارات والدرجات</h1><div class="row"><button class="btn" data-a="gbook">سجل الدرجات</button><button class="btn pri" data-a="anew">+ اختبار/واجب</button></div></div>
+  view().innerHTML = `<div class="page-head"><h1>الاختبارات والدرجات</h1><div class="row"><button class="btn" data-a="onpanel">كويز أونلاين</button><button class="btn" data-a="gbook">سجل الدرجات</button><button class="btn pri" data-a="anew">+ اختبار/واجب</button></div></div>
   <div class="card">${unitSel()}<div class="scroll">${tableHtml(['العنوان', 'النوع', 'التاريخ', 'العظمى', 'رُصد', 'نشر للطلاب', ''], r.rows.map(a => [esc(a.title), AK[a.kind] || a.kind, esc(a.date), a.max, a.graded, a.published ? 'منشور' : 'مخفي',
     `<button class="btn sm" data-a="agr" data-id="${a.id}">رصد الدرجات</button> <button class="btn sm" data-a="apub" data-id="${a.id}" data-v="${a.published ? 0 : 1}">${a.published ? 'إخفاء' : 'نشر'}</button> <button class="btn sm danger" data-a="adel" data-id="${a.id}">حذف</button>`]), true)}</div></div>`;
   pickUnit(ex);
@@ -491,6 +521,55 @@ ACT.pnew = () => {
   m.querySelector('#psv').onclick = async () => { const r = await act(() => api('/api/teach/posts', { method: 'POST', body: { unit_id: TU, kind: $('#pk_').value, title: $('#pt_').value, body: $('#pb_').value, url: $('#pu_').value } }), 'نُشر'); if (r) { m.close(); ct(); } };
 };
 ACT.pdel = async d => { if (!await ask('حذف المنشور؟', { ok: 'حذف', danger: true })) return; const r = await act(() => api('/api/teach/posts/' + d.id, { method: 'DELETE' }), 'تم'); if (r) ct(); };
+
+/* ───── التحضير والكويز عبر الإنترنت (نفس فكرة المعيد/الدكتور الفردي) ───── */
+let ONT = 0;
+ACT.onopen = () => {
+  const m = modal(`<p class="muted">يفتح بوابة تحضير يراها طلاب هذه الوحدة في صفحتهم فقط، وتُرحَّل النتيجة تلقائياً إلى سجل اليوم عند الإغلاق.</p>
+  <div class="row"><div class="grow">${fld('om', 'مدة البوابة (دقائق)', '10', 'type="number" min="1" max="240"')}</div><div class="grow">${fld('ol', 'يُعدّ متأخراً بعد (دقائق، 0 = بدون)', '0', 'type="number" min="0" max="240"')}</div></div>
+  <label class="check"><input type="checkbox" id="oc"> اشتراط رمز متغيّر (تقرؤه من شاشتك للطلاب الحاضرين)</label><p class="mt-3"><button class="btn pri" id="osv">فتح البوابة</button></p>`, { title: 'فتح التحضير عبر الإنترنت' });
+  m.querySelector('#osv').onclick = async () => { const r = await act(() => api('/api/teach/online/open', { method: 'POST', body: { unit_id: TU, minutes: +$('#om').value || 10, late_after: +$('#ol').value || 0, req_code: $('#oc').checked } }), 'فُتحت البوابة'); if (r) { m.close(); ACT.onpanel(); } };
+};
+ACT.onpanel = async () => {
+  let m;
+  const draw = async () => {
+    let r; try { r = await api('/api/teach/online/live?unit_id=' + TU); } catch (e) { return; }
+    const s = r.session;
+    const qz = (r.quizzes || []).map(q => `<li><b>${esc(q.title)}</b> <small>${q.questions} سؤال · ${q.minutes} د · سلّم ${q.submitted}</small> ${q.active ? '<span class="badge">يعمل الآن</span>' : ''}
+      <button class="btn sm" data-a="oqact" data-id="${q.id}" data-v="${q.active ? 'stop' : 'start'}">${q.active ? 'إيقاف' : 'بدء'}</button> <button class="btn sm" data-a="oqres" data-id="${q.id}">النتائج</button> <button class="btn sm" data-a="oqgr" data-id="${q.id}">ترحيل للدرجات</button> <button class="btn sm danger" data-a="oqdel" data-id="${q.id}">حذف</button></li>`).join('');
+    const html = `${s ? `<div class="kpis"><div class="kpi"><b>${s.open ? Math.floor(s.remaining / 60) + ':' + String(s.remaining % 60).padStart(2, '0') : 'مغلقة'}</b><span>البوابة</span></div><div class="kpi"><b>${r.present.length}/${r.eligible}</b><span>حضروا</span></div>${r.code ? `<div class="kpi"><b class="ltr">${esc(r.code.code)}</b><span>الرمز (${r.code.left} ث)</span></div>` : ''}</div>
+      <div class="row mt-2">${s.open ? '<button class="btn sm" data-a="onext">+5 دقائق</button><button class="btn sm danger" data-a="oclose">إغلاق وترحيل للسجل</button>' : '<button class="btn sm pri" data-a="onopen">فتح من جديد</button><button class="btn sm" data-a="oclose">ترحيل النتيجة للسجل</button>'}</div>
+      <h3 class="mt-3">لم يحضروا (${r.missing.length})</h3><ul class="flags">${r.missing.map(x => `<li>${esc(x.name)} <button class="btn sm" data-a="omk" data-id="${x.id}" data-v="present">حاضر</button> <button class="btn sm" data-a="omk" data-id="${x.id}" data-v="excused">بعذر</button></li>`).join('') || '<li class="muted">الجميع حضر</li>'}</ul>
+      <h3 class="mt-3">حضروا</h3><ul class="flags">${r.present.map(x => `<li>${esc(x.name)} <small>${esc(x.status)} · ${esc(x.at)}</small></li>`).join('') || '<li class="muted">لا أحد بعد</li>'}</ul>` : '<p class="muted">لا توجد بوابة لهذه الوحدة بعد.</p><p><button class="btn pri" data-a="onopen">فتح التحضير عبر الإنترنت</button></p>'}
+      <h3 class="mt-3">الكويزات</h3><ul class="flags">${qz || '<li class="muted">لا كويزات</li>'}</ul><p><button class="btn" data-a="oqnew">+ كويز جديد</button></p>`;
+    const box = document.getElementById('onbox'); if (box) box.innerHTML = html;
+  };
+  ONT = Date.now();
+  m = modal('<div id="onbox"><p class="muted">جارٍ التحميل…</p></div>', { title: 'التحضير والكويز عبر الإنترنت' }); m.classList.add('wide');
+  const my = ONT, tm = setInterval(() => { if (!document.getElementById('onbox') || my !== ONT) return clearInterval(tm); if (!document.hidden) draw(); }, 4000);
+  m.addEventListener('close', () => clearInterval(tm)); window.__ondraw = draw; draw();
+};
+const onSid = async () => (await api('/api/teach/online/live?unit_id=' + TU)).session;
+ACT.onext = async () => { const s = await onSid(); await act(() => api(`/api/teach/online/${s.id}/extend`, { method: 'POST', body: { minutes: 5 } }), 'مُدِّدت'); window.__ondraw(); };
+ACT.oclose = async () => { const s = await onSid(); const r = await act(() => api(`/api/teach/online/${s.id}/close`, { method: 'POST' })); if (r) { toast(`أُغلقت ورُحِّل ${r.saved} طالب إلى سجل التحضير`); window.__ondraw(); } };
+ACT.omk = async d => { const s = await onSid(); await act(() => api(`/api/teach/online/${s.id}/mark?student_id=${d.id}&status=${d.v}`, { method: 'POST' })); window.__ondraw(); };
+ACT.oqnew = () => {
+  const m = modal(`${fld('qt_', 'عنوان الكويز')}${fld('qm_', 'المدة (دقائق)', '10', 'type="number" min="1" max="240"')}
+  <label for="qx_">الأسئلة (الصق نصاً: سؤال، ثم الخيارات أ) ب) ج) د)، ثم «الإجابة: ب»)</label><textarea id="qx_" rows="8"></textarea>
+  <label for="qf_">أو ارفع ملف (Word / PDF / نص)</label><input id="qf_" type="file" accept=".docx,.pdf,.txt"><p class="mt-3"><button class="btn pri" id="qsv">إنشاء الكويز</button></p>`, { title: 'كويز جديد' });
+  m.querySelector('#qsv').onclick = async () => {
+    const fd = new FormData(); fd.append('unit_id', TU); fd.append('title', $('#qt_').value); fd.append('minutes', $('#qm_').value || 10); fd.append('text', $('#qx_').value); if ($('#qf_').files[0]) fd.append('file', $('#qf_').files[0]);
+    const r = await act(() => api('/api/teach/online/quiz', { method: 'POST', form: fd }), 'أُنشئ الكويز'); if (r) { m.close(); window.__ondraw && window.__ondraw(); }
+  };
+};
+ACT.oqact = async d => { await act(() => api(`/api/teach/online/quiz/${d.id}/${d.v}`, { method: 'POST' }), d.v === 'start' ? 'بدأ الكويز لطلاب الوحدة' : 'أُوقف'); window.__ondraw(); };
+ACT.oqdel = async d => { if (!await ask('حذف الكويز ونتائجه؟', { ok: 'حذف', danger: true })) return; await act(() => api('/api/teach/online/quiz/' + d.id, { method: 'DELETE' }), 'تم'); window.__ondraw(); };
+ACT.oqgr = async d => { const r = await act(() => api(`/api/teach/online/quiz/${d.id}/to-grades`, { method: 'POST' }), 'رُحِّلت إلى سجل الدرجات (غير منشورة حتى تنشرها)'); if (r) ex(); };
+ACT.oqres = async d => {
+  const r = await api(`/api/teach/online/quiz/${d.id}/results`);
+  const body = tableHtml(['الطالب', 'الدرجة', 'النسبة'], r.rows.map(x => [esc(x.name) + (x.invalid ? ' (مُبطَل)' : ''), `${x.score}/${x.total}`, x.percent + '%']), true);
+  const m = modal(`<div class="scroll">${body}</div><p class="mt-3"><button class="btn" id="qpr">طباعة</button></p>`, { title: r.title }); m.querySelector('#qpr').onclick = () => printDoc(r.title, body, O.institution.brand);
+};
 
 (async function boot() {
   let un0;

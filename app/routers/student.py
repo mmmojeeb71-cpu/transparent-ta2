@@ -12,7 +12,8 @@ from .attendance import _secret
 from .quizzes import qopts
 
 router = APIRouter()
-_STATE: dict = {}          # ذاكرة مؤقتة 2 ثانية لكل طالب: تخفّف الضغط عند مئات الطلاب الذين يستعلمون كل 3 ثوانٍ
+_STATE: dict = {}
+_ANC: dict = {}          # ذاكرة مؤقتة 2 ثانية لكل طالب: تخفّف الضغط عند مئات الطلاب الذين يستعلمون كل 3 ثوانٍ
 
 
 class MarkIn(BaseModel):
@@ -24,7 +25,25 @@ def _mode_ok(s):
     return s.att_mode in (("local", "both") if C.MODE == "local" else ("online", "both"))
 
 
-def _batch_ok(s, u):
+def _anc_ids(db, u) -> set:
+    """مؤسسات: معرّفات وحدات الطالب وكل أسلافها (الصف الذي يفتح المعلم حصته يشمل شعبة الطالب)."""
+    hit = _ANC.get(u.id)
+    if hit and time.time() - hit[0] < 30:
+        return hit[1]
+    from ..database import OrgUnit, UserUnit
+    mine = [m.unit_id for m in db.query(UserUnit).filter(UserUnit.user_id == u.id)]
+    ids = set()
+    for x in db.query(OrgUnit.path).filter(OrgUnit.id.in_(mine or [0])):
+        ids |= {int(i) for i in x[0].strip("/").split("/") if i.isdigit()}
+    _ANC[u.id] = (time.time(), ids)
+    return ids
+
+
+def _batch_ok(s, u, db=None):
+    if getattr(s, "unit_id", None):                                   # حصة مؤسسة: لأعضاء تلك الوحدة وما تحتها فقط
+        return bool(db is not None and u.institution_id and s.unit_id in _anc_ids(db, u))
+    if u.institution_id and u.inst_role == "student" and not s.batch_id:
+        return False                                                  # طالب مؤسسة لا يرى جلسات النظام الفردي
     return not s.batch_id or s.batch_id == u.batch_id
 
 
@@ -50,7 +69,10 @@ def state(u: User = Depends(current), db: Session = Depends(get_db)):
 
 def _state(u, db):
     out = {"name": u.name or u.username, "attendance": None, "quiz": None}
-    sess = [s for s in db.query(LabSession).order_by(LabSession.id.desc()).limit(30) if _batch_ok(s, u)]
+    q0 = db.query(LabSession)
+    if u.institution_id and u.inst_role == "student":
+        q0 = q0.filter(LabSession.unit_id.in_(list(_anc_ids(db, u)) or [0]))       # فهرس على unit_id: لا تُزاحم حصص المعلمين الآخرين
+    sess = [s for s in q0.order_by(LabSession.id.desc()).limit(30) if _batch_ok(s, u, db)]
     cur = next((s for s in sess if secs(s.att_until) > 0 and _mode_ok(s)), sess[0] if sess else None)
     if cur:
         a = db.query(Attendance).filter_by(session_id=cur.id, user_id=u.id).first()
@@ -79,7 +101,7 @@ def mark(sid: int, request: Request, b: MarkIn = MarkIn(), u: User = Depends(cur
     s = db.get(LabSession, sid)
     ip, _ = client(request)
     rate(f"mark:{u.id}", 20, 300, "محاولات كثيرة، انتظر قليلاً")
-    if not s or secs(s.att_until) == 0 or not _mode_ok(s) or not _batch_ok(s, u):
+    if not s or secs(s.att_until) == 0 or not _mode_ok(s) or not _batch_ok(s, u, db):
         log(db, "attendance_denied", "warn", u, target=s.title if s else sid, detail="البوابة مغلقة أو غير متاحة لك", request=request)
         raise HTTPException(403, "بوابة التحضير مغلقة")
     a = db.query(Attendance).filter_by(session_id=sid, user_id=u.id).first()
@@ -125,7 +147,7 @@ def records(u: User = Depends(current), db: Session = Depends(get_db)):
         quizzes.setdefault(q.session_id, []).append(q)
     out = []
     for s in db.query(LabSession).order_by(LabSession.id.desc()):
-        if not _batch_ok(s, u):
+        if not _batch_ok(s, u, db):
             continue
         a = att.get(s.id)
         qs = []
