@@ -20,7 +20,7 @@
     ['https://{s}.basemaps.cartocdn.com/rasterTiles/voyager/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }],
     ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles © Esri' }]
   ];
-  var HOW = 'لتفعيل الموقع: اضغط أيقونة القفل بجوار عنوان الموقع ← إعدادات الموقع (Site settings) ← الموقع الجغرافي ← سماح (Allow)، ثم اضغط «استخدم موقعي الحالي».';
+  var HOW = 'اسمح للموقع بالوصول إلى موقعك (🔒 بجوار العنوان ← الموقع ← سماح).';
 
   /* picker: يربط عناصر الصفحة بخريطة لتحديد نقطة */
   function picker(o) {
@@ -41,10 +41,10 @@
     }
     function locate(auto) {
       if (!navigator.geolocation) { o.out.textContent = 'متصفحك لا يدعم تحديد الموقع. حدّده بالبحث أو بالنقر على الخريطة.'; return; }
-      o.out.textContent = '📍 سيظهر إشعار من المتصفح يطلب إذن الموقع — اضغط «سماح / Allow» ليُحدَّد موقع مؤسستك تلقائياً.';
+      o.out.textContent = '📍 اضغط «سماح» للموقع للعمل';
       navigator.geolocation.getCurrentPosition(function (p) { set(p.coords.latitude, p.coords.longitude, 17, true); },
         function (e) {
-          if (e.code === 1) o.out.textContent = '⚠️ الموقع غير مسموح لهذا الموقع. ' + HOW + ' أو حدّد المكان يدوياً على الخريطة.';
+          if (e.code === 1) o.out.textContent = '⚠️ ' + HOW;
           else if (e.code === 3) o.out.textContent = 'انتهت مهلة تحديد الموقع. أعد المحاولة أو حدّده على الخريطة.';
           else o.out.textContent = 'تعذّر تحديد موقعك (تأكد من تفعيل خدمة الموقع في جهازك). حدّده على الخريطة.';
         }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 });
@@ -62,7 +62,7 @@
       /* أطلب الإذن فور فتح الخريطة إن لم يحدَّد موقع بعد */
       if (!o.lat.value) {
         if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
-          if (st.state === 'denied') o.out.textContent = '⚠️ الموقع محجوب لهذا الموقع. ' + HOW;
+          if (st.state === 'denied') o.out.textContent = '⚠️ ' + HOW;
           else locate(true);
         }).catch(function () { locate(true); }); else locate(true);
       }

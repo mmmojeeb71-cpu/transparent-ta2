@@ -5,7 +5,7 @@ let ME, ST = null, stAt = 0, EX = null, MODE = 'local', CUR = 'lab', timers = []
 const V = () => $('#view');
 const VIEW = {};
 const html = h => { V().innerHTML = h; a11y(V()); };
-const TITLES = { lab: 'التحضير والكويز', mat: 'المواد التعليمية', com: 'المجتمع', rec: 'سجلّي' };
+const TITLES = { lab: 'التحضير والكويز', mat: 'المواد التعليمية', com: 'المجتمع', rec: 'سجلّي', ins: 'مؤسستي' };
 
 (async function boot() {
   try { ME = await api('/api/me'); } catch (e) { return; }
@@ -13,6 +13,7 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
   if (ME.role === 'super') return (location.href = '/super');
   MODE = ME.mode;
   const items = [{ id: 'lab', t: MODE === 'cloud' ? 'التحضير أونلاين' : 'المعمل', i: 'check' }, { id: 'mat', t: 'المواد', i: 'book' }, { id: 'com', t: 'المجتمع', i: 'link', sec: 1 }, { id: 'rec', t: 'سجلّي', i: 'chart' }];
+  if (ME.institution_id) items.splice(1, 0, { id: 'ins', t: 'مؤسستي', i: 'book' });
   const manage = ME.perms.some(p => p.endsWith('.manage') || p === 'materials.upload' || p.startsWith('reports'));
   if (manage) items.push({ id: 'adm', t: 'لوحة الإدارة', i: 'gear', href: '/admin', sec: 1 });
   items.push({ id: 'pw', t: 'كلمة السر', i: 'lock', sec: 1 });
@@ -197,4 +198,16 @@ VIEW.rec = async () => {
   const att = d.filter(s => s.status === 'حاضر' || s.status === 'متأخر').length;
   html(`<div class="page-head"><h1>سجلّي</h1></div><div class="kpis"><div class="kpi"><b>${d.length ? Math.round(100 * att / d.length) : 0}%</b><span>نسبة حضورك</span></div><div class="kpi"><b>${att}/${d.length}</b><span>محاضرات حضرتها</span></div></div>
    <div class="card scroll">${tableHtml(['المحاضرة', 'التاريخ', 'الحضور', 'الكويز'], d.map(s => [s.title, s.date, s.status, s.quizzes.map(q => q.score != null ? `${q.title}: ${q.score}/${q.total} (${q.percent}%)` : `${q.title}: بانتظار النتيجة`).join(' | ') || '—']))}</div>`);
+};
+
+/* ── مؤسستي: درجاتي وحضوري وإعلانات فصلي (للطلاب المرتبطين بمؤسسة) ── */
+VIEW.ins = async () => {
+  const d = await api('/api/teach/my');
+  const A = d.attendance, tot = A.present + A.absent + A.late + A.excused, ok = A.present + A.late;
+  const PK = { notice: 'إعلان', lesson: 'درس', homework: 'واجب', link: 'رابط' };
+  const gr = d.grades.reduce((a, g) => ({ s: a.s + g.score, m: a.m + g.max }), { s: 0, m: 0 });
+  html(`<div class="page-head"><h1>مؤسستي</h1><span class="muted">${esc(d.units.map(x => x.name).join('، ') || 'لم تُضف إلى فصل بعد')}</span></div>
+   <div class="kpis"><div class="kpi"><b>${tot ? Math.round(100 * ok / tot) : 0}%</b><span>نسبة حضورك</span></div><div class="kpi"><b>${A.absent}</b><span>أيام الغياب</span></div><div class="kpi"><b>${A.late}</b><span>تأخر</span></div><div class="kpi"><b>${gr.m ? Math.round(100 * gr.s / gr.m) + '%' : '—'}</b><span>معدل درجاتك</span></div></div>
+   <div class="card mt-4"><h2>درجاتي</h2><div class="scroll">${tableHtml(['المادة/الاختبار', 'الفصل', 'التاريخ', 'الدرجة'], d.grades.map(g => [g.title, g.unit, g.date, `${g.score} / ${g.max}`]))}</div></div>
+   <div class="card mt-4"><h2>إعلانات ودروس</h2><ul class="flags">${d.posts.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.unit)} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''}</li>`).join('') || '<li class="muted">لا إعلانات</li>'}</ul></div>`);
 };

@@ -2,6 +2,7 @@ import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import os
 import logging
 import logging.handlers
 import traceback
@@ -198,7 +199,11 @@ async def any_exc(request: Request, exc: Exception):
     elog.error("ref=%s %s %s\n%s", ref, request.method, request.url.path, "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
     if _wants_html(request):
         return _err_page(500)
-    return JSONResponse({"detail": f"حدث خطأ غير متوقع، حاول مرة أخرى بعد قليل. (رمز المرجع {ref})"}, status_code=500)
+    hint = ""
+    if os.environ.get("DIAG_ERRORS", "1") == "1":                      # تشخيص مرحلة الاختبار: اسم الخطأ + أول سطر من سببه (اجعلها 0 عند الإطلاق)
+        o = getattr(exc, "orig", None) or exc
+        hint = f" [{type(exc).__name__}: {str(o).splitlines()[0][:140] if str(o) else ''}]"
+    return JSONResponse({"detail": f"حدث خطأ غير متوقع، حاول مرة أخرى بعد قليل. (رمز المرجع {ref}){hint}"}, status_code=500)
 
 
 SLOW: dict = {}                                                       # مسار → [عدد، مجموع ms، أقصى ms] للطلبات الأبطأ من 800ms (تشخيص الأداء)
