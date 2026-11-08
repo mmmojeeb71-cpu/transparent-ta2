@@ -132,8 +132,9 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
     if not [d for d in docs if d and d.filename]:
         raise HTTPException(422, "أرفق وثيقة إثبات واحدة على الأقل")
     rate(f"instmail:{email}", 3, 86400, "طلبات كثيرة لهذا البريد")
-    if db.query(InstApplication).filter(InstApplication.email == email, InstApplication.status.in_(("review", "need_info"))).first():
-        raise HTTPException(409, "لديك طلب قيد المراجعة بهذا البريد. تابعه برقمه المرجعي.")
+    for old in db.query(InstApplication).filter(InstApplication.email == email, InstApplication.status.in_(("review", "need_info"))).all():
+        old.status, old.updated_at = "cancelled", now()           # طلب جديد يحل محل القديم بدل منع المتقدم
+        old.internal_notes = (old.internal_notes + "\n" if old.internal_notes else "") + f"[{lt(now())}] استُبدل بطلب أحدث من المتقدم نفسه"
     files = await _read_docs(db, docs)
     ref, code = "TTI-" + secrets.token_hex(3).upper(), secrets.token_urlsafe(9)
     a = InstApplication(ref=ref, code_hash=_h(code), type=type, name=name.strip()[:200], display_name=(display_name or name).strip()[:120],
@@ -356,8 +357,9 @@ def review(ref: str, b: ReviewIn, request: Request, db: Session = Depends(get_db
         inst.admin_user_id = u.id
         a.status, a.institution_id, a.review_notes = "approved", inst.id, b.notes.strip()
         db.commit()
-        _invite(db, request, inst, u, a.email)
+        invite_url = _invite(db, request, inst, u, a.email)
     else:
+        invite_url = ""
         a.status, a.review_notes = ("rejected" if b.action == "reject" else "need_info"), b.notes.strip()
         db.commit()
         enqueue(db, a.email, f"بخصوص طلب مؤسستك {a.ref}: {STATUS_AR[a.status]}",
@@ -365,7 +367,7 @@ def review(ref: str, b: ReviewIn, request: Request, db: Session = Depends(get_db
                           "يمكنك متابعة الطلب وإضافة وثائق من صفحة المتابعة.", level="verify" if b.action == "need_info" else "danger"))
     log(db, "inst_review", "warn", me, a.ref, f"{b.action}: {a.name}", request, owner=None)
     db.commit()
-    return _adict(a)
+    return {**_adict(a), "invite_url": invite_url}
 
 
 @router.get("/api/super/inst/list")

@@ -202,8 +202,10 @@ def units(status: str = "active", u: User = Depends(org_user), db: Session = Dep
     hid = {x.head_user_id for x in rows if x.head_user_id}
     heads = {h.id: (h.name or h.username) for h in db.query(User).filter(User.institution_id == u.institution_id, User.id.in_(hid or [0]))}
     counts: dict = {}
-    for m in db.query(UserUnit).filter(UserUnit.institution_id == u.institution_id, UserUnit.unit_id.in_([x.id for x in rows] or [0])):
-        counts[m.unit_id] = counts.get(m.unit_id, 0) + 1
+    from sqlalchemy import func
+    for uid, n in db.query(UserUnit.unit_id, func.count(UserUnit.id)).filter(UserUnit.institution_id == u.institution_id,
+                                                                            UserUnit.unit_id.in_([x.id for x in rows] or [0])).group_by(UserUnit.unit_id).all():
+        counts[uid] = n
     return {"rows": [_udict(x, heads, counts) for x in rows]}
 
 

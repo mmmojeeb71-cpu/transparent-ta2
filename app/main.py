@@ -20,7 +20,7 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import academic, admissions, ads, apps, billing, institutions, org, site, tenant_backup, branding, org_stats, chat
+from . import academic, admissions, ads, apps, billing, institutions, org, site, tenant_backup, branding, org_stats, chat, teaching
 from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, support, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
@@ -133,7 +133,7 @@ async def lifespan(app: FastAPI):
 # التوثيق التلقائي مُعطَّل عمداً: لا نكشف قائمة مسارات الإدارة للعموم
 app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)
-for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, ads, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat):
+for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, ads, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat, teaching):
     app.include_router(r.router)
 site.BUILD["v"] = BUILD
 apps.BUILD["v"] = BUILD
@@ -220,7 +220,7 @@ async def security_headers(request, call_next):
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")      # يلزم لتشغيل فيديوهات يوتيوب المضمّنة
     if request.url.path.startswith("/static/"):
         h.setdefault("Cache-Control", "public, max-age=31536000, immutable")      # الروابط تحمل ?v=BUILD فتتجدد عند أي تعديل
-    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
     if request.url.path.startswith("/api/"):
         h["Cache-Control"] = "no-store"
     return resp

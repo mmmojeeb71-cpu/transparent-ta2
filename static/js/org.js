@@ -7,6 +7,10 @@ const has = p => O.perms.includes(p);
 function tabs() {
   const t = [['ov', 'نظرة عامة', 'home'], ['ch', 'الدردشة وغرف الاجتماع', 'bell']];
   if (has('units.manage') || O.whole || O.role === 'dept_head') t.push(['un', 'الهيكل', 'users']);
+  if (has('students.manage') || has('attendance.manage') || has('exams.manage') || has('content.manage')) t.push(['rs', 'طلاب فصلي', 'users']);
+  if (has('attendance.manage')) t.push(['att', 'التحضير', 'users']);
+  if (has('exams.manage')) t.push(['ex', 'الاختبارات والدرجات', 'key']);
+  if (has('content.manage')) t.push(['ct', 'المحتوى والإعلانات', 'bell']);
   if (has('users.manage')) t.push(['us', 'المستخدمون', 'users']);
   if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) t.push(['rp', 'الإحصائيات والتقارير', 'bell']);
   if (has('grants.delegate')) t.push(['gr', 'الصلاحيات', 'key']);
@@ -23,7 +27,7 @@ function go(id) {
   if (id === 'bkp') return (location.href = '/backups');
   CH.timers.forEach(clearInterval); CH.timers = [];
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, un, us, gr, au, pw, ad, qr, cf, br, rp, ch }[id];
+  const f = { ov, un, us, gr, au, pw, ad, qr, cf, br, rp, ch, rs, att, ex, ct }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
@@ -402,11 +406,97 @@ ACT.csave = async () => { await act(() => api('/api/org/admissions/settings', { 
 ACT.tadd = async () => { const r = await act(() => api('/api/org/terms', { method: 'POST', body: { name: $('#tN').value, kind: $('#tK').value, starts: $('#tS').value, ends: $('#tE').value } }), 'أُضيف'); if (r) cf(); };
 ACT.tcur = async d => { await act(() => api(`/api/org/terms/${d.id}/current`, { method: 'PUT' }), 'عُيّن'); cf(); };
 
+/* ───── أدوات المعلم: الطلاب، التحضير، الاختبارات، المحتوى (كما في الفصل الدراسي) ───── */
+let TU = 0;
+const unitSel = (id = 'tu') => { if (!TU || !UN.some(x => x.id === TU)) TU = UN[0] ? UN[0].id : 0;
+  return UN.length ? `<label for="${id}">الفصل / الوحدة</label><select id="${id}">${UN.map(x => `<option value="${x.id}"${x.id === TU ? ' selected' : ''}>${'— '.repeat(Math.max(0, x.path.split('/').length - 3))}${esc(x.kind_label + ': ' + x.name)}</option>`).join('')}</select>` : ''; };
+const noUnits = () => `<div class="card"><p class="muted">لم تُسنَد إليك أي وحدة بعد. اطلب من مدير المؤسسة إضافتك إلى فصل/وحدة أو منحك الصلاحية عليها.</p></div>`;
+const pickUnit = reload => { const e = $('#tu'); if (e) e.onchange = () => { TU = +e.value; reload(); }; };
+const SDATE = () => new Date().toISOString().slice(0, 10);
+async function rs() {
+  if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>طلاب فصلي</h1></div>` + noUnits());
+  unitSel();
+  const r = await api('/api/teach/roster?unit_id=' + TU);
+  view().innerHTML = `<div class="page-head"><h1>طلاب فصلي</h1><button class="btn" data-a="rsprint">طباعة الكشف</button></div><div class="card">${unitSel()}<p class="muted mt-2">${r.rows.length} طالب في «${esc(r.unit.name)}» وما تحته.</p>
+  <div class="scroll">${tableHtml(['#', 'الاسم', 'اسم المستخدم'], r.rows.map((x, i) => [String(i + 1), esc(x.name), `<span class="ltr">${esc(x.username)}</span>`]), true)}</div></div>`;
+  pickUnit(rs); window.__rs = r;
+}
+ACT.rsprint = () => { const r = window.__rs; printDoc('كشف طلاب ' + r.unit.name, tableHtml(['#', 'الاسم', 'اسم المستخدم'], r.rows.map((x, i) => [String(i + 1), esc(x.name), esc(x.username)]), true), O.institution.brand); };
+const ATS = [['present', 'حاضر'], ['absent', 'غائب'], ['late', 'متأخر'], ['excused', 'بعذر']];
+async function att() {
+  if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>التحضير</h1></div>` + noUnits());
+  unitSel();
+  const day = ($('#ad_') && $('#ad_').value) || SDATE();
+  const r = await api(`/api/teach/attendance?unit_id=${TU}&day=${day}`);
+  const row = x => `<tr data-id="${x.id}"><td>${esc(x.name)}</td><td class="seg">${ATS.map(([k, v]) => `<label class="check"><input type="radio" name="s${x.id}" value="${k}"${(x.status || '') === k ? ' checked' : ''}> ${v}</label>`).join('')}</td><td><input class="an" maxlength="200" value="${esc(x.note)}" aria-label="ملاحظة ${esc(x.name)}"></td></tr>`;
+  view().innerHTML = `<div class="page-head"><h1>التحضير</h1><button class="btn" data-a="attsum">ملخص الحضور</button></div><div class="card"><div class="row"><div class="grow">${unitSel()}</div><div>${fld('ad_', 'التاريخ', day, 'type="date"')}</div></div>
+  <p class="muted mt-2">${r.taken ? 'سبق تحضير هذا اليوم — التعديل يستبدل القيم.' : 'لم يُحضَّر هذا اليوم بعد.'}</p><div class="row mt-2"><button class="btn sm" data-a="attall" data-v="present">الكل حاضر</button><button class="btn sm" data-a="attall" data-v="absent">الكل غائب</button></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>الطالب</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody id="attb">${r.rows.map(row).join('') || '<tr><td colspan="3" class="muted">لا طلاب في هذه الوحدة</td></tr>'}</tbody></table></div>
+  <p class="mt-3"><button class="btn pri" data-a="attsave">حفظ التحضير</button></p></div>`;
+  pickUnit(att); $('#ad_').onchange = att;
+}
+ACT.attall = d => document.querySelectorAll(`#attb input[value="${d.v}"]`).forEach(i => (i.checked = true));
+ACT.attsave = async () => {
+  const rows = [...document.querySelectorAll('#attb tr[data-id]')].map(tr => { const c = tr.querySelector('input[type=radio]:checked'); return c ? { student_id: +tr.dataset.id, status: c.value, note: tr.querySelector('.an').value } : null; }).filter(Boolean);
+  if (!rows.length) return toast('حدّد حالة طالب واحد على الأقل', true);
+  const r = await act(() => api('/api/teach/attendance', { method: 'POST', body: { unit_id: TU, day: $('#ad_').value, rows } }), 'تم حفظ التحضير'); if (r) att();
+};
+ACT.attsum = async () => {
+  const r = await api(`/api/teach/attendance/summary?unit_id=${TU}`);
+  const body = tableHtml(['الطالب', 'حاضر', 'غائب', 'متأخر', 'بعذر', 'نسبة الحضور'], r.rows.map(x => [esc(x.name), x.present, x.absent, x.late, x.excused, x.rate == null ? '—' : x.rate + '%']), true);
+  const m = modal(`<p class="muted">عدد أيام التحضير: ${r.days}</p><div class="scroll">${body}</div><p class="mt-3"><button class="btn" id="spr">طباعة</button></p>`, { title: 'ملخص الحضور' });
+  m.classList.add('wide'); m.querySelector('#spr').onclick = () => printDoc('ملخص الحضور', body, O.institution.brand);
+};
+const AK = { quiz: 'اختبار قصير', homework: 'واجب', midterm: 'نصفي', final: 'نهائي', activity: 'نشاط', oral: 'شفهي' };
+async function ex() {
+  if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>الاختبارات والدرجات</h1></div>` + noUnits());
+  unitSel();
+  const r = await api('/api/teach/assessments?unit_id=' + TU);
+  view().innerHTML = `<div class="page-head"><h1>الاختبارات والدرجات</h1><div class="row"><button class="btn" data-a="gbook">سجل الدرجات</button><button class="btn pri" data-a="anew">+ اختبار/واجب</button></div></div>
+  <div class="card">${unitSel()}<div class="scroll">${tableHtml(['العنوان', 'النوع', 'التاريخ', 'العظمى', 'رُصد', 'نشر للطلاب', ''], r.rows.map(a => [esc(a.title), AK[a.kind] || a.kind, esc(a.date), a.max, a.graded, a.published ? 'منشور' : 'مخفي',
+    `<button class="btn sm" data-a="agr" data-id="${a.id}">رصد الدرجات</button> <button class="btn sm" data-a="apub" data-id="${a.id}" data-v="${a.published ? 0 : 1}">${a.published ? 'إخفاء' : 'نشر'}</button> <button class="btn sm danger" data-a="adel" data-id="${a.id}">حذف</button>`]), true)}</div></div>`;
+  pickUnit(ex);
+}
+ACT.anew = () => {
+  const m = modal(`${fld('at_', 'العنوان')}<div class="row"><div class="grow"><label for="ak_">النوع</label><select id="ak_">${opts(Object.entries(AK), 'quiz')}</select></div><div class="grow">${fld('am_', 'الدرجة العظمى', '100', 'type="number" min="1" max="1000" step="any"')}</div></div>
+  <div class="row"><div class="grow">${fld('aw_', 'الوزن % (اختياري)', '0', 'type="number" min="0" max="100" step="any"')}</div><div class="grow">${fld('ae_', 'التاريخ', SDATE(), 'type="date"')}</div></div><p class="mt-3"><button class="btn pri" id="asv">إنشاء</button></p>`, { title: 'اختبار / واجب جديد' });
+  m.querySelector('#asv').onclick = async () => { const r = await act(() => api('/api/teach/assessments', { method: 'POST', body: { unit_id: TU, title: $('#at_').value, kind: $('#ak_').value, max_score: +$('#am_').value, weight: +$('#aw_').value, on_date: $('#ae_').value } }), 'تم'); if (r) { m.close(); ex(); } };
+};
+ACT.adel = async d => { if (!await ask('حذف الاختبار وكل درجاته؟', { ok: 'حذف', danger: true })) return; const r = await act(() => api('/api/teach/assessments/' + d.id, { method: 'DELETE' }), 'تم'); if (r) ex(); };
+ACT.apub = async d => { const r = await act(() => api('/api/teach/assessments/' + d.id, { method: 'PUT', body: { published: d.v === '1' } }), d.v === '1' ? 'نُشرت الدرجات للطلاب' : 'أُخفيت'); if (r) ex(); };
+ACT.agr = async d => {
+  const r = await api(`/api/teach/assessments/${d.id}/grades`);
+  const m = modal(`<p class="muted">الدرجة العظمى: <b>${r.max}</b> (اترك الخانة فارغة لمن لم يُختبر)</p><div class="scroll"><table class="tbl"><thead><tr><th>الطالب</th><th>الدرجة</th><th>ملاحظة</th></tr></thead><tbody id="gb">${r.rows.map(x => `<tr data-id="${x.id}"><td>${esc(x.name)}</td><td><input class="gs" type="number" min="0" max="${r.max}" step="any" value="${x.score == null ? '' : x.score}" aria-label="درجة ${esc(x.name)}"></td><td><input class="gn" maxlength="200" value="${esc(x.note)}"></td></tr>`).join('')}</tbody></table></div>
+  <p class="mt-3"><button class="btn pri" id="gsv">حفظ الدرجات</button></p>`, { title: r.title });
+  m.classList.add('wide');
+  m.querySelector('#gsv').onclick = async () => { const rows = [...m.querySelectorAll('#gb tr')].map(tr => ({ student_id: +tr.dataset.id, score: tr.querySelector('.gs').value === '' ? null : +tr.querySelector('.gs').value, note: tr.querySelector('.gn').value }));
+    const x = await act(() => api(`/api/teach/assessments/${d.id}/grades`, { method: 'POST', body: { rows } }), 'تم حفظ الدرجات'); if (x) { m.close(); ex(); } };
+};
+ACT.gbook = async () => {
+  const r = await api('/api/teach/gradebook?unit_id=' + TU);
+  const body = tableHtml(['الطالب', ...r.assessments.map(a => `${esc(a.title)} (${a.max})`), 'النسبة'], r.rows.map(x => [esc(x.name), ...x.scores.map(v => v == null ? '—' : v), x.percent == null ? '—' : x.percent + '%']), true);
+  const m = modal(`<div class="scroll">${body}</div><p class="mt-3"><button class="btn" id="gpr">طباعة</button></p>`, { title: 'سجل الدرجات' });
+  m.classList.add('wide'); m.querySelector('#gpr').onclick = () => printDoc('سجل الدرجات', body, O.institution.brand);
+};
+const PK = { notice: 'إعلان', lesson: 'درس', homework: 'واجب', link: 'رابط' };
+async function ct() {
+  if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>المحتوى والإعلانات</h1></div>` + noUnits());
+  unitSel();
+  const r = await api('/api/teach/posts?unit_id=' + TU);
+  view().innerHTML = `<div class="page-head"><h1>المحتوى والإعلانات</h1><button class="btn pri" data-a="pnew">+ جديد</button></div><div class="card">${unitSel()}<ul class="flags">${r.rows.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''} <button class="btn sm danger" data-a="pdel" data-id="${p.id}">حذف</button></li>`).join('') || '<li class="muted">لا محتوى بعد</li>'}</ul></div>`;
+  pickUnit(ct);
+}
+ACT.pnew = () => {
+  const m = modal(`<label for="pk_">النوع</label><select id="pk_">${opts(Object.entries(PK), 'notice')}</select>${fld('pt_', 'العنوان')}<label for="pb_">النص</label><textarea id="pb_" rows="4" maxlength="4000"></textarea>${fld('pu_', 'رابط (اختياري: Zoom، Drive، Discord، يوتيوب…)', '', 'type="url" dir="ltr"')}<p class="mt-3"><button class="btn pri" id="psv">نشر للطلاب</button></p>`, { title: 'محتوى جديد' });
+  m.querySelector('#psv').onclick = async () => { const r = await act(() => api('/api/teach/posts', { method: 'POST', body: { unit_id: TU, kind: $('#pk_').value, title: $('#pt_').value, body: $('#pb_').value, url: $('#pu_').value } }), 'نُشر'); if (r) { m.close(); ct(); } };
+};
+ACT.pdel = async d => { if (!await ask('حذف المنشور؟', { ok: 'حذف', danger: true })) return; const r = await act(() => api('/api/teach/posts/' + d.id, { method: 'DELETE' }), 'تم'); if (r) ct(); };
+
 (async function boot() {
-  try { ME = await api('/api/me'); } catch (e) { return; }
-  if (!ME.institution_id) return (location.href = ME.home || '/admin');
-  O = await api('/api/org/me');
-  UN = (await api('/api/org/units')).rows;
+  let un0;
+  try { [ME, O, un0] = await Promise.all([api('/api/me'), api('/api/org/me').catch(() => null), api('/api/org/units').catch(() => ({ rows: [] }))]); } catch (e) { return; }
+  if (!ME.institution_id || !O) return (location.href = ME.home || '/admin');
+  UN = un0.rows;
   shell({ items: tabs().map(t => ({ id: t[0], t: t[1], i: t[2] })), who: `<b>${esc(ME.name)}</b>${esc(O.role_label)}`, status: false });
   applyBrand(O.institution.brand);
   go(location.hash.slice(1) && tabs().some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'ov');

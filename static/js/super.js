@@ -68,7 +68,12 @@ ACT.idoc = d => download('/api/super/inst/docs/' + d.id, d.n || 'document');
 ACT.irev = async (d, el) => {
   if (d.x === 'approve' && !(await ask('قبول المؤسسة وإنشاء حساب مديرها وإرسال دعوة التفعيل؟', { ok: 'قبول' }))) return;
   const r = await act(() => api(`/api/super/inst/applications/${encodeURIComponent(d.ref)}/review`, { method: 'POST', body: { action: d.x, notes: $('#rn').value, internal: $('#ri').value } }), 'تم');
-  if (r) { el.closest('dialog').close(); inst(); }
+  if (r) {
+    const dlg = el.closest('dialog'); if (dlg) dlg.close();
+    if (r.invite_url) { const m = modal(`<p>تم قبول المؤسسة وأُنشئ حساب المدير. أُرسلت الدعوة إلى البريد، وهذا الرابط احتياطاً (صالح لمرة واحدة):</p><input readonly dir="ltr" id="ivu" value="${esc(r.invite_url)}"><p class="mt-3"><button class="btn pri" id="ivc">نسخ الرابط</button></p>`, { title: 'تم القبول' });
+      m.querySelector('#ivc').onclick = () => { m.querySelector('#ivu').select(); try { navigator.clipboard.writeText(r.invite_url); toast('تم النسخ'); } catch (e) { /* ignore */ } }; }
+    inst();
+  }
 };
 ACT.isus = async d => { const why = prompt('سبب الإيقاف (يُسجَّل):'); if (!why) return; await act(() => api(`/api/super/inst/${d.id}/status`, { method: 'PUT', body: { status: 'suspended', reason: why } }), 'أُوقفت المؤسسة'); inst(); };
 ACT.iact = async d => { await act(() => api(`/api/super/inst/${d.id}/status`, { method: 'PUT', body: { status: 'active' } }), 'فُعّلت'); inst(); };

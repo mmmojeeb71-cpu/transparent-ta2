@@ -58,6 +58,14 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
     (8, "فهارس الدردشة", [
         ("chat_messages", "ix_chat_room_id", "room_id, id"),
     ]),
+    (9, "فهارس التدريس داخل المؤسسة + البريد", [
+        ("inst_attendance", "ix_instatt_unit_day", "unit_id, day"),
+        ("grades", "ix_grades_assess", "assessment_id, student_id"),
+        ("assessments", "ix_assess_unit", "unit_id, created_at"),
+        ("unit_posts", "ix_post_unit_created", "unit_id, created_at"),
+        ("outbox", "ix_outbox_to_created", "to_addr, created_at"),
+        ("user_units", "ix_uu_unit", "unit_id, user_id"),
+    ]),
 ]
 
 

@@ -681,6 +681,61 @@ class ChatRead(Base):                                     # آخر رسالة ق
     last_id = Column(Integer, default=0)
 
 
+class InstAttendance(HasOwner, Base):                     # تحضير طالب في وحدة ليوم معيّن (مؤسسات)
+    __tablename__ = "inst_attendance"
+    __table_args__ = (UniqueConstraint("unit_id", "student_id", "day", name="uq_inst_att"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True)
+    day = Column(String(10), index=True)                  # YYYY-MM-DD
+    status = Column(String(8), default="present")         # present | absent | late | excused
+    note = Column(String(200), default="")
+    by = Column(Integer, nullable=True)
+    updated_at = Column(DateTime, default=now)
+
+
+class Assessment(HasOwner, Base):                         # اختبار/واجب/نشاط لوحدة (مؤسسات)
+    __tablename__ = "assessments"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)
+    title = Column(String(120), default="")
+    kind = Column(String(10), default="quiz")             # quiz | homework | midterm | final | activity | oral
+    max_score = Column(Float, default=100)
+    weight = Column(Float, default=0)                     # وزن اختياري في المجموع (0 = يُحسب بالدرجة الخام)
+    on_date = Column(String(10), default="")
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
+    published = Column(Integer, default=0)                # 1 = يرى الطالب درجته
+
+
+class Grade(HasOwner, Base):
+    __tablename__ = "grades"
+    __table_args__ = (UniqueConstraint("assessment_id", "student_id", name="uq_grade"),)
+    id = Column(Integer, primary_key=True)
+    assessment_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True)
+    score = Column(Float, nullable=True)
+    note = Column(String(200), default="")
+    by = Column(Integer, nullable=True)
+    updated_at = Column(DateTime, default=now)
+
+
+class UnitPost(HasOwner, Base):                           # محتوى/إعلان/رابط لوحدة (يراه طلابها)
+    __tablename__ = "unit_posts"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)
+    kind = Column(String(10), default="notice")           # notice | link | lesson | homework
+    title = Column(String(140), default="")
+    body = Column(Text, default="")
+    url = Column(String(500), default="")
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
+    deleted = Column(Integer, default=0)
+
+
 class SchemaMigration(Base):                              # سجل ترحيلات المخطط المنفَّذة (لا تُنفَّذ خطوة مرتين)
     __tablename__ = "schema_migrations"
     version = Column(Integer, primary_key=True, autoincrement=False)
