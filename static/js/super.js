@@ -1,7 +1,7 @@
 /* لوحة مدير النظام: المعيدون والدكاترة، الإعلانات، الاشتراكات بلا إعلانات، إعدادات المنصة، الأحداث. */
 let ME = null, AD = null;
 const view = () => $('#view');
-const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'users'], ['bl', 'الاشتراكات والفوترة', 'key'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'key'], ['bk', 'البنية والنسخ الاحتياطي', 'chart'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'bell'], ['pw', 'كلمة السر', 'lock']];
+const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'tree'], ['bl', 'الاشتراكات والفوترة', 'card'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'star'], ['bk', 'البنية والنسخ الاحتياطي', 'db'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'list'], ['pw', 'كلمة السر', 'lock']];
 const fld = (id, label, v, extra = '') => `<label for="${id}">${esc(label)}</label><input id="${id}" value="${esc(v)}" ${extra}>`;
 const ckb = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(label)}</label>`;
 

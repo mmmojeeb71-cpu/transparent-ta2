@@ -34,7 +34,7 @@ ACT.proof = d => {
   try { ME = await api('/api/me'); } catch (e) { return; }
   if (ME.role === 'student' || ME.role === 'super') return (location.href = ME.home || '/');
   const back = ME.home || '/admin';
-  shell({ items: [{ id: 'bl', t: 'الاشتراك', i: 'key' }, { id: 'bk', t: 'رجوع', i: 'home', href: back }], who: `<b>${esc(ME.name)}</b>`, status: false });
+  shell({ items: [{ id: 'bl', t: 'الاشتراك', i: 'card' }, { id: 'bk', t: 'رجوع', i: 'home', href: back }], who: `<b>${esc(ME.name)}</b>`, status: false });
   setActive('bl'); view().innerHTML = SKEL;
   load().catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 })();

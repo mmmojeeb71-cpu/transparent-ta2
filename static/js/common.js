@@ -28,6 +28,17 @@ const ICONS = {
   user: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z',
   link: 'M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1',
   x: 'M18 6L6 18M6 6l12 12',
+  chat: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',
+  tree: 'M12 3v6M5 21v-6a2 2 0 012-2h10a2 2 0 012 2v6M3 21h4M10 21h4M17 21h4M9 3h6v4H9z',
+  cal: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z',
+  folder: 'M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z',
+  inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z',
+  db: 'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3zM4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  card: 'M2 5h20v14H2zM2 10h20',
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  image: 'M3 3h18v18H3zM8.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM21 15l-5-5L5 21',
+  star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',
 };
 const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"/></svg>`;
 
@@ -86,7 +97,7 @@ function ring(el, rem, total, label) {
   const p = total > 0 ? Math.max(0, Math.min(1, rem / total)) : 0, off = (RING_C * (1 - p)).toFixed(1);
   const cls = 'ringbox ' + (rem <= 0 ? 'ended' : rem <= 30 ? 'warn' : '');
   if (!el.firstChild) {
-    el.innerHTML = `<svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="54" class="rt"/><circle cx="60" cy="60" r="54" class="rp" stroke="#a855f7" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="${RING_C.toFixed(1)}"/></svg><div class="rc"><b></b><span></span></div>`;
+    el.innerHTML = `<svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="54" class="rt"/><circle cx="60" cy="60" r="54" class="rp" stroke="currentColor" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="${RING_C.toFixed(1)}"/></svg><div class="rc"><b></b><span></span></div>`;
   }
   el.className = cls;
   el.querySelector('.rp').setAttribute('stroke-dashoffset', off);
@@ -185,9 +196,10 @@ function shell({ items, foot = '', who = '', status = true }) {
   let pr = 0;
   const item = i => `<${i.href ? 'a href="' + esc(i.href) + '"' : 'button type="button"'} class="nav-item${!i.sec && pr++ >= 3 ? ' nav-x' : ''}" data-id="${i.id}"${i.sec ? ' data-sec="1"' : ''} data-tip="${esc(i.t)}" ${i.href ? '' : 'data-a="nav"'}>${ic(i.i)}<span class="nav-label">${esc(i.t)}</span>${i.badge ? `<span class="nav-badge hide" id="nb-${i.id}" aria-live="polite">0</span>` : ''}</${i.href ? 'a' : 'button'}>`;
   nav.innerHTML = `${brand()}<div class="nav-list">${items.map(item).join('')}${items.length > 3 ? `<button type="button" class="nav-item nav-more" data-a="more" data-tip="المزيد" aria-haspopup="dialog">${ic('more')}<span class="nav-label">المزيد</span></button>` : ''}</div>
-   ${status ? `<div class="nav-status"><p class="nav-h" id="sth">حالة النظام الآن</p><ul class="st-list" aria-labelledby="sth">${STATUS_ROWS.map(([k, t]) => `<li class="st" data-k="${k}" data-s=""><span class="dot" aria-hidden="true"></span><span class="st-k">${t}</span><span class="st-v">—</span></li>`).join('')}</ul></div>` : ''}
+   ${status ? `<details class="nav-status"><summary class="nav-h" id="sth"><span class="nav-sum-dot" aria-hidden="true"></span>حالة النظام الآن</summary><ul class="st-list" aria-labelledby="sth">${STATUS_ROWS.map(([k, t]) => `<li class="st" data-k="${k}" data-s=""><span class="dot" aria-hidden="true"></span><span class="st-k">${t}</span><span class="st-v">—</span></li>`).join('')}</ul></details>` : ''}
    <div class="nav-foot">${who ? `<p class="who">${who}</p>` : ''}${foot}<a href="/support" class="nav-item" data-tip="الدعم والإشعارات">${ic('bell')}<span class="nav-label">الدعم والإشعارات</span></a><button type="button" class="nav-item" data-a="theme" data-tip="الوضع الفاتح/الداكن" aria-pressed="false">${ic('sun')}<span class="nav-label">تبديل المظهر</span></button><button type="button" class="nav-item" data-a="logout" data-tip="تسجيل الخروج">${ic('out')}<span class="nav-label">خروج</span></button></div>`;
   document.body.prepend(nav);
+  buildTopbar(items, who);
   addBack();
   const sk = document.createElement('a'); sk.className = 'skip'; sk.href = '#view'; sk.textContent = 'تخطي إلى المحتوى'; document.body.prepend(sk);
   ACT.more = () => {
@@ -196,10 +208,51 @@ function shell({ items, foot = '', who = '', status = true }) {
   };
   return nav;
 }
+
+/* ── الشريط العلوي: مسار التنقل + عنوان الصفحة ووصفها + الإشعارات + قائمة الحساب (واجهة فقط؛ لا تغيّر أي منطق) ── */
+const PAGE_DESC = {
+  'لوحة القيادة': 'ملخص حي لمحاضراتك وطلابك وآخر التنبيهات.', 'الطلاب والدفعات': 'إدارة الدفعات والطلاب وحساباتهم.', 'التحضير': 'فتح بوابة التحضير ومتابعة الحاضرين لحظة بلحظة.',
+  'الكويزات': 'إنشاء الاختبارات الإلكترونية وإدارتها ومراجعة المحاولات.', 'المواد والمجتمع': 'رفع المواد التعليمية وإدارة الروابط والمجتمع.', 'التقارير': 'تقارير الحضور والنتائج قابلة للتصدير والطباعة.',
+  'الصلاحيات': 'منح الصلاحيات وسحبها ضمن حدود نطاقك.', 'الأمان والتدقيق': 'تنبيهات تحتاج مراجعة بشرية وسجل العمليات.', 'الإعدادات': 'إعدادات الحساب والبريد والمزامنة.',
+  'نظرة عامة': 'ملخص مؤسستك وأحدث نشاطها.', 'الدردشة وغرف الاجتماع': 'تواصل داخلي بين الإدارة والموظفين وأولياء الأمور.', 'الهيكل': 'الأقسام والصفوف والوحدات وأعضاء كل وحدة.',
+  'طلاب فصلي': 'كشف بطلاب الفصل أو الوحدة المسندة إليك.', 'الاختبارات والدرجات': 'الاختبارات والواجبات ورصد الدرجات ونشرها.', 'المحتوى والإعلانات': 'ما تنشره لطلاب وحدتك.',
+  'المستخدمون': 'الموظفون والطلاب وأولياء الأمور في مؤسستك.', 'الإحصائيات والتقارير': 'أرقام حقيقية عن مؤسستك قابلة للطباعة.', 'طلبات القبول': 'مراجعة طلبات الالتحاق وقبولها أو رفضها.',
+  'متابعة الحفظ': 'سجل الحفظ والمراجعة لكل طالب.', 'الهوية والموقع': 'الشعار والبنر والألوان وموقع المؤسسة على الخريطة.', 'الإعدادات والقوالب': 'إعدادات المؤسسة وقوالب الهياكل الجاهزة.',
+  'سجل التدقيق': 'من فعل ماذا ومتى داخل مؤسستك.', 'النسخ الاحتياطي': 'إنشاء النسخ واستعادتها ضمن صلاحياتك.', 'الاشتراك': 'باقتك واستهلاكك وفواتيرك.', 'كلمة السر': 'تغيير كلمة مرور حسابك.',
+  'المعمل': 'حضورك وكويز الحصة الجارية.', 'التحضير أونلاين': 'سجّل حضورك وأجب عن الكويز الجاري.', 'المواد': 'المواد التي نشرها أساتذتك.', 'المجتمع': 'روابط ومناقشات مقرراتك.', 'سجلّي': 'حضورك ونتائجك السابقة.', 'مؤسستي': 'درجاتك وحضورك وإعلانات فصلك.',
+  'المعيدون والدكاترة': 'حسابات المعيدين والدكاترة على المنصة.', 'المؤسسات والطلبات': 'طلبات تسجيل المؤسسات ومراجعتها.', 'الاشتراكات والفوترة': 'الباقات والاشتراكات والفواتير والكوبونات.', 'الإعلانات': 'إدارة الإعلانات.',
+  'اشتراكات بلا إعلانات': 'منح وإدارة الاشتراكات بلا إعلانات.', 'البنية والنسخ الاحتياطي': 'حالة الخادم والنسخ الاحتياطي الكامل والاستعادة.', 'إعدادات المنصة': 'الإعدادات العامة للمنصة.', 'الأحداث': 'سجل أحداث المنصة.'
+};
+function pageRoleLabel(who) { const d = document.createElement('div'); d.innerHTML = who || ''; return { name: (d.querySelector('b') || {}).textContent || '', role: d.textContent.replace((d.querySelector('b') || {}).textContent || '', '').trim() }; }
+function buildTopbar(items, who) {
+  const main = document.getElementById('main'); if (!main || document.getElementById('topbar')) return;
+  const u = pageRoleLabel(who), ini = (u.name || '؟').trim().charAt(0);
+  const h = document.createElement('header'); h.id = 'topbar'; h.className = 'topbar';
+  h.innerHTML = `<div class="tb-title"><nav class="crumbs" aria-label="مسار التنقل"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><span id="tb-sec">${esc(document.title.split(' — ')[0] || '')}</span><span aria-hidden="true" class="tb-sep2" hidden>›</span><span id="tb-cur" hidden></span></nav><p id="tb-desc" class="tb-desc"></p></div>
+  <div class="tb-tools"><a class="tb-btn" href="/support" id="tb-bell" aria-label="الإشعارات والدعم" data-tip="الإشعارات والدعم">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
+  <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
+  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
+  main.insertBefore(h, main.firstChild);
+  const um = h.querySelector('#tb-um'), mn = h.querySelector('#tb-menu');
+  const close = () => { mn.hidden = true; um.setAttribute('aria-expanded', 'false'); };
+  um.onclick = e => { e.stopPropagation(); const o = mn.hidden; mn.hidden = !o; um.setAttribute('aria-expanded', String(o)); if (o) mn.querySelector('a,button').focus(); };
+  document.addEventListener('click', e => { if (!mn.hidden && !e.target.closest('.tb-user')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mn.hidden) { close(); um.focus(); } });
+  const titles = {}; items.forEach(i => { titles[i.id] = i.t; });
+  window.__tbTitles = titles;
+  // عدّاد الإشعارات غير المقروءة (طلب خفيف؛ يتجاهل الفشل)
+  const poll = () => { if (document.hidden) return; api('/api/notifications?limit=1').then(j => { const c = h.querySelector('#tb-cnt'); const n = (j && j.unread) || 0; c.textContent = n > 99 ? '99+' : n; c.classList.toggle('hide', !n); }).catch(() => {}); };
+  poll(); setInterval(poll, 90000);
+}
+function syncTopbar(id) {
+  const t = (window.__tbTitles || {})[id]; if (!t) return;
+  const sec = document.getElementById('tb-sec'); if (sec) sec.textContent = t;
+  const d = document.getElementById('tb-desc'); if (d) d.textContent = PAGE_DESC[t] || '';
+}
 function setActive(id) {
   if (window.__cur === undefined) { window.__first = id; window.__cur = id; try { history.replaceState({ t: id }, '', '#' + id); } catch (e) {} }
   else if (id !== window.__cur) { window.__cur = id; if (!window.__pop) { try { history.pushState({ t: id }, '', '#' + id); } catch (e) {} } }
-  syncBack();
+  syncBack(); syncTopbar(id);
   $$('.nav-item[data-id]').forEach(b => { if (b.dataset.id === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 /* ── زر الرجوع خطوة للخلف (يتتبع تنقل التبويبات أيضاً) ── */
 function addBack() {

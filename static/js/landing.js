@@ -1,37 +1,32 @@
 /* الصفحة الترحيبية + نموذج التسجيل (معيد/دكتور). بلا أي style مضمّن. */
 (function () {
-  const FEAT = [
-    ['check', 'تحضير برمز متغيّر', 'رمز من 4 أرقام يتغيّر كل 30 ثانية ويظهر على شاشتك فقط؛ لا يمكن إرساله لزميل غائب.'],
-    ['quiz', 'كويزات احترافية', 'ارفع الأسئلة من Word/PDF أو الصقها، مع خلط الأسئلة والخيارات ووقت كلي أو لكل سؤال.'],
-    ['shield', 'مراقبة وتقدير خطر', 'نبض اتصال، وتتبّع المخالفات، وكشف تشابه الإجابات الخاطئة، ودرجة خطر لكل طالب.'],
-    ['users', 'طلابك ودفعاتك', 'أضف الطلاب بالبريد، وتُرسل لهم بيانات الدخول تلقائياً، وكل طالب مربوط بجهازه.'],
-    ['book', 'مواد وروابط', 'ارفع المحاضرات وروابط يوتيوب وقنوات Discord/Telegram، وتحكّم بمن يحمّل ومن يعلّق.'],
-    ['chart', 'تقارير فورية', 'نسب الحضور ونتائج الكويزات وتحليل الأسئلة، وتصدير Excel وCSV وطباعة PDF.'],
-    ['bell', 'تنبيهات أمنية', 'بريد فوري عند أي نشاط مشبوه: جهاز مشترك، رمز خاطئ متكرر، مخالفات الكويز.'],
-    ['lock', 'عزل كامل للبيانات', 'كل معيد يرى بياناته وطلابه فقط، ولا يمكن لأي حساب آخر الوصول إليها.'],
-    ['link', 'يعمل من أي هاتف', 'بلا تثبيت: يدعم العربية بالكامل، الوضع الداكن والفاتح، ويناسب الشاشات الصغيرة.'],
-  ];
-  const AC = [
-    'رمز تحضير يتغيّر كل 30 ثانية ويُتحقق منه على الخادم',
-    'ربط كل طالب بجهاز واحد وبصمة جهاز لرصد تشابه الأجهزة',
-    'كل إجابة تُحفظ فوراً على الخادم ولا تُقبل إجابة بعد انتهاء وقت سؤالها',
-    'نبض اتصال أثناء الكويز: الانقطاع والتبديل بين النوافذ والتبويبات يُسجَّل',
-    'كشف الإجابات الخاطئة المتطابقة بين الطلاب وتسليمهما المتقارب',
-    'درجة خطر وأسبابها لكل محاولة، وإمكانية إبطال المحاولة بنقرة',
-  ];
-  const STEPS = [['سجّل حسابك', 'املأ النموذج وأكّد بريدك؛ يُفعَّل الحساب تلقائياً.'], ['أضف طلابك', 'ألصق بريداتهم فتُنشأ حساباتهم وتصلهم بيانات الدخول.'], ['ابدأ المحاضرة', 'افتح التحضير، اعرض الرمز المتغيّر، ثم شغّل الكويز وراقب مباشرة.']];
-  const FAQ = [
-    ['هل التسجيل مجاني؟', 'نعم. التسجيل وإنشاء الحساب مجاني، وقد تظهر إعلانات للمستخدمين غير المشتركين.'],
-    ['من يمكنه التسجيل؟', 'المعيدون والدكاترة. أما الطلاب فيُضيفهم معيدهم ويصلهم بريد بالبيانات.'],
-    ['هل بياناتي مشاركة مع معيد آخر؟', 'لا. كل حساب معيد مستقل عن غيره بالكامل في الطلاب والكويزات والمواد والتقارير.'],
-    ['وصلتني رسالة التفعيل؟', 'افتح الرابط في الرسالة (صالح 24 ساعة) ثم اضغط «تفعيل الحساب». راجع مجلد السبام إن تأخرت، ويمكنك طلب إرسالها من جديد.'],
-    ['هل يمنع النظام الغش تماماً؟', 'لا يوجد نظام ويب يضمن ذلك. المنصة تضيف طبقات تصعّب الغش وتكشفه وتعطيك الأدلة.'],
-  ];
-  $('#brand').innerHTML = brand('nav-brand lp-brand');
-  $('#feat').innerHTML = FEAT.map(f => `<article class="lp-feat card">${ic(f[0], 'lp-ic')}<h3>${esc(f[1])}</h3><p class="muted">${esc(f[2])}</p></article>`).join('');
-  $('#ac').innerHTML = AC.map(t => `<li>${ic('check', 'lp-ck')}<span>${esc(t)}</span></li>`).join('');
-  $('#steps').innerHTML = STEPS.map((s, i) => `<li class="card"><span class="lp-n" aria-hidden="true">${i + 1}</span><h3>${esc(s[0])}</h3><p class="muted">${esc(s[1])}</p></li>`).join('');
-  $('#faqs').innerHTML = FAQ.map(q => `<details class="lp-q"><summary>${esc(q[0])}</summary><p>${esc(q[1])}</p></details>`).join('');
+  /* قائمة الهاتف */
+  const bur = document.getElementById('hmburger'), hd = document.getElementById('hmhead');
+  const menu = on => { hd.classList.toggle('open', on); bur.setAttribute('aria-expanded', String(on)); };
+  bur.addEventListener('click', () => menu(!hd.classList.contains('open')));
+  document.getElementById('hmnav').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && hd.classList.contains('open')) { menu(false); bur.focus(); } });
+  const onScroll = () => hd.classList.toggle('scrolled', window.scrollY > 8);
+  onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* تبويبات اللقطات: تنقّل بالأسهم والصفحة */
+  const tabs = [...document.querySelectorAll('.hm-tabs [role=tab]')];
+  const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;     // RTL: اليسار = التالي
+      if (!d) return; e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus();
+    });
+  });
+
+  /* ظهور هادئ للأقسام عند التمرير (يُعطَّل مع تقليل الحركة) */
+  const els = document.querySelectorAll('.hm-row, .hm-steps li, .hm-layers li, .hm-sechead');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('hm-anim');
+    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(e => io.observe(e));
+  }
 
   let canReg = true;
   fetch('/api/config').then(r => r.json()).then(c => {

@@ -266,7 +266,7 @@ def ads_txt():
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
-    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
+    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /org\nDisallow: /billing\nDisallow: /backups\nDisallow: /report\nDisallow: /support\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
 
 app.include_router(apps.router)
 app.include_router(site.router)

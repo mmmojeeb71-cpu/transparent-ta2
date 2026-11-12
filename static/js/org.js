@@ -5,20 +5,20 @@ const fld = (id, label, v = '', extra = '') => `<label for="${id}">${esc(label)}
 const has = p => O.perms.includes(p);
 
 function tabs() {
-  const t = [['ov', 'نظرة عامة', 'home'], ['ch', 'الدردشة وغرف الاجتماع', 'bell']];
-  if (has('units.manage') || O.whole || O.role === 'dept_head') t.push(['un', 'الهيكل', 'users']);
-  if (has('students.manage') || has('attendance.manage') || has('exams.manage') || has('content.manage')) t.push(['rs', 'طلاب فصلي', 'users']);
-  if (has('attendance.manage')) t.push(['att', 'التحضير', 'users']);
-  if (has('exams.manage')) t.push(['ex', 'الاختبارات والدرجات', 'key']);
-  if (has('content.manage')) t.push(['ct', 'المحتوى والإعلانات', 'bell']);
+  const t = [['ov', 'نظرة عامة', 'home'], ['ch', 'الدردشة وغرف الاجتماع', 'chat']];
+  if (has('units.manage') || O.whole || O.role === 'dept_head') t.push(['un', 'الهيكل', 'tree']);
+  if (has('students.manage') || has('attendance.manage') || has('exams.manage') || has('content.manage')) t.push(['rs', 'طلاب فصلي', 'user']);
+  if (has('attendance.manage')) t.push(['att', 'التحضير', 'cal']);
+  if (has('exams.manage')) t.push(['ex', 'الاختبارات والدرجات', 'quiz']);
+  if (has('content.manage')) t.push(['ct', 'المحتوى والإعلانات', 'folder']);
   if (has('users.manage')) t.push(['us', 'المستخدمون', 'users']);
-  if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) t.push(['rp', 'الإحصائيات والتقارير', 'bell']);
+  if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) t.push(['rp', 'الإحصائيات والتقارير', 'chart']);
   if (has('grants.delegate')) t.push(['gr', 'الصلاحيات', 'key']);
-  if (has('admissions.manage')) t.push(['ad', 'طلبات القبول', 'users']);
-  if (O.institution.type === 'quran' && has('quran.log')) t.push(['qr', 'متابعة الحفظ', 'home']);
-  if (O.role === 'owner' || O.role === 'admin') t.push(['br', 'الهوية والموقع', 'home'], ['cf', 'الإعدادات والقوالب', 'key'], ['au', 'سجل التدقيق', 'bell']);
-  if (has('backup.create') || has('backup.restore')) t.push(['bkp', 'النسخ الاحتياطي', 'key']);
-  if (O.role === 'owner') t.push(['bl', 'الاشتراك', 'key']);
+  if (has('admissions.manage')) t.push(['ad', 'طلبات القبول', 'inbox']);
+  if (O.institution.type === 'quran' && has('quran.log')) t.push(['qr', 'متابعة الحفظ', 'book']);
+  if (O.role === 'owner' || O.role === 'admin') t.push(['br', 'الهوية والموقع', 'image'], ['cf', 'الإعدادات والقوالب', 'gear'], ['au', 'سجل التدقيق', 'list']);
+  if (has('backup.create') || has('backup.restore')) t.push(['bkp', 'النسخ الاحتياطي', 'db']);
+  if (O.role === 'owner') t.push(['bl', 'الاشتراك', 'card']);
   t.push(['pw', 'كلمة السر', 'lock']);
   return t;
 }
@@ -35,7 +35,16 @@ ACT.nav = d => go(d.id);
 async function ov() {
   const u = await api('/api/org/units'); const n = u.rows.length;
   const B = O.institution.brand || {};
+  let st = null;
+  if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) { try { st = await api('/api/org/stats'); } catch (e) { st = null; } }
+  const T = st && st.totals;
+  const kp = (v, l) => `<div class="card stat"><b>${Number(v || 0).toLocaleString('ar-SA')}</b><span>${esc(l)}</span></div>`;
+  const kpis = T ? `<section class="grid kpi-grid" aria-label="أرقام المؤسسة">${kp(T.units, 'وحدات')}${kp(T.students, 'طلاب')}${kp(T.staff, 'كادر')}${kp(T.invited, 'دعوات معلّقة')}</section>` : '';
+  const quick = tabs().filter(t => !['ov', 'pw'].includes(t[0])).slice(0, 8)
+    .map(t => `<button class="card quick" data-a="nav" data-id="${t[0]}">${ic(t[2])}<b>${esc(t[1])}</b></button>`).join('');
   view().innerHTML = `${B.banner ? `<img class="inst-banner" src="${esc(B.banner)}" alt="">` : ''}<div class="page-head"><div class="inst-id">${B.logo ? `<img class="brand-logo" src="${esc(B.logo)}" alt="شعار المؤسسة">` : ''}<div><h1>${esc(O.institution.name)}</h1>${B.tagline ? `<p class="muted">${esc(B.tagline)}</p>` : ''}</div></div></div>
+  ${kpis}
+  <h2 class="sec-h">اختصارات</h2><section class="grid quick-grid">${quick}</section>
   <div class="card"><ul class="flags"><li>دورك: <b>${esc(O.role_label)}</b></li><li>النطاق: <b>${O.whole ? 'كل المؤسسة' : 'وحداتك وما تحتها فقط'}</b></li><li>عدد الوحدات الظاهرة لك: <b>${n}</b></li><li>صلاحياتك: ${O.perms.map(p => esc(O.all_perms[p] || p)).join('، ') || 'لا شيء'}</li></ul>
   ${O.legacy_tools ? '<p class="mt-3"><a class="btn pri" href="/admin">أدوات الحضور والاختبارات والتقارير</a></p>' : ''}</div>`;
 }

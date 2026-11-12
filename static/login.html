@@ -1,28 +1,34 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" /><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/static/img/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png"><link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png"><meta name="theme-color" content="#6B21A8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<meta charset="utf-8"><meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" /><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/static/img/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png"><link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png"><meta name="theme-color" content="#5b2fc9"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark">
 <title>تسجيل الدخول — Transparent TA</title>
 <script src="/static/js/i18n.js?v=__V__"></script>
 <script src="/static/js/theme.js?v=__V__"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transparent TA"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="/static/js/pwa.js?v=__V__" defer></script>
 </head>
 <body data-page="login">
 <div class="lang-float" data-no-i18n><span class="lang-slot" data-lang-switch></span></div>
-<main class="auth" id="view">
+<main class="auth auth-split" id="view">
+  <section class="auth-art" aria-label="نبذة عن المنصة">
+    <a class="auth-home" href="/welcome"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>الصفحة الرئيسية</a>
+    <h2>تحضير أكاديمي أكثر شفافية. واختبارات أكثر موثوقية.</h2>
+    <ul class="auth-points"><li>التحضير والكويزات وسجلّ المحاولات في مكان واحد.</li><li>تُحفظ إجاباتك على الخادم أثناء الاختبار.</li><li>حساب مربوط بجهازك؛ استخدم هاتفك الشخصي دائماً.</li></ul>
+    <figure class="auth-shot"><img src="/static/img/shots/dash.webp" alt="لقطة من لوحة المعيد في المنصة" width="1760" height="1100" loading="lazy" decoding="async"><figcaption>لقطة من الواجهة الفعلية ببيانات توضيحية.</figcaption></figure>
+  </section>
   <form class="card" id="f" method="post" action="#" autocomplete="on">
     <div class="auth-brand"><img class="brand-logo" src="/static/img/icon-192.png" width="56" height="56" alt="" decoding="async"><div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>
     <h1 class="fs-lg mb-3">تسجيل الدخول</h1>
-    <label for="u">اسم المستخدم</label>
+    <label for="u">اسم المستخدم <span class="req" title="مطلوب" aria-hidden="true">*</span></label>
     <input id="u" name="username" class="ltr-in" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required>
-    <label for="p">كلمة السر</label>
-    <input id="p" name="password" type="password" dir="ltr" autocomplete="current-password" required>
-    <button class="btn pri block mt-4" id="go">دخول</button>
-    <p class="tx-danger mt-3 hide" id="diag" role="alert"></p>
+    <label for="p">كلمة السر <span class="req" title="مطلوب" aria-hidden="true">*</span></label>
+    <div class="pw-wrap"><input id="p" name="password" type="password" dir="ltr" autocomplete="current-password" required aria-describedby="diag"><button type="button" class="pw-toggle" id="pwt" aria-label="إظهار كلمة السر" aria-pressed="false">إظهار</button></div>
+    <button class="btn pri lg block mt-4" id="go" type="submit">دخول</button>
+    <p class="field-err mt-3 hide" id="diag" role="alert"></p>
     <p class="muted mt-3">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
-    <p class="mt-2 row"><button type="button" class="btn sm" id="thm" aria-pressed="false">تبديل المظهر</button><a class="btn sm" href="/welcome">الصفحة الرئيسية</a><button type="button" class="btn sm" data-install>تحميل التطبيق</button></p>
+    <p class="mt-2 row auth-tools"><button type="button" class="btn sm ghost" id="thm" aria-pressed="false">تبديل المظهر</button><button type="button" class="btn sm" data-install>تحميل التطبيق</button></p>
     <p class="muted mt-3">معيد أو دكتور جديد؟ <a href="/welcome">سجّل من الصفحة الرئيسية</a>.</p>
     <aside class="ad-slot hide" data-ad="login_side" aria-label="إعلان"></aside>
     <aside class="ad-slot hide" data-ad="login_bottom" aria-label="إعلان"></aside>
@@ -41,6 +47,13 @@
     var n = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     if (window.setTheme) window.setTheme(n);
   });
+  $('#pwt').addEventListener('click', function () {
+    var p = $('#p'), show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    this.textContent = show ? 'إخفاء' : 'إظهار';
+    this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    this.setAttribute('aria-label', show ? 'إخفاء كلمة السر' : 'إظهار كلمة السر');
+  });
   function deviceId() {
     var m = document.cookie.match(/tta_dev=([\w-]+)/), id = null;
     try { id = localStorage.getItem('tta_dev'); } catch (e) {}
@@ -52,7 +65,7 @@
   }
   $('#f').addEventListener('submit', function (e) {
     e.preventDefault();
-    var b = $('#go'); b.disabled = true; $('#diag').classList.add('hide');
+    var b = $('#go'); if (b.disabled) return; b.disabled = true; b.textContent = 'جارٍ الدخول…'; b.setAttribute('aria-busy', 'true'); $('#diag').classList.add('hide');
     fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: $('#u').value.trim(), password: $('#p').value, device_id: deviceId(), fp: (window.ttaFp ? window.ttaFp() : '') }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -62,7 +75,7 @@
         try { sessionStorage.setItem('tta_login_ad', '1'); } catch (e) {}
         location.href = x.d.home ? x.d.home : x.d.role === 'super' ? '/super' : (x.d.role === 'admin' || x.d.role === 'teacher') ? '/admin' : '/student';
       })
-      .catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); b.disabled = false; });
+      .catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); b.disabled = false; b.textContent = 'دخول'; b.removeAttribute('aria-busy'); });
   });
 })();
 </script>

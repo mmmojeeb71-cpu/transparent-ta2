@@ -3,7 +3,7 @@
   var t = null;
   try { t = localStorage.getItem('tta_theme'); } catch (e) {}
   if (t !== 'light' && t !== 'dark') {
-    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    t = 'light';   // الأساس فاتح؛ الداكن اختيار صريح من المستخدم
   }
   document.documentElement.setAttribute('data-theme', t);
   window.setTheme = function (v) {

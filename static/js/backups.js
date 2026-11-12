@@ -41,7 +41,7 @@ ACT.rs = d => {
 (async function boot() {
   try { ME = await api('/api/me'); } catch (e) { return; }
   if (ME.role === 'student' || ME.role === 'super') return (location.href = ME.home || '/');
-  shell({ items: [{ id: 'bk', t: 'النسخ الاحتياطي', i: 'key' }, { id: 'back', t: 'رجوع', i: 'home', href: ME.home || '/admin' }], who: `<b>${esc(ME.name)}</b>`, status: false });
+  shell({ items: [{ id: 'bk', t: 'النسخ الاحتياطي', i: 'db' }, { id: 'back', t: 'رجوع', i: 'home', href: ME.home || '/admin' }], who: `<b>${esc(ME.name)}</b>`, status: false });
   setActive('bk'); view().innerHTML = SKEL;
   load().catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 })();
