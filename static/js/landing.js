@@ -6,8 +6,34 @@
   bur.addEventListener('click', () => menu(!hd.classList.contains('open')));
   document.getElementById('hmnav').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && hd.classList.contains('open')) { menu(false); bur.focus(); } });
-  const onScroll = () => hd.classList.toggle('scrolled', window.scrollY > 8);
+  const topBtn = document.getElementById('mxtop');
+  const onScroll = () => { hd.classList.toggle('scrolled', window.scrollY > 8); if (topBtn) topBtn.classList.toggle('show', window.scrollY > 900); };
   onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* شريط متحرك: نسخة مكررة لحلقة سلسة (للقارئات: النسخة مخفية) */
+  const tr = document.getElementById('mxtrack');
+  if (tr && !calm) { [...tr.children].forEach(n => { const c = n.cloneNode(true); c.setAttribute('aria-hidden', 'true'); tr.appendChild(c); }); }
+
+  /* عرض توضيحي لرمز التحضير: أرقام تتبدّل كل 30 ثانية مع المؤقت (ليست بيانات فعلية) */
+  const codeBox = document.getElementById('mxcode');
+  if (codeBox && !calm) {
+    setInterval(() => { const n = String(1000 + Math.floor(Math.random() * 9000)); [...codeBox.children].forEach((e, i) => { e.textContent = n[i]; }); }, 30000);
+  }
+
+  /* نصوص المؤسسات المتبدّلة */
+  const cyc = [...document.querySelectorAll('#mxcyc li')];
+  if (cyc.length > 1 && !calm) { let k = 0; setInterval(() => { cyc[k].classList.remove('on'); k = (k + 1) % cyc.length; cyc[k].classList.add('on'); }, 2800); }
+
+  /* ميلان خفيف لحقل البطاقات مع حركة المؤشر (للأجهزة ذات الفأرة فقط) */
+  const plane = document.getElementById('mxplane');
+  if (plane && !calm && matchMedia('(hover: hover) and (min-width: 900px)').matches) {
+    const hero = plane.closest('.mx-hero'); let raf = 0;
+    hero.addEventListener('pointermove', e => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { const r = hero.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; plane.style.translate = `${(x * -26).toFixed(1)}px ${(y * -18).toFixed(1)}px`; });
+    });
+  }
 
   /* تبويبات اللقطات: تنقّل بالأسهم والصفحة */
   const tabs = [...document.querySelectorAll('.hm-tabs [role=tab]')];
@@ -21,9 +47,9 @@
   });
 
   /* ظهور هادئ للأقسام عند التمرير (يُعطَّل مع تقليل الحركة) */
-  const els = document.querySelectorAll('.hm-row, .hm-steps li, .hm-layers li, .hm-sechead');
+  const els = document.querySelectorAll('.hm-row, .hm-steps li, .hm-layers li, .hm-sechead, .rv');
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.documentElement.classList.add('hm-anim');
+    document.documentElement.classList.add('hm-anim', 'mx-anim');
     const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
     els.forEach(e => io.observe(e));
   }

@@ -53,5 +53,6 @@
   "art_phone": "Animation: a phone confirming attendance",
   "art_globe": "Animation: a rotating globe",
   "art_lock": "Animation: a security lock",
-  "get_app": "Get the app"
+  "get_app": "Get the app",
+  "art_org": "Animation: the units of a school or university as a branching tree"
 }

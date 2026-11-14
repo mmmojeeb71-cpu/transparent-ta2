@@ -1,0 +1,229 @@
+{
+ "institution-overview": {
+  "group": "institution",
+  "icon": "users",
+  "title": "Institutions on the Platform: An Overview",
+  "desc": "How the institution portal works: supported institution types, the academic and administrative structure, roles, and data isolation between institutions.",
+  "read": "6 min read",
+  "related": [
+   "institution-setup",
+   "institution-teaching",
+   "institution-admissions-data"
+  ],
+  "sections": [
+   {
+    "h": "What is the institution portal?",
+    "id": "what",
+    "p": [
+     "Besides independent instructor and TA accounts, the platform lets any educational institution create **its own portal** that brings its departments, staff and students together, with permissions enforced on the server and not only in the interface. Supported types:"
+    ],
+    "list": [
+     "**School:** stages, grades and sections.",
+     "**University:** faculties, departments, majors, levels and groups.",
+     "**College:** departments.",
+     "**Institute:** programmes.",
+     "**Quran school:** tracks, with memorisation follow-up."
+    ]
+   },
+   {
+    "h": "Structure and roles",
+    "id": "structure",
+    "p": [
+     "An institution is built as a tree of units, each with smaller units beneath it. Every user gets a role and a scope that define what they can see and do:"
+    ],
+    "list": [
+     "**Institution owner and administrator:** the whole institution.",
+     "**Unit head:** their own unit and everything below it.",
+     "**Teacher or TA:** the units assigned to them.",
+     "**Student:** only their own data, grades and attendance."
+    ],
+    "tip": "Permissions are enforced on the server; hiding a button in the interface is not protection."
+   },
+   {
+    "h": "Data isolation and review",
+    "id": "isolation",
+    "p": [
+     "Each institution's data is isolated from other institutions and from independent TA accounts. When a new institution registers, the platform team reviews its documents before activation, and you can follow the request's status from the institutions page."
+    ],
+    "list": [
+     "A user of one institution never sees another institution's data.",
+     "Institution registration goes through review before activation.",
+     "Backup and restore work only within the institution's scope."
+    ]
+   }
+  ],
+  "art": "org"
+ },
+ "institution-setup": {
+  "group": "institution",
+  "icon": "key",
+  "title": "Setting Up an Institution: From Registration to Structure and Staff",
+  "desc": "How to register an institution, build its structure from a ready template, add staff and delegate permissions, and set the identity and printed reports.",
+  "read": "7 min read",
+  "related": [
+   "institution-overview",
+   "institution-teaching",
+   "institution-admissions-data"
+  ],
+  "sections": [
+   {
+    "h": "Registering the institution",
+    "id": "register",
+    "steps": [
+     {
+      "t": "1. Submit the registration request",
+      "d": "On the «Register an institution» page enter the institution's details and type, and attach the required documents."
+     },
+     {
+      "t": "2. Wait for review",
+      "d": "The platform team reviews the request, and you can follow its status under «Track a request»."
+     },
+     {
+      "t": "3. Start the setup",
+      "d": "Once approved, you enter the institution portal as its owner and begin building the structure."
+     }
+    ]
+   },
+   {
+    "h": "Building the structure",
+    "id": "structure",
+    "p": [
+     "In the «Structure» tab add units manually, or choose a **ready template** for an education system, preview its contents and pick only the sections you want created."
+    ],
+    "list": [
+     "Preview the template tree before creating it.",
+     "For schools: sections per grade, kindergarten, and splitting secondary into tracks.",
+     "Edit or archive units later."
+    ]
+   },
+   {
+    "h": "Staff and permissions",
+    "id": "staff",
+    "p": [
+     "Add teachers and administrators with a full details form and assign each one to a unit, then delegate permissions to those you trust."
+    ],
+    "list": [
+     "**Grant all permissions** or **revoke all permissions** in one step when needed.",
+     "Delegate specific permissions such as attendance, exams, content, reports and admissions.",
+     "Every change is recorded in the audit log."
+    ],
+    "tip": "Give each person the minimum permissions they need."
+   },
+   {
+    "h": "Identity and printed reports",
+    "id": "brand",
+    "p": [
+     "Under «Identity and location» upload the institution's logo, banner and tagline; they appear in the portal and on printed reports."
+    ]
+   }
+  ]
+ },
+ "institution-teaching": {
+  "group": "institution",
+  "icon": "check",
+  "title": "Daily Teaching: Attendance, Exams and Grades",
+  "desc": "How a teacher uses the institution portal: their class students, daily and online attendance, exams and grades, and what the student sees.",
+  "read": "7 min read",
+  "related": [
+   "institution-setup",
+   "institution-admissions-data",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "My class students",
+    "id": "roster",
+    "p": [
+     "The «My class students» tab shows a teacher only the students of the units assigned to them, and no others."
+    ]
+   },
+   {
+    "h": "Daily and online attendance",
+    "id": "attendance",
+    "p": [
+     "Record your unit's attendance day by day, or open **online attendance** with a rotating code that students enter from their phones and the platform verifies on the server, linked to an institution unit."
+    ],
+    "list": [
+     "Record presence and absence daily for each student.",
+     "Online attendance with the rotating code for institution units.",
+     "Manual adjustment when needed."
+    ]
+   },
+   {
+    "h": "Exams, assessments and grades",
+    "id": "exams",
+    "p": [
+     "Create an **online exam** for a unit of the institution; students' answers are saved on the server the moment they choose them. You can also record assessments and grades for each student."
+    ],
+    "list": [
+     "Exams use the platform's own protections: instant saving and review indicators.",
+     "Assessments and grades per student.",
+     "Indicators need your review; they are not an automatic verdict."
+    ]
+   },
+   {
+    "h": "What the student sees",
+    "id": "student",
+    "p": [
+     "The student page has an **«My institution»** tab showing their grades and attendance at their institution, and they open the attendance and exams available to them from the same page."
+    ]
+   },
+   {
+    "h": "Memorisation follow-up in Quran schools",
+    "id": "quran",
+    "p": [
+     "In Quran institutions the teacher records memorisation and revision for each student by surah and from verse to verse, and reviews statistics in the «Memorisation follow-up» tab."
+    ]
+   }
+  ],
+  "art": "code"
+ },
+ "institution-admissions-data": {
+  "group": "institution",
+  "icon": "shield",
+  "title": "Admissions, Communication, Backup and Subscription",
+  "desc": "Application lists and admission requests, chat and meeting rooms, backup and restore, and managing the institution's subscription.",
+  "read": "6 min read",
+  "related": [
+   "institution-overview",
+   "institution-setup",
+   "institution-teaching"
+  ],
+  "sections": [
+   {
+    "h": "Admission requests",
+    "id": "admissions",
+    "p": [
+     "Students apply to an institution from the **«Student application»** page, where institutions are grouped by type, and requests arrive in the «Admissions» tab for authorised staff to review."
+    ],
+    "list": [
+     "Open and close admissions from the settings.",
+     "Review a request and accept or reject it.",
+     "Set the institution's academic terms."
+    ]
+   },
+   {
+    "h": "Chat and meeting rooms",
+    "id": "chat",
+    "p": [
+     "The «Chat and meeting rooms» tab provides rooms for communication inside the institution between staff and students, according to permissions."
+    ]
+   },
+   {
+    "h": "Backup and restore",
+    "id": "backup",
+    "p": [
+     "Authorised users can create a password-protected backup of the institution, schedule automatic backups, and restore them when needed. Backup files that contain data from outside the institution are rejected."
+    ],
+    "tip": "Keep the backup password; the encrypted file cannot be opened without it."
+   },
+   {
+    "h": "Subscription and billing",
+    "id": "billing",
+    "p": [
+     "The institution owner manages the subscription from the «Subscription» page, and each payment is recorded only once even if the payment notice is repeated."
+    ]
+   }
+  ]
+ }
+}

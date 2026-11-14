@@ -94,6 +94,7 @@
 .a-badf { fill: var(--danger-fill); }
 .a-line { stroke: var(--line-strong); stroke-width: 3; stroke-dasharray: 6 8; fill: none; stroke-linecap: round; }
 .a-ico { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.a-ico-f { fill: #fff; opacity: 0.85; }
 .a-ico-s { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .a-dot { fill: var(--brand-hi); }
 .a-big { font: 800 44px var(--mono); fill: var(--brand-tx); letter-spacing: 8px; }
@@ -106,6 +107,8 @@
   .a-travel { animation: a-tr 3.6s ease-in-out infinite; }
   .a-travel2 { animation: a-tr2 2.4s ease-in-out infinite; }
   .a-travel3 { animation: a-tr3 2.4s ease-in-out 1.2s infinite; }
+  .a-pathO { animation: a-po 4s ease-in-out infinite; }
+  @keyframes a-po { 0% { transform: translate(200px, 84px); opacity: 0; } 15% { opacity: 1; } 45% { transform: translate(110px, 122px); } 75% { transform: translate(66px, 190px); opacity: 1; } 100% { transform: translate(66px, 200px); opacity: 0; } }
   .a-pathA { animation: a-pa 3s ease-in-out infinite; }
   @keyframes a-tr { 0% { transform: translateX(110px); opacity: 0; } 12% { opacity: 1; } 45% { transform: translateX(160px); } 55% { transform: translateX(160px); } 88% { opacity: 1; } 100% { transform: translateX(290px); opacity: 0; } }
   @keyframes a-tr2 { 0% { transform: translateX(160px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(236px); opacity: 0; } }
@@ -149,3 +152,10 @@
 
 @media (max-width: 700px) { .sx-head { position: static; } .sx-nav { width: 100%; } .sx-nav .btn { flex: 1 1 auto; justify-content: center; } }
 @media (max-width: 700px) { .sx-nav { gap: 6px; } .sx-nav .btn { min-height: 40px; padding-inline: 10px; font-size: 0.88rem; } }
+
+/* v7.2 — توحيد مظهر المركز التعليمي مع الصفحة الرئيسية: شريط عائم وافتتاحية بتدرج هادئ */
+.sx-head { position: sticky; inset-block-start: 10px; margin: 10px clamp(10px, 3vw, 28px) 0; border: 1px solid var(--line); border-radius: 999px; border-block-end: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(15, 26, 61, 0.4); }
+.sx-head .sx-bar { padding-inline: var(--s-4); }
+.sx-hero { position: relative; padding: clamp(18px, 3vw, 36px); border: 1px solid var(--line); border-radius: 28px; background: radial-gradient(520px 260px at 90% 0%, rgba(139, 63, 214, 0.14), transparent 70%), radial-gradient(480px 260px at 0% 100%, rgba(194, 55, 159, 0.1), transparent 70%), var(--surface); overflow: hidden; }
+.sx-hero h1 { font-weight: 700; letter-spacing: -0.01em; }
+@media (max-width: 640px) { .sx-head { border-radius: 24px; } }

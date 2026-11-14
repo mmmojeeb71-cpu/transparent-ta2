@@ -53,5 +53,6 @@
   "art_phone": "Animation : un téléphone confirmant l'enregistrement de la présence",
   "art_globe": "Animation : un globe terrestre en rotation",
   "art_lock": "Animation : un cadenas de protection",
-  "get_app": "Télécharger l'app"
+  "get_app": "Télécharger l'app",
+  "art_org": "Animation : les unités d'une école ou d'une université sous forme d'arbre"
 }

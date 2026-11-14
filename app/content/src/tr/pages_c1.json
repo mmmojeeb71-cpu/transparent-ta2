@@ -1,0 +1,229 @@
+{
+ "institution-overview": {
+  "group": "institution",
+  "icon": "users",
+  "title": "Platformda kurumlar: genel bakış",
+  "desc": "Kurum portalı nasıl çalışır: desteklenen kurum türleri, akademik ve idari yapı, roller ve kurumlar arası veri yalıtımı.",
+  "read": "6 dk okuma",
+  "related": [
+   "institution-setup",
+   "institution-teaching",
+   "institution-admissions-data"
+  ],
+  "sections": [
+   {
+    "h": "Kurum portalı nedir?",
+    "id": "what",
+    "p": [
+     "Bağımsız öğretim üyesi ve asistan hesaplarına ek olarak platform, her eğitim kurumunun bölümlerini, personelini ve öğrencilerini tek yerde toplayan **kendi portalını** oluşturmasına izin verir; izinler yalnızca arayüzde değil sunucuda uygulanır. Desteklenen türler:"
+    ],
+    "list": [
+     "**Okul:** kademeler, sınıflar ve şubeler.",
+     "**Üniversite:** fakülteler, bölümler, programlar, düzeyler ve gruplar.",
+     "**Fakülte:** bölümler.",
+     "**Enstitü:** programlar.",
+     "**Kur'an kursu:** kurslar, ezber takibiyle."
+    ]
+   },
+   {
+    "h": "Yapı ve roller",
+    "id": "structure",
+    "p": [
+     "Kurum, altında daha küçük birimler bulunan birimlerden oluşan bir ağaç olarak kurulur. Her kullanıcıya neyi görüp ne yapabileceğini belirleyen bir rol ve kapsam verilir:"
+    ],
+    "list": [
+     "**Kurum sahibi ve yöneticisi:** tüm kurum.",
+     "**Birim sorumlusu:** kendi birimi ve altındakiler.",
+     "**Öğretmen veya asistan:** kendisine atanan birimler.",
+     "**Öğrenci:** yalnızca kendi verileri, notları ve devamı."
+    ],
+    "tip": "İzinler sunucuda uygulanır; arayüzde bir düğmeyi gizlemek koruma değildir."
+   },
+   {
+    "h": "Veri yalıtımı ve inceleme",
+    "id": "isolation",
+    "p": [
+     "Her kurumun verileri diğer kurumlardan ve bağımsız hesaplardan yalıtılmıştır. Yeni bir kurum kaydolduğunda belgeleri etkinleştirmeden önce platform ekibince incelenir; başvurunun durumunu kurumlar sayfasından izleyebilirsiniz."
+    ],
+    "list": [
+     "Bir kurumun kullanıcısı başka kurumun verilerini asla görmez.",
+     "Kurum kaydı etkinleştirmeden önce incelemeden geçer.",
+     "Yedekleme ve geri yükleme yalnızca kurumun kapsamı içinde çalışır."
+    ]
+   }
+  ],
+  "art": "org"
+ },
+ "institution-setup": {
+  "group": "institution",
+  "icon": "key",
+  "title": "Kurumu kurmak: kayıttan yapıya ve personele",
+  "desc": "Kurumu kaydetme, hazır şablondan yapı oluşturma, personel ekleme ve izin devretme, kimlik ve basılı raporları ayarlama.",
+  "read": "7 dk okuma",
+  "related": [
+   "institution-overview",
+   "institution-teaching",
+   "institution-admissions-data"
+  ],
+  "sections": [
+   {
+    "h": "Kurumu kaydetmek",
+    "id": "register",
+    "steps": [
+     {
+      "t": "1. Kayıt talebini gönderin",
+      "d": "«Kurum kaydı» sayfasında kurumun bilgilerini ve türünü girin, istenen belgeleri ekleyin."
+     },
+     {
+      "t": "2. İncelemeyi bekleyin",
+      "d": "Platform ekibi talebi inceler; durumunu «Talep takibi» bölümünden izleyebilirsiniz."
+     },
+     {
+      "t": "3. Kuruluma başlayın",
+      "d": "Onaylandıktan sonra kurum portalına sahibi olarak girer ve yapıyı kurmaya başlarsınız."
+     }
+    ]
+   },
+   {
+    "h": "Yapıyı kurmak",
+    "id": "structure",
+    "p": [
+     "«Yapı» sekmesinde birimleri elle ekleyin ya da bir eğitim sistemi için **hazır şablon** seçin, içeriğini önizleyin ve yalnızca oluşturmak istediğiniz bölümleri seçin."
+    ],
+    "list": [
+     "Oluşturmadan önce şablon ağacını önizleme.",
+     "Okullarda: sınıf başına şube sayısı, anaokulu ve lisenin alanlara ayrılması.",
+     "Birimleri sonradan düzenleme veya arşivleme."
+    ]
+   },
+   {
+    "h": "Personel ve izinler",
+    "id": "staff",
+    "p": [
+     "Öğretmenleri ve yöneticileri tam bir bilgi formuyla ekleyin, her birini bir birime atayın, ardından güvendiğiniz kişilere izin devredin."
+    ],
+    "list": [
+     "Gerektiğinde tek adımda **tüm izinleri vermek** veya **tüm izinleri geri almak**.",
+     "Devam, sınavlar, içerik, raporlar ve kabul gibi belirli izinleri devretmek.",
+     "Her değişiklik denetim kaydına işlenir."
+    ],
+    "tip": "Herkese ihtiyaç duyduğu en az izni verin."
+   },
+   {
+    "h": "Kimlik ve basılı raporlar",
+    "id": "brand",
+    "p": [
+     "«Kimlik ve konum» bölümünden kurumun logosunu, kapak görselini ve sloganını yükleyin; portalda ve basılı raporlarda görünür."
+    ]
+   }
+  ]
+ },
+ "institution-teaching": {
+  "group": "institution",
+  "icon": "check",
+  "title": "Günlük eğitim: devam, sınavlar ve notlar",
+  "desc": "Öğretmen kurum portalını nasıl kullanır: sınıfının öğrencileri, günlük ve çevrim içi devam, sınavlar ve notlar, öğrencinin gördükleri.",
+  "read": "7 dk okuma",
+  "related": [
+   "institution-setup",
+   "institution-admissions-data",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "Sınıfımın öğrencileri",
+    "id": "roster",
+    "p": [
+     "«Sınıfımın öğrencileri» sekmesi öğretmene yalnızca kendisine atanan birimlerin öğrencilerini gösterir."
+    ]
+   },
+   {
+    "h": "Günlük ve çevrim içi devam",
+    "id": "attendance",
+    "p": [
+     "Biriminizin devamını gün gün kaydedin ya da öğrencilerin telefonlarından girdiği, platformun sunucuda doğruladığı dönen kodla, kurum birimine bağlı bir **çevrim içi yoklama** açın."
+    ],
+    "list": [
+     "Her öğrenci için günlük var/yok kaydı.",
+     "Kurum birimleri için dönen kodlu çevrim içi yoklama.",
+     "Gerektiğinde elle düzeltme."
+    ]
+   },
+   {
+    "h": "Sınavlar, değerlendirmeler ve notlar",
+    "id": "exams",
+    "p": [
+     "Kurumun bir birimi için **çevrim içi sınav** oluşturun; cevaplar seçildiği anda sunucuya kaydedilir. Her öğrenci için değerlendirme ve not da girebilirsiniz."
+    ],
+    "list": [
+     "Platformun kendi korumalarıyla sınavlar: anlık kayıt ve inceleme göstergeleri.",
+     "Öğrenci başına değerlendirme ve notlar.",
+     "Göstergeler sizin incelemenizi gerektirir; otomatik bir hüküm değildir."
+    ]
+   },
+   {
+    "h": "Öğrencinin gördükleri",
+    "id": "student",
+    "p": [
+     "Öğrenci sayfasında notlarını ve devamını gösteren **«Kurumum»** sekmesi bulunur; öğrenci kendisine açılan yoklama ve sınavlara aynı sayfadan girer."
+    ]
+   },
+   {
+    "h": "Kur'an kurslarında ezber takibi",
+    "id": "quran",
+    "p": [
+     "Kur'an kurumlarında öğretmen her öğrencinin ezber ve tekrarını sure ve ayetten ayete kaydeder, istatistikleri «Ezber takibi» sekmesinden inceler."
+    ]
+   }
+  ],
+  "art": "code"
+ },
+ "institution-admissions-data": {
+  "group": "institution",
+  "icon": "shield",
+  "title": "Kabul, iletişim, yedekleme ve abonelik",
+  "desc": "Başvuru listeleri ve kabul talepleri, sohbet ve toplantı odaları, yedekleme ve geri yükleme, kurum aboneliğinin yönetimi.",
+  "read": "6 dk okuma",
+  "related": [
+   "institution-overview",
+   "institution-setup",
+   "institution-teaching"
+  ],
+  "sections": [
+   {
+    "h": "Kabul talepleri",
+    "id": "admissions",
+    "p": [
+     "Öğrenci kuruma, kurumların türüne göre gruplandığı **«Öğrenci başvurusu»** sayfasından başvurur; talepler yetkili personelin incelemesi için «Kabul talepleri» sekmesine düşer."
+    ],
+    "list": [
+     "Ayarlardan kabulü açma ve kapatma.",
+     "Talebi inceleyip kabul veya reddetme.",
+     "Kurumun akademik dönemlerini ayarlama."
+    ]
+   },
+   {
+    "h": "Sohbet ve toplantı odaları",
+    "id": "chat",
+    "p": [
+     "«Sohbet ve toplantı odaları» sekmesi, izinlere göre kurum içinde personel ve öğrenciler arasında iletişim odaları sağlar."
+    ]
+   },
+   {
+    "h": "Yedekleme ve geri yükleme",
+    "id": "backup",
+    "p": [
+     "Yetkili kullanıcılar parolayla korunan bir kurum yedeği oluşturabilir, otomatik yedekleme zamanlayabilir ve gerektiğinde geri yükleyebilir. Kurum dışı veri içeren yedek dosyaları reddedilir."
+    ],
+    "tip": "Yedek parolasını saklayın; şifreli dosya onsuz açılamaz."
+   },
+   {
+    "h": "Abonelik ve faturalama",
+    "id": "billing",
+    "p": [
+     "Kurum sahibi aboneliği «Abonelik» sayfasından yönetir; ödeme bildirimi tekrarlansa bile her ödeme yalnızca bir kez kaydedilir."
+    ]
+   }
+  ]
+ }
+}

@@ -93,7 +93,15 @@ def lock(label):
     return _svg('<g class="a-pulse"><rect x="140" y="104" width="120" height="92" rx="16" class="a-pri"/><path d="M164 104V84a36 36 0 0172 0v20" fill="none" class="a-ico-s"/><circle cx="200" cy="150" r="10" class="a-card"/></g>', label)
 
 
-ART = {"flow": flow, "students": students, "code": code, "quiz": quiz, "monitor": monitor, "sync": sync, "reports": reports,
+def org(label):
+    n = lambda x, y, c, k: f'<g class="a-float a-f{k}" transform="translate({x} {y})"><rect width="52" height="40" rx="12" class="{c}"/><rect x="12" y="15" width="28" height="9" rx="4.5" class="a-ico-f"/></g>'
+    lines = "M200 82V104M200 104H110V122M200 104H290V122M110 162V178M110 178H66V190M110 178H154V190M290 162V178M290 178H246V190M290 178H334V190"
+    return _svg(f'<path d="{lines}" class="a-line"/><circle r="5" class="a-dot a-pathO"/>'
+                + n(174, 42, "a-pri", 0) + n(84, 122, "a-pri", 1) + n(264, 122, "a-pri", 2)
+                + n(40, 190, "a-okf", 1) + n(128, 190, "a-in", 2) + n(220, 190, "a-okf", 0) + n(308, 190, "a-in", 1), label)
+
+
+ART = {"org": org, "flow": flow, "students": students, "code": code, "quiz": quiz, "monitor": monitor, "sync": sync, "reports": reports,
        "shield": shield, "materials": materials, "roles": roles, "phone": phone, "globe": globe, "lock": lock}
 
 

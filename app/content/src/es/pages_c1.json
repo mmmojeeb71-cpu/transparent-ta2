@@ -1,0 +1,229 @@
+{
+ "institution-overview": {
+  "group": "institution",
+  "icon": "users",
+  "title": "Las instituciones en la plataforma: visión general",
+  "desc": "Cómo funciona el portal de la institución: tipos admitidos, estructura académica y administrativa, roles y aislamiento de datos.",
+  "read": "6 min de lectura",
+  "related": [
+   "institution-setup",
+   "institution-teaching",
+   "institution-admissions-data"
+  ],
+  "sections": [
+   {
+    "h": "¿Qué es el portal de la institución?",
+    "id": "what",
+    "p": [
+     "Además de las cuentas independientes de docentes y asistentes, la plataforma permite a cualquier institución educativa crear **su propio portal** que reúne sus departamentos, personal y estudiantes, con permisos aplicados en el servidor y no solo en la interfaz. Tipos admitidos:"
+    ],
+    "list": [
+     "**Escuela:** etapas, cursos y secciones.",
+     "**Universidad:** facultades, departamentos, especialidades, niveles y grupos.",
+     "**Facultad:** departamentos.",
+     "**Instituto:** programas.",
+     "**Escuela coránica:** itinerarios, con seguimiento de memorización."
+    ]
+   },
+   {
+    "h": "Estructura y roles",
+    "id": "structure",
+    "p": [
+     "Una institución se construye como un árbol de unidades, cada una con unidades menores debajo. Cada usuario recibe un rol y un ámbito que definen lo que ve y lo que puede hacer:"
+    ],
+    "list": [
+     "**Propietario y administrador:** toda la institución.",
+     "**Responsable de unidad:** su unidad y todo lo que hay debajo.",
+     "**Docente o asistente:** las unidades que se le asignan.",
+     "**Estudiante:** solo sus datos, notas y asistencia."
+    ],
+    "tip": "Los permisos se aplican en el servidor; ocultar un botón en la interfaz no es protección."
+   },
+   {
+    "h": "Aislamiento de datos y revisión",
+    "id": "isolation",
+    "p": [
+     "Los datos de cada institución están aislados de otras instituciones y de las cuentas independientes. Al registrarse una institución nueva, el equipo de la plataforma revisa sus documentos antes de activarla, y usted sigue el estado de la solicitud desde la página de instituciones."
+    ],
+    "list": [
+     "Un usuario de una institución nunca ve los datos de otra.",
+     "El registro pasa por revisión antes de la activación.",
+     "La copia de seguridad y la restauración solo funcionan dentro del ámbito de la institución."
+    ]
+   }
+  ],
+  "art": "org"
+ },
+ "institution-setup": {
+  "group": "institution",
+  "icon": "key",
+  "title": "Configurar una institución: del registro a la estructura y el personal",
+  "desc": "Cómo registrar la institución, construir su estructura desde una plantilla, añadir personal, delegar permisos y definir identidad e informes impresos.",
+  "read": "7 min de lectura",
+  "related": [
+   "institution-overview",
+   "institution-teaching",
+   "institution-admissions-data"
+  ],
+  "sections": [
+   {
+    "h": "Registrar la institución",
+    "id": "register",
+    "steps": [
+     {
+      "t": "1. Envíe la solicitud de registro",
+      "d": "En la página «Registrar una institución» introduzca sus datos y tipo, y adjunte los documentos requeridos."
+     },
+     {
+      "t": "2. Espere la revisión",
+      "d": "El equipo de la plataforma revisa la solicitud; puede seguir su estado en «Seguir una solicitud»."
+     },
+     {
+      "t": "3. Empiece la configuración",
+      "d": "Una vez aprobada, entra al portal como propietario y comienza a construir la estructura."
+     }
+    ]
+   },
+   {
+    "h": "Construir la estructura",
+    "id": "structure",
+    "p": [
+     "En la pestaña «Estructura» añada unidades manualmente o elija una **plantilla lista** para un sistema educativo, previsualice su contenido y cree solo las secciones que desee."
+    ],
+    "list": [
+     "Vista previa del árbol de la plantilla antes de crearla.",
+     "En escuelas: secciones por curso, educación infantil y división del bachillerato en itinerarios.",
+     "Editar o archivar unidades más adelante."
+    ]
+   },
+   {
+    "h": "Personal y permisos",
+    "id": "staff",
+    "p": [
+     "Añada docentes y administrativos con un formulario completo, asigne a cada uno una unidad y delegue permisos a quienes merezcan su confianza."
+    ],
+    "list": [
+     "**Conceder todos los permisos** o **retirarlos todos** en un solo paso.",
+     "Delegar permisos concretos: asistencia, exámenes, contenido, informes y admisiones.",
+     "Cada cambio queda en el registro de auditoría."
+    ],
+    "tip": "Dé a cada persona el mínimo de permisos necesario."
+   },
+   {
+    "h": "Identidad e informes impresos",
+    "id": "brand",
+    "p": [
+     "En «Identidad y ubicación» suba el logotipo, el banner y el lema de la institución; aparecen en el portal y en los informes impresos."
+    ]
+   }
+  ]
+ },
+ "institution-teaching": {
+  "group": "institution",
+  "icon": "check",
+  "title": "Enseñanza diaria: asistencia, exámenes y notas",
+  "desc": "Cómo usa el docente el portal: los estudiantes de su clase, la asistencia diaria y en línea, los exámenes y las notas, y lo que ve el estudiante.",
+  "read": "7 min de lectura",
+  "related": [
+   "institution-setup",
+   "institution-admissions-data",
+   "student-first-login"
+  ],
+  "sections": [
+   {
+    "h": "Estudiantes de mi clase",
+    "id": "roster",
+    "p": [
+     "La pestaña «Estudiantes de mi clase» muestra al docente solo los estudiantes de las unidades que se le han asignado."
+    ]
+   },
+   {
+    "h": "Asistencia diaria y en línea",
+    "id": "attendance",
+    "p": [
+     "Registre la asistencia de su unidad día a día, o abra una **asistencia en línea** con un código rotativo que los estudiantes introducen desde el móvil y la plataforma verifica en el servidor, vinculada a una unidad de la institución."
+    ],
+    "list": [
+     "Registro diario de presencia y ausencia de cada estudiante.",
+     "Asistencia en línea con código rotativo para unidades de la institución.",
+     "Ajuste manual cuando sea necesario."
+    ]
+   },
+   {
+    "h": "Exámenes, evaluaciones y notas",
+    "id": "exams",
+    "p": [
+     "Cree un **examen en línea** para una unidad de la institución; las respuestas se guardan en el servidor en el momento en que se eligen. También puede registrar evaluaciones y notas de cada estudiante."
+    ],
+    "list": [
+     "Exámenes con las protecciones de la plataforma: guardado instantáneo e indicadores de revisión.",
+     "Evaluaciones y notas por estudiante.",
+     "Los indicadores requieren su revisión; no son un veredicto automático."
+    ]
+   },
+   {
+    "h": "Lo que ve el estudiante",
+    "id": "student",
+    "p": [
+     "La página del estudiante incluye la pestaña **«Mi institución»** con sus notas y asistencia, y desde la misma página accede a la asistencia y los exámenes disponibles."
+    ]
+   },
+   {
+    "h": "Seguimiento de la memorización en escuelas coránicas",
+    "id": "quran",
+    "p": [
+     "En las instituciones coránicas el docente registra la memorización y el repaso de cada estudiante por sura y de aleya a aleya, y consulta las estadísticas en la pestaña «Seguimiento de la memorización»."
+    ]
+   }
+  ],
+  "art": "code"
+ },
+ "institution-admissions-data": {
+  "group": "institution",
+  "icon": "shield",
+  "title": "Admisiones, comunicación, copias de seguridad y suscripción",
+  "desc": "Listas de solicitudes y admisiones, chat y salas de reunión, copias de seguridad y restauración, y gestión de la suscripción.",
+  "read": "6 min de lectura",
+  "related": [
+   "institution-overview",
+   "institution-setup",
+   "institution-teaching"
+  ],
+  "sections": [
+   {
+    "h": "Solicitudes de admisión",
+    "id": "admissions",
+    "p": [
+     "El estudiante solicita admisión desde la página **«Solicitud de estudiante»**, donde las instituciones se agrupan por tipo, y las solicitudes llegan a la pestaña «Admisiones» para que las revise el personal autorizado."
+    ],
+    "list": [
+     "Abrir y cerrar las admisiones desde los ajustes.",
+     "Revisar una solicitud y aceptarla o rechazarla.",
+     "Definir los periodos académicos de la institución."
+    ]
+   },
+   {
+    "h": "Chat y salas de reunión",
+    "id": "chat",
+    "p": [
+     "La pestaña «Chat y salas de reunión» ofrece salas de comunicación dentro de la institución entre personal y estudiantes, según los permisos."
+    ]
+   },
+   {
+    "h": "Copia de seguridad y restauración",
+    "id": "backup",
+    "p": [
+     "Los usuarios autorizados pueden crear una copia de seguridad de la institución protegida con contraseña, programar copias automáticas y restaurarlas cuando haga falta. Se rechazan los archivos que contienen datos ajenos a la institución."
+    ],
+    "tip": "Guarde la contraseña de la copia; el archivo cifrado no se puede abrir sin ella."
+   },
+   {
+    "h": "Suscripción y facturación",
+    "id": "billing",
+    "p": [
+     "El propietario gestiona la suscripción desde la página «Suscripción»; cada pago se registra una sola vez aunque se repita el aviso de pago."
+    ]
+   }
+  ]
+ }
+}

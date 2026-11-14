@@ -5,7 +5,7 @@ langs = sys.argv[1:] or [p.name for p in (root / "src").iterdir() if p.is_dir()]
 for lg in langs:
     d = root / "src" / lg
     out = {"ui": json.loads((d / "ui.json").read_text(encoding="utf-8")), "groups": json.loads((d / "groups.json").read_text(encoding="utf-8")), "pages": {}}
-    for n in ("pages_a1", "pages_a2", "pages_a3", "pages_a4", "pages_b1", "pages_b2"):
+    for n in ("pages_a1", "pages_a2", "pages_a3", "pages_a4", "pages_b1", "pages_b2", "pages_c1"):
         f = d / f"{n}.json"
         if f.exists():
             out["pages"].update(json.loads(f.read_text(encoding="utf-8")))

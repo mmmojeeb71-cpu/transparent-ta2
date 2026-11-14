@@ -1,137 +1,157 @@
 [
- {
-  "g": "Platform hakkında",
-  "q": "Transparent TA nedir?",
-  "a": "Öğrenci yoklaması almak, quiz yapmak, materyal paylaşmak ve rapor oluşturmak için geliştirilmiş, öğretim üyelerine, asistanlara ve öğretim yardımcılarına yönelik bir web platformudur. Bilgisayarda ve telefonda, herhangi bir uygulama yüklemeden tarayıcıdan çalışır."
- },
- {
-  "g": "Platform hakkında",
-  "q": "Platform ücretsiz mi?",
-  "a": "Evet, asistan veya öğretim üyesi hesabı oluşturmak ücretsizdir. İşletme maliyetlerinin karşılanmasına yardımcı olmak için platformda reklamlar görünebilir; «reklamsız» seçeneği sunulursa abone olanlar için reklamlar kapatılabilir."
- },
- {
-  "g": "Platform hakkında",
-  "q": "Kimler kayıt olabilir?",
-  "a": "Ana sayfadan herhangi bir öğretim üyesi, asistan veya öğretmen kayıt olabilir. Öğrencilerin hesaplarını ise asistanları açar; öğrenciler kendilerini kaydedemez."
- },
- {
-  "g": "Platform hakkında",
-  "q": "Bir program yüklemem gerekiyor mu?",
-  "a": "Hayır. Chrome, Edge, Safari veya Firefox gibi güncel bir tarayıcı yeterlidir."
- },
- {
-  "g": "Platform hakkında",
-  "q": "Verilerim başka asistanlara görünür mü?",
-  "a": "Hayır. Her asistanın veya öğretim üyesinin veri alanı tamamen yalıtılmıştır; öğrencilerinizi, quizlerinizi ve raporlarınızı kimse göremez."
- },
- {
-  "g": "Hesap ve kayıt",
-  "q": "Hesabımı nasıl etkinleştiririm?",
-  "a": "Kayıttan sonra size 24 saat geçerli bir etkinleştirme bağlantısı içeren bir e-posta gelir. Bağlantıyı açıp «Hesabı etkinleştir» düğmesine basın. Ayrıntılar [kayıt rehberinde](/learn/doctor-register)."
- },
- {
-  "g": "Hesap ve kayıt",
-  "q": "Etkinleştirme e-postası gelmedi, ne yapmalıyım?",
-  "a": "Gereksiz (spam) klasörünü kontrol edin, ardından «E-postayı yeniden gönder» düğmesine basın. Site uyku modundan yeni çıktıysa e-posta bir dakika gecikebilir."
- },
- {
-  "g": "Hesap ve kayıt",
-  "q": "Parolamı unuttum, nasıl kurtarırım?",
-  "a": "Öğrenci, asistanından yeni bir parola ister. Asistan veya öğretim üyesi ise hesap e-postasının doğrulanabilmesi için [Bize ulaşın](/contact) sayfasından bizimle iletişime geçer."
- },
- {
-  "g": "Hesap ve kayıt",
-  "q": "Birden fazla cihazdan giriş yapılabilir mi?",
-  "a": "Asistan hesabı için evet, ancak aynı anda yalnızca tek oturum açık olur; yeni giriş öncekini sonlandırır. Öğrenci hesabı ise tek bir cihaza bağlıdır."
- },
- {
-  "g": "Öğrenciler",
-  "q": "Öğrencilerimi nasıl eklerim?",
-  "a": "«Öğrenciler» sayfasında her öğrenci için bir satır yapıştırın (e-posta ve ad) ya da bir CSV dosyası yükleyip «Ekle» düğmesine basın. Ardından giriş bilgilerini e-postayla gönderin. [Öğrenci ekleme rehberine](/learn/doctor-students) bakın."
- },
- {
-  "g": "Öğrenciler",
-  "q": "Kaç öğrenci ekleyebilirim?",
-  "a": "Varsayılan sınır hesap başına 500 öğrencidir."
- },
- {
-  "g": "Öğrenciler",
-  "q": "Öğrenci telefonunu değiştirdi ve giriş yapamıyor",
-  "a": "Öğrenciler sayfasında adının karşısındaki «Cihazı sıfırla» düğmesine basın; öğrenci yeni cihazından giriş yapabilir."
- },
- {
-  "g": "Yoklama",
-  "q": "Değişen kod nedir?",
-  "a": "Her 30 saniyede bir yenilenen, yalnızca asistanın ekranında görünen 4 haneli bir koddur. Öğrenci, salonda bulunduğunu kanıtlamak için bu kodu girer. [Yoklama rehberine](/learn/doctor-attendance) bakın."
- },
- {
-  "g": "Yoklama",
-  "q": "İnternet olmadan yoklama alınabilir mi?",
-  "a": "Evet; asistanın laboratuvardaki yerel sürümünde, iç Wi-Fi ağı üzerinden. Bağlantı geri geldiğinde sonuçlar siteyle senkronize edilir."
- },
- {
-  "g": "Yoklama",
-  "q": "Devamsız veya mazeretli bir öğrenciyi nasıl kaydederim?",
-  "a": "Ders oturumu ekranındaki elle düzenleme bölümünden öğrenciyi, ardından durumu seçin; isterseniz bir not da ekleyebilirsiniz."
- },
- {
-  "g": "Yoklama",
-  "q": "Bir öğrenci arkadaşı yerine yoklama verebilir mi?",
-  "a": "Platform bunu değişen kod, cihaz bağlama ve tarayıcı parmak izi ile zorlaştırır ve şüphelendiğinde sizi uyarır; ancak salonu gözlemlemeden bunu kesin olarak engelleyebilecek hiçbir sistem yoktur."
- },
- {
-  "g": "Quizler",
-  "q": "Hangi soru dosyası biçimleri destekleniyor?",
-  "a": "TXT, CSV, JSON, Word (DOCX) ve metin içeren PDF dosyaları; ayrıca doğrudan yapıştırma."
- },
- {
-  "g": "Quizler",
-  "q": "Öğrencinin interneti kesilirse ne olur?",
-  "a": "Kaydedilmiş cevaplar sunucuda kalır; öğrenci bağlantısı geri geldiğinde kalan süre içinde devam eder."
- },
- {
-  "g": "Quizler",
-  "q": "Sorular öğrenciler arasında farklı olabilir mi?",
-  "a": "Evet; soruları ve seçenekleri karıştırarak ve soru bankasından her öğrenci için rastgele daha az soru seçerek."
- },
- {
-  "g": "Quizler",
-  "q": "Kopya şüphesi olan bir öğrenciyle nasıl ilgilenmeliyim?",
-  "a": "İzleme ekranını açın, risk puanını, nedenlerini ve benzerlik çiftlerini inceleyin; ardından denemeyi geçersiz kılın, sıfırlayın veya yalnızca uyarıyla yetinin. [İzleme rehberine](/learn/doctor-monitoring) bakın."
- },
- {
-  "g": "Güvenlik ve gizlilik",
-  "q": "Öğrencinin kamerasını veya konumunu kullanıyor musunuz?",
-  "a": "Hayır. Kamera, mikrofon ve coğrafi konum hiçbir şekilde kullanılmaz."
- },
- {
-  "g": "Güvenlik ve gizlilik",
-  "q": "Hangi verileri topluyorsunuz?",
-  "a": "Hesap bilgileri, yoklama ve sonuç kayıtları ile güvenlik amacıyla sınırlı teknik veriler (tarayıcı türü, IP adresi ve yaklaşık bir parmak izi). Ayrıntılar [Gizlilik Politikası](/privacy) sayfasında."
- },
- {
-  "g": "Güvenlik ve gizlilik",
-  "q": "Parolalar nasıl korunuyor?",
-  "a": "Güçlü bir algoritmayla şifrelenerek saklanır, kimse okuyamaz ve gönderildikten sonra bir daha gösterilmez."
- },
- {
-  "g": "Güvenlik ve gizlilik",
-  "q": "Verilerimi silebilir miyim?",
-  "a": "Evet; [Bize ulaşın](/contact) sayfasından bizimle iletişime geçin, kimliğinizi doğruladıktan sonra hesabınızı ve verilerinizi sileriz."
- },
- {
-  "g": "Teknik destek",
-  "q": "Site ilk açılışta yavaş",
-  "a": "Bir süre kullanılmadığında barındırma uyku moduna geçmiş olabilir; ilk istek yaklaşık bir dakika sürer, ardından site hızlı çalışır."
- },
- {
-  "g": "Teknik destek",
-  "q": "Site hangi dillerde çalışıyor?",
-  "a": "Arapça, İngilizce, Fransızca, İspanyolca, Türkçe, Rusça, Basitleştirilmiş Çince ve Urduca; sayfa yönü otomatik olarak değişir."
- },
- {
-  "g": "Teknik destek",
-  "q": "Destekle nasıl iletişim kurarım?",
-  "a": "[Bize ulaşın](/contact) sayfasından; kullanıcı adınızı, sorunun yaşandığı zamanı ve mesajın metnini belirtin."
- }
+  {
+    "g": "Platform hakkında",
+    "q": "Transparent TA nedir?",
+    "a": "Öğrenci yoklaması almak, quiz yapmak, materyal paylaşmak ve rapor oluşturmak için geliştirilmiş, öğretim üyelerine, asistanlara ve öğretim yardımcılarına yönelik bir web platformudur. Bilgisayarda ve telefonda, herhangi bir uygulama yüklemeden tarayıcıdan çalışır."
+  },
+  {
+    "g": "Platform hakkında",
+    "q": "Platform ücretsiz mi?",
+    "a": "Evet, asistan veya öğretim üyesi hesabı oluşturmak ücretsizdir. İşletme maliyetlerinin karşılanmasına yardımcı olmak için platformda reklamlar görünebilir; «reklamsız» seçeneği sunulursa abone olanlar için reklamlar kapatılabilir."
+  },
+  {
+    "g": "Platform hakkında",
+    "q": "Kimler kayıt olabilir?",
+    "a": "Ana sayfadan herhangi bir öğretim üyesi, asistan veya öğretmen kayıt olabilir. Öğrencilerin hesaplarını ise asistanları açar; öğrenciler kendilerini kaydedemez."
+  },
+  {
+    "g": "Platform hakkında",
+    "q": "Bir program yüklemem gerekiyor mu?",
+    "a": "Hayır. Chrome, Edge, Safari veya Firefox gibi güncel bir tarayıcı yeterlidir."
+  },
+  {
+    "g": "Platform hakkında",
+    "q": "Verilerim başka asistanlara görünür mü?",
+    "a": "Hayır. Her asistanın veya öğretim üyesinin veri alanı tamamen yalıtılmıştır; öğrencilerinizi, quizlerinizi ve raporlarınızı kimse göremez."
+  },
+  {
+    "g": "Hesap ve kayıt",
+    "q": "Hesabımı nasıl etkinleştiririm?",
+    "a": "Kayıttan sonra size 24 saat geçerli bir etkinleştirme bağlantısı içeren bir e-posta gelir. Bağlantıyı açıp «Hesabı etkinleştir» düğmesine basın. Ayrıntılar [kayıt rehberinde](/learn/doctor-register)."
+  },
+  {
+    "g": "Hesap ve kayıt",
+    "q": "Etkinleştirme e-postası gelmedi, ne yapmalıyım?",
+    "a": "Gereksiz (spam) klasörünü kontrol edin, ardından «E-postayı yeniden gönder» düğmesine basın. Site uyku modundan yeni çıktıysa e-posta bir dakika gecikebilir."
+  },
+  {
+    "g": "Hesap ve kayıt",
+    "q": "Parolamı unuttum, nasıl kurtarırım?",
+    "a": "Öğrenci, asistanından yeni bir parola ister. Asistan veya öğretim üyesi ise hesap e-postasının doğrulanabilmesi için [Bize ulaşın](/contact) sayfasından bizimle iletişime geçer."
+  },
+  {
+    "g": "Hesap ve kayıt",
+    "q": "Birden fazla cihazdan giriş yapılabilir mi?",
+    "a": "Asistan hesabı için evet, ancak aynı anda yalnızca tek oturum açık olur; yeni giriş öncekini sonlandırır. Öğrenci hesabı ise tek bir cihaza bağlıdır."
+  },
+  {
+    "g": "Öğrenciler",
+    "q": "Öğrencilerimi nasıl eklerim?",
+    "a": "«Öğrenciler» sayfasında her öğrenci için bir satır yapıştırın (e-posta ve ad) ya da bir CSV dosyası yükleyip «Ekle» düğmesine basın. Ardından giriş bilgilerini e-postayla gönderin. [Öğrenci ekleme rehberine](/learn/doctor-students) bakın."
+  },
+  {
+    "g": "Öğrenciler",
+    "q": "Kaç öğrenci ekleyebilirim?",
+    "a": "Varsayılan sınır hesap başına 500 öğrencidir."
+  },
+  {
+    "g": "Öğrenciler",
+    "q": "Öğrenci telefonunu değiştirdi ve giriş yapamıyor",
+    "a": "Öğrenciler sayfasında adının karşısındaki «Cihazı sıfırla» düğmesine basın; öğrenci yeni cihazından giriş yapabilir."
+  },
+  {
+    "g": "Yoklama",
+    "q": "Değişen kod nedir?",
+    "a": "Her 30 saniyede bir yenilenen, yalnızca asistanın ekranında görünen 4 haneli bir koddur. Öğrenci, salonda bulunduğunu kanıtlamak için bu kodu girer. [Yoklama rehberine](/learn/doctor-attendance) bakın."
+  },
+  {
+    "g": "Yoklama",
+    "q": "İnternet olmadan yoklama alınabilir mi?",
+    "a": "Evet; asistanın laboratuvardaki yerel sürümünde, iç Wi-Fi ağı üzerinden. Bağlantı geri geldiğinde sonuçlar siteyle senkronize edilir."
+  },
+  {
+    "g": "Yoklama",
+    "q": "Devamsız veya mazeretli bir öğrenciyi nasıl kaydederim?",
+    "a": "Ders oturumu ekranındaki elle düzenleme bölümünden öğrenciyi, ardından durumu seçin; isterseniz bir not da ekleyebilirsiniz."
+  },
+  {
+    "g": "Yoklama",
+    "q": "Bir öğrenci arkadaşı yerine yoklama verebilir mi?",
+    "a": "Platform bunu değişen kod, cihaz bağlama ve tarayıcı parmak izi ile zorlaştırır ve şüphelendiğinde sizi uyarır; ancak salonu gözlemlemeden bunu kesin olarak engelleyebilecek hiçbir sistem yoktur."
+  },
+  {
+    "g": "Quizler",
+    "q": "Hangi soru dosyası biçimleri destekleniyor?",
+    "a": "TXT, CSV, JSON, Word (DOCX) ve metin içeren PDF dosyaları; ayrıca doğrudan yapıştırma."
+  },
+  {
+    "g": "Quizler",
+    "q": "Öğrencinin interneti kesilirse ne olur?",
+    "a": "Kaydedilmiş cevaplar sunucuda kalır; öğrenci bağlantısı geri geldiğinde kalan süre içinde devam eder."
+  },
+  {
+    "g": "Quizler",
+    "q": "Sorular öğrenciler arasında farklı olabilir mi?",
+    "a": "Evet; soruları ve seçenekleri karıştırarak ve soru bankasından her öğrenci için rastgele daha az soru seçerek."
+  },
+  {
+    "g": "Quizler",
+    "q": "Kopya şüphesi olan bir öğrenciyle nasıl ilgilenmeliyim?",
+    "a": "İzleme ekranını açın, risk puanını, nedenlerini ve benzerlik çiftlerini inceleyin; ardından denemeyi geçersiz kılın, sıfırlayın veya yalnızca uyarıyla yetinin. [İzleme rehberine](/learn/doctor-monitoring) bakın."
+  },
+  {
+    "g": "Güvenlik ve gizlilik",
+    "q": "Öğrencinin kamerasını veya konumunu kullanıyor musunuz?",
+    "a": "Hayır. Kamera, mikrofon ve coğrafi konum hiçbir şekilde kullanılmaz."
+  },
+  {
+    "g": "Güvenlik ve gizlilik",
+    "q": "Hangi verileri topluyorsunuz?",
+    "a": "Hesap bilgileri, yoklama ve sonuç kayıtları ile güvenlik amacıyla sınırlı teknik veriler (tarayıcı türü, IP adresi ve yaklaşık bir parmak izi). Ayrıntılar [Gizlilik Politikası](/privacy) sayfasında."
+  },
+  {
+    "g": "Güvenlik ve gizlilik",
+    "q": "Parolalar nasıl korunuyor?",
+    "a": "Güçlü bir algoritmayla şifrelenerek saklanır, kimse okuyamaz ve gönderildikten sonra bir daha gösterilmez."
+  },
+  {
+    "g": "Güvenlik ve gizlilik",
+    "q": "Verilerimi silebilir miyim?",
+    "a": "Evet; [Bize ulaşın](/contact) sayfasından bizimle iletişime geçin, kimliğinizi doğruladıktan sonra hesabınızı ve verilerinizi sileriz."
+  },
+  {
+    "g": "Teknik destek",
+    "q": "Site ilk açılışta yavaş",
+    "a": "Bir süre kullanılmadığında barındırma uyku moduna geçmiş olabilir; ilk istek yaklaşık bir dakika sürer, ardından site hızlı çalışır."
+  },
+  {
+    "g": "Teknik destek",
+    "q": "Site hangi dillerde çalışıyor?",
+    "a": "Arapça, İngilizce, Fransızca, İspanyolca, Türkçe, Rusça, Basitleştirilmiş Çince ve Urduca; sayfa yönü otomatik olarak değişir."
+  },
+  {
+    "g": "Teknik destek",
+    "q": "Destekle nasıl iletişim kurarım?",
+    "a": "[Bize ulaşın](/contact) sayfasından; kullanıcı adınızı, sorunun yaşandığı zamanı ve mesajın metnini belirtin."
+  },
+  {
+    "g": "Eğitim kurumları",
+    "q": "Okulum veya üniversitem platformu kullanabilir mi?",
+    "a": "Evet. [Kurum kaydı](/institutions) sayfasından bir **okul, üniversite, fakülte, enstitü veya Kur'an kursu** kaydedebilirsiniz. Belgeler platform ekibince incelendikten sonra kurum portalı etkinleştirilir."
+  },
+  {
+    "g": "Eğitim kurumları",
+    "q": "Kurum verileri öğretim üyelerinin verileriyle karışır mı?",
+    "a": "Hayır. Her kurumun verileri diğer kurumlardan ve bağımsız öğretim üyesi ile asistan hesaplarından yalıtılmıştır; izinler yalnızca arayüzde değil sunucuda uygulanır."
+  },
+  {
+    "g": "Eğitim kurumları",
+    "q": "Öğrenci bir kuruma nasıl başvurur?",
+    "a": "[Öğrenci başvurusu](/join) sayfasından kurumu (türüne göre gruplanmış) seçer ve başvurusunu gönderir; yetkili personel başvuruyu inceler."
+  },
+  {
+    "g": "Eğitim kurumları",
+    "q": "Kurum verileri yedeklenebilir mi?",
+    "a": "Evet, yetkisi olanlar için: parolayla korunan elle veya zamanlanmış yedekler ve yalnızca kurumun kapsamı içinde geri yükleme."
+  }
 ]
