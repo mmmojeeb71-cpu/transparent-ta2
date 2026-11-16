@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import shots_fixtures as F
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "static")
-PAGES = {"/": "landing.html", "/welcome": "landing.html", "/login": "login.html", "/admin": "admin.html", "/student": "student.html", "/institutions": "institution.html", "/join": "join.html", "/org": "org.html"}
+PAGES = {"/": "landing.html", "/welcome": "landing.html", "/login": "login.html", "/admin": "admin.html", "/student": "student.html", "/institutions": "institution.html", "/join": "join.html", "/org": "org.html", "/backups": "backups.html", "/billing": "billing.html", "/support": "support.html"}
 
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

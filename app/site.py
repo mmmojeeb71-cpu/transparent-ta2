@@ -14,7 +14,55 @@ from sqlalchemy.orm import Session
 from . import config as C
 from .core import client, enqueue, get_db, mail_html, rate
 from .langs import DEFAULT, LANGS
-from .site_art import art as draw
+
+SHOTS = {"lms": (1600, 1000), "att": (1600, 1000), "dash": (1600, 1000), "monitor": (1600, 1000), "quiz": (1600, 1000), "students": (1600, 1000),
+         "m-exam": (780, 1688), "m-ins": (780, 1688), "m-lab": (780, 1688), "m-org": (780, 1688),
+         "org-ad": (1400, 877), "org-att": (1400, 877), "org-bk": (1400, 877), "org-ch": (1400, 877), "org-college-un": (1400, 877), "org-ex": (1400, 877),
+         "org-gr": (1400, 877), "org-inst-un": (1400, 877), "org-ov": (1400, 877), "org-quran-un": (1400, 877), "org-school-un": (1400, 877),
+         "org-uni-un": (1400, 877), "org-us": (1400, 877)}
+# مفتاح الرسم في المحتوى ← لقطة حقيقية من الواجهة (بيانات توضيحية). لا رسومات مجردة.
+ART_SHOT = {"roles": "dash", "flow": "dash", "students": "students", "code": "att", "quiz": "quiz", "monitor": "monitor", "sync": "dash", "reports": "dash",
+            "shield": "monitor", "materials": "dash", "phone": "m-lab", "globe": "dash", "lock": "monitor", "org": "org-uni-un"}
+SLUG_SHOT = {"how-it-works": "dash", "quick-start": "students", "doctor-register": "dash", "doctor-courses": "lms", "doctor-students": "students", "doctor-attendance": "att",
+             "doctor-quizzes": "quiz", "doctor-monitoring": "monitor", "doctor-materials": "lms", "doctor-reports": "dash", "ta-daily-workflow": "m-lab", "ta-batches-groups": "students",
+             "anti-cheat": "monitor", "troubleshooting": "att", "glossary": "dash", "student-quiz": "m-exam", "institution-overview": "org-uni-un", "institution-setup": "org-school-un", "institution-teaching": "org-att", "institution-admissions-data": "org-ad",
+             "student-first-login": "m-lab", "student-attendance": "m-lab", "student-quiz": "m-exam", "student-results": "m-ins", "student-materials": "m-lab",
+             "doctor-permissions": "dash", "doctor-security": "monitor", "ta-lab-sync": "dash"}
+HERO_TILES = ["dash", "org-uni-un", "att", "quiz", "org-ov", "monitor", "org-att", "students", "org-ex", "org-school-un", "org-ad", "org-ch", "org-us", "org-quran-un", "org-gr", "org-college-un"]
+
+
+def shot_of(slug="", art=""):
+    return SLUG_SHOT.get(slug) or ART_SHOT.get(art, "dash")
+
+
+def draw(name, alt="", cap="", slug=""):
+    """لقطة حقيقية من المنصة (بيانات توضيحية) داخل إطار نافذة أو هاتف."""
+    n = shot_of(slug, name)
+    w, h = SHOTS[n]
+    img = f'<img src="/static/img/shots/{n}.webp" alt="{esc(alt)}" width="{w}" height="{h}" loading="lazy" decoding="async">'
+    cp = f'<p class="sx-cap">{esc(cap)}</p>' if cap else ""
+    if n.startswith("m-"):
+        return f'<div class="sx-shot sx-phone"><figure class="hm-phone">{img}</figure>{cp}</div>'
+    return f'<div class="sx-shot"><figure class="hm-dev"><div class="hm-dev-bar" aria-hidden="true"><i></i><i></i><i></i></div>{img}</figure>{cp}</div>'
+
+
+def thumb(slug, art, alt=""):
+    n = shot_of(slug, art)
+    w, h = SHOTS[n]
+    src = f"/static/img/shots/{n}.webp" if n.startswith("m-") else f"/static/img/shots/t/{n}.webp"
+    return f'<span class="sx-thumb"><img src="{src}" alt="{esc(alt)}" width="{720 if not n.startswith("m-") else w}" height="{450 if not n.startswith("m-") else h}" loading="lazy" decoding="async"></span>'
+
+
+def hero_field(first=4):
+    return ('<div class="mx-field" aria-hidden="true"><div class="mx-plane">' + "".join(
+        f'<div class="mx-tile shot"><img src="/static/img/shots/t/{n}.webp" alt="" width="720" height="450" decoding="async"{"" if i < first else chr(32) + "loading=" + chr(34) + "lazy" + chr(34)}></div>'
+        for i, n in enumerate(HERO_TILES + HERO_TILES[:4])) + '</div></div><div class="mx-veil" aria-hidden="true"></div>')
+
+
+def hero(lang, title, desc, kicker="", ctas="", chips=""):
+    k = ('<p class="mx-pillk"><i><svg class="mx-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></i>' + esc(kicker) + '</p>') if kicker else ""
+    return (f'<section class="mx-hero sm">{hero_field()}<div class="sx-wrap"><div class="mx-hero-copy">{k}<h1>{esc(title)}</h1>'
+            f'<p class="hm-lead">{esc(desc)}</p>{("<div class=" + chr(34) + "hm-cta" + chr(34) + ">" + ctas + "</div>") if ctas else ""}{chips}</div></div></section>')
 
 router = APIRouter()
 DIR = Path(__file__).resolve().parent / "content"
@@ -93,7 +141,7 @@ def ad(slot):
 
 
 # ───────────── هيكل الصفحة
-def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, sidebar="", noindex=False, extra_head=""):
+def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, sidebar="", noindex=False, extra_head="", hero=""):
     ui = lambda k: esc(pick(lang, "ui", k, default=k))
     meta = LANGS[lang]
     b = base(request)
@@ -103,7 +151,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
     nav = [("/learn", "nav_learn"), ("/faq", "nav_faq"), ("/blog", "nav_blog"), ("/about", "nav_about")]
     CUR = ' aria-current="page"'
     CURT = ' aria-current="true"'
-    navh = "".join(f'<a class="btn sm" href="{url(lang, p)}"{CUR if path.startswith(p) else ""}>{ui(k)}</a>' for p, k in nav)
+    navh = "".join(f'<a href="{url(lang, p)}"{CUR if path.startswith(p) else ""}>{ui(k)}</a>' for p, k in nav)
     langs = "".join(f'<a href="{esc(url(c, path))}" hreflang="{c}" lang="{c}" data-lang="{c}"{CURT if c == lang else ""}>{esc(m["name"])}</a>' for c, m in LANGS.items())
     home = "/welcome" if lang == DEFAULT else f"/{lang}"
     jsonld = ""
@@ -127,20 +175,23 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="{b}/static/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="{b}/static/img/og.png"><script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"Transparent TA","url":"{b}/","logo":"{b}/static/img/logo.png"}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <script src="/static/js/theme.js?v={BUILD['v']}"></script>
-<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}">
+<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/motion.css?v={BUILD['v']}">
 {extra_head}{jsonld}
 </head>
 <body data-page="content">
 <div class="sx-progress" aria-hidden="true"><i id="sxp"></i></div>
 <a class="skip" href="#main">{ui('skip')}</a>
-<header class="sx-head"><div class="sx-wrap sx-bar">
-  <a class="sx-brand" href="{home}">{LOGO}<div><b>Transparent TA</b><small>AL-MUJEEB</small></div></a>
-  <nav class="sx-nav" aria-label="{ui('nav_label')}">{navh}
+<header class="mx-head" id="sxhead"><div class="mx-bar">
+  <a class="mx-brand" href="{home}">{LOGO}<span><b>Transparent TA</b><small>AL-MUJEEB</small></span></a>
+  <nav class="mx-nav" id="sxnav" aria-label="{ui('nav_label')}">{navh}
+    <span class="mx-extra"><a href="{url(lang, '/app')}" data-install>{ui('get_app')}</a><a href="/login">{ui('login')}</a><a href="/institutions">{ui('reg_inst')}</a><span class="mx-langs-m">{langs}</span></span></nav>
+  <div class="mx-acts">
     <details class="sx-lang"><summary class="btn sm" aria-label="{ui('language')}"><span aria-hidden="true">🌐</span> {esc(meta['name'])}</summary><div class="sx-langs">{langs}</div></details>
-    <button type="button" class="btn sm icon" id="sxTheme" aria-pressed="false" aria-label="{ui('theme')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
-    <a class="btn sm" href="{url(lang, '/app')}" data-install>{ui('get_app')}</a><a class="btn sm" href="/login">{ui('login')}</a><a class="btn sm pri" href="{home}?reg=1">{ui('register')}</a>
-  </nav></div></header>
-<main class="sx-main" id="main"><div class="sx-wrap">
+    <button type="button" class="btn icon sm" id="sxTheme" aria-pressed="false" aria-label="{ui('theme')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg></button>
+    <a class="btn sm mx-login" href="/login">{ui('login')}</a><a class="btn sm dark reg-btn" href="{home}?reg=1">{ui('register')}</a>
+    <button type="button" class="btn icon sm mx-burger" id="sxburger" aria-expanded="false" aria-controls="sxnav" aria-label="{ui('nav_label')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div></div></header>
+<main class="sx-main{' has-hero' if hero else ''}" id="main">{hero}<div class="sx-wrap">
 {ad('content_top')}
 {body}
 {ad('content_bottom')}
@@ -161,7 +212,8 @@ def crumbs(lang, items):
 def render_section(lang, s, idx, art_label):
     out = [f'<section class="sx-sec" id="{esc(s.get("id") or "s" + str(idx))}"><h2>{esc(s.get("h", ""))}</h2>']
     if s.get("art"):
-        out.append(f'<figure class="sx-fig">{draw(s["art"], esc(pick(lang, "ui", "art_" + s["art"], default="")))}</figure>')
+        cap = pick(lang, "ui", "shot_cap", default="")
+        out.append(draw(s["art"], f'{cap}: {s.get("h", "")}', cap))
     for p in s.get("p", []):
         out.append(f"<p>{md(p)}</p>")
     if s.get("steps"):
@@ -195,7 +247,9 @@ def article_body(request, lang, path, doc, group_label="", extra_after=""):
         meta += f'<span class="badge">{esc(group_label)}</span>'
     if doc.get("date"):
         meta += f'<span class="badge">{esc(doc["date"])}</span>'
-    hero_art = f'<figure class="sx-fig">{draw(doc["art"], esc(pick(lang, "ui", "art_" + doc["art"], default="")))}</figure>' if doc.get("art") else ""
+    cap = pick(lang, "ui", "shot_cap", default="")
+    slug = path.rstrip("/").rsplit("/", 1)[-1]
+    hero_art = draw(doc.get("art", ""), f'{cap}: {doc.get("title", "")}', cap, slug) if (doc.get("art") or slug in SLUG_SHOT) else ""
     cta = (f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center">'
            f'<a class="btn pri lg" href="{"/welcome" if lang == DEFAULT else "/" + lang}?reg=1">{ui("register")}</a><a class="btn lg" href="/login">{ui("login")}</a></div></div>')
     return (f'<header class="sx-hero"><div><h1>{esc(doc.get("title", ""))}</h1><p>{esc(doc.get("desc", ""))}</p><div class="sx-meta">{meta}</div></div>{hero_art}</header>'
@@ -233,20 +287,23 @@ def p_learn_index(request, lang):
     ui = lambda k: esc(pick(lang, "ui", k, default=k))
     pages = pick(lang, "pages", default={}) or {}
     groups = pick(lang, "groups", default={}) or {}
-    body = [f'{crumbs(lang, [(pick(lang, "ui", "nav_learn"), None)])}<header class="sx-hero"><div><h1>{ui("learn_h")}</h1><p>{ui("learn_p")}</p></div>{draw("roles", ui("art_roles"))}</header>']
+    home = "/welcome" if lang == DEFAULT else f"/{lang}"
+    shown = [(g, label) for g, label in groups.items() if any(d.get("group") == g for d in pages.values())]
+    chips = '<nav class="sx-chips" aria-label="' + ui("nav_learn") + '">' + "".join(f'<a href="#g-{esc(g)}">{esc(label)}</a>' for g, label in shown) + "</nav>"
+    ctas = f'<a class="btn pri lg" href="{home}?reg=1">{ui("register")}</a><a class="btn lg" href="/institutions">{ui("reg_inst")}</a>'
+    hr = hero(lang, pick(lang, "ui", "learn_h"), pick(lang, "ui", "learn_p"), pick(lang, "ui", "nav_learn"), ctas, chips)
+    body = []
     n = 0
-    for g, label in groups.items():
+    for g, label in shown:
         items = [(s, d) for s, d in pages.items() if d.get("group") == g]
-        if not items:
-            continue
         body.append(f'<h2 class="sx-group" id="g-{esc(g)}">{esc(label)}</h2><div class="sx-grid">'
-                    + "".join(f'<a class="sx-card" href="{esc(url(lang, "/learn/" + s))}">{icon(d.get("icon"))}<h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p><small class="muted">{esc(d.get("read", ""))}</small></a>' for s, d in items) + "</div>")
+                    + "".join(f'<a class="sx-card" href="{esc(url(lang, "/learn/" + s))}">{thumb(s, d.get("art"))}{icon(d.get("icon"))}<h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p><small class="muted">{esc(d.get("read", ""))}</small></a>' for s, d in items) + "</div>")
         n += 1
         if n in (1, 3):
             body.append(ad("content_inline"))
-    body.append(f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center"><a class="btn pri lg" href="{"/welcome" if lang == DEFAULT else "/" + lang}?reg=1">{ui("register")}</a></div></div>')
+    body.append(f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center"><a class="btn pri lg" href="{home}?reg=1">{ui("register")}</a><a class="btn lg" href="/institutions">{ui("reg_inst")}</a></div></div>')
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": pick(lang, "ui", "learn_h"), "inLanguage": lang}
-    return shell(request, lang, "/learn", f'{pick(lang, "ui", "learn_h")} | Transparent TA', pick(lang, "ui", "learn_p"), "".join(body), ld=ld)
+    return shell(request, lang, "/learn", f'{pick(lang, "ui", "learn_h")} | Transparent TA', pick(lang, "ui", "learn_p"), "".join(body), ld=ld, hero=hr)
 
 
 def p_guide(request, lang, slug):
@@ -273,7 +330,8 @@ def p_faq(request, lang):
             groups[g] = []
             order.append(g)
         groups[g].append(f)
-    out = [f'{crumbs(lang, [(pick(lang, "ui", "nav_faq"), None)])}<header class="sx-hero"><div><h1>{ui("faq_h")}</h1><p>{ui("faq_p")}</p></div>{draw("shield", ui("art_shield"))}</header><div class="sx-art">']
+    hr = hero(lang, pick(lang, "ui", "faq_h"), pick(lang, "ui", "faq_p"), pick(lang, "ui", "nav_faq"))
+    out = ['<div class="sx-art">']
     for i, g in enumerate(order):
         out.append(f'<h2 class="sx-group">{esc(g)}</h2>' + "".join(f'<details class="sx-q"><summary>{esc(f["q"])}</summary><p>{md(f["a"])}</p></details>' for f in groups[g]))
         if i == 1:
@@ -281,15 +339,16 @@ def p_faq(request, lang):
     out.append("</div>")
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang,
           "mainEntity": [{"@type": "Question", "name": f["q"], "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"[*`]|\]\([^)]*\)|\[", "", f["a"])}} for f in faq]}
-    return shell(request, lang, "/faq", f'{pick(lang, "ui", "faq_h")} | Transparent TA', pick(lang, "ui", "faq_p"), "".join(out), ld=ld)
+    return shell(request, lang, "/faq", f'{pick(lang, "ui", "faq_h")} | Transparent TA', pick(lang, "ui", "faq_p"), "".join(out), ld=ld, hero=hr)
 
 
 def p_blog_index(request, lang):
     ui = lambda k: esc(pick(lang, "ui", k, default=k))
     blog = pick(lang, "blog", default={}) or {}
     cards = "".join(f'<a class="sx-card" href="{esc(url(lang, "/blog/" + s))}">{icon(d.get("icon", "book"))}<small class="sx-date">{esc(d.get("date", ""))} · {esc(d.get("cat", ""))}</small><h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p></a>' for s, d in blog.items())
-    body = f'{crumbs(lang, [(pick(lang, "ui", "nav_blog"), None)])}<header class="sx-hero"><div><h1>{ui("blog_h")}</h1><p>{ui("blog_p")}</p></div>{draw("materials", ui("art_materials"))}</header><div class="sx-grid">{cards}</div>{ad("content_inline")}'
-    return shell(request, lang, "/blog", f'{pick(lang, "ui", "blog_h")} | Transparent TA', pick(lang, "ui", "blog_p"), body)
+    hr = hero(lang, pick(lang, "ui", "blog_h"), pick(lang, "ui", "blog_p"), pick(lang, "ui", "nav_blog"))
+    body = f'<div class="sx-grid">{cards}</div>{ad("content_inline")}'
+    return shell(request, lang, "/blog", f'{pick(lang, "ui", "blog_h")} | Transparent TA', pick(lang, "ui", "blog_p"), body, hero=hr)
 
 
 def p_blog_post(request, lang, slug):

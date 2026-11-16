@@ -18,7 +18,8 @@
     Object.keys(m.types).forEach(function (k) { opt($('type'), k, m.types[k]); });
     m.countries.forEach(function (c) { opt($('country'), c, c); });
     $('dpol').textContent = '(' + m.doc_types + ' — حتى ' + m.doc_max_mb + 'MB للملف، ' + m.doc_max_count + ' ملفات)';
-    var h = function () { $('hint').textContent = 'المطلوب: ' + (m.hints[$('type').value] || ''); }; $('type').onchange = h; h();
+    var want = qs.get('type'); if (want && m.types[want]) $('type').value = want;
+    var h = function () { $('hint').textContent = 'المطلوب: ' + (m.hints[$('type').value] || ''); var t = $('typeh'); if (t) t.textContent = 'تسجيل ' + (m.types[$('type').value] || 'مؤسسة تعليمية'); }; $('type').onchange = h; h();
     if (!m.open) { $('go').disabled = true; err('تسجيل المؤسسات مغلق حالياً'); }
   }).catch(function () { err('تعذّر تحميل البيانات'); });
 

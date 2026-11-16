@@ -30,7 +30,7 @@
   "cta_h": "Transparent TA ile yoklamayı denemeye hazır mısınız?",
   "cta_p": "Bir dakika içinde asistan veya öğretim üyesi hesabı oluşturun, e-postanızdan etkinleştirin; öğrencilerinizi ekleyip ilk yoklamanızı başlatın.",
   "learn_h": "Öğrenme Merkezi: Eksiksiz kullanım kılavuzu",
-  "learn_p": "Öğretim üyeleri, asistanlar ve öğrenciler için adım adım ayrıntılı anlatımlar: hesap oluşturmadan yoklamaya, quizlere ve raporlara kadar, hareketli çizimlerle.",
+  "learn_p": "Öğretim üyeleri, asistanlar, öğrenciler ve eğitim kurumları için adım adım ayrıntılı rehberler: hesap oluşturmadan yoklamaya, quizlere, raporlara ve kurum yönetimine kadar, platformdan gerçek ekran görüntüleriyle.",
   "faq_h": "Sık Sorulan Sorular",
   "faq_p": "Hesap, yoklama, quizler, güvenlik ve gizlilik hakkında en sık sorulan soruların net yanıtları.",
   "blog_h": "Akademik Blog",
@@ -54,5 +54,7 @@
   "art_globe": "Hareketli çizim: dönen dünya",
   "art_lock": "Hareketli çizim: koruma kilidi",
   "get_app": "Uygulamayı indir",
-  "art_org": "Animasyon: bir okulun veya üniversitenin birimleri dallanan bir ağaç olarak"
+  "art_org": "Animasyon: bir okulun veya üniversitenin birimleri dallanan bir ağaç olarak",
+  "shot_cap": "Platformdan gerçek ekran görüntüsü (örnek veriler)",
+  "reg_inst": "Kurum kaydı"
 }

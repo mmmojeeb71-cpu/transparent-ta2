@@ -50,6 +50,15 @@ ORG_PERMS = {"units.manage": "إدارة الهيكل", "users.manage": "إدا�
 
 def reply(method, path, query):
     p = path
+    import shots_org as SO
+    a = query.get('_as', '')
+    if a in SO.SPECS:
+        r = SO.reply(a, method, p, query)
+        if r is not None: return r
+    if a == 'org-student':
+        if p == '/api/me': return SO.STUDENT_ME
+        if p == '/api/teach/my': return SO.STUDENT_MY
+        if p == '/api/student/state': return {'attendance': None, 'quiz': None}
     if p == "/api/notifications": return {"unread": 3, "rows": []}
     if query.get("_as") == "org":
         if p == "/api/me": return ORG_ME

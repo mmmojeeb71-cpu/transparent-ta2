@@ -30,7 +30,7 @@
   "cta_h": "Prêt à essayer Transparent TA ?",
   "cta_p": "Créez un compte assistant ou enseignant en une minute, activez-le depuis votre e-mail, puis commencez à ajouter vos étudiants et à ouvrir votre première feuille de présence.",
   "learn_h": "Centre d'apprentissage : le guide d'utilisation complet",
-  "learn_p": "Des tutoriels détaillés, pas à pas, pour les enseignants, les assistants et les étudiants : de la création du compte à la prise de présence, aux quiz et aux rapports, avec des illustrations animées.",
+  "learn_p": "Des guides détaillés, pas à pas, pour les enseignants, les assistants, les étudiants et les établissements : de la création du compte à la présence, aux quiz, aux rapports et à la gestion de l'établissement, avec de vraies captures de la plateforme.",
   "faq_h": "Questions fréquentes",
   "faq_p": "Des réponses claires aux questions les plus courantes sur le compte, la prise de présence, les quiz, la sécurité et la confidentialité.",
   "blog_h": "Le blog académique",
@@ -54,5 +54,7 @@
   "art_globe": "Animation : un globe terrestre en rotation",
   "art_lock": "Animation : un cadenas de protection",
   "get_app": "Télécharger l'app",
-  "art_org": "Animation : les unités d'une école ou d'une université sous forme d'arbre"
+  "art_org": "Animation : les unités d'une école ou d'une université sous forme d'arbre",
+  "shot_cap": "Capture réelle de la plateforme (données d'exemple)",
+  "reg_inst": "Inscrire un établissement"
 }

@@ -30,7 +30,7 @@
   "cta_h": "Ready to try Transparent TA?",
   "cta_p": "Create a TA or instructor account in a minute, activate it from your email, and start adding your students and opening your first attendance session.",
   "learn_h": "Learning Center: The Complete User Guide",
-  "learn_p": "Detailed step-by-step tutorials for instructors, TAs, and students: from creating an account to attendance, quizzes, and reports, with animated illustrations.",
+  "learn_p": "Detailed step-by-step guides for instructors, TAs, students and educational institutions: from creating an account to attendance, quizzes, reports and institution management, with real screenshots of the platform.",
   "faq_h": "Frequently Asked Questions",
   "faq_p": "Clear answers to the most common questions about accounts, attendance, quizzes, security, and privacy.",
   "blog_h": "Academic Blog",
@@ -54,5 +54,7 @@
   "art_globe": "Animation: a rotating globe",
   "art_lock": "Animation: a security lock",
   "get_app": "Get the app",
-  "art_org": "Animation: the units of a school or university as a branching tree"
+  "art_org": "Animation: the units of a school or university as a branching tree",
+  "shot_cap": "Real screenshot of the platform (sample data)",
+  "reg_inst": "Register an institution"
 }

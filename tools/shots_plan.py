@@ -40,3 +40,19 @@ if mode in ("all", "org"):
     shot("org-un", "/org", role="org", prep=after(nav("un")), **D)
     shot("org-us", "/org", role="org", prep=after(nav("us")), **D)
     shot("org-m", "/org", role="org", w=390, h=844, mobile=True, prep=after())
+
+if mode in ("all", "inst"):
+    E = dict(w=1500, h=940, scale=1.5)
+    expand = lambda pg: (pg.click('[data-a="uexp"][data-v="1"]'), pg.wait_for_timeout(500))
+    for key, role in (("uni", "org"), ("school", "org-school"), ("college", "org-college"), ("inst", "org-institute"), ("quran", "org-quran")):
+        shot(f"org-{key}-un", "/org", role=role, prep=after(nav_then("un", expand)), **E)
+    shot("org-ov", "/org", role="org", prep=after(), **E)
+    shot("org-us", "/org", role="org", prep=after(nav("us")), **E)
+    shot("org-att", "/org", role="org-school", prep=after(nav("att")), **E)
+    shot("org-ex", "/org", role="org-school", prep=after(nav("ex")), **E)
+    shot("org-ad", "/org", role="org", prep=after(nav("ad")), **E)
+    shot("org-ch", "/org", role="org", prep=after(nav("ch")), **E)
+    shot("org-gr", "/org", role="org", prep=after(nav("gr")), **E)
+    shot("org-bk", "/backups", role="org", prep=after(), **E)
+    shot("m-ins", "/student", role="org-student", w=390, h=844, mobile=True, prep=after(nav("ins")))
+    shot("m-org", "/org", role="org-school", w=390, h=844, mobile=True, prep=after(), scale=2)

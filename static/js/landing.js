@@ -81,6 +81,8 @@
   ACT.reg = () => {
     if (!canReg) return toast('التسجيل متاح على الموقع السحابي فقط', true);
     const d = modal(form, { title: 'تسجيل معيد / دكتور جديد' });
+    const want = new URLSearchParams(location.search).get('kind');
+    if (want) { const r = d.querySelector(`input[name="kind"][value="${CSS.escape(want)}"]`); if (r) r.checked = true; }
     const f = $('#rf', d), err = m => { const e = $('#rerr', d); e.textContent = m; e.classList.remove('hide'); };
     f.addEventListener('submit', async ev => {
       ev.preventDefault(); $('#rerr', d).classList.add('hide');

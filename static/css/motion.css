@@ -110,7 +110,7 @@
 .mx-node { position: absolute; width: 0; height: 0; left: calc(50% + var(--R) * cos(calc(var(--a) * 1deg))); top: calc(50% + var(--R) * sin(calc(var(--a) * 1deg))); }
 .mx-spin.s1 { --R: 32%; } .mx-spin.s2 { --R: 45%; }
 .a0 { --a: 0; } .a45 { --a: 45; } .a90 { --a: 90; } .a135 { --a: 135; } .a180 { --a: 180; } .a225 { --a: 225; } .a270 { --a: 270; } .a315 { --a: 315; }
-.mx-pill { position: absolute; translate: -50% -50%; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--mx-shadow); color: var(--tx); font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
+.mx-pill { position: absolute; left: 0; top: 0; translate: -50% -50%; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--mx-shadow); color: var(--tx); font-size: clamp(0.8rem, 2.5cqw, 1.15rem); font-weight: 600; white-space: nowrap; }
 .mx-pill svg { color: var(--brand); }
 .mx-pill.alt svg { color: var(--mx-pink); }
 .mx-orbit-copy h2 { margin-block-end: var(--s-3); }
@@ -212,3 +212,28 @@
 .mx-hero h1 { font-size: clamp(2.1rem, 5.2vw, 3.9rem); }
 .mx-demo .tag { position: static; display: block; text-align: end; margin-block-end: 2px; }
 @media (max-width: 600px) { .mx-spin.s2 { --R: 40%; } .mx-spin.s1 { --R: 29%; } .mx-ring.r2 { inset: 10%; } .mx-ring.r1 { inset: 21%; } }
+
+/* v7.3 — المدار يملأ الشاشة: القسم بارتفاع الشاشة والمدار بحجم يناسبها، والعناصر روابط للتسجيل */
+.mx-orbit-sec { min-height: min(100svh, 980px); display: grid; align-items: center; padding-block: clamp(72px, 9vh, 120px); }
+.mx-orbit-sec .hm-wrap { max-width: min(1560px, 100% - 2 * clamp(12px, 3vw, 40px)); width: 100%; }
+.mx-orbit { width: min(100%, 90svh, 820px); }
+@media (min-width: 960px) { .mx-orbit-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 72px); } }
+.mx-pill { padding: 0.55em 0.95em; border-radius: 1.1em; transition: box-shadow var(--dur-2), border-color var(--dur-2), background var(--dur-2); }
+.mx-pill:hover, .mx-pill:focus-visible { border-color: var(--brand-hi); background: var(--brand-soft); box-shadow: 0 0 0 3px var(--brand-soft), var(--mx-shadow); }
+.mx-pill svg { width: 1.2em; height: 1.2em; }
+.mx-core { width: 24%; }
+@media (max-width: 959px) { .mx-orbit-sec { min-height: 0; } .mx-orbit { width: min(100%, 560px); } .mx-orbit-grid { gap: var(--s-5); } .mx-orbit { order: -1; } }
+@media (max-width: 600px) { .mx-pill svg { display: none; } .mx-pill { font-size: clamp(0.7rem, 3.2cqw, 0.9rem); padding: 0.45em 0.7em; } }
+
+/* v7.3 — صور حقيقية من المنصة بدل الأشكال التوضيحية */
+.mx-tile.shot { padding: 0; min-height: 0; overflow: hidden; aspect-ratio: 16 / 10; background: var(--surface); }
+.mx-tile.shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.mx-live { width: clamp(150px, 13vw, 210px); padding: 0; border: 0; background: transparent; box-shadow: none; }
+.mx-live .hm-phone { box-shadow: 0 28px 60px -22px rgba(15, 26, 61, 0.6); }
+.mx-shot { margin-block-start: var(--s-3); box-shadow: none; }
+.mx-shot img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; height: auto; }
+.mx-b:hover .mx-shot { box-shadow: var(--mx-shadow); }
+/* الطبقات الدوّارة لا تحجب النقر؛ العناصر وحدها قابلة للنقر */
+.mx-spin, .mx-ring, .mx-node { pointer-events: none; }
+.mx-pill { pointer-events: auto; cursor: pointer; }
+.mx-core { z-index: 1; }

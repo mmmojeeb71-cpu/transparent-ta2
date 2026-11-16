@@ -30,7 +30,7 @@
   "cta_h": "¿Listo para probar Transparent TA?",
   "cta_p": "Crea una cuenta de ayudante o profesor en un minuto, actívala desde tu correo y empieza a añadir a tus estudiantes y a abrir tu primer pase de lista.",
   "learn_h": "Centro de aprendizaje: guía de uso completa",
-  "learn_p": "Tutoriales detallados paso a paso para profesores, ayudantes y estudiantes: desde la creación de la cuenta hasta el pase de lista, los cuestionarios y los informes, con ilustraciones animadas.",
+  "learn_p": "Guías detalladas paso a paso para profesores, ayudantes, estudiantes e instituciones educativas: desde la creación de la cuenta hasta la asistencia, los cuestionarios, los informes y la gestión de la institución, con capturas reales de la plataforma.",
   "faq_h": "Preguntas frecuentes",
   "faq_p": "Respuestas claras a las preguntas más habituales sobre la cuenta, el pase de lista, los cuestionarios, la seguridad y la privacidad.",
   "blog_h": "Blog académico",
@@ -54,5 +54,7 @@
   "art_globe": "Animación: un globo terráqueo girando",
   "art_lock": "Animación: candado de protección",
   "get_app": "Descargar la app",
-  "art_org": "Animación: las unidades de una escuela o universidad como un árbol ramificado"
+  "art_org": "Animación: las unidades de una escuela o universidad como un árbol ramificado",
+  "shot_cap": "Captura real de la plataforma (datos de ejemplo)",
+  "reg_inst": "Registrar una institución"
 }
