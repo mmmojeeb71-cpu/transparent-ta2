@@ -1,13 +1,13 @@
-/* لوحة مدير النظام: المعيدون والدكاترة، الإعلانات، الاشتراكات بلا إعلانات، إعدادات المنصة، الأحداث. */
-let ME = null, AD = null;
+/* لوحة مدير النظام: المعيدون والدكاترة، المؤسسات، الاشتراكات والفوترة، النسخ الاحتياطي، إعدادات المنصة، الأحداث. */
+let ME = null;
 const view = () => $('#view');
-const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'tree'], ['bl', 'الاشتراكات والفوترة', 'card'], ['ad', 'الإعلانات', 'chart'], ['sub', 'اشتراكات بلا إعلانات', 'star'], ['bk', 'البنية والنسخ الاحتياطي', 'db'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'list'], ['pw', 'كلمة السر', 'lock']];
+const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'tree'], ['ns', 'الإشراف الوطني', 'chart'], ['bl', 'الاشتراكات والفوترة', 'card'], ['bk', 'البنية والنسخ الاحتياطي', 'db'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'list'], ['pw', 'كلمة السر', 'lock']];
 const fld = (id, label, v, extra = '') => `<label for="${id}">${esc(label)}</label><input id="${id}" value="${esc(v)}" ${extra}>`;
 const ckb = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(label)}</label>`;
 
 function go(id) {
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, te, in: inst, bl, ad, sub, bk, pf, ev, pw }[id];
+  const f = { ov, te, in: inst, ns, bl, bk, pf, ev, pw }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
@@ -17,7 +17,7 @@ async function ov() {
   const st = (n, t) => `<div class="card stat"><b>${n}</b><span>${esc(t)}</span></div>`;
   view().innerHTML = `<div class="page-head"><h1>نظرة عامة على المنصة</h1></div>
   <div class="grid">${st(o.teachers, 'معيدون ودكاترة')}${st(o.teachers_active, 'حسابات نشطة')}${st(o.teachers_pending, 'بانتظار تأكيد البريد')}${st(o.students, 'طلاب')}${st(o.logins_24h, 'تسجيلات دخول (24 س)')}${st(o.quizzes_24h, 'كويزات سُلّمت (24 س)')}${st(o.high_24h, 'تنبيهات خطيرة (24 س)')}${st(o.mail_pending, 'رسائل بريد معلّقة')}</div>
-  <div class="card mt-4"><h2>الحالة</h2><ul class="flags"><li>الإعلانات: ${o.ads_on ? 'مفعّلة' : 'متوقفة (فعّلها من تبويب الإعلانات)'}</li><li>مزوّد البريد: ${esc(o.mail)}</li><li>رسائل بريد فاشلة: ${o.mail_failed}</li><li>الإصدار: <span class="ltr">${esc(o.version)}</span></li></ul>
+  <div class="card mt-4"><h2>الحالة</h2><ul class="flags"><li>مزوّد البريد: ${esc(o.mail)}</li><li>رسائل بريد فاشلة: ${o.mail_failed}</li><li>الإصدار: <span class="ltr">${esc(o.version)}</span></li></ul>
   ${o.warnings.length ? `<h3 class="mt-4">تحذيرات الإعداد</h3><ul class="flags">${o.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
@@ -132,48 +132,6 @@ ACT.bcnew = () => {
   m.querySelector('#csv').onclick = async () => { const r = await act(() => api('/api/super/billing/coupons', { method: 'POST', body: { code: $('#ck').value, kind: $('#cy').value, value: +$('#cv').value, currency: $('#cu').value, days: +$('#cd').value || 0, usage_limit: +$('#cl').value || 0, plan_keys: $('#cp').value } }), 'أُنشئ'); if (r) { m.close(); bl(); } };
 };
 
-async function ad() {
-  const r = await api('/api/super/ads'); AD = r;
-  const c = r.config, pages = {};
-  Object.entries(r.slots).forEach(([k, v]) => (pages[v.page] = pages[v.page] || []).push([k, v.label]));
-  const PG = { landing: 'الصفحة الترحيبية', login: 'تسجيل الدخول', admin: 'لوحة المعيد', student: 'بوابة الطالب', materials: 'المواد والتعليقات' };
-  const slotHtml = ([k, l]) => `<div class="slotrow"><div class="row between">${ckb('so_' + k, l, c.slots[k].on)}<code class="code ltr">${esc(k)}</code></div><textarea id="sc_${k}" aria-label="كود ${esc(l)}" spellcheck="false" placeholder="الصق كود الإعلان هنا">${esc(c.slots[k].code)}</textarea></div>`;
-  const momHtml = ([k, l]) => { const m = c.moments[k]; return `<div class="slotrow"><div class="row">${ckb('mo_' + k, l, m.on)}<div class="grow"><label for="me_${k}">يظهر كل (مرة)</label><input id="me_${k}" type="number" min="1" max="50" value="${m.every}"></div><div class="grow"><label for="ms_${k}">عدّاد (ثانية)</label><input id="ms_${k}" type="number" min="3" max="30" value="${m.seconds}"></div></div><textarea id="mc_${k}" aria-label="كود ${esc(l)}" spellcheck="false" placeholder="الصق كود الإعلان البيني هنا">${esc(m.code)}</textarea></div>`; };
-  view().innerHTML = `<div class="page-head"><h1>الإعلانات</h1><button class="btn pri" data-a="adsave">حفظ كل الإعدادات</button></div>
-  <div class="card"><h2>كيف تربط شبكة الإعلانات؟</h2><ol class="flags"><li>سجّل في شبكة (مثل Google AdSense) وأضف موقعك، وانسخ ملف <span class="ltr">ads.txt</span> الذي يعطيك إياه المزوّد إلى حقل «محتوى ads.txt» أدناه (يُخدَم على <span class="ltr">/ads.txt</span>).</li><li>إن أعطاك المزوّد «سكربت عام» يوضع مرة واحدة في رأس الصفحات فضعه في حقل «السكربت العام».</li><li>أنشئ وحدات إعلانية، والصق كود كل وحدة في المكان الذي تريده من القوائم أدناه. لا حاجة لتعديل أي ملف.</li><li>فعّل «تشغيل الإعلانات» ثم احفظ. أي مكان فارغ لا يظهر.</li></ol>
-  <p class="muted">لا تظهر الإعلانات داخل الكويز ولا في نافذة التحضير؛ لأن الإعلان يسرق تركيز الصفحة فيُسجَّل كمخالفة ويفسد معيار منع الغش.</p></div>
-  <div class="card mt-4 adcfg"><h2>عام</h2>${ckb('a_en', 'تشغيل الإعلانات على كل المنصة', c.enabled)}
-  <label for="a_head">السكربت العام للشبكة (اختياري)</label><textarea id="a_head" spellcheck="false">${esc(c.head_code)}</textarea>
-  <label for="a_txt">محتوى ads.txt</label><textarea id="a_txt" spellcheck="false">${esc(c.ads_txt)}</textarea>
-  <h3 class="mt-4">من يرى الإعلانات؟</h3><div class="row">${ckb('r_guest', 'الزوار', c.roles.guest)}${ckb('r_student', 'الطلاب', c.roles.student)}${ckb('r_admin', 'المعيد الأصل', c.roles.admin)}${ckb('r_teacher', 'المعيدون/الدكاترة الجدد', c.roles.teacher)}</div></div>
-  <div class="card mt-4 adcfg"><h2>أماكن البانرات</h2>${Object.entries(pages).map(([p, arr]) => `<h3 class="mt-3">${esc(PG[p] || p)}</h3>${arr.map(slotHtml).join('')}`).join('')}</div>
-  <div class="card mt-4 adcfg"><h2>الإعلانات البينية (نافذة بعدّاد)</h2>${Object.entries(r.moments).map(momHtml).join('')}</div>
-  <div class="card mt-4 adcfg"><h2>زر الاشتراك بلا إعلانات</h2>${ckb('s_on', 'إظهار زر الاشتراك للمستخدمين', c.sub_on)}${fld('s_label', 'نص الزر', c.sub_label)}${fld('s_note', 'ملاحظة تظهر في نافذة الاشتراك', c.sub_note)}${fld('s_url', 'رابط دفع مباشر (اختياري)', c.sub_url, 'dir="ltr"')}
-  <label for="s_code">كود المحفظة / زر الدفع (HTML)</label><textarea id="s_code" spellcheck="false" placeholder="الصق كود محفظتك هنا">${esc(c.sub_code)}</textarea>
-  <p class="muted mt-3">بعد دفع المستخدم، فعّل له الاشتراك من تبويب «اشتراكات بلا إعلانات».</p></div>
-  <p class="mt-4"><button class="btn pri" data-a="adsave">حفظ كل الإعدادات</button></p>`;
-}
-ACT.adsave = async () => {
-  const g = id => $('#' + id), slots = {}, moments = {};
-  Object.keys(AD.slots).forEach(k => (slots[k] = { on: g('so_' + k).checked, code: g('sc_' + k).value }));
-  Object.keys(AD.moments).forEach(k => (moments[k] = { on: g('mo_' + k).checked, every: +g('me_' + k).value || 1, seconds: +g('ms_' + k).value || 5, code: g('mc_' + k).value }));
-  const body = { enabled: g('a_en').checked, head_code: g('a_head').value, ads_txt: g('a_txt').value, slots, moments,
-    roles: { guest: g('r_guest').checked, student: g('r_student').checked, admin: g('r_admin').checked, teacher: g('r_teacher').checked },
-    sub_on: g('s_on').checked, sub_label: g('s_label').value, sub_note: g('s_note').value, sub_url: g('s_url').value, sub_code: g('s_code').value };
-  await act(() => api('/api/super/ads', { method: 'PUT', body }), 'تم حفظ إعدادات الإعلانات');
-};
-
-async function sub() {
-  view().innerHTML = `<div class="page-head"><h1>اشتراكات بلا إعلانات</h1></div>
-  <div class="card"><label for="uq">ابحث عن مستخدم (اسم/مستخدم/بريد)</label><div class="row"><input class="grow" id="uq" placeholder="حرفان على الأقل"><button class="btn pri" data-a="ufind">بحث</button></div></div><div id="ures" class="card mt-4"><p class="muted">ابحث لمنح اشتراك أو إلغائه.</p></div>`;
-}
-ACT.ufind = async () => {
-  const d = await api('/api/super/users?q=' + encodeURIComponent($('#uq').value));
-  $('#ures').innerHTML = `<div class="scroll">${tableHtml(['الاسم', 'المستخدم', 'الدور', 'اشتراك حتى', ''], d.map(u => [esc(u.name || u.username), ltr(u.username), esc(u.role), esc(u.ad_free || '—'),
-    `<div class="row"><button class="btn sm pri" data-a="adf" data-id="${u.id}" data-d="30">+30 يوماً</button><button class="btn sm" data-a="adf" data-id="${u.id}" data-d="365">+سنة</button><button class="btn sm danger" data-a="adf" data-id="${u.id}" data-d="0">إلغاء</button></div>`]), true)}</div>`;
-};
-ACT.adf = async d => { const r = await act(() => api(`/api/super/users/${d.id}/adfree`, { method: 'POST', body: { days: +d.d } }), 'تم'); if (r) ACT.ufind(); };
-
 async function bk() {
   const [b, sy, po] = await Promise.all([api('/api/super/backups'), api('/api/super/system'), api('/api/super/backups/policy')]);
   const KIND = { daily: 'يومية', weekly: 'أسبوعية', monthly: 'شهرية', manual: 'يدوية', safety: 'أمان قبل استعادة' };
@@ -254,3 +212,21 @@ ACT.pwsave = () => { if ($('#n').value.length < 12) return toast('كلمة ال�
   shell({ items: TABS.map(t => ({ id: t[0], t: t[1], i: t[2] })), who: `<b>${esc(ME.name)}</b>مدير النظام`, status: false });
   go('ov');
 })();
+
+/* ───── حسابات الإشراف الوطني (وزارة/محافظة/مديرية) ───── */
+const NS_LV = [['ministry', 'الوزارة (كل المحافظات)'], ['governorate', 'مكتب تربية محافظة'], ['district', 'مديرية']];
+async function ns() {
+  const r = await api('/api/national/accounts');
+  view().innerHTML = `<div class="page-head"><h1>الإشراف الوطني</h1></div>
+  <div class="card"><p class="muted">حسابات للوزارة ومكاتب المحافظات والمديريات تطّلع على <b>إحصاءات مجمّعة فقط</b> عن مدارس نطاقها (أعداد ونسب)، بلا أسماء طلاب ولا درجات فردية. كل اطلاع يُدقَّق.</p></div>
+  <div class="card mt-4"><h2>حساب جديد</h2><div class="row"><div class="grow">${fld('n_u', 'اسم المستخدم', '', 'dir="ltr" maxlength="32"')}</div><div class="grow">${fld('n_n', 'اسم الجهة/المسؤول', '', 'maxlength="100"')}</div></div>
+  <div class="row"><div class="grow"><label for="n_l">المستوى</label><select id="n_l">${opts(NS_LV, 'governorate')}</select></div><div class="grow">${fld('n_g', 'المحافظة (للمحافظة/المديرية)', '', 'maxlength="40"')}</div><div class="grow">${fld('n_d', 'المديرية (للمديرية)', '', 'maxlength="80"')}</div></div>
+  <p class="mt-3"><button class="btn pri" data-a="nsadd">إنشاء الحساب</button></p><p class="muted">اسم المحافظة كما في القائمة الرسمية (مثل: صنعاء، عدن، تعز، حضرموت…). تُعرض كلمة السر المؤقتة مرة واحدة.</p></div>
+  <div class="card mt-4"><h2>الحسابات (${r.rows.length})</h2><div class="scroll">${tableHtml(['المستخدم', 'الاسم', 'المستوى', 'المحافظة', 'المديرية', 'الحالة', ''], r.rows.map(x => [esc(x.username), esc(x.name), esc(x.level_ar), esc(x.governorate || '—'), esc(x.district || '—'), x.status === 'active' ? 'نشط' : 'موقوف',
+    `<button class="btn sm ${x.status === 'active' ? 'danger' : 'pri'}" data-a="nsst" data-id="${x.id}" data-v="${x.status === 'active' ? 'suspended' : 'active'}">${x.status === 'active' ? 'إيقاف' : 'تفعيل'}</button>`]), true)}</div></div>`;
+}
+ACT.nsadd = async () => {
+  const r = await act(() => api('/api/national/accounts', { method: 'POST', body: { username: $('#n_u').value, name: $('#n_n').value, level: $('#n_l').value, governorate: $('#n_g').value.trim(), district: $('#n_d').value } }), 'تم إنشاء الحساب');
+  if (r) { modal(`<p>اسم المستخدم: <b dir="ltr">${esc(r.username)}</b></p><p>كلمة السر المؤقتة (تُعرض مرة واحدة): <b dir="ltr">${esc(r.temp_password)}</b></p><p class="muted">سلّمها للجهة بقناة آمنة ويُطلب منها تغييرها فوراً.</p>`, { title: 'بيانات الدخول' }); ns(); }
+};
+ACT.nsst = async d => { await act(() => api('/api/national/accounts/' + d.id, { method: 'PUT', body: { status: d.v } }), 'تم'); ns(); };

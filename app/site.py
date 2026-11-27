@@ -1,5 +1,5 @@
 """المركز التعليمي والصفحات العامة: صفحات HTML تُولَّد على الخادم (مناسبة لمحركات البحث وشبكات الإعلانات) بثمانٍ لغات.
-المحتوى في app/content/{lang}.json؛ الرسومات في site_art.py؛ الإعلانات تُملأ من لوحة مدير النظام (data-ad)."""
+المحتوى في app/content/{lang}.json؛ الرسومات في site_art.py."""
 import html as H
 import json
 import re
@@ -136,8 +136,21 @@ def icon(name, cls="sx-ico"):
     return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{ICONS.get(name, ICONS["book"])}"/></svg>'
 
 
-def ad(slot):
-    return f'<aside class="ad-slot hide" data-ad="{slot}" aria-label="{esc(pick(DEFAULT, "ui", "ad", default="Ad"))}"></aside>'
+_SKIP = {"icon", "art", "cat", "date", "iso", "read", "related", "group", "id"}
+
+
+def wc(x):
+    """عدد كلمات المحتوى المقروء في وثيقة (مقال/دليل): يُستعمل لبوابة الإعلانات وتجاهل الصفحات الهزيلة في محركات البحث."""
+    if isinstance(x, str):
+        return len(re.findall(r"\w+", x))
+    if isinstance(x, list):
+        return sum(wc(i) for i in x)
+    if isinstance(x, dict):
+        return sum(wc(v) for k, v in x.items() if k not in _SKIP)
+    return 0
+
+
+THIN_POST = 500            # مقال مدوّنة أقل من هذا = لا يُفهرَس ولا يدخل خريطة الموقع (محتوى هزيل)
 
 
 # ───────────── هيكل الصفحة
@@ -192,13 +205,11 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
     <button type="button" class="btn icon sm mx-burger" id="sxburger" aria-expanded="false" aria-controls="sxnav" aria-label="{ui('nav_label')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div></div></header>
 <main class="sx-main{' has-hero' if hero else ''}" id="main">{hero}<div class="sx-wrap">
-{ad('content_top')}
 {body}
-{ad('content_bottom')}
 </div></main>
 <footer class="sx-foot"><div class="sx-wrap"><div class="sx-fgrid">{footer_cols}</div>
-<p class="sx-copy">© {datetime.now(timezone.utc).year} Transparent TA · AL-MUJEEB. {ui('rights')}</p>{ad('footer_banner')}</div></footer>
-<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script><script src="/static/js/ads.js?v={BUILD['v']}"></script>
+<p class="sx-copy">© {datetime.now(timezone.utc).year} Transparent TA · AL-MUJEEB. {ui('rights')}</p></div></footer>
+<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script>
 </body></html>"""
 
 
@@ -238,8 +249,6 @@ def article_body(request, lang, path, doc, group_label="", extra_after=""):
     parts = []
     for i, s in enumerate(secs):
         parts.append(render_section(lang, dict(s, art="") if s.get("art") == doc.get("art") else s, i, ""))
-        if i in (1, 4, 7):
-            parts.append(ad("content_inline"))
     meta = ""
     if doc.get("read"):
         meta += f'<span class="badge">{esc(doc["read"])}</span>'
@@ -253,7 +262,7 @@ def article_body(request, lang, path, doc, group_label="", extra_after=""):
     cta = (f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center">'
            f'<a class="btn pri lg" href="{"/welcome" if lang == DEFAULT else "/" + lang}?reg=1">{ui("register")}</a><a class="btn lg" href="/login">{ui("login")}</a></div></div>')
     return (f'<header class="sx-hero"><div><h1>{esc(doc.get("title", ""))}</h1><p>{esc(doc.get("desc", ""))}</p><div class="sx-meta">{meta}</div></div>{hero_art}</header>'
-            f'<div class="sx-layout"><aside class="sx-side"><nav class="sx-toc" aria-label="{ui("toc")}"><h2>{ui("toc")}</h2><ol>{toc}</ol></nav>{ad("content_side")}</aside>'
+            f'<div class="sx-layout"><aside class="sx-side"><nav class="sx-toc" aria-label="{ui("toc")}"><h2>{ui("toc")}</h2><ol>{toc}</ol></nav></aside>'
             f'<article class="sx-art"><details class="sx-toc sx-toc-m"><summary>{ui("toc")}</summary><ol>{toc}</ol></details>{"".join(parts)}{extra_after}</article></div>{cta}')
 
 
@@ -299,8 +308,6 @@ def p_learn_index(request, lang):
         body.append(f'<h2 class="sx-group" id="g-{esc(g)}">{esc(label)}</h2><div class="sx-grid">'
                     + "".join(f'<a class="sx-card" href="{esc(url(lang, "/learn/" + s))}">{thumb(s, d.get("art"))}{icon(d.get("icon"))}<h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p><small class="muted">{esc(d.get("read", ""))}</small></a>' for s, d in items) + "</div>")
         n += 1
-        if n in (1, 3):
-            body.append(ad("content_inline"))
     body.append(f'<div class="sx-cta"><h2>{ui("cta_h")}</h2><p>{ui("cta_p")}</p><div class="row center"><a class="btn pri lg" href="{home}?reg=1">{ui("register")}</a><a class="btn lg" href="/institutions">{ui("reg_inst")}</a></div></div>')
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": pick(lang, "ui", "learn_h"), "inLanguage": lang}
     return shell(request, lang, "/learn", f'{pick(lang, "ui", "learn_h")} | Transparent TA', pick(lang, "ui", "learn_p"), "".join(body), ld=ld, hero=hr)
@@ -332,10 +339,8 @@ def p_faq(request, lang):
         groups[g].append(f)
     hr = hero(lang, pick(lang, "ui", "faq_h"), pick(lang, "ui", "faq_p"), pick(lang, "ui", "nav_faq"))
     out = ['<div class="sx-art">']
-    for i, g in enumerate(order):
+    for g in order:
         out.append(f'<h2 class="sx-group">{esc(g)}</h2>' + "".join(f'<details class="sx-q"><summary>{esc(f["q"])}</summary><p>{md(f["a"])}</p></details>' for f in groups[g]))
-        if i == 1:
-            out.append(ad("content_inline"))
     out.append("</div>")
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang,
           "mainEntity": [{"@type": "Question", "name": f["q"], "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"[*`]|\]\([^)]*\)|\[", "", f["a"])}} for f in faq]}
@@ -347,7 +352,7 @@ def p_blog_index(request, lang):
     blog = pick(lang, "blog", default={}) or {}
     cards = "".join(f'<a class="sx-card" href="{esc(url(lang, "/blog/" + s))}">{icon(d.get("icon", "book"))}<small class="sx-date">{esc(d.get("date", ""))} · {esc(d.get("cat", ""))}</small><h3>{esc(d["title"])}</h3><p>{esc(d["desc"])}</p></a>' for s, d in blog.items())
     hr = hero(lang, pick(lang, "ui", "blog_h"), pick(lang, "ui", "blog_p"), pick(lang, "ui", "nav_blog"))
-    body = f'<div class="sx-grid">{cards}</div>{ad("content_inline")}'
+    body = f'<div class="sx-grid">{cards}</div>'
     return shell(request, lang, "/blog", f'{pick(lang, "ui", "blog_h")} | Transparent TA', pick(lang, "ui", "blog_p"), body, hero=hr)
 
 
@@ -363,8 +368,8 @@ def p_blog_post(request, lang, slug):
     body = (crumbs(lang, [(pick(lang, "ui", "nav_blog"), url(lang, "/blog")), (doc["title"], None)])
             + article_body(request, lang, f"/blog/{slug}", doc, doc.get("cat", ""), f'<h2 class="sx-group">{ui("more_posts")}</h2><div class="sx-grid">{more}</div>'))
     ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": doc["title"], "description": doc["desc"], "inLanguage": lang,
-          "datePublished": doc.get("iso", "2026-10-01"), "author": {"@type": "Organization", "name": "Transparent TA"}}
-    return shell(request, lang, f"/blog/{slug}", f'{doc["title"]} | Transparent TA', doc["desc"], body, kind="article", ld=ld)
+          "datePublished": doc.get("iso", "2026-10-01"), "dateModified": doc.get("iso", "2026-10-01"), "wordCount": wc(doc), "mainEntityOfPage": {"@type": "WebPage", "@id": base(request) + url(lang, "/blog/" + slug)}, "publisher": {"@type": "Organization", "name": "Transparent TA"}, "author": {"@type": "Organization", "name": "Transparent TA"}}
+    return shell(request, lang, f"/blog/{slug}", f'{doc["title"]} | Transparent TA', doc["desc"], body, kind="article", ld=ld, noindex=wc(doc) < THIN_POST)
 
 
 def p_legal(request, lang, kind):
@@ -444,19 +449,33 @@ def all_urls():
     return urls
 
 
+def _indexable(lg, p):
+    """هل تُدرَج الصفحة في الخريطة بهذه اللغة؟ مقالات المدوّنة الهزيلة تُستبعد."""
+    if p.startswith("/blog/"):
+        d = (load(lg).get("blog") or {}).get(p[6:])
+        return bool(d) and wc(d) >= THIN_POST
+    if p.startswith("/learn/"):
+        return bool((load(lg).get("pages") or {}).get(p[7:]))
+    return True
+
+
+def _lastmod(p):
+    if p.startswith("/blog/"):
+        d = (load(DEFAULT).get("blog") or {}).get(p[6:]) or {}
+        return d.get("iso") or C.CONTENT_DATE
+    return C.CONTENT_DATE
+
+
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap(request: Request):
     b = base(request)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     rows = []
     for p in ["/"] + all_urls():
-        for lg in LANGS:
-            if p == "/":
-                loc = b + ("/welcome" if lg == DEFAULT else f"/{lg}")
-            else:
-                loc = b + url(lg, p)
-            alts = "".join(f'<xhtml:link rel="alternate" hreflang="{c}" href="{esc(b + (("/welcome" if c == DEFAULT else "/" + c) if p == "/" else url(c, p)))}"/>' for c in LANGS)
-            rows.append(f"<url><loc>{esc(loc)}</loc><lastmod>{now}</lastmod>{alts}</url>")
+        langs = [lg for lg in LANGS if p == "/" or _indexable(lg, p)]
+        for lg in langs:
+            loc = b + (("/welcome" if lg == DEFAULT else f"/{lg}") if p == "/" else url(lg, p))
+            alts = "".join(f'<xhtml:link rel="alternate" hreflang="{c}" href="{esc(b + (("/welcome" if c == DEFAULT else "/" + c) if p == "/" else url(c, p)))}"/>' for c in langs)
+            rows.append(f"<url><loc>{esc(loc)}</loc><lastmod>{_lastmod(p)}</lastmod>{alts}</url>")
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + "".join(rows) + "</urlset>"
     return Response(xml, media_type="application/xml")
 

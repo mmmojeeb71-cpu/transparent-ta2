@@ -10,7 +10,9 @@ function tabs() {
   if (has('students.manage') || has('attendance.manage') || has('exams.manage') || has('content.manage')) t.push(['rs', 'طلاب فصلي', 'user']);
   if (has('attendance.manage')) t.push(['att', 'التحضير', 'cal']);
   if (has('exams.manage')) t.push(['ex', 'الاختبارات والدرجات', 'quiz']);
-  if (has('content.manage')) t.push(['ct', 'المحتوى والإعلانات', 'folder']);
+  if (has('content.manage')) t.push(['ct', 'المحتوى والتعاميم', 'folder']);
+  if (O.institution.type === 'school' && (has('school.manage') || has('results.manage'))) t.push(['sc', 'شؤون المدرسة', 'folder']);
+  if (O.institution.type === 'school' && O.role === 'guardian') t.push(['gd', 'أبنائي', 'user']);
   if (has('users.manage')) t.push(['us', 'المستخدمون', 'users']);
   if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) t.push(['rp', 'الإحصائيات والتقارير', 'chart']);
   if (has('grants.delegate')) t.push(['gr', 'الصلاحيات', 'key']);
@@ -27,7 +29,7 @@ function go(id) {
   if (id === 'bkp') return (location.href = '/backups');
   CH.timers.forEach(clearInterval); CH.timers = [];
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, un, us, gr, au, pw, ad, qr, cf, br, rp, ch, rs, att, ex, ct }[id];
+  const f = { ov, un, us, gr, au, pw, ad, qr, cf, br, rp, ch, rs, att, ex, ct, sc, gd }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);
@@ -519,10 +521,10 @@ ACT.gbook = async () => {
 };
 const PK = { notice: 'إعلان', lesson: 'درس', homework: 'واجب', link: 'رابط' };
 async function ct() {
-  if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>المحتوى والإعلانات</h1></div>` + noUnits());
+  if (!UN.length) return (view().innerHTML = `<div class="page-head"><h1>المحتوى والتعاميم</h1></div>` + noUnits());
   unitSel();
   const r = await api('/api/teach/posts?unit_id=' + TU);
-  view().innerHTML = `<div class="page-head"><h1>المحتوى والإعلانات</h1><button class="btn pri" data-a="pnew">+ جديد</button></div><div class="card">${unitSel()}<ul class="flags">${r.rows.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''} <button class="btn sm danger" data-a="pdel" data-id="${p.id}">حذف</button></li>`).join('') || '<li class="muted">لا محتوى بعد</li>'}</ul></div>`;
+  view().innerHTML = `<div class="page-head"><h1>المحتوى والتعاميم</h1><button class="btn pri" data-a="pnew">+ جديد</button></div><div class="card">${unitSel()}<ul class="flags">${r.rows.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''} <button class="btn sm danger" data-a="pdel" data-id="${p.id}">حذف</button></li>`).join('') || '<li class="muted">لا محتوى بعد</li>'}</ul></div>`;
   pickUnit(ct);
 }
 ACT.pnew = () => {

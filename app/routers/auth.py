@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import (KIND_AR, PERMS, STATUS_AR, ad_free, client, current, enqueue, get_db, log, lt, mail_html,
+from ..core import (KIND_AR, PERMS, STATUS_AR, client, current, enqueue, get_db, log, lt, mail_html,
                     perms_of, rate, secs, setting, ua_short)
 from ..database import Batch, Setting, User, now
 from ..security import hash_pw, verify_pw
@@ -26,6 +26,8 @@ def home_of(u: User) -> str:
     """الصفحة التي يُوجَّه إليها المستخدم بعد الدخول."""
     if u.role == "super":
         return "/super"
+    if u.role == "oversight":
+        return "/national"
     if u.institution_id and u.role != "student":
         return "/org"
     return "/student" if u.role == "student" else "/admin"
@@ -105,7 +107,7 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
                     ("الوقت", lt(now(), "%Y-%m-%d %H:%M:%S")), ("عنوان IP", ip or "—"),
                     ("المتصفح / الجهاز", ua_short(ua)), ("النسخة", "محلية (داخل المعمل)" if C.MODE == "local" else "سحابية (الموقع)")],
                     "إن لم تكن أنت من سجّل الدخول فأبلغ المعيد فوراً.", level="verify"))
-    return {"token": u.token, "role": u.role, "name": u.name or u.username, "ad_free": ad_free(u), "home": home_of(u)}
+    return {"token": u.token, "role": u.role, "name": u.name or u.username, "home": home_of(u)}
 
 
 @router.post("/api/logout")
@@ -121,7 +123,7 @@ def me(u: User = Depends(current), db: Session = Depends(get_db)):
     b = db.get(Batch, u.batch_id) if u.batch_id else None
     return {"id": u.id, "name": u.name or u.username, "username": u.username, "role": u.role,
             "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE, "kind": u.kind,
-            "ad_free": ad_free(u), "ad_free_until": lt(u.ad_free_until) if u.ad_free_until else "", "email": u.email,
+            "email": u.email,
             "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u)}
 
 

@@ -21,7 +21,7 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import academic, admissions, ads, apps, billing, institutions, org, site, tenant_backup, branding, org_stats, chat, teaching
+from . import academic, admissions, apps, billing, institutions, org, site, tenant_backup, branding, org_stats, chat, teaching, school, national
 from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, support, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
@@ -134,7 +134,7 @@ async def lifespan(app: FastAPI):
 # التوثيق التلقائي مُعطَّل عمداً: لا نكشف قائمة مسارات الإدارة للعموم
 app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)
-for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, ads, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat, teaching):
+for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat, teaching, school, national):
     app.include_router(r.router)
 site.BUILD["v"] = BUILD
 apps.BUILD["v"] = BUILD
@@ -249,7 +249,7 @@ def _page(name):
 
 
 for path, f in (("/", "landing.html" if C.MODE == "cloud" else "login.html"), ("/welcome", "landing.html"), ("/login", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"),
-                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html"), ("/join", "join.html"), ("/billing", "billing.html"), ("/backups", "backups.html")):
+                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html"), ("/national", "national.html"), ("/join", "join.html"), ("/billing", "billing.html"), ("/backups", "backups.html")):
     app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")
 
 
@@ -258,15 +258,9 @@ def favicon():
     return FileResponse(STATIC / "favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})
 
 
-@app.get("/ads.txt", include_in_schema=False)
-def ads_txt():
-    with SessionLocal() as db:
-        return PlainTextResponse(ads.ads_txt(db))
-
-
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
-    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /org\nDisallow: /billing\nDisallow: /backups\nDisallow: /report\nDisallow: /support\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
+    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /org\nDisallow: /national\nDisallow: /billing\nDisallow: /backups\nDisallow: /report\nDisallow: /support\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
 
 app.include_router(apps.router)
 app.include_router(site.router)

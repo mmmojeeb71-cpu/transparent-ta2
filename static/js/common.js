@@ -68,7 +68,6 @@ async function api(path, { method = 'GET', body, form } = {}) {
   if (r.status === 401 && !path.includes('/login')) { logout(true); return new Promise(() => {}); }
   let d = null; try { d = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع');
-  if (window.TTAds) TTAds.hook(method, path.split('?')[0]);
   return d;
 }
 async function act(fn, ok) { try { const r = await fn(); if (ok) toast(ok); return r === undefined ? true : r; } catch (e) { toast(e.message, true); } }
@@ -77,7 +76,6 @@ const soft = async (path, d = []) => { try { return await api(path); } catch (e)
 async function download(path, name) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
   if (!r.ok) return toast('تعذّر التنزيل', true);
-  if (window.TTAds) TTAds.hook('GET', path.split('?')[0]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

@@ -33,7 +33,8 @@ from . import config as C
 from . import storage
 from .core import current, get_db, log, lt, rate
 from .database import (AcademicTerm, Attendance, Attempt, Base, Batch, Comment, Grant, Institution, LabSession, Link, Material, OrgGrant,
-                       OrgUnit, QuranLog, Quiz, Setting, SessionLocal, StudentApplication, Subject, TenantBackup, User, UserUnit, engine, now)
+                       OrgUnit, QuranLog, Quiz, Setting, SchoolSubject, TeachingAssignment, TimetableSlot, ResultEntry, StudentProfile, Guardianship,
+                       BehaviorRecord, StaffRecord, StaffAttendance, SessionLocal, StudentApplication, Subject, TenantBackup, User, UserUnit, engine, now)
 from .notify import notify
 from .org import RANK, _my_perms, _perm_paths
 from .security import verify_pw
@@ -42,7 +43,8 @@ router = APIRouter(prefix="/api/backup")
 
 # ترتيب الجداول (الآباء أولاً). Event/Notification/Outbox عمداً خارج النسخة (سجلات مؤقتة).
 TENANT_MODELS = [Batch, User, Grant, Subject, LabSession, Attendance, Quiz, Attempt, Material, Comment, Link, OrgUnit, UserUnit, OrgGrant,
-                 StudentApplication, AcademicTerm, QuranLog]
+                 StudentApplication, AcademicTerm, QuranLog, SchoolSubject, TeachingAssignment, TimetableSlot, ResultEntry, StudentProfile,
+                 Guardianship, BehaviorRecord, StaffRecord, StaffAttendance]
 T = {m.__tablename__: m.__table__ for m in TENANT_MODELS}
 SCOPED = ("org_units", "user_units", "users", "student_applications", "quran_logs")        # ما يدخل في النسخة بنطاق وحدة
 POL_DEF = {"create": 1, "restore": 1, "auto": 1, "keep": 5, "files": 1, "max_mb": 200}

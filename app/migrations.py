@@ -69,6 +69,16 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
     (10, "فهرس حصص المؤسسات عبر الإنترنت", [
         ("lab_sessions", "ix_labsess_unit", "unit_id, id"),
     ]),
+    (11, "فهارس وحدة المدرسة والإشراف الوطني", [
+        ("result_entries", "ix_res_unit_year", "unit_id, year, term"),
+        ("result_entries", "ix_res_subj_year", "subject_id, year, term"),
+        ("timetable_slots", "ix_tt_teacher_slot", "teacher_id, day, period"),
+        ("school_subjects", "ix_subj_unit", "unit_id, status"),
+        ("behavior_records", "ix_beh_student", "student_id, id"),
+        ("staff_attendance", "ix_satt_inst_day", "institution_id, day"),
+        ("inst_attendance", "ix_iatt_inst_day", "institution_id, day"),
+        ("institutions", "ix_inst_geo", "governorate, district"),
+    ]),
 ]
 
 

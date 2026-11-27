@@ -148,7 +148,7 @@
   @keyframes a-sp { to { transform: rotate(360deg); } }
 }
 @media (prefers-reduced-motion: reduce) { .a-big.a-d0 { opacity: 1; } .a-check { stroke-dasharray: none; } }
-@media print { .sx-head, .sx-side, .sx-foot, .ad-slot, .sx-cta, .sx-pn { display: none !important; } }
+@media print { .sx-head, .sx-side, .sx-foot, .sx-cta, .sx-pn { display: none !important; } }
 
 @media (max-width: 700px) { .sx-head { position: static; } .sx-nav { width: 100%; } .sx-nav .btn { flex: 1 1 auto; justify-content: center; } }
 @media (max-width: 700px) { .sx-nav { gap: 6px; } .sx-nav .btn { min-height: 40px; padding-inline: 10px; font-size: 0.88rem; } }

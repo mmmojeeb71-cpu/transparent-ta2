@@ -44,7 +44,7 @@ KIND_AR = {
     "sync_failed": "فشل المزامنة", "export": "تصدير تقرير", "email_failed": "فشل إرسال بريد",
     "session_create": "إنشاء محاضرة", "session_delete": "حذف محاضرة",
     "register": "طلب تسجيل معيد/دكتور", "email_verified": "تأكيد بريد حساب جديد", "teacher_status": "تغيير حالة معيد/دكتور",
-    "teacher_delete": "حذف حساب معيد/دكتور", "ads_change": "تغيير إعدادات الإعلانات", "adfree_grant": "منح اشتراك بلا إعلانات",
+    "teacher_delete": "حذف حساب معيد/دكتور",
     "platform_settings": "تغيير إعدادات المنصة",
 }
 # إعدادات على مستوى كل معيد (باقي الإعدادات عامة للمنصة). المعيد يرى ويعدّل هذه فقط.
@@ -190,9 +190,6 @@ def perms_of(db, u: User):
     return [p for p in PERMS if has_perm(db, u, p)]
 
 
-def ad_free(u: User) -> bool:
-    return bool(u.ad_free_until and u.ad_free_until > now()) or u.role == "super"
-
 
 def inst_id_for(db, u) -> int:
     """المؤسسة التي يتبعها المستخدم: مباشرةً، أو عبر مالك بياناته (طلاب أُنشئوا بأدوات المعيد داخل مؤسسة). 0 = مستقل."""
@@ -232,7 +229,8 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
     _iid = inst_id_for(db, u)
     if _iid and inst_suspended(db, _iid):
         raise HTTPException(403, "المؤسسة موقوفة. تواصل مع إدارة المنصة")
-    db.tenant = u.owner_id          # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
+    db.tenant = -1 if u.role == "oversight" else u.owner_id   # حساب الإشراف لا يرى أي بيانات مستأجر عبر المسارات العامة
+    # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
     return u
 
 

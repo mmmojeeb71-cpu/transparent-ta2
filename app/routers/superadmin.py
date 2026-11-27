@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-from .. import ads as ADS
 from .. import backup as BK
 from .. import cache
 from .. import config as C
@@ -33,7 +32,7 @@ def overview(db: Session = Depends(get_db), _=S):
             "high_24h": db.query(Event).filter(Event.severity == "high", Event.at > day).count(),
             "mail_pending": db.query(Outbox).filter(Outbox.sent_at == None, Outbox.tries < 8).count(),     # noqa: E711
             "mail_failed": db.query(Outbox).filter(Outbox.sent_at == None, Outbox.tries >= 8).count(),      # noqa: E711
-            "ads_on": ADS.load(db)["enabled"], "mail": provider(),
+            "mail": provider(),
             "version": C.VERSION, "warnings": C.warnings()}
 
 
@@ -49,8 +48,7 @@ def teachers(status: str = "", q: str = "", db: Session = Depends(get_db), _=S):
     qc = dict(db.query(Quiz.owner_id, func.count(Quiz.id)).group_by(Quiz.owner_id).all())
     return [{"id": u.id, "name": u.name, "username": u.username, "email": u.email, "kind": u.kind or ("المعيد الأصل" if u.role == "admin" else ""),
              "institution": u.institution, "status": u.status, "primary": u.role == "admin", "created": lt(u.created_at),
-             "last_login": lt(u.last_login), "students": sc.get(u.id, 0), "quizzes": qc.get(u.id, 0),
-             "ad_free": lt(u.ad_free_until, "%Y-%m-%d") if u.ad_free_until and u.ad_free_until > now() else ""}
+             "last_login": lt(u.last_login), "students": sc.get(u.id, 0), "quizzes": qc.get(u.id, 0)}
             for u in query.order_by(User.id.desc()).limit(500)]
 
 
@@ -95,40 +93,7 @@ def find_users(q: str = "", db: Session = Depends(get_db), _=S):
         return []
     like = f"%{q.strip().lower()}%"
     rows = db.query(User).filter((User.username.ilike(like)) | (User.email.ilike(like)) | (User.name.ilike(like))).limit(30).all()
-    return [{"id": u.id, "name": u.name, "username": u.username, "role": u.role, "email": u.email,
-             "ad_free": lt(u.ad_free_until, "%Y-%m-%d") if u.ad_free_until and u.ad_free_until > now() else ""} for u in rows]
-
-
-class AdFreeIn(BaseModel):
-    days: int = 30          # 0 = إلغاء الاشتراك
-
-
-@router.post("/users/{uid}/adfree")
-def adfree(uid: int, b: AdFreeIn, request: Request, db: Session = Depends(get_db), me=S):
-    u = db.get(User, uid)
-    if not u:
-        raise HTTPException(404, "غير موجود")
-    if b.days <= 0:
-        u.ad_free_until = None
-    else:
-        base = u.ad_free_until if u.ad_free_until and u.ad_free_until > now() else now()
-        u.ad_free_until = base + timedelta(days=min(b.days, 3650))
-    db.commit()
-    log(db, "adfree_grant", "info", me, target=u.username, detail=f"{b.days} يوم", request=request, owner=None)
-    return {"ok": True, "until": lt(u.ad_free_until, "%Y-%m-%d") if u.ad_free_until else ""}
-
-
-@router.get("/ads")
-def get_ads(db: Session = Depends(get_db), _=S):
-    return {"config": ADS.load(db), "slots": {k: {"label": v[0], "page": v[1]} for k, v in ADS.SLOTS.items()},
-            "moments": ADS.MOMENTS}
-
-
-@router.put("/ads")
-def put_ads(b: dict, request: Request, db: Session = Depends(get_db), me=S):
-    cfg = ADS.save(db, b)
-    log(db, "ads_change", "warn", me, detail="تحديث إعدادات الإعلانات", request=request, owner=None)
-    return {"ok": True, "config": cfg}
+    return [{"id": u.id, "name": u.name, "username": u.username, "role": u.role, "email": u.email} for u in rows]
 
 
 PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device")

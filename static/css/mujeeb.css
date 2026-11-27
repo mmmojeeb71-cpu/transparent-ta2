@@ -589,13 +589,10 @@ dialog.modal[open] { animation: rise var(--dur-3) var(--ease); }
 @media (max-width: 640px) { .lp-hide-s { display: none; } }
 
 /* الإعلانات */
-.ad-slot { margin-block: var(--s-4); text-align: center; overflow: hidden; border: 1px dashed var(--line); border-radius: var(--r-2); padding: var(--s-2); background: var(--hover); }
 .ad-label { display: block; color: var(--tx-mute); font-size: 0.75rem; margin-block-end: var(--s-1); }
 .ad-box { max-width: 100%; overflow: hidden; }
 .ad-inter { min-height: 200px; display: grid; place-items: center; }
 .ad-modal .card { max-width: 560px; }
-[data-noads] .ad-slot, [data-noads] .ads-fab { display: none !important; }
-.ads-fab { position: fixed; inset-block-end: var(--s-4); inset-inline-start: var(--s-4); z-index: 30; box-shadow: var(--shadow-quantum-3d); }
 .nav-side-ad { margin: var(--s-2); }
 
 /* مراقبة الكويز ورمز التحضير */
@@ -612,9 +609,7 @@ dialog.modal[open] { animation: rise var(--dur-3) var(--ease); }
 .stat span { color: var(--tx-mute); font-size: 0.9rem; }
 .adcfg textarea { min-height: 96px; font-family: var(--mono); font-size: 0.85rem; direction: ltr; text-align: left; }
 .adcfg .slotrow { border-block-start: 1px solid var(--line); padding-block: var(--s-3); }
-.grid > .ad-slot { grid-column: 1 / -1; margin-block: 0; }
-@media (max-width: 479.98px) { .ads-fab { inset-block-end: 96px; } }
-
+.grid > 
 /* صفحات الأخطاء */
 .err-card { text-align: center; max-width: 560px; margin-inline: auto; }
 .err-art { width: min(100%, 240px); height: auto; margin-inline: auto; display: block; }

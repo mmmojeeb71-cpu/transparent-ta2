@@ -109,7 +109,6 @@ class User(HasOwner, Base):
     institution = Column(String(160), default="")
     verify_hash = Column(String(64), default="", index=True)
     verify_exp = Column(DateTime, nullable=True)
-    ad_free_until = Column(DateTime, nullable=True)       # اشتراك بدون إعلانات
     fp = Column(String(64), default="")                   # بصمة الجهاز التقريبية
     created_ip = Column(String(60), default="")
     institution_id = Column(Integer, index=True, nullable=True)   # المؤسسة التي يتبع لها (فارغ = معيد مستقل)
@@ -352,6 +351,16 @@ class Institution(Base):                                  # سجل المؤسس�
     country = Column(String(60), default="")
     city = Column(String(80), default="")
     address = Column(String(250), default="")
+    school_code = Column(String(30), default="", index=True)   # الرقم الرسمي لدى وزارة التربية
+    governorate = Column(String(40), default="", index=True)   # المحافظة (من قائمة المحافظات)
+    district = Column(String(80), default="", index=True)      # المديرية
+    ownership = Column(String(12), default="public")           # public | private | community
+    gender_type = Column(String(8), default="mixed")           # boys | girls | mixed
+    shifts = Column(String(12), default="single")              # single | double
+    working_days = Column(String(20), default="0,1,2,3,4")     # 0=السبت … 6=الجمعة
+    periods_per_day = Column(Integer, default=6)
+    pass_mark = Column(Float, default=50)                      # درجة النجاح (% قابلة للتعديل)
+    school_year = Column(String(9), default="")                # 2026-2027
     website = Column(String(200), default="")
     timezone = Column(String(40), default="")
     status = Column(String(12), default="active", index=True)  # active | suspended
@@ -742,6 +751,140 @@ class SchemaMigration(Base):                              # سجل ترحيلا�
     version = Column(Integer, primary_key=True, autoincrement=False)
     name = Column(String(120), default="")
     applied_at = Column(DateTime, default=now)
+
+
+
+# ───────────────────────── وحدة المدرسة (المقررات، الجدول، النتائج، ملف الطالب، السلوك، الكادر)
+class SchoolSubject(HasOwner, Base):                      # مقرر دراسي لصف (وبمسار اختياري للثانوي)
+    __tablename__ = "school_subjects"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)                 # وحدة الصف (grade)
+    name = Column(String(80), default="")
+    track = Column(String(10), default="")                # "" عام | science | arts
+    periods = Column(Integer, default=2)                  # حصص أسبوعية
+    max_score = Column(Float, default=100)
+    sort = Column(Integer, default=0)
+    status = Column(String(10), default="active")
+
+
+class TeachingAssignment(HasOwner, Base):                 # إسناد معلم لمقرر في شعبة
+    __tablename__ = "teaching_assignments"
+    __table_args__ = (UniqueConstraint("subject_id", "unit_id", name="uq_teach_assign"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    subject_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)                 # الشعبة
+    teacher_id = Column(Integer, index=True)
+
+
+class TimetableSlot(HasOwner, Base):
+    __tablename__ = "timetable_slots"
+    __table_args__ = (UniqueConstraint("unit_id", "day", "period", name="uq_tt_unit_slot"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)                 # الشعبة
+    day = Column(Integer, default=0)
+    period = Column(Integer, default=1)
+    subject_id = Column(Integer, nullable=True)
+    teacher_id = Column(Integer, nullable=True, index=True)
+    room = Column(String(30), default="")
+
+
+class ResultEntry(HasOwner, Base):                        # درجة طالب في مقرر لفصل دراسي
+    __tablename__ = "result_entries"
+    __table_args__ = (UniqueConstraint("student_id", "subject_id", "year", "term", name="uq_result"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True)
+    subject_id = Column(Integer, index=True)
+    unit_id = Column(Integer, index=True)                 # شعبة الطالب وقت الإدخال
+    year = Column(String(9), default="")
+    term = Column(String(4), default="t1")                # t1 | t2
+    work = Column(Float, nullable=True)                   # أعمال الفصل (من 40 افتراضياً)
+    exam = Column(Float, nullable=True)                   # الامتحان (من 60 افتراضياً)
+    by = Column(Integer, nullable=True)
+    at = Column(DateTime, default=now)
+
+
+class StudentProfile(HasOwner, Base):                     # ملف الطالب الرسمي
+    __tablename__ = "student_profiles"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True, unique=True)
+    reg_no = Column(String(30), default="")               # رقم القيد
+    birth_date = Column(String(10), default="")
+    birth_place = Column(String(80), default="")
+    nationality = Column(String(40), default="")
+    address = Column(String(200), default="")
+    guardian_name = Column(String(100), default="")
+    guardian_phone = Column(String(30), default="")
+    prev_school = Column(String(120), default="")
+    enrolled_on = Column(String(10), default="")
+    status = Column(String(12), default="active", index=True)   # active | transferred | withdrawn | graduated
+    status_on = Column(String(10), default="")
+    status_note = Column(String(200), default="")
+    health_note = Column(String(300), default="")
+    special_need = Column(Integer, default=0)
+    displaced = Column(Integer, default=0)                # نازح
+    updated_at = Column(DateTime, default=now)
+
+
+class Guardianship(HasOwner, Base):                       # ربط ولي أمر بطالب
+    __tablename__ = "guardianships"
+    __table_args__ = (UniqueConstraint("guardian_id", "student_id", name="uq_guardianship"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    guardian_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True)
+    relation = Column(String(20), default="father")
+
+
+class BehaviorRecord(HasOwner, Base):
+    __tablename__ = "behavior_records"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    student_id = Column(Integer, index=True)
+    on_date = Column(String(10), default="")
+    kind = Column(String(10), default="note")             # positive | violation | note
+    title = Column(String(120), default="")
+    action = Column(String(160), default="")              # الإجراء المتخذ
+    by = Column(Integer, nullable=True)
+    at = Column(DateTime, default=now)
+
+
+class StaffRecord(HasOwner, Base):                        # ملف موظف/معلم
+    __tablename__ = "staff_records"
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True, unique=True)
+    qualification = Column(String(80), default="")
+    specialization = Column(String(80), default="")
+    category = Column(String(12), default="permanent")    # permanent | contract | volunteer
+    job = Column(String(60), default="")
+    weekly_load = Column(Integer, default=0)
+
+
+class StaffAttendance(HasOwner, Base):
+    __tablename__ = "staff_attendance"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_staff_att"),)
+    id = Column(Integer, primary_key=True)
+    institution_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    day = Column(String(10), index=True)
+    status = Column(String(10), default="present")        # present | absent | late | excused
+    by = Column(Integer, nullable=True)
+
+
+class OversightScope(Base):                               # حساب إشراف وطني: وزارة | محافظة | مديرية (قراءة مجمّعة فقط)
+    __tablename__ = "oversight_scopes"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True, unique=True)
+    level = Column(String(12), default="district")        # ministry | governorate | district
+    governorate = Column(String(40), default="")
+    district = Column(String(80), default="")
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
 
 
 def migrate():

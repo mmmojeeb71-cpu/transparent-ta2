@@ -61,7 +61,7 @@ function runPage(name) {
     if (ACT) for (const k of Object.keys(ACT)) { try { const r = ACT[k](P(), P()); if (r && r.then) await wait(r, e => errors.push(`[${name}] ACT.${k}: ${e.message}`)); } catch (e) { errors.push(`[${name}] ACT.${k}: ${e.message}`); } }
     for (const [e, fn] of handlers.slice(0, 60)) { try { const r = fn(P()); if (r && r.then) await wait(r, () => {}); } catch (x) { if (/is not defined/.test(x.message)) errors.push(`[${name}] handler(${e}): ${x.message}`); } }
     // دوال العرض العليا (tabs) إن وُجدت
-    for (const fnName of ['ov', 'un', 'us', 'gr', 'au', 'pw', 'ad', 'qr', 'cf', 'br', 'rp', 'ch', 'bl', 'ads', 'sub', 'bk', 'te', 'pf', 'ev', 'inst']) {
+    for (const fnName of ['ov', 'un', 'us', 'gr', 'au', 'pw', 'ad', 'qr', 'cf', 'br', 'rp', 'ch', 'bl', 'bk', 'te', 'pf', 'ev', 'inst']) {
       if (typeof base[fnName] === 'function') { try { const r = base[fnName](); if (r && r.then) await wait(r, e => errors.push(`[${name}] ${fnName}(): ${e.message}`)); } catch (e) { errors.push(`[${name}] ${fnName}(): ${e.message}`); } }
     }
     const known = new Set(['ACT', 'reloadStudents', 'gtag', 'dataLayer', 'ym', 'clarity', 'ga', 'TTA', 'PUSH']);

@@ -116,7 +116,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, "static", "*.html"))):
     if os.path.basename(f) not in SKIP_HTML: do_html(f)
 for f in sorted(glob.glob(os.path.join(ROOT, "static", "js", "*.js"))):
     if os.path.basename(f) not in SKIP_JS: do_js(f)
-for f in ["core.py", "ads.py", "quizparse.py"] + ["routers/" + x for x in ("auth", "students", "attendance", "quizzes", "student", "lms", "audit", "reports")]:
+for f in ["core.py", "quizparse.py"] + ["routers/" + x for x in ("auth", "students", "attendance", "quizzes", "student", "lms", "audit", "reports")]:
     p = os.path.join(ROOT, "app", f if f.endswith(".py") else f + ".py")
     do_py(p)
 keys = sorted(found, key=found.get)

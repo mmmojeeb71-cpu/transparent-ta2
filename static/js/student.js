@@ -1,6 +1,5 @@
 const TAB = Math.random().toString(36).slice(2, 12);
 const FP = () => (window.ttaFp ? window.ttaFp() : '');
-const ADH = n => (window.TTAds ? TTAds.html(n) : '');
 let ME, ST = null, stAt = 0, EX = null, MODE = 'local', CUR = 'lab', timers = [];
 const V = () => $('#view');
 const VIEW = {};
@@ -85,7 +84,7 @@ ACT.qstart = async () => {
   const r = await act(() => api(`/api/student/quiz/${ST.quiz.id}/start`, { method: 'POST', body: { tab_id: TAB, fp: FP() } })); if (!r) return poll();
   EX = { id: ST.quiz.id, qs: r.questions, ans: r.saved || {}, i: 0, t0: Date.now() - (r.elapsed || 0) * 1000, end: Date.now() + r.remaining * 1000, total: r.remaining, warns: r.violations, o: r.opts, qend: 0, done: false };
   $('#main > .container > #view').classList.add('hide'); $('.nav').classList.add('hide'); $('#exam').classList.remove('hide'); $('.main').classList.add('exam-mode');
-  $('#etitle').textContent = ST.quiz.title; $('#ebar').max = EX.total * 1000; document.body.dataset.noads = '1';
+  $('#etitle').textContent = ST.quiz.title; $('#ebar').max = EX.total * 1000;
   if (EX.o.time_mode === 'per_question') EX.i = Math.min(EX.qs.length - 1, Math.floor((r.elapsed || 0) / EX.o.per_q));
   showQ(); EX.hb = setInterval(heartbeat, 10000);
   try { document.documentElement.requestFullscreen?.(); } catch (e) {}
@@ -148,7 +147,7 @@ document.addEventListener('contextmenu', e => { if (EX) { e.preventDefault(); re
 window.addEventListener('beforeunload', e => { if (EX && !EX.done) { e.preventDefault(); e.returnValue = ''; } });
 
 async function submitExam(auto) {
-  if (EX.done) return; EX.done = true; clearInterval(EX.hb); delete document.body.dataset.noads;
+  if (EX.done) return; EX.done = true; clearInterval(EX.hb);
   let body;
   try {
     const r = await api(`/api/student/quiz/${EX.id}/submit`, { method: 'POST', body: { tab_id: TAB, fp: FP(), answers: EX.ans, auto } });
@@ -167,7 +166,7 @@ VIEW.mat = async () => {
   html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="grid mt-4" id="mgrid" aria-live="polite"></div>`);
   const load = async () => {
     const d = await api('/api/materials?' + qs({ subject_id: $('#sf').value }));
-    $('#mgrid').innerHTML = d.map((m, n) => (n % 3 === 2 ? ADH('materials_inline') : '') + `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
+    $('#mgrid').innerHTML = d.map((m, n) => `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
      <div class="row mt-2">${m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">تشغيل داخل الموقع</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">فتح في يوتيوب</a>` :
        m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.title)}">فتح داخل المنصة</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">فتح خارجياً</a>` :
        m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">تنزيل الملف</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>'}
@@ -180,7 +179,7 @@ ACT.dl = d => download('/api/files/' + d.id, d.t);
 ACT.cm = async (d, btn) => {
   const box = $('#cm' + d.id); if (box.innerHTML) { box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); return; }
   const r = await act(() => api(`/api/materials/${d.id}/comments`)); if (!r) return; btn.setAttribute('aria-expanded', 'true');
-  box.innerHTML = `<div class="mt-2">${ADH('comments_inline')}${r.map(c => `<div class="ev"><b>${esc(c.user)}</b> <span class="muted">${esc(c.date)}</span>${c.can_delete ? ` <button class="btn sm danger" data-a="rmc" data-c="${c.id}" data-id="${d.id}">حذف</button>` : ''}<br>${esc(c.text)}</div>`).join('')}
+  box.innerHTML = `<div class="mt-2">${r.map(c => `<div class="ev"><b>${esc(c.user)}</b> <span class="muted">${esc(c.date)}</span>${c.can_delete ? ` <button class="btn sm danger" data-a="rmc" data-c="${c.id}" data-id="${d.id}">حذف</button>` : ''}<br>${esc(c.text)}</div>`).join('')}
    <div class="row"><input id="ct${d.id}" class="grow" placeholder="اكتب ملاحظتك أو استفسارك…" maxlength="1000" aria-label="تعليق جديد"><button class="btn sm pri" data-a="sendc" data-id="${d.id}">إرسال</button></div></div>`;
 };
 ACT.sendc = async d => { const t = $('#ct' + d.id).value; if (t.trim() && await act(() => api(`/api/materials/${d.id}/comments`, { method: 'POST', body: { text: t } }))) { $('#cm' + d.id).innerHTML = ''; ACT.cm(d, $(`[data-a="cm"][data-id="${d.id}"]`)); } };
