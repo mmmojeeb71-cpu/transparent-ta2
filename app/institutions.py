@@ -91,9 +91,8 @@ def _store(db, app_id: int, docs, scope="inst", doc_type="proof"):
 
 
 def _base(request: Request) -> str:
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
-    return f"{proto}://{host}"
+    from .core import public_base
+    return public_base(request)
 
 
 # ═════════════ عام (بلا تسجيل دخول)

@@ -3,23 +3,23 @@ import re
 import secrets
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from .. import config as C
 from ..core import (KIND_AR, PERMS, STATUS_AR, client, current, enqueue, get_db, log, lt, mail_html,
-                    perms_of, rate, secs, setting, ua_short)
+                    perms_of, rate, secs, setting, tenant_of, token_hash, ua_short)
 from ..database import Batch, Setting, User, now
-from ..security import hash_pw, verify_pw
+from ..security import burn, hash_pw, needs_rehash, verify_pw
 from .quizzes import DEFAULT_OPTS
 
 router = APIRouter()
 
 
 class LoginIn(BaseModel):
-    username: str
-    password: str
-    device_id: str = ""
-    fp: str = ""
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=256)
+    device_id: str = Field(default="", max_length=128)
+    fp: str = Field(default="", max_length=128)
 
 
 def home_of(u: User) -> str:
@@ -43,10 +43,13 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
     ip, ua = client(request)
     rate(f"login:{ip}", 40, 300, "محاولات دخول كثيرة من نفس الشبكة، انتظر دقائق")
     uname = b.username.strip().lower()
+    rate(f"loginu:{uname}", 30, 600, "محاولات دخول كثيرة لهذا الحساب، انتظر دقائق")      # حد لكل اسم مستخدم مهما تعدّدت العناوين
     u = db.query(User).filter_by(username=uname).first()
     if u and u.locked_until and u.locked_until > now():
         log(db, "login_fail", "warn", u, target=uname, detail="محاولة دخول أثناء القفل المؤقت", request=request)
         raise HTTPException(423, f"الحساب مقفل مؤقتاً. حاول بعد {secs(u.locked_until) // 60 + 1} دقيقة")
+    if not u:
+        burn(b.password)                                   # توحيد زمن الرد بين المستخدم الموجود وغير الموجود
     if not u or not verify_pw(b.password, u.pw_hash):
         if u:
             u.fail_count = (u.fail_count or 0) + 1
@@ -69,7 +72,7 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
     _iid = inst_id_for(db, u)
     if _iid and inst_suspended(db, _iid):
         raise HTTPException(403, "المؤسسة موقوفة. تواصل مع إدارة المنصة")
-    db.tenant = u.owner_id
+    db.tenant = tenant_of(u)
     if u.role == "student":
         if not b.device_id:
             raise HTTPException(400, "تعذّر تعريف الجهاز")
@@ -91,7 +94,10 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
             if twin:
                 log(db, "fp_shared", "warn", u, target=uname, detail=f"بصمة الجهاز مطابقة لحساب: {twin.username}", request=request)
     replaced, prev_ip, prev_ua = bool(u.token), u.last_ip, u.last_ua
-    u.token = secrets.token_urlsafe(24)
+    raw_token = secrets.token_urlsafe(32)
+    u.token = token_hash(raw_token)                        # لا نخزّن الرمز نفسه: تسريب القاعدة لا يعني جلسات صالحة
+    if needs_rehash(u.pw_hash):
+        u.pw_hash = hash_pw(b.password)                    # ترقية تلقائية لصيغة التجزئة الأقوى
     u.fail_count, u.locked_until, u.last_login, u.last_ip, u.last_ua = 0, None, now(), ip, ua_short(ua)
     db.commit()
     if replaced:
@@ -107,7 +113,7 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
                     ("الوقت", lt(now(), "%Y-%m-%d %H:%M:%S")), ("عنوان IP", ip or "—"),
                     ("المتصفح / الجهاز", ua_short(ua)), ("النسخة", "محلية (داخل المعمل)" if C.MODE == "local" else "سحابية (الموقع)")],
                     "إن لم تكن أنت من سجّل الدخول فأبلغ المعيد فوراً.", level="verify"))
-    return {"token": u.token, "role": u.role, "name": u.name or u.username, "home": home_of(u)}
+    return {"token": raw_token, "role": u.role, "name": u.name or u.username, "home": home_of(u)}
 
 
 @router.post("/api/logout")
@@ -139,10 +145,13 @@ class PwIn(BaseModel):
 
 @router.post("/api/change-password")
 def change_pw(b: PwIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    rate(f"chpw:{u.id}", 10, 600, "محاولات كثيرة لتغيير كلمة السر، انتظر دقائق")
+    if len(b.old) > 256 or len(b.new) > 256:
+        raise HTTPException(422, "كلمة السر طويلة جداً")
     if not verify_pw(b.old, u.pw_hash):
         raise HTTPException(403, "كلمة السر الحالية غير صحيحة")
-    if len(b.new) < 6:
-        raise HTTPException(422, "كلمة السر الجديدة قصيرة (6 أحرف على الأقل)")
+    if len(b.new) < 8:
+        raise HTTPException(422, "كلمة السر الجديدة قصيرة (8 أحرف على الأقل)")
     u.pw_hash, u.temp_pw = hash_pw(b.new), ""
     db.commit()
     log(db, "password_change", "info", u, request=request)
@@ -164,9 +173,17 @@ class RegIn(BaseModel):
     website: str = ""                  # فخّ للروبوتات (حقل مخفي): يجب أن يبقى فارغاً
 
 
+_HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$")
+
+
 def _base(request: Request) -> str:
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    """أصل الروابط المرسلة بالبريد. SITE_URL إن ضُبط (يمنع حقن ترويسة Host وتسميم روابط التفعيل)، وإلا Host بعد التحقق."""
+    if C.SITE_URL:
+        return C.SITE_URL
+    proto = "https" if (C.MODE == "cloud" or request.headers.get("x-forwarded-proto") == "https") else request.url.scheme
+    host = (request.headers.get("host") or request.url.netloc).strip().lower()
+    if not _HOST_RE.match(host):
+        raise HTTPException(400, "تعذّر تحديد عنوان الموقع")
     return f"{proto}://{host}"
 
 
@@ -205,11 +222,11 @@ def register(b: RegIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(409, "اسم المستخدم محجوز، اختر غيره")
     if not MAIL_RE.match(email):
         raise HTTPException(422, "البريد الإلكتروني غير صالح")
-    if len(b.password) < 8 or b.password.lower() == uname:
+    if len(b.password) < 8 or len(b.password) > 256 or b.password.lower() == uname:
         raise HTTPException(422, "كلمة السر 8 أحرف على الأقل")
     rate(f"regmail:{email}", 3, 3600, "تم إرسال طلبات كثيرة لهذا البريد")
     old = db.query(User).filter(User.username == uname).first()
-    if old and not (old.status == "pending" and old.email == email):
+    if old and not (old.status == "pending" and old.role == "teacher" and old.email == email):
         raise HTTPException(409, "اسم المستخدم مستخدم، اختر غيره")
     if not old and db.query(User).filter(User.email == email, User.role.in_(("teacher", "admin"))).first():
         raise HTTPException(409, "هذا البريد مسجّل مسبقاً")
@@ -236,7 +253,7 @@ class ResendIn(BaseModel):
 def resend(b: ResendIn, request: Request, db: Session = Depends(get_db)):
     ip, _ = client(request)
     rate(f"resend:{ip}", 5, 3600)
-    email = b.email.strip().lower()
+    email = b.email.strip().lower()[:190]
     rate(f"resendm:{email}", 3, 3600)
     u = db.query(User).filter(User.email == email, User.status == "pending", User.role == "teacher").first()
     if u:
@@ -253,9 +270,12 @@ def verify(b: VerifyIn, request: Request, db: Session = Depends(get_db)):
     """التأكيد يتم بطلب POST من صفحة /verify (وليس بمجرد فتح الرابط) كي لا تفعّل برامج فحص البريد الحساب تلقائياً."""
     ip, _ = client(request)
     rate(f"verify:{ip}", 20, 600)
-    h = _vhash(b.token.strip())
-    u = db.query(User).filter(User.verify_hash == h).first() if len(b.token) > 20 else None
+    tk = b.token.strip()
+    h = _vhash(tk)
+    u = db.query(User).filter(User.verify_hash == h).first() if 20 < len(tk) <= 128 else None
     if not u or not u.verify_exp or u.verify_exp < now():
+        raise HTTPException(400, "الرابط غير صالح أو انتهت صلاحيته. اطلب رسالة تفعيل جديدة.")
+    if u.status != "pending":                              # الرابط لتفعيل حساب معلّق فقط؛ لا يعيد تفعيل حساب موقوف
         raise HTTPException(400, "الرابط غير صالح أو انتهت صلاحيته. اطلب رسالة تفعيل جديدة.")
     u.status, u.verify_hash, u.verify_exp = "active", "", None
     db.commit()

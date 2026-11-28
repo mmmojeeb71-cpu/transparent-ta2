@@ -200,12 +200,16 @@ async def any_exc(request: Request, exc: Exception):
     if _wants_html(request):
         return _err_page(500)
     hint = ""
-    if os.environ.get("DIAG_ERRORS", "1") == "1":                      # تشخيص مرحلة الاختبار: اسم الخطأ + أول سطر من سببه (اجعلها 0 عند الإطلاق)
+    if os.environ.get("DIAG_ERRORS", "0") == "1":                      # تشخيص مرحلة الاختبار: اسم الخطأ + أول سطر من سببه (اجعلها 0 عند الإطلاق)
         o = getattr(exc, "orig", None) or exc
         hint = f" [{type(exc).__name__}: {str(o).splitlines()[0][:140] if str(o) else ''}]"
     return JSONResponse({"detail": f"حدث خطأ غير متوقع، حاول مرة أخرى بعد قليل. (رمز المرجع {ref}){hint}"}, status_code=500)
 
 
+# سياسة أمان المحتوى: تمنع الإضافات والتأطير والقاعدة المزيفة وإرسال النماذج لخارج الموقع. نص inline مسموح لأن الصفحات تحمل مقطعاً صغيراً وخطوط جوجل onload.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
+       "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src https:; "
+       "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 SLOW: dict = {}                                                       # مسار → [عدد، مجموع ms، أقصى ms] للطلبات الأبطأ من 800ms (تشخيص الأداء)
 
 
@@ -226,6 +230,10 @@ async def security_headers(request, call_next):
     if request.url.path.startswith("/static/"):
         h.setdefault("Cache-Control", "public, max-age=31536000, immutable")      # الروابط تحمل ?v=BUILD فتتجدد عند أي تعديل
     h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    h.setdefault("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
+    h.setdefault("Content-Security-Policy", CSP)
+    if C.MODE == "cloud":
+        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if request.url.path.startswith("/api/"):
         h["Cache-Control"] = "no-store"
     return resp

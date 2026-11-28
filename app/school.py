@@ -105,6 +105,8 @@ def _n(v, lo, hi, what):
         v = float(v)
     except (TypeError, ValueError):
         raise HTTPException(422, f"{what}: قيمة غير صالحة")
+    if v != v or v in (float("inf"), float("-inf")):
+        raise HTTPException(422, f"{what}: قيمة غير صالحة")
     if v < lo or v > hi:
         raise HTTPException(422, f"{what}: يجب أن تكون بين {lo:g} و{hi:g}")
     return v
@@ -130,7 +132,7 @@ def profile(u: User = Depends(org_user), db: Session = Depends(get_db)):
     i = _inst(db, u)
     return {"school_code": i.school_code or "", "governorate": i.governorate or "", "district": i.district or "", "ownership": i.ownership or "public",
             "gender_type": i.gender_type or "mixed", "shifts": i.shifts or "single", "working_days": i.working_days or "0,1,2,3,4",
-            "periods_per_day": i.periods_per_day or 6, "pass_mark": i.pass_mark or 50, "school_year": i.school_year or "", "address": i.address or "",
+            "periods_per_day": i.periods_per_day or 6, "pass_mark": i.pass_mark or 50, "results_published": bool(i.results_published), "school_year": i.school_year or "", "address": i.address or "",
             "name": i.name, "governorates": GOVERNORATES, "ownerships": OWNERSHIP, "genders": GENDER}
 
 
@@ -232,6 +234,7 @@ def subjects_seed(unit_id: int, u: User = Depends(org_user), db: Session = Depen
 def subject_del(sid: int, u: User = Depends(org_user), db: Session = Depends(get_db)):
     _need(db, u, "school.manage")
     s = _subject(db, u, sid)
+    _unit(db, u, s.unit_id, _scope_paths(db, u))
     if db.query(ResultEntry).filter(ResultEntry.subject_id == s.id).first():
         s.status = "archived"                              # لا حذف لمقرر له نتائج
     else:
@@ -282,6 +285,8 @@ def assign(b: AssignIn, u: User = Depends(org_user), db: Session = Depends(get_d
         a.teacher_id = t.id
     else:
         db.add(TeachingAssignment(institution_id=u.institution_id, subject_id=s.id, unit_id=sec.id, teacher_id=t.id))
+    if not db.query(UserUnit).filter(UserUnit.user_id == t.id, UserUnit.unit_id == sec.id).first():
+        db.add(UserUnit(institution_id=u.institution_id, user_id=t.id, unit_id=sec.id, role="member"))   # الإسناد يمنح المعلم نطاق شعبته
     db.commit()
     _audit(db, u, "teach_assign", f"{s.id}/{sec.id}", str(t.id))
     return {"ok": True}
@@ -294,7 +299,13 @@ def unassign(aid: int, u: User = Depends(org_user), db: Session = Depends(get_db
     if not a or a.institution_id != u.institution_id:
         raise HTTPException(404, "غير موجود")
     _unit(db, u, a.unit_id, _scope_paths(db, u))
+    tid, uid_ = a.teacher_id, a.unit_id
     db.delete(a)
+    db.flush()
+    if not db.query(TeachingAssignment).filter(TeachingAssignment.teacher_id == tid, TeachingAssignment.unit_id == uid_).first():
+        m = db.query(UserUnit).filter(UserUnit.user_id == tid, UserUnit.unit_id == uid_, UserUnit.role == "member").first()
+        if m:
+            db.delete(m)                                       # لا يبقى معلم في شعبة لم يعد يدرّس فيها
     db.commit()
     _audit(db, u, "teach_unassign", aid)
     return {"ok": True}
@@ -520,6 +531,8 @@ def summary(unit_id: int, u: User = Depends(org_user), db: Session = Depends(get
 def report_card(student_id: int, u: User = Depends(org_user), db: Session = Depends(get_db)):
     """شهادة طالب. للإدارة (بنطاقها) أو للطالب نفسه أو ولي أمره المربوط."""
     i = _inst(db, u)
+    if u.inst_role in ("student", "guardian") and not i.results_published:
+        raise HTTPException(403, "النتائج لم تُعتمد بعد من إدارة المدرسة")
     if u.inst_role == "student":
         if u.id != student_id:
             raise HTTPException(403, "ممنوع")
@@ -551,6 +564,22 @@ def report_card(student_id: int, u: User = Depends(org_user), db: Session = Depe
     d["reg_no"] = pr.reg_no if pr else ""
     return {"school": i.display_name or i.name, "school_code": i.school_code, "governorate": i.governorate, "district": i.district, "grade": grade.name if grade else "",
             "section": sec.name, "year": r["year"], "pass_mark": r["pass_mark"], "result": d}
+
+
+class PubIn(BaseModel):
+    published: bool
+
+
+@router.put("/results/publish")
+def results_publish(b: PubIn, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """اعتماد النتائج: قبل الاعتماد لا يرى الطالب ولا ولي الأمر أي شهادة."""
+    if u.inst_role not in ("owner", "admin"):
+        raise HTTPException(403, "لمدير المدرسة فقط")
+    i = _inst(db, u)
+    i.results_published = int(b.published)
+    db.commit()
+    _audit(db, u, "results_publish", i.id, str(int(b.published)))
+    return {"published": bool(i.results_published)}
 
 
 # ───────────────────────── 5) ملف الطالب وأولياء الأمور

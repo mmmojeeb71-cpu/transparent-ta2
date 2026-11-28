@@ -6,11 +6,13 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "8.0"
+VERSION = "8.1"
 BILLING_SECRETS = os.getenv("BILLING_WEBHOOK_SECRETS", "").strip()          # JSON: {"generic":"...","stripe":"whsec_..."} — لا تُخزَّن في القاعدة
 TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
 MODE = os.getenv("APP_MODE", "local").strip().lower()          # local | cloud
+TRUSTED_PROXIES = int(os.getenv("TRUSTED_PROXIES", "1") or 0)  # عدد الوكلاء الموثوقين أمام التطبيق (Render/Cloudflare=1؛ 0 = تجاهل X-Forwarded-For)
+SESSION_DAYS = float(os.getenv("SESSION_DAYS", "7") or 0)      # عمر الجلسة المطلق بالأيام (0 = بلا انتهاء)
 (BASE / "data").mkdir(exist_ok=True)
 UPLOAD_DIR = BASE / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
@@ -86,8 +88,14 @@ def warnings() -> list[str]:
     weak = len(ADMIN_PASS) < 10 or ADMIN_PASS.lower() in ("changeme123", "123456", "12345678", "admin", "admin123", "password")
     if weak and MODE == "cloud":
         w.append("ADMIN_PASS على الاستضافة ضعيفة (أقل من 10 أحرف أو شائعة) — الموقع علني على الإنترنت، استخدم كلمة سر قوية")
+    if MODE == "cloud" and not clean_secret(os.getenv("APP_SECRET", "")):
+        w.append("APP_SECRET غير مضبوط على الاستضافة: رموز التحضير ومفتاح تشفير النسخ يُشتقان من قيم افتراضية/قابلة للتخمين. ضع APP_SECRET عشوائياً (32 حرفاً+) قبل الإطلاق")
+    if MODE == "cloud" and TRUSTED_PROXIES < 1:
+        w.append("TRUSTED_PROXIES=0 على الاستضافة: كل الطلبات ستُحتسب من عنوان الوكيل نفسه فيتشارك الجميع حدود المعدل")
+    if MODE == "cloud" and not SITE_URL:
+        w.append("SITE_URL غير مضبوط: روابط البريد ستُبنى من ترويسة Host الواردة. اضبطه لمنع حقن المضيف")
     if MODE == "cloud" and not SUPER_PASS:
-        w.append("SUPER_PASS غير مضبوط: لن يوجد حساب «مدير النظام» (لوحة /super للتسجيل والإعلانات). ضع SUPER_USER و SUPER_PASS")
+        w.append("SUPER_PASS غير مضبوط: لن يوجد حساب «مدير النظام» (لوحة /super لإدارة المنصة). ضع SUPER_USER و SUPER_PASS")
     elif MODE == "cloud" and (len(SUPER_PASS) < 12):
         w.append("SUPER_PASS قصيرة: استخدم 12 حرفاً على الأقل لحساب مدير النظام")
     if MODE == "local":

@@ -18,8 +18,11 @@ def _all(db, u):
     return has_perm(db, u, "materials.upload")
 
 
+_HTTP = re.compile(r"^https?://[^\s<>\"']{3,500}$", re.I)
+
+
 def _yt_ok(url):
-    return bool(re.search(r"(?:v=|youtu\.be/|embed/|shorts/)[\w-]{11}", url))
+    return bool(_HTTP.match((url or "").strip())) and bool(re.search(r"(?:v=|youtu\.be/|embed/|shorts/)[\w-]{11}", url))
 
 
 # ── المواد الدراسية (Subjects)
@@ -110,7 +113,7 @@ async def add_material(request: Request, title: str = Form(...), kind: str = For
         if not _yt_ok(url):
             raise HTTPException(422, "رابط يوتيوب غير صالح")
         m.url = url.strip()
-    elif kind == "link" and url.startswith("http"):
+    elif kind == "link" and _HTTP.match(url.strip()):
         m.url = url.strip()
     else:
         raise HTTPException(422, "نوع أو رابط غير صالح")
@@ -213,7 +216,7 @@ class LinkIn(BaseModel):
 
 @router.post("/api/links")
 def add_link(b: LinkIn, db: Session = Depends(get_db), _=UP):
-    if not b.url.startswith("http") or not b.title.strip():
+    if not _HTTP.match(b.url.strip()) or not b.title.strip():
         raise HTTPException(422, "العنوان والرابط (يبدأ بـ http) مطلوبان")
     db.add(Link(platform=b.platform, title=b.title.strip(), url=b.url.strip(),
                 subject_id=b.subject_id or None, batch_id=b.batch_id or None))

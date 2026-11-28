@@ -29,7 +29,6 @@ ACT.nprint = () => printDoc('تقرير الإشراف على التعليم', $
 ACT.nout = () => logout();
 ACT.ncsv = () => {
   const o = window.__NG; const rows = [[o.group_label, 'المدارس', 'الطلاب', 'الطالبات', 'المعلمون', 'الشعب', 'الحضور %', 'طالب/معلم'], ...o.groups.map(g => [g.name, g.schools, g.students, g.girls, g.teachers, g.sections, g.att_rate ?? '', g.ratio ?? ''])];
-  const csv = '﻿' + rows.map(x => x.map(c => `"${String(c).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`).join(',')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'national.csv'; a.click();
+  csvOut(rows, 'national.csv');
 };
 (async function boot() { try { await nOverview(); } catch (e) { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; } })();

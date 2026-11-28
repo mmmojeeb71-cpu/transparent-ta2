@@ -359,6 +359,7 @@ class Institution(Base):                                  # سجل المؤسس�
     shifts = Column(String(12), default="single")              # single | double
     working_days = Column(String(20), default="0,1,2,3,4")     # 0=السبت … 6=الجمعة
     periods_per_day = Column(Integer, default=6)
+    results_published = Column(Integer, default=0)             # 1 = النتائج معتمدة ويراها الطالب وولي الأمر
     pass_mark = Column(Float, default=50)                      # درجة النجاح (% قابلة للتعديل)
     school_year = Column(String(9), default="")                # 2026-2027
     website = Column(String(200), default="")

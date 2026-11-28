@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
+from . import cache
 from .core import current, get_db, log, super_only, username_taken
 from .database import Institution, InstAttendance, OrgUnit, OversightScope, User, now
 from .school import GOVERNORATES
@@ -109,6 +110,14 @@ def me(o=Depends(oversight)):
 
 
 def _agg(db, ids: list[int]) -> dict:
+    """يقسّم المعرّفات إلى دفعات (حد متغيرات SQL ≈ 32 ألفاً) ثم يدمج النتائج."""
+    out: dict = {}
+    for k in range(0, len(ids), 4000):
+        out.update(_agg1(db, ids[k:k + 4000]))
+    return out
+
+
+def _agg1(db, ids: list[int]) -> dict:
     """أعداد لكل مؤسسة: طلاب/طالبات/معلمون/شعب + نسبة الحضور آخر 30 يوماً. استعلامات مجمّعة (GROUP BY) لا حلقات."""
     out = {i: {"students": 0, "girls": 0, "teachers": 0, "sections": 0, "att_total": 0, "att_ok": 0} for i in ids}
     if not ids:
@@ -137,6 +146,10 @@ def _rate(a):
 def overview(request: Request, o=Depends(oversight), db: Session = Depends(get_db)):
     u, sc = o
     log(db, "national_view", "info", u, target="overview", request=request, owner=None)
+    ck = f"nat:ov:{sc.level}:{sc.governorate}:{sc.district}"
+    hit = cache.get(ck)
+    if hit is not None:
+        return hit
     rows = _inst_filter(db.query(Institution.id, Institution.governorate, Institution.district, Institution.status, Institution.ownership, Institution.gender_type), sc).all()
     agg = _agg(db, [r[0] for r in rows])
     groups: dict = {}
@@ -159,7 +172,9 @@ def overview(request: Request, o=Depends(oversight), db: Session = Depends(get_d
     tot["att_rate"] = _rate(tot)
     tot["ratio"] = round(tot["students"] / tot["teachers"], 1) if tot["teachers"] else None
     tot.pop("att_total"); tot.pop("att_ok")
-    return {"scope": {"level": sc.level, "governorate": sc.governorate, "district": sc.district}, "totals": tot, "groups": gl, "group_label": "المديرية" if sc.level != "ministry" else "المحافظة"}
+    res = {"scope": {"level": sc.level, "governorate": sc.governorate, "district": sc.district}, "totals": tot, "groups": gl, "group_label": "المديرية" if sc.level != "ministry" else "المحافظة"}
+    cache.put(ck, res, 60)
+    return res
 
 
 @router.get("/schools")

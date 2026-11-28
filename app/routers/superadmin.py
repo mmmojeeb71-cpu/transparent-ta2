@@ -1,4 +1,4 @@
-"""لوحة مدير النظام (أنت): المعيدون والدكاترة، الإعلانات، إعدادات المنصة، الاشتراكات بلا إعلانات."""
+"""لوحة مدير النظام (أنت): المعيدون والدكاترة، إعدادات المنصة، الاشتراكات بلا إعلانات."""
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel

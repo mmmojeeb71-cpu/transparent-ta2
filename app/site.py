@@ -113,10 +113,11 @@ def md(s: str) -> str:
 
 
 def base(request: Request) -> str:
-    if C.SITE_URL:
-        return C.SITE_URL
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    return f"{proto}://{request.headers.get('x-forwarded-host') or request.headers.get('host') or request.url.netloc}"
+    from .core import public_base
+    try:
+        return public_base(request)
+    except Exception:                                      # noqa: BLE001  مضيف غير صالح: لا نُدرجه في الصفحة
+        return ""
 
 
 LOGO = '<img class="brand-logo" src="/static/img/icon-192.png" width="40" height="40" alt="" decoding="async">'
@@ -140,7 +141,7 @@ _SKIP = {"icon", "art", "cat", "date", "iso", "read", "related", "group", "id"}
 
 
 def wc(x):
-    """عدد كلمات المحتوى المقروء في وثيقة (مقال/دليل): يُستعمل لبوابة الإعلانات وتجاهل الصفحات الهزيلة في محركات البحث."""
+    """عدد كلمات المحتوى المقروء في وثيقة (مقال/دليل): يُستعمل لتجاهل الصفحات الهزيلة في محركات البحث."""
     if isinstance(x, str):
         return len(re.findall(r"\w+", x))
     if isinstance(x, list):

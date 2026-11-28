@@ -5,7 +5,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
-from ..core import (PERMS, STAFF, admin_only, current, enqueue, get_db, log, lt, need, setting, username_taken)
+from ..core import (PERMS, STAFF, admin_only, csv_safe, current, enqueue, get_db, log, lt, need, setting, username_taken)
 from ..emailtpl import render
 from ..database import Attempt, Attendance, Batch, Comment, Grant, User, now
 from ..security import gen_password, hash_pw
@@ -220,7 +220,7 @@ def credentials_csv(db: Session = Depends(get_db), _=S):
     w = csv.writer(buf)
     w.writerow(["username", "password", "email", "name"])
     for u in db.query(User).filter(User.role == "student", User.temp_pw != ""):
-        w.writerow([u.username, u.temp_pw, u.email, u.name])
+        w.writerow([csv_safe(v) for v in (u.username, u.temp_pw, u.email, u.name)])
     return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8")
 
 

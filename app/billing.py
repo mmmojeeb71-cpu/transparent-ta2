@@ -399,12 +399,12 @@ def _verify(provider: str, raw: bytes, request: Request) -> None:
         if not t.isdigit() or abs(time.time() - int(t)) > 300:
             raise HTTPException(400, "توقيع منتهٍ")
         exp = hmac.new(sec.encode(), f"{t}.".encode() + raw, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(exp, v1):
+        if not hmac.compare_digest(exp.encode(), v1.encode()):
             raise HTTPException(400, "توقيع غير صالح")
         return
     sig = request.headers.get("x-signature", "")
     exp = hmac.new(sec.encode(), raw, hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(exp, sig):
+    if not hmac.compare_digest(exp.encode(), sig.encode()):
         raise HTTPException(400, "توقيع غير صالح")
 
 

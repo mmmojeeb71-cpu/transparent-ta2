@@ -131,3 +131,4 @@ img { image-rendering: auto; }
 /* مبدّل اللغة العائم لا يتراكب على شريط المستخدم في لوحات العمل: يُنقل إلى الركن السفلي */
 body[data-page="admin"] .lang-float, body[data-page="student"] .lang-float, body[data-page="report"] .lang-float { inset-block: auto 16px; inset-inline: auto 16px; }
 @media (max-width: 899.98px) { body[data-page="admin"] .lang-float, body[data-page="student"] .lang-float { inset-block: 10px auto; inset-inline: 0; margin-inline: auto; width: max-content; } }
+.tc { text-align: center; }

@@ -273,8 +273,7 @@ ACT.rprint = () => LASTREP && printDoc('تقرير إحصائي — ' + LASTREP.
 ACT.rcsv = () => {
   const d = LASTREP; if (!d) return;
   const rows = [['النطاق', d.scope], ['أُنشئ', d.generated], [], ['الوحدة', 'النوع', 'التابعة لـ', 'الطلاب', 'الموظفون', 'الفروع'], ...d.units.map(x => [x.name, x.kind, x.parent, x.students, x.staff, x.children]), [], ['الدور', 'العدد'], ...kv(d.roles)];
-  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'report.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  csvOut(rows, 'report.csv');
 };
 
 /* ───── المستخدمون ───── */

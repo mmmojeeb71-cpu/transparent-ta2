@@ -4,7 +4,7 @@ from statistics import median
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
-from ..core import KIND_AR, STATUS_AR, admin_only, is_staff, current, get_db, has_perm, log, lt, setting
+from ..core import KIND_AR, STATUS_AR, admin_only, is_staff, current, csv_safe, get_db, has_perm, log, lt, setting
 from ..database import (Attempt, Attendance, Batch, Comment, Event, Grant, LabSession, Material, Outbox, Quiz,
                         Subject, User)
 from .quizzes import _selected, qopts
@@ -335,8 +335,8 @@ TITLES = {"overview": "ملخص عام للنظام", "grand_table": "الجدو
 def to_csv(d):
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(d["columns"])
-    w.writerows(d["rows"])
+    w.writerow([csv_safe(c) for c in d["columns"]])
+    w.writerows([[csv_safe(c) for c in r] for r in d["rows"]])
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
@@ -358,7 +358,7 @@ def to_xlsx(datas):
             c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="0D2733")
             c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         for r in d["rows"]:
-            ws.append(["" if x is None else x for x in r])
+            ws.append(["" if x is None else csv_safe(x) for x in r])
         for i, col in enumerate(ws.columns):
             ws.column_dimensions[col[0].column_letter].width = min(48, max(12, max(len(str(c.value or "")) for c in col[:60]) + 2))
         ws.freeze_panes = "A2"

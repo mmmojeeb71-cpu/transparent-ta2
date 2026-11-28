@@ -199,7 +199,7 @@ VIEW.rec = async () => {
    <div class="card scroll">${tableHtml(['المحاضرة', 'التاريخ', 'الحضور', 'الكويز'], d.map(s => [s.title, s.date, s.status, s.quizzes.map(q => q.score != null ? `${q.title}: ${q.score}/${q.total} (${q.percent}%)` : `${q.title}: بانتظار النتيجة`).join(' | ') || '—']))}</div>`);
 };
 
-/* ── مؤسستي: درجاتي وحضوري وإعلانات فصلي (للطلاب المرتبطين بمؤسسة) ── */
+/* ── مؤسستي: درجاتي وحضوري وتعاميم فصلي (للطلاب المرتبطين بمؤسسة) ── */
 VIEW.ins = async () => {
   const d = await api('/api/teach/my');
   const A = d.attendance, tot = A.present + A.absent + A.late + A.excused, ok = A.present + A.late;
@@ -208,5 +208,5 @@ VIEW.ins = async () => {
   html(`<div class="page-head"><h1>مؤسستي</h1><span class="muted">${esc(d.units.map(x => x.name).join('، ') || 'لم تُضف إلى فصل بعد')}</span></div>
    <div class="kpis"><div class="kpi"><b>${tot ? Math.round(100 * ok / tot) : 0}%</b><span>نسبة حضورك</span></div><div class="kpi"><b>${A.absent}</b><span>أيام الغياب</span></div><div class="kpi"><b>${A.late}</b><span>تأخر</span></div><div class="kpi"><b>${gr.m ? Math.round(100 * gr.s / gr.m) + '%' : '—'}</b><span>معدل درجاتك</span></div></div>
    <div class="card mt-4"><h2>درجاتي</h2><div class="scroll">${tableHtml(['المادة/الاختبار', 'الفصل', 'التاريخ', 'الدرجة'], d.grades.map(g => [g.title, g.unit, g.date, `${g.score} / ${g.max}`]))}</div></div>
-   <div class="card mt-4"><h2>إعلانات ودروس</h2><ul class="flags">${d.posts.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.unit)} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''}</li>`).join('') || '<li class="muted">لا إعلانات</li>'}</ul></div>`);
+   <div class="card mt-4"><h2>تعاميم ودروس</h2><ul class="flags">${d.posts.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.unit)} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''}</li>`).join('') || '<li class="muted">لا إعلانات</li>'}</ul></div>`);
 };

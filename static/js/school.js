@@ -69,7 +69,7 @@ async function scSj() {
     <div class="scroll">${tableHtml(['المقرر', 'المسار', 'الحصص', 'العظمى', 'المعلم في الشعبة', ''], r.rows.map(s => {
       const a = amap[s.id];
       return [esc(s.name), s.track === 'science' ? 'علمي' : s.track === 'arts' ? 'أدبي' : 'عام', s.periods, s.max_score,
-        SC.sec ? `<select data-ch="scas" data-sid="${s.id}" aria-label="معلم ${esc(s.name)}">${opts(tch.map(t => [t.id, t.name]), a ? a.teacher_id : '', '— بلا —')}</select>` : '—',
+        SC.sec ? `<select data-ch="scas" data-sid="${s.id}" data-aid="${a ? a.id : ''}" aria-label="معلم ${esc(s.name)}">${opts(tch.map(t => [t.id, t.name]), a ? a.teacher_id : '', '— بلا —')}</select>` : '—',
         `<button class="btn sm danger" data-a="scsjdel" data-id="${s.id}">حذف</button>`];
     }), true)}</div>`);
   $('#sj_g').onchange = e => { SC.grade = +e.target.value; scSj(); };
@@ -77,8 +77,8 @@ async function scSj() {
 }
 document.addEventListener('change', async e => {
   const el = e.target.closest('[data-ch="scas"]'); if (!el) return;
-  if (!el.value) { toast('لإلغاء الإسناد احذفه من القائمة أو اختر معلماً آخر'); return; }
-  await act(() => api('/api/school/assignments', { method: 'POST', body: { subject_id: +el.dataset.sid, unit_id: SC.sec, teacher_id: +el.value } }), 'تم الإسناد');
+  if (!el.value) { if (el.dataset.aid) { await act(() => api('/api/school/assignments/' + el.dataset.aid, { method: 'DELETE' }), 'أُلغي الإسناد'); scSj(); } return; }
+  await act(() => api('/api/school/assignments', { method: 'POST', body: { subject_id: +el.dataset.sid, unit_id: SC.sec, teacher_id: +el.value } }), 'تم الإسناد'); scSj();
 });
 ACT.scsjadd = () => {
   const m = modal(`${fld('sjn', 'اسم المقرر', '', 'maxlength="80"')}<div class="row"><div class="grow"><label for="sjt">المسار</label><select id="sjt">${opts([['', 'عام'], ['science', 'علمي'], ['arts', 'أدبي']], '')}</select></div>
@@ -125,11 +125,12 @@ async function scRs() {
   scBox('النتائج والشهادات', `<div class="row"><div class="grow"><label for="rs_s">الشعبة</label>${scSel('rs_s', secs, SC.sec)}</div>
     <div class="grow"><label for="rs_j">المقرر</label>${scSel('rs_j', subs, SC.subj)}</div>
     <div class="grow"><label for="rs_t">الفصل</label><select id="rs_t">${opts([['t1', 'الفصل الأول'], ['t2', 'الفصل الثاني']], SC.term)}</select></div></div>
-    <p class="mt-3"><button class="btn pri" data-a="scrsopen"${SC.subj ? '' : ' disabled'}>إدخال/تعديل الدرجات</button> <button class="btn" data-a="scrssum">كشف نتائج الشعبة</button></p>`);
+    <p class="mt-3"><button class="btn pri" data-a="scrsopen"${SC.subj ? '' : ' disabled'}>إدخال/تعديل الدرجات</button> <button class="btn" data-a="scrssum">كشف نتائج الشعبة</button> ${['owner', 'admin'].includes(O.role) ? '<button class="btn" data-a="scrspub" data-v="1">اعتماد النتائج للطلاب وأولياء الأمور</button> <button class="btn" data-a="scrspub" data-v="0">إخفاء النتائج</button>' : ''}</p>`);
   $('#rs_s').onchange = e => { SC.sec = +e.target.value; scRs(); };
   $('#rs_j').onchange = e => { SC.subj = +e.target.value; };
   $('#rs_t').onchange = e => { SC.term = e.target.value; };
 }
+ACT.scrspub = async d => { if (!await ask(d.v === '1' ? 'اعتماد النتائج؟ سيراها الطلاب وأولياء الأمور.' : 'إخفاء النتائج عن الطلاب وأولياء الأمور؟', { ok: 'تأكيد' })) return; await act(() => api('/api/school/results/publish', { method: 'PUT', body: { published: d.v === '1' } }), 'تم'); };
 ACT.scrsopen = async () => {
   let r; try { r = await api(`/api/school/results/sheet?unit_id=${SC.sec}&subject_id=${SC.subj}&term=${SC.term}`); } catch (e) { toast(e.message, true); return; }
   const m = modal(`<p class="muted">أعمال الفصل من <b>${r.work_max}</b> · الامتحان من <b>${r.exam_max}</b> (اترك الخانة فارغة لغير المُقيَّم) · العام ${esc(r.year)}</p>
@@ -142,7 +143,7 @@ ACT.scrsopen = async () => {
     const x = await act(() => api('/api/school/results', { method: 'PUT', body: { unit_id: SC.sec, subject_id: SC.subj, term: SC.term, rows } }), 'تم حفظ الدرجات'); if (x) m.close(); };
 };
 function scSumHtml(r) {
-  const head = ['#', 'الطالب', ...r.subjects.map(s => `${esc(s.name)} (${s.max})`), 'المجموع', '%', 'الترتيب', 'النتيجة', ''];
+  const head = ['#', 'الطالب', ...r.subjects.map(s => `${s.name} (${s.max})`), 'المجموع', '%', 'الترتيب', 'النتيجة', ''];
   return tableHtml(head, r.students.map((s, i) => [i + 1, esc(s.name), ...s.subjects.map(c => c.annual == null ? '—' : c.annual), `${s.total}/${s.max}`, s.percent ?? '—', s.rank ?? '—', RES_AR[s.result] || '',
     `<button class="btn sm" data-a="scrcard" data-id="${s.student_id}">شهادة</button>`]), true);
 }
@@ -153,16 +154,15 @@ ACT.scrssum = async () => {
   m.classList.add('wide');
   m.querySelector('#rsp').onclick = () => printDoc('كشف نتائج ' + r.unit, scSumHtml(r).replace(/<button[^>]*>.*?<\/button>/g, ''), O.institution.brand);
   m.querySelector('#rsc').onclick = () => { const rows = [['الطالب', ...r.subjects.map(s => s.name), 'المجموع', 'النسبة', 'النتيجة'], ...r.students.map(s => [s.name, ...s.subjects.map(c => c.annual ?? ''), s.total, s.percent ?? '', RES_AR[s.result]])];
-    const csv = '﻿' + rows.map(x => x.map(c => `"${String(c).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`).join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'results.csv'; a.click(); };
+    csvOut(rows, 'results.csv'); };
 };
 async function scCard(id) {
   const c = await api('/api/school/report-card/' + id); const s = c.result;
-  const body = `<h2 style="text-align:center">شهادة نتيجة العام الدراسي ${esc(c.year)}</h2><p>المدرسة: <b>${esc(c.school)}</b> ${c.school_code ? '(' + esc(c.school_code) + ')' : ''} — ${esc(c.governorate)} ${esc(c.district)}</p>
+  const body = `<h2 class="tc">شهادة نتيجة العام الدراسي ${esc(c.year)}</h2><p>المدرسة: <b>${esc(c.school)}</b> ${c.school_code ? '(' + esc(c.school_code) + ')' : ''} — ${esc(c.governorate)} ${esc(c.district)}</p>
     <p>الطالب: <b>${esc(s.name)}</b> ${s.reg_no ? '· رقم القيد ' + esc(s.reg_no) : ''} · الصف: ${esc(c.grade)} · الشعبة: ${esc(c.section)}</p>
     ${tableHtml(['المقرر', 'العظمى', 'الفصل الأول', 'الفصل الثاني', 'المعدل السنوي'], s.subjects.map(x => [esc(x.subject), x.max, x.t1 ?? '—', x.t2 ?? '—', x.annual ?? '—']), true)}
     <p>المجموع: <b>${s.total}</b> من ${s.max} · النسبة: <b>${s.percent ?? '—'}%</b>${s.rank ? ' · الترتيب: ' + s.rank : ''}</p><p>النتيجة: <b>${RES_AR[s.result] || ''}</b> (درجة النجاح ${c.pass_mark}%)</p>
-    <p style="margin-top:40px">ختم المدرسة والتوقيع: ____________________</p>`;
+    <p class="mt-5">ختم المدرسة والتوقيع: ____________________</p>`;
   return body;
 }
 ACT.scrcard = async d => printDoc('شهادة طالب', await scCard(d.id), O.institution.brand);
@@ -172,7 +172,7 @@ async function scSt() {
   const secs = scSecs(); if (!secs.find(s => s.id === SC.sec)) SC.sec = secs[0] ? secs[0].id : 0;
   if (!SC.sec) return scBox('ملفات الطلاب', '<p class="muted">لا توجد شعب.</p>');
   const r = await api('/api/school/students?unit_id=' + SC.sec);
-  scBox('ملفات الطلاب', `<label for="st_s">الشعبة</label>${scSel('st_s', secs, SC.sec)}<div class="scroll">${tableHtml(['الطالب', 'رقم القيد', 'الحالة', ''], r.rows.map(x => [esc(x.name), esc(x.reg_no || '—'), ST_AR[x.status] || x.status,
+  scBox('ملفات الطلاب', `<label for="st_s">الشعبة</label>${scSel('st_s', secs, SC.sec)}<div class="scroll">${tableHtml(['الطالب', 'رقم القيد', 'الحالة', ''], r.rows.map(x => [esc(x.name), esc(x.reg_no || '—'), ST_AR[x.status] || esc(x.status),
     `<button class="btn sm" data-a="scstu" data-id="${x.id}">الملف</button> <button class="btn sm" data-a="scbeh" data-id="${x.id}">السلوك</button> <button class="btn sm" data-a="scrcard" data-id="${x.id}">شهادة</button>`]), true)}</div>`);
   $('#st_s').onchange = e => { SC.sec = +e.target.value; scSt(); };
 }
@@ -205,7 +205,7 @@ ACT.scbdel = async d => { if (!await ask('حذف السجل؟', { ok: 'حذف', 
 /* ───── الكادر ───── */
 async function scSf() {
   if (!['owner', 'admin'].includes(O.role)) return scBox('الكادر', '<p class="muted">لمدير المدرسة فقط.</p>');
-  const r = await api('/api/school/staff'); const a = await api('/api/school/staff-attendance?day=' + (SC.day || ''));
+  const r = await api('/api/school/staff'); SC.staff = r.rows; const a = await api('/api/school/staff-attendance?day=' + (SC.day || ''));
   SC.day = a.day;
   const st = Object.fromEntries(a.rows.map(x => [x.id, x.status]));
   scBox('الكادر والدوام', `<div class="scroll">${tableHtml(['الاسم', 'الدور', 'المؤهل', 'التخصص', 'الفئة', 'الحصص', ''], r.rows.map(x => [esc(x.name), ROLE_AR_SC[x.role] || x.role, esc(x.qualification || '—'), esc(x.specialization || '—'), CAT_AR[x.category] || '', x.load,
@@ -219,7 +219,8 @@ ACT.scsaload = () => { SC.day = $('#sa_d').value; scSf(); };
 ACT.scsasave = async () => { const rows = [...document.querySelectorAll('#sab tr')].map(tr => ({ id: +tr.dataset.id, status: tr.querySelector('.sas').value })).filter(x => x.status);
   await act(() => api('/api/school/staff-attendance', { method: 'PUT', body: { day: $('#sa_d').value, rows } }), 'تم حفظ الدوام'); };
 ACT.scsfe = d => {
-  const m = modal(`${fld('e_q', 'المؤهل', '', 'maxlength="80"')}${fld('e_sp', 'التخصص', '', 'maxlength="80"')}${fld('e_j', 'الوظيفة', '', 'maxlength="60"')}<label for="e_c">الفئة</label><select id="e_c">${opts(Object.entries(CAT_AR), 'permanent')}</select>
+  const cur = (SC.staff || []).find(x => String(x.id) === String(d.id)) || {};
+  const m = modal(`${fld('e_q', 'المؤهل', cur.qualification || '', 'maxlength="80"')}${fld('e_sp', 'التخصص', cur.specialization || '', 'maxlength="80"')}${fld('e_j', 'الوظيفة', cur.job || '', 'maxlength="60"')}<label for="e_c">الفئة</label><select id="e_c">${opts(Object.entries(CAT_AR), cur.category || 'permanent')}</select>
     <p class="mt-3"><button class="btn pri" id="esv">حفظ</button></p>`, { title: d.n });
   m.querySelector('#esv').onclick = async () => { const x = await act(() => api('/api/school/staff/' + d.id, { method: 'PUT', body: { qualification: $('#e_q').value, specialization: $('#e_sp').value, job: $('#e_j').value, category: $('#e_c').value, weekly_load: 0 } }), 'تم'); if (x) { m.close(); scSf(); } };
 };

@@ -1,4 +1,6 @@
 """النواة: الجلسة، الأدوار والصلاحيات، سجل التدقيق والتنبيهات، الإعدادات، طابور البريد، تحديد المعدل."""
+import hashlib
+import ipaddress
 import time
 import uuid
 from datetime import timedelta
@@ -117,12 +119,32 @@ def secs(dt) -> int:
 
 
 def client(request: Request):
+    """عنوان العميل. خلف وكيل موثوق (عدد C.TRUSTED_PROXIES) نأخذ العنصر الذي أضافه آخر وكيل موثوق من اليمين،
+    لا العنصر الأول (الأول يكتبه المهاجم بحرية فيتجاوز تحديد المعدل والقفل وفحص IP المشترك)."""
     ip = request.client.host if request.client else ""
-    if C.MODE == "cloud":
-        xff = request.headers.get("x-forwarded-for", "")
-        if xff:
-            ip = xff.split(",")[0].strip()
-    return ip, request.headers.get("user-agent", "")[:250]
+    if C.MODE == "cloud" and C.TRUSTED_PROXIES > 0:
+        parts = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+        if parts:
+            cand = parts[max(0, len(parts) - C.TRUSTED_PROXIES)]
+            try:
+                ip = str(ipaddress.ip_address(cand))
+            except ValueError:
+                pass
+    return ip[:45], request.headers.get("user-agent", "")[:250]
+
+
+def tenant_of(u):
+    """نطاق بيانات المستخدم. حساب الإشراف أو أي حساب بلا مالك (غير مدير النظام) لا يرى أي بيانات مستأجر (-1)،
+    وليس None (= بلا قيد) كي لا يتحوّل نقص owner_id إلى صلاحية شاملة."""
+    if u.role == "super":
+        return None
+    if u.role == "oversight" or u.owner_id is None:
+        return -1
+    return u.owner_id
+
+
+def token_hash(t: str) -> str:
+    return hashlib.sha256(t.encode()).hexdigest()
 
 
 def ua_short(ua: str) -> str:
@@ -220,8 +242,14 @@ def inst_suspended(db, iid: int) -> bool:
 
 
 def current(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> User:
-    t = authorization.replace("Bearer ", "").strip()
-    u = db.query(User).filter(User.token == t).first() if (t and len(t) > 16) else None
+    t = authorization.replace("Bearer ", "", 1).strip()
+    u = None
+    if t and 16 < len(t) <= 128:
+        u = db.query(User).filter(User.token == token_hash(t)).first()
+        if not u and len(t) < 40:                                # جلسات قديمة مخزّنة بنص صريح قبل التشفير (تنتهي عند أول دخول جديد)
+            u = db.query(User).filter(User.token == t).first()
+    if u and u.last_login and C.SESSION_DAYS > 0 and u.last_login < now() - timedelta(days=C.SESSION_DAYS):
+        u = None                                                  # انتهاء صلاحية الجلسة المطلقة
     if not u:
         raise HTTPException(401, "انتهت الجلسة، سجّل الدخول من جديد")
     if u.status != "active" and u.role not in ("admin", "super"):
@@ -229,7 +257,7 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
     _iid = inst_id_for(db, u)
     if _iid and inst_suspended(db, _iid):
         raise HTTPException(403, "المؤسسة موقوفة. تواصل مع إدارة المنصة")
-    db.tenant = -1 if u.role == "oversight" else u.owner_id   # حساب الإشراف لا يرى أي بيانات مستأجر عبر المسارات العامة
+    db.tenant = tenant_of(u)                                 # حساب الإشراف لا يرى أي بيانات مستأجر عبر المسارات العامة
     # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
     return u
 
@@ -284,3 +312,24 @@ def primary_id(db) -> int | None:
         return r[0] if r else None
     finally:
         a.close()
+
+
+_HOST_RE = __import__("re").compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$")
+
+
+def public_base(request: Request) -> str:
+    """أصل الروابط العامة/البريدية: SITE_URL إن ضُبط، وإلا ترويسة Host بعد التحقق الصارم (يمنع حقن المضيف)."""
+    if C.SITE_URL:
+        return C.SITE_URL
+    proto = "https" if (C.MODE == "cloud" or request.headers.get("x-forwarded-proto") == "https") else request.url.scheme
+    host = (request.headers.get("host") or request.url.netloc).strip().lower()
+    if not _HOST_RE.match(host):
+        raise HTTPException(400, "تعذّر تحديد عنوان الموقع")
+    return f"{proto}://{host}"
+
+
+def csv_safe(x):
+    """يمنع حقن الصيغ في Excel/CSV: نص يبدأ بـ = + - @ أو Tab/CR يُسبق بفاصلة عليا."""
+    if isinstance(x, str) and x[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + x
+    return x
