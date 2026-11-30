@@ -132,3 +132,57 @@ img { image-rendering: auto; }
 body[data-page="admin"] .lang-float, body[data-page="student"] .lang-float, body[data-page="report"] .lang-float { inset-block: auto 16px; inset-inline: auto 16px; }
 @media (max-width: 899.98px) { body[data-page="admin"] .lang-float, body[data-page="student"] .lang-float { inset-block: 10px auto; inset-inline: 0; margin-inline: auto; width: max-content; } }
 .tc { text-align: center; }
+
+/* COMPAT:BEGIN — مُولَّد بـ tools/compat_css.py، لا تعدّله يدوياً */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  :root {
+  --k: 3px;                                                        
+  --k-brand-d: var(--brand);
+  --k-brand-l: var(--brand);
+  --k-amber-d: var(--amber-fill);
+  --k-danger-d: var(--danger-fill);
+  --k-pink: var(--mx-pink, #c2379f);
+  --k-shine: rgba(255, 255, 255, 0.9);
+}
+  .btn {
+  padding-inline: var(--s-5);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface) 100%);
+  box-shadow: 0 1px 0 var(--k-shine) inset, 0 var(--k) 0 var(--line-strong), 0 12px 18px -14px rgba(15, 26, 61, 0.38);
+  overflow: hidden; isolation: isolate; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), filter 0.16s var(--ease);
+}
+  .btn.pri {
+  background: linear-gradient(180deg, var(--k-brand-l) 0%, var(--brand) 50%, var(--brand) 100%);
+  border-color: var(--k-brand-d); color: var(--on-brand); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.42) inset, 0 -1px 0 rgba(0, 0, 0, 0.18) inset, 0 calc(var(--k) + 1px) 0 var(--k-brand-d), 0 16px 24px -14px var(--brand-glow);
+}
+  .btn.pri:active { background: linear-gradient(180deg, var(--brand) 0%, var(--brand) 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) inset, 0 1px 0 var(--k-brand-d), 0 4px 8px -6px var(--brand-glow); transform: translateY(var(--k)); }
+  .btn.dark {
+  background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-900) 55%, var(--navy-900) 100%);
+  border-color: var(--navy-900); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 calc(var(--k) + 1px) 0 var(--navy-900), 0 16px 24px -14px rgba(15, 26, 61, 0.55);
+}
+  .btn.gold, .btn.amber { background: linear-gradient(180deg, var(--amber-fill) 0%, var(--amber-fill) 55%, var(--amber-fill) 100%); border-color: var(--k-amber-d); color: var(--on-amber); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 calc(var(--k) + 1px) 0 var(--k-amber-d), 0 14px 20px -14px rgba(224, 161, 19, 0.6); }
+  .btn.danger { background: linear-gradient(180deg, var(--surface), var(--surface)); box-shadow: 0 1px 0 var(--k-shine) inset, 0 var(--k) 0 var(--surface), 0 12px 18px -14px rgba(200, 35, 63, 0.4); }
+  .btn.danger.solid { background: linear-gradient(180deg, var(--danger-fill) 0%, var(--danger-fill) 55%, var(--danger-fill) 100%); border-color: var(--k-danger-d); color: var(--on-danger); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 calc(var(--k) + 1px) 0 var(--k-danger-d), 0 14px 22px -14px rgba(200, 35, 63, 0.55); }
+  @media (hover: hover) {
+    .btn.pri:hover, :root[data-theme="dark"] .btn.pri:hover { transform: translateY(-2px); background: linear-gradient(180deg, var(--brand) 0%, var(--brand-hi) 50%, var(--brand) 100%); border-color: var(--k-brand-d); color: var(--on-brand);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 -1px 0 rgba(0, 0, 0, 0.16) inset, 0 calc(var(--k) + 3px) 0 var(--k-brand-d), 0 22px 30px -14px var(--brand-glow); }
+    .btn.dark:hover { transform: translateY(-2px); background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-900) 100%); color: #fff; border-color: var(--navy-900); }
+    .btn.gold:hover, .btn.amber:hover { transform: translateY(-2px); filter: brightness(1.05); color: var(--on-amber); background: linear-gradient(180deg, var(--amber-fill) 0%, var(--amber-fill) 100%); }
+    .btn.danger:hover { background: linear-gradient(180deg, var(--danger-soft), var(--danger-soft)); border-color: var(--danger); color: var(--danger-tx); box-shadow: 0 1px 0 var(--k-shine) inset, 0 calc(var(--k) + 1px) 0 var(--danger), 0 16px 22px -14px rgba(200, 35, 63, 0.5); }
+    .btn.danger.solid:hover { transform: translateY(-2px); filter: brightness(1.06); color: var(--on-danger); background: linear-gradient(180deg, var(--danger-fill) 0%, var(--danger-fill) 100%); }
+  }
+  :is(p, li, td, dd, dt, summary, figcaption, blockquote, small, .muted, .hint, .hm-lead, .sx-body, .sx-prose, .lp-lead) a:not([class]):hover,
+:is(p, li, td, dd, dt, summary, figcaption, blockquote, small, .muted, .hint, .hm-lead, .sx-body, .sx-prose, .lp-lead) a:not([class]):focus-visible,
+.hm-textlink:hover, .hm-textlink:focus-visible, .sx-crumbs a:hover, .sx-crumbs a:focus-visible, .crumbs a:hover, .crumbs a:focus-visible,
+.hm-foot a:not(.btn):hover, .sx-foot a:not(.btn):hover, .hm-foot a:not(.btn):focus-visible, .sx-foot a:not(.btn):focus-visible, details > div a:not([class]):hover {
+  color: var(--tx); background-size: 100% 100%; background-color: transparent;
+  background-image: linear-gradient(90deg, transparent, transparent);
+  box-shadow: 0 0 0 0.2em transparent, 0 0 22px var(--brand-hi);
+}
+  :is(p, li, summary, small, .muted, .hm-lead) a:not([class]):active, .hm-textlink:active { box-shadow: 0 0 0 0.12em transparent; }
+  ::selection { background: var(--brand-hi); color: inherit; }
+  * { scrollbar-width: thin; scrollbar-color: var(--brand-hi) transparent; }
+}
+/* COMPAT:END */

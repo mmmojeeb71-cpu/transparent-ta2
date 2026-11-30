@@ -849,3 +849,18 @@ td .btn + .btn { margin-inline-start: 4px; }
   .card.quick { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-2); padding: var(--s-3); min-height: 84px; }
   .card.quick b { font-size: 0.88rem; }
 }
+
+/* COMPAT:BEGIN — مُولَّد بـ tools/compat_css.py، لا تعدّله يدوياً */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .tn.hl > .tn-row { background: transparent; outline: 1px solid var(--brand); }
+  .tn.hl > .tn-kids { background: transparent; border-radius: 10px; border-inline-start-color: var(--brand); }
+  .tn.hl > .tn-kids .tn-row { background: transparent; }
+  .room[aria-current="true"] { border-color: var(--brand, #6d3df5); background: transparent; }
+  .msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; background: transparent; align-self: flex-start; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .msg.mine { align-self: flex-end; background: transparent; }
+  .field-err { padding: var(--s-2) var(--s-3); border: 1px solid var(--danger, #c0264a); border-inline-start-width: 3px; border-radius: var(--r-2); color: var(--danger, #c0264a); background: var(--surface); font-size: .92rem; }
+  .topbar { position: sticky; inset-block-start: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  margin: calc(-1 * var(--s-5)) calc(-1 * clamp(16px, 3vw, 40px)) var(--s-5); padding: var(--s-3) clamp(16px, 3vw, 40px);
+  background: var(--canvas); border-block-end: 1px solid var(--line); backdrop-filter: saturate(1.2) blur(6px); }
+}
+/* COMPAT:END */
