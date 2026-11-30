@@ -1,8 +1,8 @@
 /* v7.2 — طبقة الحركة والعرض التسويقي (الصفحة الرئيسية والمركز التعليمي).
    الشريط العائم، حقل البطاقات الطافية، المدار، شبكة bento، الظهور عند التمرير. كل الحركة تُعطَّل مع prefers-reduced-motion.
    الألوان من متغيرات mujeeb.css فقط؛ لا style مضمّن. */
-:root { --mx-pink: #c2379f; --mx-grad: linear-gradient(100deg, var(--brand) 0%, #8b3fd6 46%, var(--mx-pink) 100%); --mx-shadow: 0 20px 50px -24px rgba(91, 47, 201, 0.45), 0 2px 8px rgba(15, 26, 61, 0.06); }
-:root[data-theme="dark"] { --mx-pink: #e07ac8; }
+:root { --mx-pink: color-mix(in srgb, var(--brand) 32%, #d6339a); --mx-grad: linear-gradient(100deg, var(--brand) 0%, #8b3fd6 46%, var(--mx-pink) 100%); --mx-shadow: 0 20px 50px -24px rgba(91, 47, 201, 0.45), 0 2px 8px rgba(15, 26, 61, 0.06); }
+:root[data-theme="dark"] { --mx-pink: color-mix(in srgb, var(--brand) 30%, #f08ad0); }
 .mx-grad { background: var(--mx-grad); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .mx-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .mx-i { width: 1.15em; height: 1.15em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -237,3 +237,25 @@
 .mx-spin, .mx-ring, .mx-node { pointer-events: none; }
 .mx-pill { pointer-events: auto; cursor: pointer; }
 .mx-core { z-index: 1; }
+
+/* v8.2 — المدار متناسق على كل الشاشات: أحجام بوحدات الحاوية، حلقتان تدوران معاً بنفس السرعة والاتجاه فلا تتصادم العناصر، وألوان مشتقة من لون الهوية */
+.mx-orbit { --pw: 0.8rem; }
+.mx-spin.s1 { --R: 27%; } .mx-spin.s2 { --R: 40%; }
+.mx-ring.r1 { inset: 23%; border-color: color-mix(in srgb, var(--brand) 45%, var(--line-strong)); }
+.mx-ring.r2 { inset: 10%; border-color: color-mix(in srgb, var(--brand) 28%, var(--line-strong)); }
+.mx-core { width: 20%; box-shadow: 0 0 0 clamp(5px, 1.6cqw, 10px) var(--brand-soft), 0 0 0 clamp(10px, 3.4cqw, 22px) color-mix(in srgb, var(--brand) 9%, transparent); }
+.mx-pill {
+  font-size: var(--pw); font-size: clamp(11.5px, 2.9cqw, 20px); font-weight: 700; line-height: 1.2; white-space: nowrap; padding: 0.5em 0.8em; gap: 0.4em;
+  color: var(--tx); border: 1.5px solid color-mix(in srgb, var(--brand) 38%, var(--line-strong));
+  background: color-mix(in srgb, var(--brand) 7%, var(--surface));
+}
+.mx-pill svg { display: inline-block; width: 1.15em; height: 1.15em; color: var(--brand); }
+.mx-pill.alt { border-color: color-mix(in srgb, var(--mx-pink) 45%, var(--line-strong)); background: color-mix(in srgb, var(--mx-pink) 8%, var(--surface)); }
+.mx-pill.alt svg { color: var(--mx-pink); }
+:root[data-theme="dark"] .mx-pill { background: color-mix(in srgb, var(--brand) 16%, var(--surface)); color: #fff; }
+:root[data-theme="dark"] .mx-pill.alt { background: color-mix(in srgb, var(--mx-pink) 16%, var(--surface)); }
+@media (max-width: 480px) { .mx-pill svg { display: none; } .mx-pill { padding: 0.5em 0.75em; } .mx-ring.r1, .mx-ring.r2 { border-width: 1px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mx-spin.s1, .mx-spin.s2 { animation: mx-spin 90s linear infinite; }
+  .mx-spin.s1 .mx-pill, .mx-spin.s2 .mx-pill { animation: mx-unspin 90s linear infinite; }
+}
