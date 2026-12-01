@@ -287,6 +287,17 @@ class SyncLog(Base):                                      # سجل محاولا�
     detail = Column(String(300), default="")
 
 
+class SyncBase(Base):                                     # آخر بصمة متفق عليها لكل سجل على الطرفين (أساس المزامنة الثلاثية، على اللابتوب فقط)
+    __tablename__ = "sync_base"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(12), index=True)
+    kh = Column(String(40), index=True)                   # sha1(kind|key)
+    key = Column(Text)
+    hl = Column(String(40), nullable=True)                # بصمة اللابتوب بعد آخر اتفاق
+    hr = Column(String(40), nullable=True)                # بصمة السحابة بعد آخر اتفاق
+    __table_args__ = (UniqueConstraint("kind", "kh"),)
+
+
 class BackupLog(Base):                                    # سجل النسخ الاحتياطية وحالة التحقق من استعادتها
     __tablename__ = "backup_log"
     id = Column(Integer, primary_key=True)

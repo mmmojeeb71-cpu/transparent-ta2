@@ -243,7 +243,7 @@ async def security_headers(request, call_next):
 def health(x_api_key: str = Header(default="")):
     """فحص عام بلا بيانات حساسة؛ يرجع key_ok فقط إذا طابق المفتاح المرسل مفتاح الاستضافة."""
     return {"ok": True, "version": C.VERSION, "mode": C.MODE, "key_ok": key_ok(x_api_key) if x_api_key else False,
-            "db_persistent": not C.DATABASE_URL.startswith("sqlite"), "mail": provider()}
+            "db_persistent": not C.DATABASE_URL.startswith("sqlite"), "mail": provider(), "sync": 2}
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
