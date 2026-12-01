@@ -320,6 +320,10 @@ _HOST_RE = __import__("re").compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{
 def public_base(request: Request) -> str:
     """أصل الروابط العامة/البريدية: SITE_URL إن ضُبط، وإلا ترويسة Host بعد التحقق الصارم (يمنع حقن المضيف)."""
     if C.SITE_URL:
+        h = (request.headers.get("host") or "").strip().lower()
+        if h and h != C.SITE_URL.split("://", 1)[-1] and not globals().get("_warned_site"):
+            globals()["_warned_site"] = True
+            print(f"[تحذير] SITE_URL={C.SITE_URL} يختلف عن النطاق الذي يزوره المستخدمون ({h}): روابط البريد ستفتح على SITE_URL. صحّحه في إعدادات الاستضافة إن كان خاطئاً")
         return C.SITE_URL
     proto = "https" if (C.MODE == "cloud" or request.headers.get("x-forwarded-proto") == "https") else request.url.scheme
     host = (request.headers.get("host") or request.url.netloc).strip().lower()

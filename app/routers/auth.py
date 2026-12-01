@@ -177,14 +177,9 @@ _HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$")
 
 
 def _base(request: Request) -> str:
-    """أصل الروابط المرسلة بالبريد. SITE_URL إن ضُبط (يمنع حقن ترويسة Host وتسميم روابط التفعيل)، وإلا Host بعد التحقق."""
-    if C.SITE_URL:
-        return C.SITE_URL
-    proto = "https" if (C.MODE == "cloud" or request.headers.get("x-forwarded-proto") == "https") else request.url.scheme
-    host = (request.headers.get("host") or request.url.netloc).strip().lower()
-    if not _HOST_RE.match(host):
-        raise HTTPException(400, "تعذّر تحديد عنوان الموقع")
-    return f"{proto}://{host}"
+    """أصل الروابط المرسلة بالبريد (SITE_URL أولاً، وإلا Host بعد تحقق صارم) — مصدر واحد مشترك."""
+    from ..core import public_base
+    return public_base(request)
 
 
 def _vhash(t: str) -> str:

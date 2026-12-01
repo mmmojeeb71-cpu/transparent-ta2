@@ -60,7 +60,18 @@ def _button(label, url) -> str:
     return ('<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 6px"><tr>'
             '<td align="center" bgcolor="#6b21a8" style="border-radius:12px;background:#6b21a8">'
             f'<a href="{esc(url)}" style="display:inline-block;padding:14px 28px;font-family:{FONT};font-size:16px;font-weight:700;'
-            f'color:#ffffff;text-decoration:none;border-radius:12px">{esc(label)}</a></td></tr></table>')
+            f'color:#ffffff;text-decoration:none;border-radius:12px">{esc(label)}</a></td></tr></table>'
+            + _where(url))
+
+
+def _where(url) -> str:
+    """سطر ظاهر يعرض نطاق الرابط الفعلي: يتيح للمستلم التأكد أنه موقعه، ويكشف أي إعادة توجيه من أدوات تتبّع البريد."""
+    m = re.match(r"^https?://([^/\s?#]+)", str(url or ""), re.I)
+    if not m:
+        return ""
+    return ('<p class="tx-mute" style="margin:0 0 10px;color:#475569;font-size:12.5px;line-height:1.7">'
+            f'الرابط الصحيح يفتح على النطاق: <span dir="ltr" style="font-weight:700">{esc(m.group(1).lower())}</span>. '
+            'إن ظهر لك نطاق مختلف فلا تُدخل بياناتك وأبلغ الإدارة.</p>')
 
 
 def render(title, *, preheader="", intro="", rows=None, codes=None, button=None, note="", level="info") -> str:
