@@ -196,3 +196,8 @@
 @media (max-width: 560px) { .mx-acts .sx-lang { display: none; } }
 .mx-nav > a { white-space: nowrap; }
 @media (min-width: 1061px) and (max-width: 1240px) { .mx-nav > a { padding-inline: var(--s-2); } }
+
+/* v8.4 — صور الهاتف والنوافذ في المركز التعليمي: لا تُمدَّد أبداً (سمة height="1688" كانت تفرض ارتفاعاً ثابتاً عند غياب home.css) */
+.hm-phone img, .hm-dev img { display: block; width: 100%; max-width: 100%; height: auto; }
+.hm-phone img { aspect-ratio: 390 / 844; object-fit: cover; object-position: top; }
+.sx-shot .hm-dev img { aspect-ratio: auto; object-fit: initial; }
