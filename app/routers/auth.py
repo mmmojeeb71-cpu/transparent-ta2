@@ -197,6 +197,41 @@ def _send_verify(db, u: User, request: Request):
                       intro="شكراً لتسجيلك. اضغط الزر التالي لتأكيد بريدك وتفعيل حسابك مباشرة.", button=("تأكيد البريد وتفعيل الحساب", url)))
 
 
+@router.get("/api/register/check")
+def reg_check(request: Request, u: str = "", e: str = "", db: Session = Depends(get_db)):
+    """فحص فوري لاسم المستخدم/البريد أثناء الكتابة مع سبب الرفض واقتراح بديل متاح. محدود المعدل."""
+    ip, _ = client(request)
+    rate(f"regchk:{ip}", 90, 600, "طلبات فحص كثيرة، انتظر قليلاً")
+    out = {}
+    uname, email = u.strip().lower()[:64], e.strip().lower()[:190]
+    if uname:
+        reason = ""
+        if not USER_RE.match(uname):
+            reason = "اسم المستخدم: 3–32 حرفاً إنجليزياً صغيراً أو أرقاماً أو _ أو ." if len(uname) < 3 or len(uname) > 32 or not re.match(r"^[a-z0-9_.]*$", uname) else "اسم المستخدم غير صالح"
+        elif uname in (C.ADMIN_USER, C.SUPER_USER) or uname in ("admin", "root", "owner", "super", "system"):
+            reason = "اسم المستخدم محجوز، اختر غيره"
+        else:
+            old = db.query(User).filter(User.username == uname).first()
+            if old and not (email and old.status == "pending" and old.role == "teacher" and old.email == email):
+                reason = "اسم المستخدم مستخدم من حساب آخر"
+        out["u"] = {"ok": not reason, "reason": reason}
+        if reason:
+            base = re.sub(r"[^a-z0-9_.]", "", uname)[:26].strip("._") or "user"
+            for _ in range(12):
+                cand = (base + str(secrets.randbelow(900) + 100))[:32]
+                if not db.query(User).filter(User.username == cand).first() and cand not in ("admin", "root"):
+                    out["u"]["suggest"] = cand
+                    break
+    if email:
+        reason = ""
+        if not MAIL_RE.match(email):
+            reason = "البريد الإلكتروني غير صالح، مثال: name@example.com"
+        elif db.query(User).filter(User.email == email, User.role.in_(("teacher", "admin")), User.status != "pending").first():
+            reason = "هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول أو استعادة كلمة السر"
+        out["e"] = {"ok": not reason, "reason": reason}
+    return out
+
+
 @router.post("/api/register")
 def register(b: RegIn, request: Request, db: Session = Depends(get_db)):
     if C.MODE != "cloud":
