@@ -71,31 +71,46 @@ class EmailsIn(BaseModel):
 
 @router.post("/api/admin/students")
 def add_students(b: EmailsIn, request: Request, db: Session = Depends(get_db), me=S):
-    made, skipped = 0, []
+    """إضافة طلاب بالبريد. البريد يتكرر بحرية بين المعيدين/الدكاترة/المؤسسات المختلفين (الفريد هو اسم المستخدم فقط)؛
+    وإن كان الطالب موجوداً أصلاً عند هذا المعيد فلا يُكرَّر بل يُخبَر باسم مستخدمه. كل صف يحصل على نتيجة واضحة."""
+    made, skipped, existing, renamed = 0, [], [], []
     from ..billing import check_limit
-    check_limit(db, me, "students", len([x for x in b.emails if x.strip()]))
+    wanted = len([x for x in b.emails if x.strip()])
+    if wanted > 2000:
+        raise HTTPException(413, "الحد الأقصى 2000 سطر في الدفعة الواحدة، قسّمها إلى أكثر من دفعة")
+    check_limit(db, me, "students", wanted)
     cap = int(setting(db, "max_students") or 500)
     have = db.query(User).filter_by(role="student").count()
     for raw in b.emails:
+        row = raw.strip()
         parts = [p.strip() for p in re.split(r"[,;\t]", raw) if p.strip()]
         email = next((p for p in parts if "@" in p), "").lower()
         name = next((p for p in parts if "@" not in p), "")
-        if not EMAIL_RE.match(email) or db.query(User).filter_by(email=email).first() or have + made >= cap:
-            skipped.append(raw.strip())
+        if not EMAIL_RE.match(email):
+            skipped.append(f"{row} — البريد غير صالح (مثال صحيح: name@example.com)")
+            continue
+        old = db.query(User).filter_by(email=email, role="student").first()      # مقيَّد بطلاب هذا المعيد فقط (TenantSession)
+        if old:
+            existing.append({"email": email, "username": old.username})
+            continue
+        if have + made >= cap:
+            skipped.append(f"{row} — بلغتَ الحد الأقصى لعدد الطلاب ({cap}). احذف طلاباً غير فعّالين أو ارفع الحد من الإعدادات")
             continue
         base = re.sub(r"[^a-z0-9._]", "", email.split("@")[0]) or "student"
         un, n = base, 1
         while username_taken(un) or un in (C.ADMIN_USER, C.SUPER_USER):
             n += 1
             un = f"{base}{n}"
+        if un != base:
+            renamed.append({"email": email, "username": un})
         pw = gen_password()
         db.add(User(username=un, email=email, name=name or base, role="student", pw_hash=hash_pw(pw),
                     temp_pw=pw, batch_id=b.batch_id or None))
         db.flush()
         made += 1
     db.commit()
-    log(db, "student_add", "info", me, detail=f"أُضيف {made} وتخطّي {len(skipped)}", request=request)
-    return {"created": made, "skipped": skipped}
+    log(db, "student_add", "info", me, detail=f"أُضيف {made}، موجود مسبقاً {len(existing)}، تخطّي {len(skipped)}", request=request)
+    return {"created": made, "existing": existing, "renamed": renamed, "skipped": skipped}
 
 
 class EditIn(BaseModel):

@@ -306,6 +306,16 @@ def username_taken(username: str) -> bool:
         a.close()
 
 
+def taken_msg(username: str) -> str:
+    """رسالة واضحة لاسم مستخدم مأخوذ مع اقتراح بديل متاح (الاسم فريد على مستوى المنصة كلها؛ البريد يمكن أن يتكرر)."""
+    base = username.strip().lower()[:28] or "user"
+    for i in range(2, 60):
+        cand = f"{base}{i}"
+        if not username_taken(cand):
+            return f"اسم المستخدم «{username}» مستخدم لدى حساب آخر في المنصة (الأسماء فريدة، أما البريد فيمكن تكراره). جرّب مثلاً: {cand}"
+    return f"اسم المستخدم «{username}» مستخدم، اختر اسماً آخر"
+
+
 def primary_id(db) -> int | None:
     """رقم حساب المعيد الأصل (صاحب بيانات اللابتوب المتزامنة)."""
     a = SessionLocal()

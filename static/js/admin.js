@@ -94,7 +94,13 @@ ACT.addbatch = async () => { if (await act(() => api('/api/admin/batches', { met
 ACT.delbatch = async d => { if (await ask('حذف الدفعة؟ (لن يُحذف طلابها)', { danger: true, ok: 'حذف' })) { await act(() => api('/api/admin/batches/' + d.id, { method: 'DELETE' })); reloadStudents(); } };
 ACT.addst = async () => {
   const r = await act(() => api('/api/admin/students', { method: 'POST', body: { emails: $('#emails').value.split('\n').filter(x => x.trim()), batch_id: +$('#abatch').value || null } })); if (!r) return;
-  toast(`أُضيف ${r.created} طالب` + (r.skipped.length ? ` — تخطّي ${r.skipped.length} (غير صالح أو مكرر)` : '')); $('#emails').value = ''; reloadStudents();
+  const L = (t, rows) => rows.length ? `<h3 class="mt-3">${t} (${rows.length})</h3><ul class="flags">${rows.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+  const msg = `<p><b>${r.created ? `✓ أُضيف ${r.created} طالب جديد` : 'لم يُضف طلاب جدد'}</b></p>`
+    + L('موجودون عندك مسبقاً (لم يتكرروا)', r.existing.map(x => `${esc(x.email)} ← اسم المستخدم: <b dir="ltr">${esc(x.username)}</b>`))
+    + L('اسم المستخدم مأخوذ لدى معيد آخر فأُعطي اسماً مختلفاً (البريد نفسه يبقى كما هو)', r.renamed.map(x => `${esc(x.email)} ← <b dir="ltr">${esc(x.username)}</b>`))
+    + L('لم يُضافوا', r.skipped.map(esc));
+  if (r.existing.length || r.renamed.length || r.skipped.length) modal(msg, { title: 'نتيجة إضافة الطلاب' }); else toast(`أُضيف ${r.created} طالب`);
+  $('#emails').value = ''; reloadStudents();
   if (r.created) ACT.showcred();
 };
 ACT.sendcred = async () => { const r = await act(() => api('/api/admin/send-credentials', { method: 'POST' })); if (r) { toast(`وُضع ${r.queued} إيميل في الطابور`); reloadStudents(); } };

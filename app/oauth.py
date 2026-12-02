@@ -218,7 +218,7 @@ def _finish(db, request, p, ident, form_user=None):
     if not u:
         if not ident["email"]:
             return _err("noemail")
-        existing = db.query(User).filter(User.email == ident["email"]).first()
+        existing = db.query(User).filter(User.email == ident["email"], User.role != "student").first()
         if existing:
             if not ident["verified"]:
                 return _err("unverified")                        # بريد غير موثَّق من المزوّد: لا ربط بحساب قائم

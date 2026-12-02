@@ -41,6 +41,15 @@ for j in sorted((ROOT / "static").rglob("*.js")) + sorted((ROOT / "static").glob
             meth = (mm.group(1).upper() if mm else "GET")
             if not any(re.match(rx, u) and mt == meth for (mt, rx) in routes):
                 bad.append(f"{j.name}: {meth} {m.group(2)} — الطريقة غير معرّفة لهذا المسار")
+# كل APIRouter معرَّف يجب أن يُسجَّل في main.py (وإلا تصير مساره 404 بصمت كما حدث لـ admissions.pub)
+_main = (pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".") / "app" / "main.py").read_text(encoding="utf-8")
+_loop = re.search(r"for r in \(([^)]*)\):\s*\n\s*app\.include_router\(r\.router\)", _main)
+_in_loop = {x.strip() for x in _loop.group(1).replace("\n", " ").split(",")} if _loop else set()
+for f in sorted((pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".") / "app").rglob("*.py")):
+    for var in re.findall(r"^(\w+)\s*=\s*APIRouter\(", f.read_text(encoding="utf-8"), re.M):
+        ok = (var == "router" and f.stem in _in_loop) or re.search(rf"include_router\(\s*{f.stem}\.{var}\b", _main)
+        if not ok:
+            bad.append(f"{f.name}: الموجّه {var} غير مسجَّل في main.py")
 for d in dups:
     print(d)
 for b in sorted(set(bad)):

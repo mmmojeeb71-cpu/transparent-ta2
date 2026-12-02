@@ -136,6 +136,7 @@ app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=
 app.add_middleware(GZipMiddleware, minimum_size=800)
 for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat, teaching, school, national, oauth):
     app.include_router(r.router)
+app.include_router(admissions.pub)                       # مسارات التقديم العامة /api/join/* (قائمة المؤسسات والتقديم والمتابعة)
 site.BUILD["v"] = BUILD
 apps.BUILD["v"] = BUILD
 

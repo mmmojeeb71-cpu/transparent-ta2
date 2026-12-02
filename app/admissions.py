@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from . import config as C
 from . import storage
-from .core import client, enqueue, get_db, log, lt, mail_html, rate, username_taken
+from .core import client, enqueue, get_db, log, lt, mail_html, rate, taken_msg, username_taken
 from .database import AppDocument, Institution, OrgUnit, StudentApplication, User, UserUnit, now
 from .institutions import MAIL_RE, STATUS_AR, TYPES, _base, _h, _invite, _read_docs, _store
 from .org import ROLE_AR, _in_scope, _inst, _need, _scope_paths, _unit, org_user
@@ -362,7 +362,7 @@ def review(ref: str, b: ReviewIn, request: Request, u: User = Depends(org_user),
             if not re.match(r"^[a-z0-9_.]{3,32}$", uname):
                 raise HTTPException(422, "اسم المستخدم: 3–32 حرفاً إنجليزياً صغيراً أو أرقاماً أو _ أو .")
             if username_taken(uname):
-                raise HTTPException(409, "اسم المستخدم مستخدم")
+                raise HTTPException(409, taken_msg(uname))
             temp = pw = secrets.token_urlsafe(9)
         s = User(username=uname, name=a.name, email=a.email, role="student", kind=ROLE_AR["student"], institution=inst.display_name, institution_id=inst.id,
                  inst_role="student", status=st_, pw_hash=hash_pw(pw), owner_id=inst.admin_user_id)

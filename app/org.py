@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import config as C
-from .core import current, get_db, log, lt, rate, username_taken
+from .core import current, get_db, log, lt, rate, taken_msg, username_taken
 from .database import Event, Institution, OrgGrant, OrgUnit, User, UserUnit, now
 from .institutions import MAIL_RE, USER_RE, _invite
 from .security import hash_pw
@@ -371,7 +371,7 @@ def user_create(b: UserIn, request: Request, u: User = Depends(org_user), db: Se
         if not USER_RE.match(uname):
             raise HTTPException(422, "اسم المستخدم: 3–32 حرفاً إنجليزياً صغيراً أو أرقاماً أو _ أو .")
         if username_taken(uname):
-            raise HTTPException(409, "اسم المستخدم مستخدم")
+            raise HTTPException(409, taken_msg(uname))
         temp = pw = secrets.token_urlsafe(9)
         status = "active"
     t = User(username=uname, name=b.name.strip(), email=email, role="student" if b.role == "student" else "teacher", kind=ROLE_AR[b.role],
