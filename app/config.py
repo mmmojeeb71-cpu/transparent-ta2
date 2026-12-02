@@ -6,7 +6,7 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "9.2"
+VERSION = "9.3"
 BILLING_SECRETS = os.getenv("BILLING_WEBHOOK_SECRETS", "").strip()          # JSON: {"generic":"...","stripe":"whsec_..."} — لا تُخزَّن في القاعدة
 TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
@@ -84,8 +84,9 @@ def warnings_scale() -> list[str]:
     w = []
     if MODE == "cloud" and not REDIS_URL:
         w.append("REDIS_URL غير مضبوط: حدود المعدل والكاش محلية لكل عملية. مطلوب عند تشغيل أكثر من عملية/خادم")
-    if MODE == "cloud" and not UPLOADS_S3:
-        w.append("UPLOADS_S3 غير مضبوط: الملفات على قرص الخادم (تضيع على الخطة المجانية ولا تُشارَك بين الخوادم)")
+    ext = (os.getenv("SUPABASE_URL") and (os.getenv("SUPABASE_SERVICE_KEY") or os.getenv("SUPABASE_SECRET_KEY"))) or UPLOADS_S3 or os.getenv("S3_BUCKET")
+    if MODE == "cloud" and not ext:
+        w.append("لا يوجد مزوّد تخزين خارجي: صور المؤسسات والملفات المرفوعة على قرص الخادم وستُحذف عند إعادة بناء الاستضافة. اضبط SUPABASE_URL و SUPABASE_SERVICE_KEY (docs/STORAGE.md)")
     return w
 
 

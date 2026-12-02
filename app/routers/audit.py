@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .. import config as C
+from .. import storage
 from ..core import (DEFAULTS, KIND_AR, SEV, TENANT_KEYS, admin_only, get_db, log, lt, primary_only, set_setting, setting)
 from ..database import Event, Outbox, User
 from ..emailtpl import render
@@ -151,11 +152,21 @@ def diagnostics(db: Session = Depends(get_db), _=P):
     pend = db.query(Outbox).filter(Outbox.sent_at == None)       # noqa: E711
     return {"version": C.VERSION, "mode": C.MODE, "warnings": C.warnings(), "mail_provider": provider(),
             "db": "PostgreSQL" if not C.DATABASE_URL.startswith("sqlite") else "SQLite",
-            "site_url": C.SITE_URL, "cloud_url": C.CLOUD_URL,
+            "site_url": C.SITE_URL, "cloud_url": C.CLOUD_URL, "storage": storage.status(),
             "outbox": {"pending": pend.filter(Outbox.tries < 8).count(), "failed": pend.filter(Outbox.tries >= 8).count(),
                        "sent": db.query(Outbox).filter(Outbox.sent_at != None).count(),          # noqa: E711
                        "errors": [{"to": m.to_addr, "subject": m.subject, "error": m.last_error, "tries": m.tries}
                                   for m in pend.filter(Outbox.last_error != "").order_by(Outbox.id.desc()).limit(5)]}}
+
+
+@router.post("/api/admin/storage/test")
+def storage_test(request: Request, db: Session = Depends(get_db), me=P):
+    """إعادة اختبار فعلي لكل مزوّدي التخزين الآن (كتابة ← قراءة ← حذف) وترحيل ما على القرص المحلي."""
+    import threading
+    st = storage.status(retest=True)
+    threading.Thread(target=storage.migrate_local, daemon=True).start()
+    log(db, "storage_test", "info", me, detail=f"النشط: {st['active_label']}", request=request)
+    return st
 
 
 @router.get("/api/admin/status")

@@ -152,10 +152,7 @@ def download(mid: int, request: Request, u: User = Depends(current), db: Session
     m.downloads += 1
     db.commit()
     log(db, "material_download", "info", u, target=m.title, request=request)
-    link = storage.signed_url(m.url, m.filename)
-    if link:
-        return RedirectResponse(link, status_code=302, headers={"Cache-Control": "no-store"})
-    return FileResponse(C.UPLOAD_DIR / Path(m.url).name, filename=m.filename or m.url)
+    return storage.response(m.url, m.filename or m.url)
 
 
 # ── التعليقات

@@ -307,17 +307,7 @@ def doc_download(did: int, request: Request, db: Session = Depends(get_db), me=S
     if not d:
         raise HTTPException(404, "غير موجود")
     log(db, "inst_doc_view", "info", me, d.orig_name, f"وثيقة طلب #{d.app_id}", request, owner=None)
-    url = storage.signed_url(d.key, d.orig_name)
-    if url:
-        return RedirectResponse(url, status_code=302)
-    from pathlib import Path
-    f = C.UPLOAD_DIR / Path(d.key).name
-    if not f.exists():
-        raise HTTPException(404, "الملف غير موجود على الخادم")
-    from urllib.parse import quote
-    return Response(f.read_bytes(), media_type=d.mime or "application/octet-stream",
-                    headers={"Content-Disposition": "attachment; filename*=UTF-8''" + quote(d.orig_name), "X-Content-Type-Options": "nosniff",
-                             "Cache-Control": "no-store"})
+    return storage.response(d.key, d.orig_name, d.mime or "application/octet-stream")
 
 
 class ReviewIn(BaseModel):

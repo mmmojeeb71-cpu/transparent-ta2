@@ -152,14 +152,7 @@ def _where(table: str, tenant: int, inst: int | None, units: list[int] | None, r
 
 
 def _read_file(key: str) -> bytes | None:
-    name = Path(key).name
-    try:
-        if storage.enabled():
-            return storage._client().get_object(Bucket=storage.cfg()["bucket"], Key=storage._k(name))["Body"].read()
-        p = C.UPLOAD_DIR / name
-        return p.read_bytes() if p.exists() else None
-    except Exception:                                                # noqa: BLE001
-        return None
+    return storage.read(Path(key).name)
 
 
 def _pass(tenant: int) -> str:

@@ -12,12 +12,20 @@ function go(id) {
 }
 ACT.nav = d => go(d.id);
 
+const storageCard = t => `<div class="card mt-4"><h2>تخزين الصور والملفات</h2>
+  <p>${t.persistent ? '✅ دائم' : '⚠️ مؤقت (يُحذف عند إعادة بناء الاستضافة)'} — المزوّد النشط: <b>${esc(t.active_label)}</b></p>
+  <ul class="flags">${t.providers.map(p => `<li>${esc(p.label)}: ${!p.configured ? '<span class="muted">غير مضبوط</span>' : p.ok ? '<b>يعمل ✓</b>' : '<b class="tx-danger">فشل: ' + esc(p.error) + '</b>'}${p.active ? ' ← النشط' : ''}</li>`).join('')}</ul>
+  ${t.local_files && t.persistent ? `<p class="muted">ملفات على قرص الخادم: ${t.local_files} — يجري ترحيلها إلى المزوّد النشط (${t.migration.done} نُقل${t.migration.failed ? '، ' + t.migration.failed + ' فشل' : ''}).</p>` : ''}
+  <p class="mt-3"><button class="btn" data-a="sttest">اختبار المزوّدين الآن</button></p></div>`;
+ACT.sttest = async () => { const r = await act(() => api('/api/super/storage/test', { method: 'POST' }), 'تم الاختبار'); if (r) ov(); };
+
 async function ov() {
   const o = await api('/api/super/overview');
   const st = (n, t) => `<div class="card stat"><b>${n}</b><span>${esc(t)}</span></div>`;
   view().innerHTML = `<div class="page-head"><h1>نظرة عامة على المنصة</h1></div>
   <div class="grid">${st(o.teachers, 'معيدون ودكاترة')}${st(o.teachers_active, 'حسابات نشطة')}${st(o.teachers_pending, 'بانتظار تأكيد البريد')}${st(o.students, 'طلاب')}${st(o.logins_24h, 'تسجيلات دخول (24 س)')}${st(o.quizzes_24h, 'كويزات سُلّمت (24 س)')}${st(o.high_24h, 'تنبيهات خطيرة (24 س)')}${st(o.mail_pending, 'رسائل بريد معلّقة')}</div>
   <div class="card mt-4"><h2>الحالة</h2><ul class="flags"><li>مزوّد البريد: ${esc(o.mail)}</li><li>رسائل بريد فاشلة: ${o.mail_failed}</li><li>الإصدار: <span class="ltr">${esc(o.version)}</span></li></ul>
+  ${storageCard(o.storage)}
   ${o.warnings.length ? `<h3 class="mt-4">تحذيرات الإعداد</h3><ul class="flags">${o.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 

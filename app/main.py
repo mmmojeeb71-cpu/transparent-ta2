@@ -58,6 +58,8 @@ GENERIC = {
 
 
 def init():
+    from . import storage as _storage
+    _storage.boot()                                    # اختبار مزوّدي التخزين وترحيل الملفات المحلية في الخلفية
     Base.metadata.create_all(engine)
     try:
         migrate()

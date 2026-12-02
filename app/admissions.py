@@ -312,15 +312,7 @@ def doc(did: int, request: Request, u: User = Depends(org_user), db: Session = D
     if not a or not _visible(db, u, _scope_paths(db, u), a):
         raise HTTPException(404, "غير موجود")
     log(db, "inst_doc_view", "info", u, target=d.orig_name, detail=f"وثيقة طلب {a.ref}", request=request, owner=u.owner_id)
-    url = storage.signed_url(d.key, d.orig_name)
-    if url:
-        return RedirectResponse(url, status_code=302)
-    from pathlib import Path
-    f = C.UPLOAD_DIR / Path(d.key).name
-    if not f.exists():
-        raise HTTPException(404, "الملف غير موجود")
-    return Response(f.read_bytes(), media_type=d.mime or "application/octet-stream",
-                    headers={"Content-Disposition": "attachment; filename*=UTF-8''" + quote(d.orig_name), "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+    return storage.response(d.key, d.orig_name, d.mime or "application/octet-stream")
 
 
 class ReviewIn(BaseModel):

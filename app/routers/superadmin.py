@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-from .. import backup as BK
+from .. import storage, backup as BK
 from .. import cache
 from .. import config as C
 from ..mailer import provider
@@ -32,8 +32,18 @@ def overview(db: Session = Depends(get_db), _=S):
             "high_24h": db.query(Event).filter(Event.severity == "high", Event.at > day).count(),
             "mail_pending": db.query(Outbox).filter(Outbox.sent_at == None, Outbox.tries < 8).count(),     # noqa: E711
             "mail_failed": db.query(Outbox).filter(Outbox.sent_at == None, Outbox.tries >= 8).count(),      # noqa: E711
-            "mail": provider(),
+            "mail": provider(), "storage": storage.status(),
             "version": C.VERSION, "warnings": C.warnings()}
+
+
+@router.post("/storage/test")
+def storage_test(request: Request, db: Session = Depends(get_db), me=S):
+    """اختبار فعلي لكل مزوّدي التخزين الآن (كتابة ← قراءة ← حذف) وترحيل ما على القرص المحلي إلى النشط."""
+    import threading
+    st = storage.status(retest=True)
+    threading.Thread(target=storage.migrate_local, daemon=True).start()
+    log(db, "storage_test", "info", me, detail="النشط: " + st["active_label"], request=request)
+    return st
 
 
 @router.get("/teachers")
@@ -78,7 +88,7 @@ def delete_teacher(uid: int, request: Request, db: Session = Depends(get_db), me
     if not u or u.role != "teacher":
         raise HTTPException(404, "غير موجود أو لا يمكن حذفه (المعيد الأصل محمي)")
     for m in db.query(Material).filter(Material.owner_id == uid, Material.kind == "file"):
-        (C.UPLOAD_DIR / Path(m.url).name).unlink(missing_ok=True)
+        storage.delete(m.url)
     for model in OWNED:
         db.query(model).filter(model.owner_id == uid).delete(synchronize_session=False)
     db.query(User).filter(User.owner_id == uid).delete(synchronize_session=False)      # الطلاب وحساب المعيد نفسه
