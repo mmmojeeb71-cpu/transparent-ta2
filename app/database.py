@@ -287,6 +287,17 @@ class SyncLog(Base):                                      # سجل محاولا�
     detail = Column(String(300), default="")
 
 
+class OAuthIdentity(Base):                                # هوية مزوّد خارجي مرتبطة بمستخدم (provider + sub ثابت لا يتغيّر ببريد الحساب)
+    __tablename__ = "oauth_identities"
+    id = Column(Integer, primary_key=True)
+    provider = Column(String(12), index=True)
+    sub = Column(String(190), index=True)
+    user_id = Column(Integer, index=True)
+    email = Column(String(190), default="")
+    created_at = Column(DateTime, default=now)
+    __table_args__ = (UniqueConstraint("provider", "sub"),)
+
+
 class SyncBase(Base):                                     # آخر بصمة متفق عليها لكل سجل على الطرفين (أساس المزامنة الثلاثية، على اللابتوب فقط)
     __tablename__ = "sync_base"
     id = Column(Integer, primary_key=True)

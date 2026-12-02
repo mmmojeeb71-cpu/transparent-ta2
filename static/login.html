@@ -27,6 +27,7 @@
     <label for="p">كلمة السر <span class="req" title="مطلوب" aria-hidden="true">*</span></label>
     <div class="pw-wrap"><input id="p" name="password" type="password" dir="ltr" autocomplete="current-password" required aria-describedby="diag"><button type="button" class="pw-toggle" id="pwt" aria-label="إظهار كلمة السر" aria-pressed="false">إظهار</button></div>
     <button class="btn pri lg block mt-4" id="go" type="submit">دخول</button>
+    <div class="sso hide" id="sso" aria-label="الدخول عبر حساب خارجي"><p class="sso-or"><span>أو تابع عبر</span></p><div class="sso-list" id="ssol"></div></div>
     <p class="field-err mt-3 hide" id="diag" role="alert"></p>
     <p class="muted mt-3">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
     <p class="mt-2 row auth-tools"><button type="button" class="btn sm ghost" id="thm" aria-pressed="false">تبديل المظهر</button><button type="button" class="btn sm" data-install>تحميل التطبيق</button></p>
@@ -62,6 +63,28 @@
     document.cookie = 'tta_dev=' + id + ';max-age=315360000;path=/;SameSite=Lax';
     return id;
   }
+  /* الدخول الاجتماعي: الخيارات المفعّلة مرتّبة حسب الجهاز، وعودة المزوّد برمز استبدال أو رمز خطأ */
+  var SSO_ERR = { off: 'هذه الطريقة غير مفعّلة حالياً', denied: 'أُلغي الدخول من المزوّد', state: 'انتهت جلسة الدخول أو فُتح الرابط من متصفح آخر، أعد المحاولة من هنا',
+    provider: 'تعذّر التحقق من حسابك لدى المزوّد، أعد المحاولة', noemail: 'لم يشارك المزوّد بريداً إلكترونياً مع المنصة. فعّل مشاركة البريد أو استخدم مزوّداً آخر',
+    unverified: 'بريدك غير موثَّق لدى المزوّد، لا يمكن ربطه بحساب قائم. سجّل الدخول بكلمة السر', role: 'هذا الحساب لا يدعم الدخول الاجتماعي (للمعيدين والدكاترة فقط)',
+    suspended: 'الحساب أو المؤسسة موقوفة، تواصل مع الإدارة', closed: 'التسجيل مغلق حالياً' };
+  var q = location.search.match(/[?&]sso_err=(\w+)/), c = location.search.match(/[?&]sso=([\w-]+)/);
+  if (q) { diag(SSO_ERR[q[1]] || 'تعذّر الدخول'); history.replaceState(null, '', '/login'); }
+  if (c) {
+    history.replaceState(null, '', '/login'); diag('جارٍ إكمال الدخول…');
+    fetch('/api/oauth/exchange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c[1] }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(typeof x.d.detail === 'string' ? x.d.detail : 'فشل الدخول');
+        try { localStorage.setItem('tta_token', x.d.token); } catch (e) { throw new Error('المتصفح يمنع التخزين المحلي؛ عطّل وضع الخصوصية'); }
+        location.href = x.d.home ? x.d.home : '/admin';
+      }).catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); });
+  }
+  fetch('/api/oauth/providers').then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.providers || !d.providers.length) return;
+    $('#ssol').innerHTML = d.providers.map(function (p) { return '<a class="sso-b' + (p.primary ? ' pri' : '') + '" href="/auth/' + p.id + '/start" rel="nofollow"><i aria-hidden="true">' + p.label.charAt(0) + '</i><span>المتابعة عبر ' + p.label + '</span></a>'; }).join('');
+    $('#sso').classList.remove('hide');
+  }).catch(function () {});
   $('#f').addEventListener('submit', function (e) {
     e.preventDefault();
     var b = $('#go'); if (b.disabled) return; b.disabled = true; b.textContent = 'جارٍ الدخول…'; b.setAttribute('aria-busy', 'true'); $('#diag').classList.add('hide');

@@ -63,7 +63,8 @@
     api('/api/me').then(m => { const a = $('#loginTop'); a.textContent = 'متابعة إلى حسابي'; a.href = m.role === 'super' ? '/super' : m.role === 'student' ? '/student' : '/admin'; }).catch(() => {});
   }
 
-  const form = `<form id="rf" autocomplete="off" novalidate>
+  const form = `<div class="sso hide" id="rsso"><div class="sso-list" id="rssol"></div><p class="sso-or"><span>أو أنشئ حساباً بالبريد</span></p></div>
+  <form id="rf" autocomplete="off" novalidate>
     <fieldset class="seg"><legend class="muted">أنا</legend>
       <label class="check"><input type="radio" name="kind" value="معيد" checked> معيد</label>
       <label class="check"><input type="radio" name="kind" value="دكتور"> دكتور</label></fieldset>
@@ -83,6 +84,11 @@
     const d = modal(form, { title: 'تسجيل معيد / دكتور جديد' });
     const want = new URLSearchParams(location.search).get('kind');
     if (want) { const r = d.querySelector(`input[name="kind"][value="${CSS.escape(want)}"]`); if (r) r.checked = true; }
+    fetch('/api/oauth/providers').then(r => r.json()).then(x => {
+      if (!x.providers || !x.providers.length) return;
+      $('#rssol', d).innerHTML = x.providers.map(p => `<a class="sso-b${p.primary ? ' pri' : ''}" href="/auth/${p.id}/start" rel="nofollow"><i aria-hidden="true">${p.label.charAt(0)}</i><span>المتابعة عبر ${p.label}</span></a>`).join('');
+      $('#rsso', d).classList.remove('hide');
+    }).catch(() => {});
     const f = $('#rf', d), err = m => { const e = $('#rerr', d); e.textContent = m; e.classList.remove('hide'); };
     const F = { n: $('#rn', d), u: $('#ru', d), e: $('#re', d), p: $('#rp', d), p2: $('#rp2', d) };
     const state = {}, touched = {};            // state[k] = {ok, msg, sug}

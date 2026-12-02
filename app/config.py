@@ -6,7 +6,7 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "8.7"
+VERSION = "8.8"
 BILLING_SECRETS = os.getenv("BILLING_WEBHOOK_SECRETS", "").strip()          # JSON: {"generic":"...","stripe":"whsec_..."} — لا تُخزَّن في القاعدة
 TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
@@ -41,6 +41,17 @@ LOCAL_URL = os.getenv("LOCAL_URL", "http://192.168.137.1:8000").strip()
 HOTSPOT_SSID = os.getenv("HOTSPOT_SSID", "")
 REQUIRE_ATT = os.getenv("REQUIRE_ATTENDANCE_FOR_QUIZ", "1").strip() in ("1", "true", "True")
 
+# الدخول الاجتماعي (يُفعَّل كل مزوّد بوجود معرّفه وسرّه؛ راجع docs/SOCIAL_LOGIN.md)
+OAUTH_GOOGLE_ID = os.getenv("OAUTH_GOOGLE_ID", "").strip()
+OAUTH_GOOGLE_SECRET = clean_secret(os.getenv("OAUTH_GOOGLE_SECRET", ""))
+OAUTH_GITHUB_ID = os.getenv("OAUTH_GITHUB_ID", "").strip()
+OAUTH_GITHUB_SECRET = clean_secret(os.getenv("OAUTH_GITHUB_SECRET", ""))
+OAUTH_MICROSOFT_ID = os.getenv("OAUTH_MICROSOFT_ID", "").strip()
+OAUTH_MICROSOFT_SECRET = clean_secret(os.getenv("OAUTH_MICROSOFT_SECRET", ""))
+OAUTH_APPLE_ID = os.getenv("OAUTH_APPLE_ID", "").strip()          # Services ID
+OAUTH_APPLE_TEAM = os.getenv("OAUTH_APPLE_TEAM", "").strip()
+OAUTH_APPLE_KEYID = os.getenv("OAUTH_APPLE_KEYID", "").strip()
+OAUTH_APPLE_KEY = clean_secret(os.getenv("OAUTH_APPLE_KEY", ""))   # محتوى ملف .p8 (استبدل أسطره الجديدة بـ \n)
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587") or 587)
 SMTP_USER = os.getenv("SMTP_USER", "").strip()
