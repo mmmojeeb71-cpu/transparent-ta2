@@ -69,9 +69,12 @@ def order_for(ua: str, ps: list[str]) -> list[str]:
 
 @router.get("/api/oauth/providers")
 def providers(request: Request):
+    """كل الخيارات تظهر دائماً مرتّبة حسب الجهاز؛ غير المضبوط منها يُعلَّم on=false مع سبب يُعرض عند الضغط."""
     _, ua = client(request)
-    ps = order_for(request.headers.get("user-agent", ua), enabled())
-    return {"providers": [{"id": p, "label": LABELS[p], "primary": i == 0} for i, p in enumerate(ps)]}
+    on = enabled()
+    ps = order_for(request.headers.get("user-agent", ua), list(LABELS))
+    why = "الدخول الاجتماعي متاح في النسخة السحابية فقط" if C.MODE != "cloud" else "لم يُفعَّل هذا الخيار بعد: يضيف مدير المنصة مفاتيحه في إعدادات الاستضافة (docs/SOCIAL_LOGIN.md)"
+    return {"providers": [{"id": p, "label": LABELS[p], "primary": i == 0, "on": p in on, "why": "" if p in on else why} for i, p in enumerate(ps)]}
 
 
 # ─────────────────────────── مساعدات

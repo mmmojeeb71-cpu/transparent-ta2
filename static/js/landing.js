@@ -86,7 +86,8 @@
     if (want) { const r = d.querySelector(`input[name="kind"][value="${CSS.escape(want)}"]`); if (r) r.checked = true; }
     fetch('/api/oauth/providers').then(r => r.json()).then(x => {
       if (!x.providers || !x.providers.length) return;
-      $('#rssol', d).innerHTML = x.providers.map(p => `<a class="sso-b${p.primary ? ' pri' : ''}" href="/auth/${p.id}/start" rel="nofollow"><i aria-hidden="true">${p.label.charAt(0)}</i><span>المتابعة عبر ${p.label}</span></a>`).join('');
+      $('#rssol', d).innerHTML = x.providers.map(p => `<a class="sso-b${p.primary ? ' pri' : ''}${p.on ? '' : ' off'}" href="${p.on ? '/auth/' + p.id + '/start' : '#'}" rel="nofollow" data-why="${esc(p.why || '')}"><i aria-hidden="true">${p.label.charAt(0)}</i><span>المتابعة عبر ${p.label}</span></a>`).join('');
+      $('#rssol', d).addEventListener('click', e => { const a = e.target.closest('.sso-b.off'); if (a) { e.preventDefault(); const m = $('#rerr', d); m.textContent = a.dataset.why; m.classList.remove('hide'); } });
       $('#rsso', d).classList.remove('hide');
     }).catch(() => {});
     const f = $('#rf', d), err = m => { const e = $('#rerr', d); e.textContent = m; e.classList.remove('hide'); };

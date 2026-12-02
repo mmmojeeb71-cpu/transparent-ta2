@@ -82,7 +82,8 @@
   }
   fetch('/api/oauth/providers').then(function (r) { return r.json(); }).then(function (d) {
     if (!d.providers || !d.providers.length) return;
-    $('#ssol').innerHTML = d.providers.map(function (p) { return '<a class="sso-b' + (p.primary ? ' pri' : '') + '" href="/auth/' + p.id + '/start" rel="nofollow"><i aria-hidden="true">' + p.label.charAt(0) + '</i><span>المتابعة عبر ' + p.label + '</span></a>'; }).join('');
+    $('#ssol').innerHTML = d.providers.map(function (p) { return '<a class="sso-b' + (p.primary ? ' pri' : '') + (p.on ? '' : ' off') + '" href="' + (p.on ? '/auth/' + p.id + '/start' : '#') + '" rel="nofollow" data-why="' + (p.why || '') + '"><i aria-hidden="true">' + p.label.charAt(0) + '</i><span>المتابعة عبر ' + p.label + '</span></a>'; }).join('');
+    $('#ssol').addEventListener('click', function (e) { var a = e.target.closest ? e.target.closest('.sso-b.off') : null; if (a) { e.preventDefault(); diag(a.getAttribute('data-why')); } });
     $('#sso').classList.remove('hide');
   }).catch(function () {});
   $('#f').addEventListener('submit', function (e) {

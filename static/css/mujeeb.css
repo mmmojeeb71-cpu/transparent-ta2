@@ -871,6 +871,8 @@ input[aria-invalid="true"] { border-color: var(--danger-tx, #b91c1c) !important;
 .sso-or::before, .sso-or::after { content: ""; flex: 1; height: 1px; background: var(--line, #cbd5e1); }
 @media (min-width: 560px) { .sso-list { grid-template-columns: repeat(2, 1fr); } }
 
+.sso-b.off { opacity: .6; border-style: dashed; }
+
 /* COMPAT:BEGIN — مُولَّد بـ tools/compat_css.py، لا تعدّله يدوياً */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   .tn.hl > .tn-row { background: transparent; outline: 1px solid var(--brand); }
