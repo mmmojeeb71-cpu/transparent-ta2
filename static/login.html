@@ -22,12 +22,17 @@
   <form class="card" id="f" method="post" action="#" autocomplete="on">
     <div class="auth-brand"><img class="brand-logo" src="/static/img/icon-192.png" width="56" height="56" alt="" decoding="async"><div><b>Transparent TA</b><small>AL-MUJEEB · تحضير المعيد الشفاف</small></div></div>
     <h1 class="fs-lg mb-3">تسجيل الدخول</h1>
+    <div class="sso" id="sso"><p class="sso-t">ابدأ بنقرة واحدة</p><div class="sso-list" id="ssol">
+      <a class="sso-b g" data-p="google" href="/auth/google/start" rel="nofollow"><i aria-hidden="true">G</i><span>Google</span></a>
+      <a class="sso-b a" data-p="apple" href="/auth/apple/start" rel="nofollow"><i aria-hidden="true">A</i><span>Apple</span></a>
+      <a class="sso-b m" data-p="microsoft" href="/auth/microsoft/start" rel="nofollow"><i aria-hidden="true">M</i><span>Microsoft</span></a>
+      <a class="sso-b h" data-p="github" href="/auth/github/start" rel="nofollow"><i aria-hidden="true">H</i><span>GitHub</span></a>
+    </div><p class="sso-or"><span>أو بحسابك في المنصة</span></p></div>
     <label for="u">اسم المستخدم <span class="req" title="مطلوب" aria-hidden="true">*</span></label>
     <input id="u" name="username" class="ltr-in" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required>
     <label for="p">كلمة السر <span class="req" title="مطلوب" aria-hidden="true">*</span></label>
     <div class="pw-wrap"><input id="p" name="password" type="password" dir="ltr" autocomplete="current-password" required aria-describedby="diag"><button type="button" class="pw-toggle" id="pwt" aria-label="إظهار كلمة السر" aria-pressed="false">إظهار</button></div>
     <button class="btn pri lg block mt-4" id="go" type="submit">دخول</button>
-    <div class="sso hide" id="sso" aria-label="الدخول عبر حساب خارجي"><p class="sso-or"><span>أو تابع عبر</span></p><div class="sso-list" id="ssol"></div></div>
     <p class="field-err mt-3 hide" id="diag" role="alert"></p>
     <p class="muted mt-3">يُربط حسابك بأول جهاز تسجّل منه الدخول. استخدم هاتفك الشخصي دائماً.</p>
     <p class="mt-2 row auth-tools"><button type="button" class="btn sm ghost" id="thm" aria-pressed="false">تبديل المظهر</button><button type="button" class="btn sm" data-install>تحميل التطبيق</button></p>
@@ -80,12 +85,22 @@
         location.href = x.d.home ? x.d.home : '/admin';
       }).catch(function (err) { diag(err.message || 'تعذّر الاتصال بالخادم'); });
   }
-  fetch('/api/oauth/providers').then(function (r) { return r.json(); }).then(function (d) {
-    if (!d.providers || !d.providers.length) return;
-    $('#ssol').innerHTML = d.providers.map(function (p) { return '<a class="sso-b' + (p.primary ? ' pri' : '') + (p.on ? '' : ' off') + '" href="' + (p.on ? '/auth/' + p.id + '/start' : '#') + '" rel="nofollow" data-why="' + (p.why || '') + '"><i aria-hidden="true">' + p.label.charAt(0) + '</i><span>المتابعة عبر ' + p.label + '</span></a>'; }).join('');
-    $('#ssol').addEventListener('click', function (e) { var a = e.target.closest ? e.target.closest('.sso-b.off') : null; if (a) { e.preventDefault(); diag(a.getAttribute('data-why')); } });
-    $('#sso').classList.remove('hide');
-  }).catch(function () {});
+  /* ترتيب الأزرار حسب الجهاز محلياً وفوراً (بلا انتظار الشبكة)، ثم يُستعلَم بهدوء عن غير المفعَّل منها */
+  (function () {
+    var l = $('#ssol'), ua = navigator.userAgent.toLowerCase(), pref;
+    if (/iphone|ipad|ipod|macintosh|mac os/.test(ua)) pref = ['apple', 'google', 'microsoft', 'github'];
+    else if (/windows|xbox/.test(ua)) pref = ['microsoft', 'google', 'github', 'apple'];
+    else if (/android|cros/.test(ua)) pref = ['google', 'microsoft', 'github', 'apple'];
+    else pref = ['google', 'github', 'microsoft', 'apple'];
+    pref.forEach(function (id) { var a = l.querySelector('[data-p="' + id + '"]'); if (a) l.appendChild(a); });
+    var f = l.firstElementChild; if (f) { var e = document.createElement('em'); e.textContent = 'الأنسب لجهازك'; f.appendChild(e); }
+    setTimeout(function () {
+      fetch('/api/oauth/providers').then(function (r) { return r.json(); }).then(function (d) {
+        (d.providers || []).forEach(function (p) { if (!p.on) { var a = l.querySelector('[data-p="' + p.id + '"]'); if (a) { a.classList.add('off'); a.setAttribute('data-why', p.why || ''); a.setAttribute('href', '#'); } } });
+      }).catch(function () {});
+    }, 600);
+    l.addEventListener('click', function (e) { var a = e.target.closest ? e.target.closest('.sso-b.off') : null; if (a) { e.preventDefault(); diag(a.getAttribute('data-why') || 'هذا الخيار غير مفعّل بعد'); } });
+  })();
   $('#f').addEventListener('submit', function (e) {
     e.preventDefault();
     var b = $('#go'); if (b.disabled) return; b.disabled = true; b.textContent = 'جارٍ الدخول…'; b.setAttribute('aria-busy', 'true'); $('#diag').classList.add('hide');
