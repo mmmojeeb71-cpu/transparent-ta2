@@ -83,6 +83,8 @@ def setting(db, key, owner="auto"):
         r = db.get(Setting, f"t{owner}:{key}")
         if r is not None:
             return r.value
+        if key == "alert_recipient" and owner != primary_id(db):
+            return ""                                          # بريد تنبيهات المنصة خاص بالمعيد الأصل؛ لا يظهر لمعيد جديد ولا تُرسل إليه تنبيهاته
     r = db.get(Setting, key)
     return r.value if r is not None else DEFAULTS.get(key, "")
 

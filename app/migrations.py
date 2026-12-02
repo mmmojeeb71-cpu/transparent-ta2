@@ -79,6 +79,9 @@ STEPS: list[tuple[int, str, list[tuple[str, str, str]]]] = [
         ("inst_attendance", "ix_iatt_inst_day", "institution_id, day"),
         ("institutions", "ix_inst_geo", "governorate, district"),
     ]),
+    (12, "فهرس استعادة كلمة السر", [
+        ("users", "ix_users_reset_hash", "reset_hash"),
+    ]),
 ]
 
 

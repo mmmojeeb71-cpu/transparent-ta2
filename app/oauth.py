@@ -25,7 +25,7 @@ from . import config as C
 from .core import client, get_db, log, public_base, rate, setting, token_hash, ua_short
 from .database import OAuthIdentity, User, now
 from .routers.auth import home_of
-from .security import hash_pw
+from .security import gen_password, hash_pw
 
 router = APIRouter()
 
@@ -232,8 +232,9 @@ def _finish(db, request, p, ident, form_user=None):
                 return _err("closed")
             nm = (ident["name"] or (form_user or {}).get("name") or ident["email"].split("@")[0])[:120]
             # بريد غير موثَّق (حساب عمل Microsoft) لا يُسجَّل في الحساب كي لا يُحجز بريد غيره
+            gen = gen_password(10)                               # تُعرض له في الإعدادات ليغيّرها (وتُمسح عند تغييرها)
             u = User(username=_username(db, ident["email"]), email=ident["email"] if ident["verified"] else "", name=nm, kind="معيد",
-                     role="teacher", status="active", pw_hash=hash_pw(secrets.token_urlsafe(24)), created_ip=ip)
+                     role="teacher", status="active", pw_hash=hash_pw(gen), temp_pw=gen, created_ip=ip)
             db.add(u)
             db.flush()
             u.owner_id = u.id

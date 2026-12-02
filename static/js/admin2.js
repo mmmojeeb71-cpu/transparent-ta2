@@ -130,7 +130,7 @@ VIEWS.set = async () => {
      ${sy.error ? `<p class="badge bad">${esc(sy.error)}</p>` : ''}
      <div class="row"><button class="btn" id="ktest" data-a="ktest">اختبار الاتصال بالسحابة</button><button class="btn pri" id="ksync" data-a="ksync">مزامنة الآن</button></div><div id="ksteps" class="mt-3" aria-live="polite"></div>
      <div class="scroll mt-3">${tableHtml(['الوقت', 'النوع', 'النتيجة', 'التفاصيل'], sy.log.map(r => [r.at, { push: 'رفع', pull: 'سحب', test: 'اختبار' }[r.direction] || r.direction, r.ok ? 'ناجح' : 'فشل', r.detail]))}</div>`}</div>` : ''}
-   <div class="card"><h2>تغيير كلمة سر المعيد</h2><label for="po">الحالية</label><input id="po" type="password" autocomplete="current-password"><label for="pn">الجديدة</label><input id="pn" type="password" autocomplete="new-password"><button class="btn mt-3" data-a="pchg">تغيير</button></div></div>`);
+   <div class="card"><h2>تغيير كلمة سر المعيد</h2>${ME.init_pw ? `<div class="ev warn"><b>كلمة سرك الحالية (أُنشئ حسابك عبر مزوّد خارجي):</b> <code dir="ltr" class="ltr">${esc(ME.init_pw)}</code><br><span class="muted">احتفظ بها أو غيّرها الآن إلى كلمة تختارها. تختفي هذه الرسالة بعد التغيير.</span></div>` : ''}<label for="po">الحالية</label><input id="po" type="${ME.init_pw ? 'text' : 'password'}" dir="ltr" autocomplete="current-password" value="${esc(ME.init_pw || '')}"><label for="pn">الجديدة</label><input id="pn" type="password" autocomplete="new-password"><button class="btn mt-3" data-a="pchg">تغيير</button></div></div>`);
 };
 ACT.ksave = async () => {
   const b = { admin_email: $('#k_admin_email').value, alert_recipient: $('#k_alert_recipient').value };
@@ -146,4 +146,4 @@ ACT.ktest = async (d, b) => {
   const r = await act(() => api('/api/admin/sync/test', { method: 'POST' })); b.disabled = false; if (!r) return;
   $('#ksteps').innerHTML = r.steps.map(x => `<div class="ev ${x.ok ? 'ok' : 'high'}">${x.ok ? '✓' : '✗'} <b>${esc(x.name)}</b> — ${esc(x.detail)}</div>`).join('');
 };
-ACT.pchg = async () => { if (await act(() => api('/api/change-password', { method: 'POST', body: { old: $('#po').value, new: $('#pn').value } }), 'تم تغيير كلمة السر')) { $('#po').value = $('#pn').value = ''; } };
+ACT.pchg = async () => { if (await act(() => api('/api/change-password', { method: 'POST', body: { old: $('#po').value, new: $('#pn').value } }), 'تم تغيير كلمة السر')) { $('#po').value = $('#pn').value = ''; if (ME.init_pw) { ME.init_pw = ''; VIEWS.set(); } } };

@@ -257,7 +257,7 @@ def _page(name):
 
 
 for path, f in (("/", "landing.html" if C.MODE == "cloud" else "login.html"), ("/welcome", "landing.html"), ("/login", "login.html"), ("/admin", "admin.html"), ("/student", "student.html"),
-                ("/report", "report.html"), ("/verify", "verify.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html"), ("/national", "national.html"), ("/join", "join.html"), ("/billing", "billing.html"), ("/backups", "backups.html")):
+                ("/report", "report.html"), ("/verify", "verify.html"), ("/forgot", "forgot.html"), ("/reset", "reset.html"), ("/super", "super.html"), ("/support", "support.html"), ("/institutions", "institution.html"), ("/org", "org.html"), ("/national", "national.html"), ("/join", "join.html"), ("/billing", "billing.html"), ("/backups", "backups.html")):
     app.add_api_route(path, _page(f), methods=["GET"], include_in_schema=False, name=f"page_{f}")
 
 
@@ -268,7 +268,7 @@ def favicon():
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
-    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /org\nDisallow: /national\nDisallow: /billing\nDisallow: /backups\nDisallow: /report\nDisallow: /support\nDisallow: /api/\nDisallow: /verify\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
+    return PlainTextResponse("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /student\nDisallow: /super\nDisallow: /org\nDisallow: /national\nDisallow: /billing\nDisallow: /backups\nDisallow: /report\nDisallow: /support\nDisallow: /api/\nDisallow: /verify\nDisallow: /reset\nSitemap: " + (C.SITE_URL or "") + "/sitemap.xml\n")
 
 app.include_router(apps.router)
 app.include_router(site.router)

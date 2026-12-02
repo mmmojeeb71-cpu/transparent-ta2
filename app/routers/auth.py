@@ -130,6 +130,7 @@ def me(u: User = Depends(current), db: Session = Depends(get_db)):
     return {"id": u.id, "name": u.name or u.username, "username": u.username, "role": u.role,
             "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE, "kind": u.kind,
             "email": u.email,
+            "init_pw": (u.temp_pw or "") if u.role == "teacher" else "",      # كلمة سر مولَّدة لحساب أُنشئ عبر مزوّد خارجي (تُعرض له ليغيّرها)
             "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u)}
 
 
@@ -315,3 +316,57 @@ def verify(b: VerifyIn, request: Request, db: Session = Depends(get_db)):
                       "سجّل الدخول من الصفحة الرئيسية. يمكنك إضافة طلابك ودفعاتك وبدء التحضير والكويزات مباشرة.",
                       button=("الدخول إلى حسابي", _base(request) + "/login")))
     return {"ok": True, "username": u.username}
+
+
+# ───────────── نسيت كلمة السر: للمعيدين والدكاترة وأعضاء المؤسسات فقط (لا طلاب ولا مدراء المنصة)
+class ForgotIn(BaseModel):
+    email: str = Field(max_length=190)
+
+
+@router.post("/api/password/forgot")
+def forgot(b: ForgotIn, request: Request, db: Session = Depends(get_db)):
+    ip, _ = client(request)
+    rate(f"fgt:{ip}", 6, 3600, "طلبات كثيرة من نفس الشبكة، حاول لاحقاً")
+    email = b.email.strip().lower()[:190]
+    rate(f"fgtm:{email}", 3, 3600, "طُلبت استعادة كثيرة لهذا البريد، حاول بعد ساعة")
+    if MAIL_RE.match(email):
+        u = db.query(User).filter(User.email == email, User.role == "teacher", User.status == "active").first()
+        if u:
+            tok = secrets.token_urlsafe(32)
+            u.reset_hash, u.reset_exp = _vhash(tok), now() + timedelta(hours=1)
+            db.commit()
+            enqueue(db, u.email, f"استعادة كلمة السر — {C.SITE_NAME}",
+                    mail_html("استعادة كلمة السر", [("اسم المستخدم", u.username, True)],
+                              "الرابط صالح ساعة واحدة ويُستعمل مرة واحدة. إن لم تطلب ذلك فتجاهل الرسالة؛ كلمة سرك لم تتغيّر.", level="verify",
+                              intro="وصلنا طلب لاستعادة كلمة سر حسابك. اضغط الزر لاختيار كلمة سر جديدة.",
+                              button=("اختيار كلمة سر جديدة", f"{_base(request)}/reset?t={tok}")))
+            log(db, "password_forgot", "info", u, target=u.username, request=request)
+    return {"ok": True}                                    # الرد نفسه دائماً كي لا نكشف البريدات المسجّلة
+
+
+class ResetIn(BaseModel):
+    token: str = Field(max_length=200)
+    password: str = Field(max_length=256)
+
+
+@router.post("/api/password/reset")
+def reset_pw(b: ResetIn, request: Request, db: Session = Depends(get_db)):
+    ip, _ = client(request)
+    rate(f"rst:{ip}", 15, 600)
+    tk = b.token.strip()
+    u = db.query(User).filter(User.reset_hash == _vhash(tk)).first() if 20 < len(tk) <= 128 else None
+    if not u or not u.reset_exp or u.reset_exp < now() or u.role != "teacher" or u.status != "active":
+        raise HTTPException(400, "الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.")
+    if len(b.password) < 8:
+        raise HTTPException(422, "كلمة السر 8 أحرف على الأقل")
+    if b.password.lower() == u.username:
+        raise HTTPException(422, "كلمة السر لا يجب أن تطابق اسم المستخدم")
+    u.pw_hash, u.temp_pw, u.reset_hash, u.reset_exp = hash_pw(b.password), "", "", None
+    u.token, u.fail_count, u.locked_until = "", 0, None      # تُنهى كل الجلسات القائمة
+    db.commit()
+    log(db, "password_reset_self", "warn", u, target=u.username, request=request)
+    if u.email:
+        enqueue(db, u.email, f"تم تغيير كلمة سر حسابك — {C.SITE_NAME}",
+                mail_html("تم تغيير كلمة السر", [("اسم المستخدم", u.username, True)],
+                          "إن لم تكن أنت فاستعد حسابك فوراً من «نسيت كلمة السر» وراجع أمان بريدك.", level="verify"))
+    return {"ok": True}

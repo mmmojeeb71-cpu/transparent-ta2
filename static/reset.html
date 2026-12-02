@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="google-site-verification" content="yX1LyBJ7MZrctZ3oadpppJDm0MBTqAA5E3A2qfpMPG4" /><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/static/img/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png"><link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png"><meta name="theme-color" content="#5b2fc9"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>كلمة سر جديدة — Transparent TA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<script src="/static/js/i18n.js?v=__V__"></script>
+<script src="/static/js/theme.js?v=__V__"></script>
+<link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transparent TA"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="/static/js/pwa.js?v=__V__" defer></script>
+<link rel="stylesheet" href="/static/css/ui26.css?v=__V__">
+</head>
+<body data-page="reset">
+<div class="lang-float" data-no-i18n><span class="lang-slot" data-lang-switch></span></div>
+<main class="auth" id="view">
+  <form class="card" id="f" novalidate>
+    <h1 class="fs-lg mb-3">اختر كلمة سر جديدة</h1>
+    <p class="muted" id="msg">اكتب كلمة السر الجديدة (8 أحرف على الأقل).</p>
+    <label for="p1">كلمة السر الجديدة</label>
+    <input id="p1" type="password" dir="ltr" autocomplete="new-password" required>
+    <label for="p2">تأكيد كلمة السر</label>
+    <input id="p2" type="password" dir="ltr" autocomplete="new-password" required>
+    <p class="tx-danger mt-3 hide" id="err" role="alert"></p>
+    <div class="row mt-4"><button type="submit" class="btn pri" id="go">حفظ كلمة السر</button><a class="btn hide" id="lg" href="/login">تسجيل الدخول</a></div>
+  </form>
+</main>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var tok = new URLSearchParams(location.search).get('t') || '';
+  var bad = function (m) { var e = $('#err'); e.textContent = m; e.classList.remove('hide'); };
+  if (!tok) { $('#msg').textContent = 'رابط الاستعادة ناقص. افتحه من الرسالة كاملاً أو اطلب رابطاً جديداً من «نسيت كلمة السر».'; $('#go').classList.add('hide'); }
+  $('#f').addEventListener('submit', function (ev) {
+    ev.preventDefault(); $('#err').classList.add('hide');
+    var p1 = $('#p1').value;
+    if (p1.length < 8) return bad('كلمة السر قصيرة: 8 أحرف على الأقل');
+    if (p1 !== $('#p2').value) return bad('كلمتا السر غير متطابقتين');
+    var b = $('#go'); b.disabled = true;
+    fetch('/api/password/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, password: p1 }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(typeof x.d.detail === 'string' ? x.d.detail : 'تعذّر الحفظ');
+        $('#msg').textContent = 'تم تغيير كلمة السر. سجّل الدخول بها الآن (أُنهيت الجلسات السابقة).';
+        ['p1', 'p2'].forEach(function (i) { $('#' + i).classList.add('hide'); }); document.querySelectorAll('label').forEach(function (l) { l.classList.add('hide'); });
+        b.classList.add('hide'); $('#lg').classList.remove('hide'); $('#lg').focus();
+      })
+      .catch(function (e) { bad(e.message); b.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

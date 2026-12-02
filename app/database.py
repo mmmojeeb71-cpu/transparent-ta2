@@ -109,6 +109,8 @@ class User(HasOwner, Base):
     institution = Column(String(160), default="")
     verify_hash = Column(String(64), default="", index=True)
     verify_exp = Column(DateTime, nullable=True)
+    reset_hash = Column(String(64), default="", index=True)         # استعادة كلمة السر (للمعيدين والدكاترة فقط)
+    reset_exp = Column(DateTime, nullable=True)
     fp = Column(String(64), default="")                   # بصمة الجهاز التقريبية
     created_ip = Column(String(60), default="")
     institution_id = Column(Integer, index=True, nullable=True)   # المؤسسة التي يتبع لها (فارغ = معيد مستقل)
