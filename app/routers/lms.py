@@ -1,5 +1,6 @@
 import re, uuid
 from pathlib import Path
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
@@ -107,7 +108,10 @@ async def add_material(request: Request, title: str = Form(...), kind: str = For
         if len(data) > max_mb * 1024 * 1024:
             raise HTTPException(413, f"الحد الأقصى {max_mb} ميجابايت")
         name = f"{uuid.uuid4().hex[:12]}_{re.sub(r'[^A-Za-z0-9._-]', '_', file.filename)}"
-        storage.save(name, data)
+        try:
+            await run_in_threadpool(storage.save, name, data)
+        except Exception as e:                               # noqa: BLE001
+            raise HTTPException(502, "تعذّر حفظ الملف في مزوّد التخزين: " + str(e)[:160])
         m.url, m.filename, m.size = name, file.filename, len(data)
     elif kind == "youtube":
         if not _yt_ok(url):

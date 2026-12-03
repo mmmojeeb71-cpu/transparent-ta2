@@ -4,9 +4,26 @@
   function show(id, on) { $(id).classList.toggle('hide', !on); }
   function err(m) { var n = $('err'); n.textContent = m; show('err', true); setTimeout(function () { show('err', false); }, 7000); }
   function ok(m) { $('ok').textContent = m; show('ok', true); }
+  function upst(msg, cls) {
+    var e = document.getElementById('upst');
+    if (!e) { e = document.createElement('div'); e.id = 'upst'; e.setAttribute('role', 'status'); e.className = 'warnbox'; e.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:90;text-align:center;font-weight:600'; document.body.appendChild(e); }
+    e.textContent = msg; e.style.display = msg ? '' : 'none'; e.style.borderColor = cls === 'err' ? '#c0392b' : cls === 'ok' ? '#1a9a5b' : '';
+    clearTimeout(e._t); if (cls) e._t = setTimeout(function () { e.style.display = 'none'; }, cls === 'err' ? 8000 : 2500);
+  }
+  var NETERR = 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.';
   function post(u, body, json) {
-    return fetch(u, { method: 'POST', headers: json ? { 'Content-Type': 'application/json' } : undefined, body: json ? JSON.stringify(body) : body })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'تحقق من البيانات'); return j; }); });
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest(), up = !json && body && typeof FormData !== 'undefined' && body instanceof FormData, hasFile = false;
+      if (up) { try { body.forEach(function (v) { if (v && v.size > 0) hasFile = true; }); } catch (e) {} }
+      x.open('POST', u); if (json) x.setRequestHeader('Content-Type', 'application/json');
+      if (hasFile) { upst('⏳ جارٍ الرفع… 0%'); x.upload.onprogress = function (e) { if (e.lengthComputable) upst('⏳ جارٍ الرفع… ' + Math.round(e.loaded * 100 / e.total) + '%' + (e.loaded >= e.total ? ' — جارٍ الحفظ' : '')); }; }
+      x.onload = function () { var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status >= 200 && x.status < 300) { if (hasFile) upst('✓ تمّ الرفع بنجاح', 'ok'); res(j); return; }
+        var m = x.status === 413 ? 'الملف أكبر من الحد المسموح' : (typeof j.detail === 'string' ? j.detail : 'تحقق من البيانات المدخلة (' + x.status + ')');
+        if (hasFile) upst('✗ فشل الرفع: ' + m, 'err'); rej(new Error(m)); };
+      x.onerror = x.ontimeout = function () { if (hasFile) upst('✗ فشل الرفع: ' + NETERR, 'err'); rej(new Error(NETERR)); };
+      x.timeout = 600000; x.send(json ? JSON.stringify(body) : body);
+    });
   }
   function tab(t) { show('pick', t === 'p'); show('fa', t === 'a'); show('fs', t === 's'); show('done', false); show('fi', t === 'i'); $('tA').classList.toggle('pri', t !== 's'); $('tS').classList.toggle('pri', t === 's'); }
   $('tA').onclick = function () { tab('p'); }; $('tS').onclick = function () { tab('s'); };

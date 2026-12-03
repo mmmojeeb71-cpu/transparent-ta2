@@ -7,6 +7,7 @@ import json
 import re
 import secrets
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -83,14 +84,17 @@ async def upload(kind: str, request: Request, file: UploadFile = File(...), u: U
     i = _inst(db, u)
     old = i.logo_key if kind == "logo" else i.banner_key
     key = f"brand-{kind}-{secrets.token_hex(12)}"
-    storage.save(key, data)
+    try:
+        await run_in_threadpool(storage.save, key, data)
+    except Exception as e:                                   # noqa: BLE001
+        raise HTTPException(502, "تعذّر حفظ الصورة في مزوّد التخزين: " + str(e)[:160])
     if kind == "logo":
         i.logo_key = key
     else:
         i.banner_key = key
     db.commit()
     if old:
-        storage.delete(old)
+        await run_in_threadpool(storage.delete, old)
     log(db, "inst_brand", "info", u, kind, "رفع " + ("الشعار" if kind == "logo" else "البنر"), request)
     return get_brand(i)
 

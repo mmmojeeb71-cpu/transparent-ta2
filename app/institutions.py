@@ -11,6 +11,7 @@ import re
 import secrets
 from datetime import timedelta
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field
@@ -268,7 +269,7 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
                         warnings="\n".join(warn)[:1500])
     db.add(a)
     db.flush()
-    _store(db, a.id, files)
+    await run_in_threadpool(_store, db, a.id, files)
     db.commit()
     enqueue(db, email, f"استلمنا طلب تسجيل مؤسستك — {ref}",
             mail_html("تم استلام طلبك", [("الرقم المرجعي", ref, True), ("رمز المتابعة", code, True), ("المؤسسة", a.name)],
@@ -327,7 +328,7 @@ async def add_docs(request: Request, db: Session = Depends(get_db), ref: str = F
     files = await _read_docs(db, docs, have)
     if not files:
         raise HTTPException(422, "اختر ملفاً")
-    _store(db, a.id, files)
+    await run_in_threadpool(_store, db, a.id, files)
     if a.status == "need_info":
         a.status = "review"
     a.updated_at = now()
@@ -403,7 +404,7 @@ async def revise(request: Request, db: Session = Depends(get_db), ref: str = For
             setattr(a, k, new[k][:200] if isinstance(new[k], str) else new[k])
     a.lat, a.lng = lat, lng
     if files:
-        _store(db, a.id, files)
+        await run_in_threadpool(_store, db, a.id, files)
         log_lines.append(f"  - أضاف {len(files)} وثيقة")
     if warn:
         a.warnings = "\n".join(warn)[:1500]

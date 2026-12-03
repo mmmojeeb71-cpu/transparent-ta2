@@ -9,6 +9,7 @@ import re
 import secrets
 from urllib.parse import quote
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field
@@ -166,8 +167,8 @@ async def apply(request: Request, db: Session = Depends(get_db), institution_id:
     db.flush()
     if pfile:
         pfile = [("صورة شخصية — " + pfile[0][0], pfile[0][1], pfile[0][2], pfile[0][3])]
-        _store(db, a.id, pfile, scope="student", doc_type="photo")
-    _store(db, a.id, files, scope="student")
+        await run_in_threadpool(_store, db, a.id, pfile, scope="student", doc_type="photo")
+    await run_in_threadpool(_store, db, a.id, files, scope="student")
     db.commit()
     if email:
         enqueue(db, email, f"استلمنا طلب التحاقك — {ref}",
@@ -209,7 +210,7 @@ async def add_docs(request: Request, db: Session = Depends(get_db), ref: str = F
     files = await _read_docs(db, [d for d in docs if d and d.filename], have)
     if not files:
         raise HTTPException(422, "اختر ملفاً")
-    _store(db, a.id, files, scope="student")
+    await run_in_threadpool(_store, db, a.id, files, scope="student")
     if a.status == "need_info":
         a.status = "review"
     a.updated_at = now()

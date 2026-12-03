@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 import secrets
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func
@@ -270,7 +271,10 @@ async def upload(rid: int, request: Request, file: UploadFile = File(...), voice
         raise HTTPException(422, "النوع غير مسموح. المسموح: صور (png/jpg/webp/gif)، PDF، Word/Excel/PowerPoint، txt/csv، وتسجيل صوتي")
     kind, ext, mime = k
     key = f"chat-{secrets.token_hex(16)}.{ext}"
-    storage.save(key, data)
+    try:
+        await run_in_threadpool(storage.save, key, data)
+    except Exception as e:                                   # noqa: BLE001
+        raise HTTPException(502, "تعذّر حفظ الملف في مزوّد التخزين: " + str(e)[:160])
     name = "تسجيل صوتي" if kind == "voice" else re.sub(r"[^\w.\- ]", "_", file.filename or ("ملف." + ext))[:120]
     m = ChatMessage(owner_id=u.owner_id, institution_id=u.institution_id, room_id=r.id, user_id=u.id, body=caption.strip()[:500], kind=kind,
                     att_key=key, att_name=name, att_mime=mime, att_size=len(data))

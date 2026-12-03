@@ -98,7 +98,7 @@ class Supabase:
 
     def save(self, name, data):
         self._ensure()
-        self._req("POST", "/object/" + self._p(name), data, {"Content-Type": "application/octet-stream", "x-upsert": "true"}, timeout=180)
+        self._req("POST", "/object/" + self._p(name), data, {"Content-Type": "application/octet-stream", "x-upsert": "true"}, timeout=60)
 
     def read(self, name):
         st, body = self._req("GET", "/object/authenticated/" + self._p(name), ok404=True, timeout=120)
@@ -138,8 +138,15 @@ class S3:
     def _client(self):
         if self._cl is None:
             import boto3                                  # noqa: PLC0415
+            from botocore.config import Config            # noqa: PLC0415
+            kw = {"connect_timeout": 6, "read_timeout": 40, "retries": {"max_attempts": 2}, "signature_version": "s3v4",
+                  "s3": {"addressing_style": "path" if self.c["endpoint"] else "auto"}}
+            try:                                          # botocore ≥1.36: رؤوس checksum ترفضها بعض خدمات S3 المتوافقة
+                cfg = Config(request_checksum_calculation="when_required", response_checksum_validation="when_required", **kw)
+            except TypeError:
+                cfg = Config(**kw)
             self._cl = boto3.client("s3", endpoint_url=self.c["endpoint"] or None, aws_access_key_id=self.c["key"],
-                                    aws_secret_access_key=self.c["secret"], region_name=self.c["region"])
+                                    aws_secret_access_key=self.c["secret"], region_name=self.c["region"], config=cfg)
         return self._cl
 
     def _k(self, name):

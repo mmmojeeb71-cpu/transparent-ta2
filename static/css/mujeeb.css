@@ -900,3 +900,9 @@ input[aria-invalid="true"] { border-color: var(--danger-tx, #b91c1c) !important;
   background: var(--canvas); border-block-end: 1px solid var(--line); backdrop-filter: saturate(1.2) blur(6px); }
 }
 /* COMPAT:END */
+
+/* حالة الرفع */
+.toast.upl { font-weight: 600; min-width: min(320px, 90vw); text-align: center; }
+.toast.upl.busy { border-color: var(--brand-hi); }
+.toast.upl.ok { border-color: #1a9a5b; color: #0f6b3e; }
+.toast.upl.err { border-color: #c0392b; color: #a52a1f; }
