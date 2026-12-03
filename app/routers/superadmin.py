@@ -84,20 +84,45 @@ def set_status(uid: int, b: StatusIn, request: Request, db: Session = Depends(ge
 
 @router.delete("/teachers/{uid}")
 def delete_teacher(uid: int, request: Request, db: Session = Depends(get_db), me=S):
+    """حذف حساب معيد/دكتور/عضو مؤسسة.
+    - مالك مستأجر (معيد/دكتور/مالك مؤسسة): تُحذف كل بيانات مستأجره (طلاب، محاضرات، مواد، هيكل المؤسسة...) ثم حسابه.
+    - عضو داخل مؤسسة (owner_id لمالك آخر): يُحذف حسابه وعضوياته وصلاحياته فقط، وتبقى بيانات المؤسسة."""
+    from sqlalchemy import inspect as sa_inspect
+    from ..database import Base, Institution, OrgGrant, OrgUnit, UserUnit
     u = db.get(User, uid)
     if not u or u.role != "teacher":
         raise HTTPException(404, "غير موجود أو لا يمكن حذفه (المعيد الأصل محمي)")
-    uname = u.username                                         # قبل الحذف: بعد commit يصير الكائن محذوفاً وقراءته تُسقط الطلب بخطأ 500 بعد أن تمّ الحذف
-    for m in db.query(Material).filter(Material.owner_id == uid, Material.kind == "file"):
-        try:
-            storage.delete(m.url)
-        except Exception:                                      # noqa: BLE001  فشل حذف ملف لا يمنع حذف الحساب
-            pass
-    for model in OWNED:
-        db.query(model).filter(model.owner_id == uid).delete(synchronize_session=False)
-    db.query(User).filter(User.owner_id == uid).delete(synchronize_session=False)      # الطلاب وحساب المعيد نفسه
+    uname = u.username                                         # قبل الحذف: بعده تفشل قراءة الكائن
+    member = u.owner_id not in (None, uid)
+    if member:
+        for model in (UserUnit, OrgGrant):
+            db.query(model).filter(model.user_id == uid).delete(synchronize_session=False)
+        for model in (Attempt, Attendance, Comment, Grant):
+            db.query(model).filter(model.user_id == uid).delete(synchronize_session=False)
+    else:
+        for m in db.query(Material).filter(Material.owner_id == uid, Material.kind == "file"):
+            try:
+                storage.delete(m.url)
+            except Exception:                                  # noqa: BLE001  فشل حذف ملف لا يمنع حذف الحساب
+                pass
+        for mp in Base.registry.mappers:                       # كل جداول المستأجر (تشمل الدردشة والمؤسسة وغيرها) لا قائمة ناقصة
+            cls = mp.class_
+            if cls is User or "owner_id" not in sa_inspect(cls).columns:
+                continue
+            db.query(cls).filter(cls.owner_id == uid).delete(synchronize_session=False)
+        inst_ids = [i.id for i in db.query(Institution).filter(Institution.admin_user_id == uid)]
+        for iid in inst_ids:
+            for model in (OrgUnit, UserUnit, OrgGrant):
+                db.query(model).filter(model.institution_id == iid).delete(synchronize_session=False)
+            db.query(User).filter(User.institution_id == iid, User.id != uid).delete(synchronize_session=False)
+            db.query(Institution).filter(Institution.id == iid).delete(synchronize_session=False)
+        db.query(User).filter(User.owner_id == uid, User.id != uid).delete(synchronize_session=False)   # طلابه
+    db.query(User).filter(User.id == uid).delete(synchronize_session=False)                              # الحساب نفسه صراحةً
     db.commit()
-    log(db, "teacher_delete", "high", me, target=uname, detail="حُذفت كل بياناته", request=request, owner=None)
+    db.expire_all()
+    if db.get(User, uid) is not None:                          # لا نقول «حُذف» إلا إن حُذف فعلاً
+        raise HTTPException(500, "تعذّر حذف الحساب؛ لم يُحذف شيء. راجع سجل الأحداث")
+    log(db, "teacher_delete", "high", me, target=uname, detail="حُذف حساب عضو مؤسسة" if member else "حُذفت كل بياناته", request=request, owner=None)
     return {"ok": True}
 
 

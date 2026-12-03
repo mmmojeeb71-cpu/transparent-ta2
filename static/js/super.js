@@ -145,10 +145,10 @@ ACT.bcnew = () => {
 async function bk() {
   const [b, sy, po] = await Promise.all([api('/api/super/backups'), api('/api/super/system'), api('/api/super/backups/policy')]);
   const KIND = { daily: 'يومية', weekly: 'أسبوعية', monthly: 'شهرية', manual: 'يدوية', safety: 'أمان قبل استعادة' };
-  const mb = n => (n / 1048576).toFixed(n > 1048576 * 10 ? 0 : 1) + ' MB';
+  const mb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(n > 1048576 * 10 ? 0 : 1) + ' MB';
   const c = b.conf;
   const rows = b.items.map(r => [esc(r.at.replace('T', ' ').slice(0, 16)), KIND[r.kind] || r.kind, r.ok ? (r.verified ? 'ناجحة ✓ ومُختبرة' : 'ناجحة (غير مُختبرة)') : 'فشلت/محذوفة', mb(r.size), String(r.rows),
-    esc(r.dests.map(d => (d.ok ? '✓ ' : '✗ ') + d.name).join(' · ') || r.detail),
+    r.dests.map(d => d.ok ? '✓ ' + esc(d.name) : '<span class="bad">✗ ' + esc(d.name) + '</span><br><small class="muted ltr">' + esc(d.error || '') + '</small>').join('<br>') || esc(r.detail),
     r.ok && r.name ? `<button class="btn sm" data-a="bkdl" data-n="${esc(r.name)}">تنزيل</button> <button class="btn sm danger" data-a="bkrs" data-n="${esc(r.name)}">استعادة كاملة</button>` : '']);
   const pol = (k, p) => `<div class="row">${ckb(`pc_${k}`, 'إنشاء', p.create)}${ckb(`pr_${k}`, 'استعادة', p.restore)}${ckb(`pa_${k}`, 'جدولة تلقائية', p.auto)}${ckb(`pf_${k}`, 'تضمين الملفات', p.files)}</div>
     <div class="row"><div class="grow">${fld(`pk_${k}`, 'عدد النسخ اليدوية المحفوظة', p.keep, 'type="number" min="1" max="30"')}</div><div class="grow">${fld(`pm_${k}`, 'أقصى حجم ملفات (MB)', p.max_mb, 'type="number" min="5" max="2000"')}</div></div>`;

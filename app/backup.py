@@ -181,8 +181,14 @@ def _s3_dests() -> list[dict]:
 
 def _s3(d):
     import boto3                                                     # noqa: PLC0415
+    from botocore.config import Config                               # noqa: PLC0415
+    kw = {"s3": {"addressing_style": "path" if d.get("endpoint") else "auto"}, "signature_version": "s3v4", "retries": {"max_attempts": 3}}
+    try:                                                             # botocore ≥1.36 يرسل رؤوس checksum ترفضها خدمات S3 المتوافقة (Supabase/R2)
+        cfg = Config(request_checksum_calculation="when_required", response_checksum_validation="when_required", **kw)
+    except TypeError:
+        cfg = Config(**kw)
     return boto3.client("s3", endpoint_url=d.get("endpoint") or None, aws_access_key_id=d.get("key"),
-                        aws_secret_access_key=d.get("secret"), region_name=d.get("region") or "auto")
+                        aws_secret_access_key=d.get("secret"), region_name=d.get("region") or "auto", config=cfg)
 
 
 def destinations() -> list[dict]:
