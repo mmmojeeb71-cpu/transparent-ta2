@@ -31,21 +31,58 @@
     if (!$('glat').value) { err('حدّد موقع المؤسسة على الخريطة أولاً'); $('gmap').scrollIntoView({ block: 'center' }); return; }
     fd.append('lat', $('glat').value); fd.append('lng', $('glng').value);
     fd.append('agree', $('ag').checked ? '1' : '');
+    fd.append('ack', ACK ? '1' : '');
     Array.prototype.forEach.call($('docs').files, function (f) { fd.append('docs', f); });
     $('go').disabled = true;
-    post('/api/inst/apply', fd).then(function (j) { show('fa', false); $('oref').textContent = j.ref; $('ocode').textContent = j.code; show('done', true); })
-      .catch(function (x) { err(x.message); }).then(function () { $('go').disabled = false; });
+    post('/api/inst/apply', fd).then(function (j) {
+      if (j.ok === false && j.warnings) { warns('warnbox', 'warnl', j.warnings); return; }
+      show('warnbox', false); show('fa', false); $('oref').textContent = j.ref; $('ocode').textContent = j.code; show('done', true);
+    }).catch(function (x) { err(x.message); }).then(function () { $('go').disabled = false; });
   };
+  var ACK = false;
+  function warns(box, list, arr) {
+    var ul = $(list); ul.textContent = ''; arr.forEach(function (w) { var li = document.createElement('li'); li.textContent = w; ul.appendChild(li); });
+    show(box, true); $(box).scrollIntoView({ block: 'center' });
+  }
+  $('warnok').onclick = function () { ACK = true; $('fa').requestSubmit(); };
+  Array.prototype.forEach.call($('fa').querySelectorAll('input,select'), function (el) { el.addEventListener('input', function () { ACK = false; show('warnbox', false); }); });
 
   if (window.GeoMap) GeoMap.picker({ map: $('gmap'), lat: $('glat'), lng: $('glng'), out: $('gout'), q: $('gq'), search: $('gsearch'), me: $('gme'), res: $('gres') });
-  var cur = null;
+  var cur = null, NEED = [], ACK2 = false, RC = null;
   $('fs').onsubmit = function (e) {
     e.preventDefault();
     post('/api/inst/status', { ref: $('sr').value, code: $('sc').value }, true).then(function (j) {
       cur = j; show('sres', true); $('sl').textContent = j.name + ' — ' + j.label; $('sn').textContent = j.notes || '';
-      $('sm').textContent = j.type + ' · قُدِّم ' + j.created + ' · آخر تحديث ' + j.updated + ' · الوثائق: ' + j.docs; show('sadd', j.can_add_docs);
+      $('sm').textContent = j.type + ' · قُدِّم ' + j.created + ' · آخر تحديث ' + j.updated + ' · الوثائق: ' + j.docs; show('sadd', j.can_add_docs); NEED = j.need || []; ACK2 = false; show('swarn', false); buildRev(j);
     }).catch(function (x) { show('sres', false); err(x.message); });
   };
+  function buildRev(j) {
+    var box = $('srevf'); box.textContent = ''; show('srev', NEED.length > 0);
+    if (!NEED.length) return;
+    $('srevn').textContent = j.need_all ? 'عدّل ما تراه ناقصاً أو خاطئاً (يمكنك أيضاً رفع وثائق إضافية أدناه).' : 'عدّل الحقول التالية فقط، أو أضف عليها (يمكنك أيضاً رفع وثائق إضافية أدناه).';
+    NEED.forEach(function (f) {
+      var l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'rv_' + f.key; box.appendChild(l);
+      var el;
+      if (f.key === 'country' && M) { el = document.createElement('select'); M.countries.forEach(function (c) { opt(el, c, c); }); }
+      else if (f.key === 'location') { el = document.createElement('input'); el.placeholder = 'خط العرض,خط الطول (مثال: 15.3694,44.1910)'; el.dir = 'ltr'; }
+      else { el = document.createElement('input'); el.type = f.key.indexOf('expected') === 0 ? 'number' : 'text'; if (f.key === 'email' || f.key === 'website' || f.key === 'phone') el.dir = 'ltr'; }
+      el.id = 'rv_' + f.key; el.dataset.k = f.key; el.dataset.orig = f.value == null ? '' : String(f.value); el.value = el.dataset.orig; box.appendChild(el);
+      el.addEventListener('input', function () { ACK2 = false; show('swarn', false); });
+    });
+  }
+  function sendRev() {
+    var fd = new FormData(), ch = {};
+    fd.append('ref', $('sr').value); fd.append('code', $('sc').value);
+    Array.prototype.forEach.call($('srevf').querySelectorAll('[data-k]'), function (el) { if (el.value !== el.dataset.orig) ch[el.dataset.k] = el.value; });
+    fd.append('changes', JSON.stringify(ch)); fd.append('ack', ACK2 ? '1' : '');
+    Array.prototype.forEach.call($('sf').files, function (f) { fd.append('docs', f); });
+    $('srevgo').disabled = true;
+    post('/api/inst/revise', fd).then(function (j) {
+      if (j.ok === false && j.warnings) { warns('swarn', 'swarnl', j.warnings); return; }
+      ok('أُرسلت تعديلاتك وأُعيد الطلب إلى المراجعة (لا يُقبل مباشرة)'); $('fs').requestSubmit();
+    }).catch(function (x) { err(x.message); }).then(function () { $('srevgo').disabled = false; });
+  }
+  $('srevgo').onclick = sendRev; $('swarnok').onclick = function () { ACK2 = true; sendRev(); };
   $('sgo').onclick = function () {
     var fd = new FormData(); fd.append('ref', $('sr').value); fd.append('code', $('sc').value);
     Array.prototype.forEach.call($('sf').files, function (f) { fd.append('docs', f); });

@@ -3,16 +3,17 @@
 (الواجهة تحوّل الروابط http/https إلى أزرار تُفتح داخل المنصة أو خارجها)."""
 from __future__ import annotations
 
+import re
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import cache
-from .core import get_db, lt, rate
+from . import cache, storage
+from .core import get_db, log, lt, rate
 from .database import ChatMessage, ChatRead, ChatRoom, OrgUnit, User, UserUnit, now
 from .org import RANK, ROLE_AR, _in_scope, org_user
 
@@ -57,8 +58,9 @@ def _room(db, u: User, rid: int) -> ChatRoom:
 
 
 def _manager(u: User):
-    if RANK[u.inst_role] < RANK["dept_head"]:
-        raise HTTPException(403, "إدارة الغرف للمدير ومديري الأقسام")
+    """إنشاء الغرف وتعديل إعداداتها وأرشفتها: لإدارة المؤسسة (المالك/المدير) فقط."""
+    if u.inst_role not in ("owner", "admin"):
+        raise HTTPException(403, "إدارة الغرف وإعداداتها لإدارة المؤسسة فقط")
 
 
 @router.get("/rooms")
@@ -75,8 +77,8 @@ def rooms(u: User = Depends(org_user), db: Session = Depends(get_db)):
             un = db.query(func.count(ChatMessage.id)).filter(ChatMessage.room_id == r.id, ChatMessage.id > reads.get(r.id, 0),
                                                               ChatMessage.user_id != u.id, ChatMessage.deleted == 0).scalar() or 0
         out.append({"id": r.id, "name": r.name, "kind": r.kind, "unread": min(un, 99), "last": last,
-                    "roles": [ROLE_AR.get(x, x) for x in r.roles.split(",")], "unit_id": r.unit_id})
-    return {"rows": out, "can_manage": RANK[u.inst_role] >= RANK["dept_head"]}
+                    "roles": [ROLE_AR.get(x, x) for x in r.roles.split(",")], "role_keys": r.roles.split(","), "unit_id": r.unit_id})
+    return {"rows": out, "can_manage": u.inst_role in ("owner", "admin")}
 
 
 class RoomIn(BaseModel):
@@ -103,14 +105,31 @@ def room_create(b: RoomIn, u: User = Depends(org_user), db: Session = Depends(ge
     return {"id": r.id}
 
 
+@router.put("/rooms/{rid}")
+def room_update(rid: int, b: RoomIn, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """تعديل إعدادات الغرفة (الاسم، الأدوار، الوحدة): لإدارة المؤسسة فقط. الغرف الأساسية: الاسم فقط."""
+    _manager(u)
+    r = _room(db, u, rid)
+    r.name = b.name.strip()
+    if r.kind == "custom":
+        roles = list(dict.fromkeys(["owner", "admin"] + [x for x in b.roles if x in RANK]))
+        if b.unit_id:
+            un = db.get(OrgUnit, b.unit_id)
+            if not un or un.institution_id != u.institution_id:
+                raise HTTPException(404, "الوحدة غير موجودة")
+        r.roles, r.unit_id = ",".join(roles), b.unit_id or None
+    db.commit()
+    log(db, "org_unit", "info", u, target=r.name, detail="تعديل إعدادات غرفة دردشة", request=request, owner=u.owner_id)
+    db.commit()
+    return {"ok": True}
+
+
 @router.delete("/rooms/{rid}")
 def room_archive(rid: int, u: User = Depends(org_user), db: Session = Depends(get_db)):
     _manager(u)
     r = _room(db, u, rid)
     if r.kind != "custom":
         raise HTTPException(400, "الغرف الأساسية لا تُحذف")
-    if r.created_by != u.id and u.inst_role not in ("owner", "admin"):
-        raise HTTPException(403, "لا تملك حذف هذه الغرفة")
     r.archived = 1
     db.commit()
     return {"ok": True}
@@ -119,7 +138,8 @@ def room_archive(rid: int, u: User = Depends(org_user), db: Session = Depends(ge
 def _msg(m: ChatMessage, names: dict, uid: int, mgr: bool):
     n = names.get(m.user_id, ("محذوف", ""))
     return {"id": m.id, "user_id": m.user_id, "name": n[0], "role": n[1], "body": "" if m.deleted else m.body, "deleted": bool(m.deleted),
-            "at": lt(m.created_at), "mine": m.user_id == uid, "can_del": (not m.deleted) and (m.user_id == uid or mgr)}
+            "at": lt(m.created_at), "mine": m.user_id == uid, "can_del": (not m.deleted) and (m.user_id == uid or mgr),
+            "kind": "text" if m.deleted else (m.kind or "text"), "att": None if (m.deleted or not m.att_key) else {"name": m.att_name, "mime": m.att_mime, "size": m.att_size}}
 
 
 @router.get("/rooms/{rid}/messages")
@@ -179,6 +199,93 @@ def delete(mid: int, u: User = Depends(org_user), db: Session = Depends(get_db))
     _room(db, u, m.room_id)
     if m.user_id != u.id and u.inst_role not in ("owner", "admin"):
         raise HTTPException(403, "لا تملك الحذف")
-    m.deleted, m.body = 1, ""
+    key = m.att_key
+    m.deleted, m.body, m.att_key = 1, "", ""
     db.commit()
+    if key:
+        try:
+            storage.delete(key)
+        except Exception:                                   # noqa: BLE001
+            pass
     return {"ok": True}
+
+
+# ═════════ ملفات وصور وتسجيلات صوتية داخل الغرفة
+IMG = {"png": ("image/png", 8), "jpg": ("image/jpeg", 8), "webp": ("image/webp", 8), "gif": ("image/gif", 8)}
+VOICE_MAX_MB, FILE_MAX_MB = 5, 10
+OFFICE = {"docx", "xlsx", "pptx"}
+TEXTX = {"txt", "csv"}
+
+
+def sniff(data: bytes, filename: str, as_voice: bool) -> tuple[str, str, str] | None:
+    """يحدد (النوع image|file|voice، الامتداد، MIME) من البصمة الثنائية لا من الامتداد وحده. None = غير مسموح."""
+    ext = re.sub(r"[^a-z0-9]", "", filename.rsplit(".", 1)[-1].lower()) if "." in filename else ""
+    h = data[:16]
+    if as_voice:
+        if h[:4] == b"\x1aE\xdf\xa3":
+            return "voice", "webm", "audio/webm"
+        if h[:4] == b"OggS":
+            return "voice", "ogg", "audio/ogg"
+        if h[4:8] == b"ftyp":
+            return "voice", "m4a", "audio/mp4"
+        if h[:3] == b"ID3" or h[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+            return "voice", "mp3", "audio/mpeg"
+        if h[:4] == b"RIFF" and h[8:12] == b"WAVE":
+            return "voice", "wav", "audio/wav"
+        return None
+    if h[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image", "png", "image/png"
+    if h[:3] == b"\xff\xd8\xff":
+        return "image", "jpg", "image/jpeg"
+    if h[:4] == b"RIFF" and h[8:12] == b"WEBP":
+        return "image", "webp", "image/webp"
+    if h[:6] in (b"GIF87a", b"GIF89a"):
+        return "image", "gif", "image/gif"
+    if h[:5] == b"%PDF-":
+        return "file", "pdf", "application/pdf"
+    if h[:4] == b"PK\x03\x04" and ext in OFFICE:
+        return "file", ext, "application/vnd.openxmlformats-officedocument"
+    if ext in TEXTX and b"\x00" not in data[:4096]:
+        try:
+            data[:4096].decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+        return "file", ext, "text/plain" if ext == "txt" else "text/csv"
+    return None
+
+
+@router.post("/rooms/{rid}/upload")
+async def upload(rid: int, request: Request, file: UploadFile = File(...), voice: str = Form(""), caption: str = Form(""),
+                 u: User = Depends(org_user), db: Session = Depends(get_db)):
+    r = _room(db, u, rid)
+    rate(f"chatup:{u.id}", 10, 60, "رفع ملفات كثيرة بسرعة، انتظر قليلاً")
+    cap = (VOICE_MAX_MB if voice == "1" else FILE_MAX_MB) * 1048576
+    data = await file.read(cap + 1)
+    if not data:
+        raise HTTPException(422, "الملف فارغ")
+    if len(data) > cap:
+        raise HTTPException(413, f"الحد الأقصى {cap // 1048576}MB")
+    k = sniff(data, file.filename or "", voice == "1")
+    if not k:
+        raise HTTPException(422, "النوع غير مسموح. المسموح: صور (png/jpg/webp/gif)، PDF، Word/Excel/PowerPoint، txt/csv، وتسجيل صوتي")
+    kind, ext, mime = k
+    key = f"chat-{secrets.token_hex(16)}.{ext}"
+    storage.save(key, data)
+    name = "تسجيل صوتي" if kind == "voice" else re.sub(r"[^\w.\- ]", "_", file.filename or ("ملف." + ext))[:120]
+    m = ChatMessage(owner_id=u.owner_id, institution_id=u.institution_id, room_id=r.id, user_id=u.id, body=caption.strip()[:500], kind=kind,
+                    att_key=key, att_name=name, att_mime=mime, att_size=len(data))
+    db.add(m)
+    db.commit()
+    cache.put(f"chatlast:{r.id}", m.id, 3600)
+    return {"id": m.id}
+
+
+@router.get("/messages/{mid}/file")
+def message_file(mid: int, dl: int = 0, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """يُقدَّم المرفق لمن يحق له دخول الغرفة فقط (نفس فحص الدور/الوحدة/المستأجر)."""
+    m = db.get(ChatMessage, mid)
+    if not m or m.deleted or not m.att_key:
+        raise HTTPException(404, "غير موجود")
+    _room(db, u, m.room_id)
+    inline = m.kind in ("image", "voice") and not dl
+    return storage.response(m.att_key, m.att_name, m.att_mime or "application/octet-stream", inline=inline)

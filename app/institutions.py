@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import re
 import secrets
 from datetime import timedelta
@@ -95,6 +96,122 @@ def _base(request: Request) -> str:
     return public_base(request)
 
 
+
+# ═════════════ الفحص المسبق (قبل الإرسال): ما سترفضه المنصة يُرفض هنا، وما يُشتبه فيه يُحذَّر منه ويُكمل المتقدم
+DISPOSABLE = {"mailinator.com", "10minutemail.com", "guerrillamail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com",
+              "getnada.com", "sharklasers.com", "throwawaymail.com", "maildrop.cc", "dispostable.com", "fakeinbox.com", "mintemail.com"}
+FREE_MAIL = {"gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com", "aol.com", "proton.me", "protonmail.com",
+             "mail.com", "gmx.com", "yandex.com", "ymail.com", "msn.com"}
+JUNK = {"test", "testing", "تجربة", "تجريبي", "asdf", "qwerty", "xxx", "abc", "aaa", "123"}
+COUNTRY_BOX = {"اليمن": (12.0, 19.6, 41.5, 54.8)}             # (lat min, lat max, lng min, lng max) تقريبي
+EDITABLE = {  # حقل الطلب → (العنوان، اسم الخاصية)
+    "name": "الاسم الرسمي", "display_name": "اسم العرض", "country": "الدولة", "city": "المدينة", "address": "العنوان", "website": "الموقع الإلكتروني",
+    "contact_name": "اسم المسؤول", "contact_title": "صفة المسؤول", "email": "البريد الرسمي", "phone": "الهاتف",
+    "expected_students": "عدد الطلاب المتوقع", "expected_staff": "عدد الموظفين المتوقع", "location": "موقع المؤسسة على الخريطة"}
+
+
+def _norm(v: str) -> str:
+    return re.sub(r"[\s\-_.،,]+", " ", (v or "").strip().lower())
+
+
+def _junky(v: str) -> bool:
+    t = re.sub(r"[\W_\d]+", "", v or "", flags=re.U)
+    return len(t) < 3 or len(set(t)) <= 2 or _norm(v) in JUNK
+
+
+def check_rules(d: dict) -> tuple[list[str], list[str]]:
+    """فحص نقي بلا قاعدة بيانات. d: الحقول (قد تكون جزئية: يُفحص الموجود فقط). يرجع (أخطاء تمنع الإرسال، تحذيرات)."""
+    err: list[str] = []
+    warn: list[str] = []
+    if "name" in d and _junky(d["name"]):
+        err.append("الاسم الرسمي للمؤسسة غير مقبول: اكتب الاسم الحقيقي كما في وثائق الترخيص")
+    if "contact_name" in d and _junky(d["contact_name"]):
+        err.append("اسم المسؤول غير مقبول: اكتب اسمه الحقيقي")
+    if d.get("name") and d.get("contact_name") and _norm(d["name"]) == _norm(d["contact_name"]):
+        warn.append("اسم المسؤول مطابق لاسم المؤسسة؛ تأكد أنك كتبت اسم الشخص المسؤول")
+    em = (d.get("email") or "").strip().lower()
+    if "email" in d:
+        if not MAIL_RE.match(em):
+            err.append("البريد الإلكتروني غير صالح")
+        else:
+            dom = em.rsplit("@", 1)[1]
+            if dom in DISPOSABLE:
+                err.append("لا تُقبل عناوين البريد المؤقتة/المؤقّتة الاستخدام؛ استخدم بريد المؤسسة أو بريد المسؤول الدائم")
+            elif dom in FREE_MAIL:
+                warn.append("البريد من مزوّد مجاني (" + dom + ")؛ يفضَّل بريد رسمي باسم المؤسسة. يمكنك المتابعة إن كان هذا بريد المسؤول الفعلي")
+            if re.match(r"^(test|asdf|aaa+|xxx+|no-?reply|noreply|admin\d*)@", em):
+                err.append("البريد يبدو تجريبياً أو غير مخصص لشخص؛ اكتب بريد المسؤول الفعلي")
+    ph = (d.get("phone") or "").strip()
+    if "phone" in d and ph:
+        digits = re.sub(r"\D", "", ph)
+        if not 6 <= len(digits) <= 15 or len(set(digits)) <= 2:
+            err.append("رقم الهاتف غير صالح (6–15 رقماً)")
+    elif "phone" in d:
+        warn.append("لم تُدخل رقم هاتف؛ يسرّع وجوده التواصل معك عند الحاجة")
+    web = (d.get("website") or "").strip()
+    if web:
+        m = re.match(r"^(https?://)?([a-z0-9؀-ۿ.-]+\.[a-z؀-ۿ]{2,})(/\S*)?$", web.lower())
+        if not m:
+            err.append("الموقع الإلكتروني غير صالح (مثال: https://school.edu.ye)")
+    elif "website" in d:
+        warn.append("لم تُدخل موقعاً إلكترونياً؛ ليس إلزامياً لكنه يساعد في التحقق")
+    es, ef = int(d.get("expected_students") or 0), int(d.get("expected_staff") or 0)
+    if es > 5_000_000 or ef > 500_000:
+        err.append("الأعداد المتوقعة غير واقعية؛ صحّحها")
+    elif es and ef and ef > es:
+        warn.append("عدد الموظفين أكبر من عدد الطلاب؛ تأكد من الأرقام")
+    box = COUNTRY_BOX.get(d.get("country") or "")
+    if box and d.get("lat") is not None and d.get("lng") is not None and not (box[0] <= float(d["lat"]) <= box[1] and box[2] <= float(d["lng"]) <= box[3]):
+        warn.append("الموقع المحدد على الخريطة يقع خارج حدود " + d["country"] + "؛ تأكد من العلامة")
+    return err, warn
+
+
+def check_db(db, d: dict, exclude_ref: str = "") -> tuple[list[str], list[str]]:
+    """فحوص تحتاج القاعدة: بريد مدير مؤسسة أخرى/سابق، مؤسسة بالاسم نفسه، رفض سابق..."""
+    err: list[str] = []
+    warn: list[str] = []
+    em = (d.get("email") or "").strip().lower()
+    if em:
+        own = db.query(User).filter(User.email == em, User.institution_id != None, User.inst_role == "owner").first()          # noqa: E711
+        if own:
+            inst = db.get(Institution, own.institution_id)
+            err.append("هذا البريد مسجّل كمدير لمؤسسة أخرى" + (f" («{inst.name}»)" if inst else "")
+                       + " ولا تقبل المنصة تكراره (حتى لو كان رئيساً سابقاً). استخدم بريد المسؤول الحالي أو اطلب من إدارة المنصة نقل الإدارة")
+        elif db.query(User.id).filter(User.email == em).first():
+            warn.append("يوجد حساب سابق على المنصة بهذا البريد؛ سيُراجع الطلب مع بيانات الحساب")
+        q = db.query(InstApplication).filter(InstApplication.email == em, InstApplication.status == "rejected")
+        if exclude_ref:
+            q = q.filter(InstApplication.ref != exclude_ref)
+        if q.first():
+            warn.append("سبق رفض طلب من هذا البريد؛ تأكد من معالجة سبب الرفض السابق قبل المتابعة")
+    nm = _norm(d.get("name", ""))
+    if nm:
+        same = db.query(Institution).filter(Institution.type == d.get("type", Institution.type)).all() if d.get("type") else db.query(Institution).all()
+        for i in same:
+            if _norm(i.name) == nm and i.country == d.get("country", i.country):
+                if not d.get("city") or _norm(i.city) == _norm(d.get("city", "")):
+                    err.append("توجد مؤسسة مسجلة بهذا الاسم في المنصة. إن كنت تتبعها فاطلب الانضمام من إدارتها")
+                else:
+                    warn.append("توجد مؤسسة بالاسم نفسه في مدينة أخرى؛ ستتأكد الإدارة من أنهما مختلفتان")
+                break
+        q = db.query(InstApplication).filter(InstApplication.status.in_(("review", "need_info")))
+        if exclude_ref:
+            q = q.filter(InstApplication.ref != exclude_ref)
+        if any(_norm(o.name) == nm and o.email != em for o in q.limit(200)):
+            warn.append("يوجد طلب قيد المراجعة بالاسم نفسه من بريد آخر")
+    return err, warn
+
+
+def full_check(db, d: dict, exclude_ref: str = "") -> tuple[list[str], list[str]]:
+    e1, w1 = check_rules(d)
+    e2, w2 = check_db(db, d, exclude_ref)
+    return e1 + e2, w1 + w2
+
+
+def _refuse(err: list[str]):
+    raise HTTPException(422, "لن تقبل المنصة الطلب للأسباب التالية:\n• " + "\n• ".join(err))
+
+
 # ═════════════ عام (بلا تسجيل دخول)
 @router.get("/api/inst/meta")
 def meta(db: Session = Depends(get_db)):
@@ -108,7 +225,7 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
                 contact_name: str = Form(...), contact_title: str = Form(""), email: str = Form(...), phone: str = Form(""),
                 expected_students: int = Form(0), expected_staff: int = Form(0), plan_wanted: str = Form(""),
                 lat: float = Form(...), lng: float = Form(...),
-                hp: str = Form(""), agree: str = Form(""), docs: list[UploadFile] = File(default=[])):
+                hp: str = Form(""), agree: str = Form(""), ack: str = Form(""), docs: list[UploadFile] = File(default=[])):
     if C.MODE != "cloud" or pol(db, "inst_reg_open") == "0":
         raise HTTPException(403, "تسجيل المؤسسات مغلق حالياً")
     ip, _ = client(request)
@@ -130,6 +247,13 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
         raise HTTPException(422, "حدّد موقع المؤسسة على الخريطة")
     if not [d for d in docs if d and d.filename]:
         raise HTTPException(422, "أرفق وثيقة إثبات واحدة على الأقل")
+    fields = dict(type=type, name=name, country=country, city=city, website=website, contact_name=contact_name, email=email, phone=phone,
+                  expected_students=expected_students, expected_staff=expected_staff, lat=lat, lng=lng)
+    err, warn = full_check(db, fields)
+    if err:
+        _refuse(err)
+    if warn and ack != "1":
+        return {"ok": False, "warnings": warn}            # لا يُنشأ شيء: يعرضها الواجهة ويعيد المتقدم الإرسال مع ack=1
     rate(f"instmail:{email}", 3, 86400, "طلبات كثيرة لهذا البريد")
     for old in db.query(InstApplication).filter(InstApplication.email == email, InstApplication.status.in_(("review", "need_info"))).all():
         old.status, old.updated_at = "cancelled", now()           # طلب جديد يحل محل القديم بدل منع المتقدم
@@ -140,7 +264,8 @@ async def apply(request: Request, db: Session = Depends(get_db), type: str = For
                         country=country, city=city.strip()[:80], address=address.strip()[:250], website=website.strip()[:200],
                         contact_name=contact_name.strip()[:120], contact_title=contact_title.strip()[:80], email=email, phone=phone.strip()[:40],
                         expected_students=max(0, min(expected_students, 10_000_000)), expected_staff=max(0, min(expected_staff, 1_000_000)),
-                        plan_wanted=plan_wanted.strip()[:40], ip=ip, lat=round(lat, 6), lng=round(lng, 6))
+                        plan_wanted=plan_wanted.strip()[:40], ip=ip, lat=round(lat, 6), lng=round(lng, 6),
+                        warnings="\n".join(warn)[:1500])
     db.add(a)
     db.flush()
     _store(db, a.id, files)
@@ -177,7 +302,18 @@ def status(b: StatusIn, request: Request, db: Session = Depends(get_db)):
     docs = db.query(AppDocument).filter_by(scope="inst", app_id=a.id).count()
     return {"ref": a.ref, "status": a.status, "label": STATUS_AR.get(a.status, a.status), "notes": a.review_notes if a.status in ("rejected", "need_info") else "",
             "name": a.name, "type": TYPES.get(a.type, a.type), "created": lt(a.created_at), "updated": lt(a.updated_at), "docs": docs,
-            "can_add_docs": a.status in ("review", "need_info")}
+            "can_add_docs": a.status in ("review", "need_info"), **_need_view(a)}
+
+
+def _need_view(a: InstApplication) -> dict:
+    """ما يستطيع المتقدم تعديله: الحقول التي طلبتها الإدارة فقط (أو كلها إن لم تحدد)، مع قيمها الحالية. يُعرض فقط عند طلب الاستكمال."""
+    if a.status != "need_info":
+        return {"need": []}
+    want = [k for k in (a.need_fields or "").split(",") if k in EDITABLE] or list(EDITABLE)
+    cur = {"name": a.name, "display_name": a.display_name, "country": a.country, "city": a.city, "address": a.address, "website": a.website,
+           "contact_name": a.contact_name, "contact_title": a.contact_title, "email": a.email, "phone": a.phone,
+           "expected_students": a.expected_students, "expected_staff": a.expected_staff, "location": f"{a.lat},{a.lng}" if a.lat is not None else ""}
+    return {"need": [{"key": k, "label": EDITABLE[k], "value": cur[k]} for k in want], "need_all": not (a.need_fields or "").strip()}
 
 
 @router.post("/api/inst/docs")
@@ -195,6 +331,88 @@ async def add_docs(request: Request, db: Session = Depends(get_db), ref: str = F
     if a.status == "need_info":
         a.status = "review"
     a.updated_at = now()
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/api/inst/revise")
+async def revise(request: Request, db: Session = Depends(get_db), ref: str = Form(...), code: str = Form(...), changes: str = Form("{}"),
+                 ack: str = Form(""), docs: list[UploadFile] = File(default=[])):
+    """تعديل/إضافة ما طلبته الإدارة فقط. لا يُقبل الطلب مباشرة أبداً: بعد التعديل يعود إلى «قيد المراجعة» ويراجعه المخوَّل من جديد."""
+    ip, _ = client(request)
+    rate(f"instrev:{ip}", 12, 3600, "محاولات كثيرة")
+    a = _owned(db, ref, code)
+    if a.status not in ("review", "need_info"):
+        raise HTTPException(400, "لا يمكن تعديل هذا الطلب")
+    try:
+        ch = json.loads(changes or "{}")
+        ch = ch if isinstance(ch, dict) else {}
+    except ValueError:
+        ch = {}
+    allowed = {k for k in (a.need_fields or "").split(",") if k in EDITABLE} or set(EDITABLE)
+    if a.status != "need_info":
+        allowed = set()                                    # قيد المراجعة: إضافة وثائق فقط
+    bad = [k for k in ch if k not in allowed]
+    if bad:
+        raise HTTPException(403, "لم تطلب الإدارة تعديل: " + "، ".join(EDITABLE.get(k, k) for k in bad))
+    cur = {"name": a.name, "display_name": a.display_name, "country": a.country, "city": a.city, "address": a.address, "website": a.website,
+           "contact_name": a.contact_name, "contact_title": a.contact_title, "email": a.email, "phone": a.phone,
+           "expected_students": a.expected_students, "expected_staff": a.expected_staff}
+    new = dict(cur)
+    for k, v in ch.items():
+        if k == "location":
+            continue
+        if k in ("expected_students", "expected_staff"):
+            try:
+                new[k] = max(0, int(v or 0))
+            except (TypeError, ValueError):
+                raise HTTPException(422, "قيمة عددية غير صالحة: " + EDITABLE[k])
+        else:
+            new[k] = str(v or "").strip()
+    lat, lng = a.lat, a.lng
+    if "location" in ch:
+        try:
+            la, ln = (float(x) for x in str(ch["location"]).split(","))
+        except ValueError:
+            raise HTTPException(422, "حدّد موقع المؤسسة على الخريطة")
+        if not (-90 <= la <= 90 and -180 <= ln <= 180) or (abs(la) < 0.001 and abs(ln) < 0.001):
+            raise HTTPException(422, "حدّد موقع المؤسسة على الخريطة")
+        lat, lng = round(la, 6), round(ln, 6)
+    if "country" in ch and new["country"] not in COUNTRIES:
+        raise HTTPException(422, "اختر الدولة")
+    new["email"] = new["email"].lower()
+    if "name" in ch and len(new["name"]) < 3 or "contact_name" in ch and len(new["contact_name"]) < 3:
+        raise HTTPException(422, "الاسم قصير جداً")
+    files = await _read_docs(db, docs, db.query(AppDocument).filter_by(scope="inst", app_id=a.id).count())
+    if not ch and not files:
+        raise HTTPException(422, "لم تُغيّر شيئاً ولم ترفع ملفاً")
+    chk = {k: new[k] for k in new if k in ch}              # نفحص الحقول المعدَّلة فقط
+    chk.update(type=a.type, lat=lat, lng=lng)
+    chk.setdefault("country", a.country)
+    err, warn = full_check(db, chk, exclude_ref=a.ref)
+    if err:
+        _refuse(err)
+    if warn and ack != "1":
+        return {"ok": False, "warnings": warn}
+    log_lines = [f"[{lt(now())}] عدّل المتقدم بعد طلب الاستكمال:"]
+    for k in ch:
+        if k == "location":
+            log_lines.append(f"  - {EDITABLE[k]}: {a.lat},{a.lng} ← {lat},{lng}")
+        else:
+            log_lines.append(f"  - {EDITABLE[k]}: {cur[k]} ← {new[k]}")
+            setattr(a, k, new[k][:200] if isinstance(new[k], str) else new[k])
+    a.lat, a.lng = lat, lng
+    if files:
+        _store(db, a.id, files)
+        log_lines.append(f"  - أضاف {len(files)} وثيقة")
+    if warn:
+        a.warnings = "\n".join(warn)[:1500]
+    a.internal_notes = (a.internal_notes + "\n" if a.internal_notes else "") + "\n".join(log_lines)
+    a.status, a.need_fields, a.updated_at = "review", "", now()           # عودة إلى المراجعة، لا قبول مباشر
+    db.commit()
+    from .notify import notify
+    for sup in db.query(User).filter(User.role == "super").all():
+        notify(db, sup.id, "استكمل مقدّم الطلب " + a.ref, a.name, "system", "/super", dedupe=f"inst-rev-{a.ref}-{int(now().timestamp())}")
     db.commit()
     return {"ok": True}
 
@@ -271,7 +489,8 @@ def _adict(a: InstApplication, docs=None):
          "city": a.city, "address": a.address, "website": a.website, "contact": a.contact_name, "title": a.contact_title, "email": a.email,
          "phone": a.phone, "students": a.expected_students, "staff": a.expected_staff, "plan": a.plan_wanted, "status": a.status,
          "label": STATUS_AR.get(a.status, a.status), "notes": a.review_notes, "internal": a.internal_notes, "created": lt(a.created_at),
-         "updated": lt(a.updated_at), "institution_id": a.institution_id, "lat": a.lat, "lng": a.lng}
+         "updated": lt(a.updated_at), "institution_id": a.institution_id, "lat": a.lat, "lng": a.lng,
+         "warnings": [w for w in (a.warnings or "").split("\n") if w], "need_fields": a.need_fields or ""}
     if docs is not None:
         d["docs"] = [{"id": x.id, "name": x.orig_name, "mime": x.mime, "size": x.size, "sha256": x.sha256[:12]} for x in docs]
     return d
@@ -314,6 +533,7 @@ class ReviewIn(BaseModel):
     action: str                                            # approve | reject | need_info
     notes: str = Field(default="", max_length=600)
     internal: str = Field(default="", max_length=2000)
+    fields: list[str] = []                                 # عند need_info: الحقول المطلوب تعديلها (فارغ = أي حقل)
 
 
 @router.post("/api/super/inst/applications/{ref}/review")
@@ -333,6 +553,9 @@ def review(ref: str, b: ReviewIn, request: Request, db: Session = Depends(get_db
     if b.action == "approve":
         if db.query(User).filter(User.email == a.email, User.institution_id != None, User.inst_role == "owner").first():       # noqa: E711
             raise HTTPException(409, "هذا البريد مدير لمؤسسة أخرى")
+        e_, _w = check_db(db, {"email": a.email, "name": "", "type": a.type}, a.ref)           # بريد مدير لمؤسسة أخرى
+        if e_:
+            raise HTTPException(409, e_[0])
         inst = Institution(name=a.name, display_name=a.display_name, type=a.type, country=a.country, city=a.city, address=a.address,
                            website=a.website, status="active", approved_by=me.id, approved_at=now(), lat=a.lat, lng=a.lng)
         db.add(inst)
@@ -350,10 +573,11 @@ def review(ref: str, b: ReviewIn, request: Request, db: Session = Depends(get_db
     else:
         invite_url = ""
         a.status, a.review_notes = ("rejected" if b.action == "reject" else "need_info"), b.notes.strip()
+        a.need_fields = ",".join(k for k in b.fields if k in EDITABLE) if b.action == "need_info" else ""
         db.commit()
         enqueue(db, a.email, f"بخصوص طلب مؤسستك {a.ref}: {STATUS_AR[a.status]}",
                 mail_html("تحديث على طلبك", [("الرقم المرجعي", a.ref, True), ("الحالة", STATUS_AR[a.status]), ("الملاحظة", a.review_notes)],
-                          "يمكنك متابعة الطلب وإضافة وثائق من صفحة المتابعة.", level="verify" if b.action == "need_info" else "danger"))
+                          "افتح صفحة المتابعة لتعديل المطلوب أو إضافة وثائق؛ بعدها يعود طلبك للمراجعة.", level="verify" if b.action == "need_info" else "danger"))
     log(db, "inst_review", "warn", me, a.ref, f"{b.action}: {a.name}", request, owner=None)
     db.commit()
     return {**_adict(a), "invite_url": invite_url}

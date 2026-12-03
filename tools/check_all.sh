@@ -7,5 +7,5 @@ echo "[2/5] أسماء بايثون غير المعرّفة واستيرادات
 echo "[3/5] صياغة JS";      for j in static/js/*.js; do node --check "$j"; done
 echo "[4/5] معرّفات JS غير المعرّفة"; node --expose-internals tools/lint_js.js "$PWD"
 echo "[5/5] اختبارات العزل والفوترة والنسخ (تتطلب الحزم: pip install -r requirements.txt)"
-python3 tools/test_storage.py && python3 tools/test_syncplan.py && python3 tools/test_syncsim.py && python3 tools/test_isolation.py && python3 tools/test_billing.py && python3 tools/test_backup.py && python3 tools/test_school.py && python3 tools/test_sync.py
+python3 tools/test_instcheck.py && python3 tools/test_chatfiles.py && python3 tools/test_storage.py && python3 tools/test_syncplan.py && python3 tools/test_syncsim.py && python3 tools/test_isolation.py && python3 tools/test_billing.py && python3 tools/test_backup.py && python3 tools/test_school.py && python3 tools/test_sync.py
 echo "كل الفحوص نجحت"

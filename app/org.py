@@ -41,12 +41,12 @@ ROLE_PERMS = {
 }
 # تسلسل الوحدات المسموح لكل نوع مؤسسة: {نوع الأب أو None للجذر: [الأنواع المسموحة للابن]}
 KIND_AR = {"stage": "مرحلة", "grade": "صف", "section": "شعبة", "faculty": "كلية", "department": "قسم", "specialization": "تخصص", "level": "مستوى",
-           "program": "برنامج", "cohort": "دفعة", "group": "مجموعة", "halaqa": "حلقة", "track": "مسار"}
+           "program": "برنامج", "cohort": "دفعة", "group": "مجموعة", "halaqa": "حلقة", "track": "مسار", "practical": "قسم عملي"}
 TREE = {
-    "school": {None: ["stage"], "stage": ["grade"], "grade": ["section"]},
-    "university": {None: ["faculty"], "faculty": ["department"], "department": ["specialization"], "specialization": ["level"], "level": ["group"]},
-    "college": {None: ["department"], "department": ["specialization"], "specialization": ["level"], "level": ["group"]},
-    "institute": {None: ["program"], "program": ["cohort"], "cohort": ["group"]},
+    "school": {None: ["stage"], "stage": ["grade"], "grade": ["section", "practical"]},
+    "university": {None: ["faculty"], "faculty": ["department"], "department": ["specialization"], "specialization": ["level"], "level": ["group", "practical"]},
+    "college": {None: ["department"], "department": ["specialization"], "specialization": ["level"], "level": ["group", "practical"]},
+    "institute": {None: ["program"], "program": ["cohort"], "cohort": ["group", "practical"]},
     "quran": {None: ["track"], "track": ["halaqa"]},
 }
 
@@ -269,6 +269,86 @@ def unit_edit(uid: int, b: UnitEdit, request: Request, u: User = Depends(org_use
     _audit(db, u, "org_unit", x.name, "تعديل", request)
     db.commit()
     return {"ok": True}
+
+
+class MoveIn(BaseModel):
+    parent_id: int | None = None
+
+
+@router.put("/units/{uid}/move")
+def unit_move(uid: int, b: MoveIn, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """نقل وحدة (بكل فروعها وأعضائها) إلى أب آخر مسموح بنوعه، مع تحديث المسارات. لا يُنقل تحت نفسه."""
+    _need(db, u, "units.manage")
+    inst = _inst(db, u)
+    paths = _scope_paths(db, u)
+    x = _unit(db, u, uid, paths)
+    parent = _unit(db, u, b.parent_id, paths) if b.parent_id else None
+    if parent is None and paths is not None:
+        raise HTTPException(403, "النقل إلى المستوى الرئيسي للمالك والمدير فقط")
+    if parent and (parent.id == x.id or parent.path.startswith(x.path)):
+        raise HTTPException(422, "لا يمكن نقل الوحدة تحت نفسها أو تحت أحد فروعها")
+    if (x.parent_id or None) == (parent.id if parent else None):
+        raise HTTPException(422, "الوحدة في هذا المكان أصلاً")
+    allowed = TREE.get(inst.type, {}).get(parent.kind if parent else None, [])
+    if x.kind not in allowed:
+        raise HTTPException(422, f"لا يصح وضع «{KIND_AR.get(x.kind, x.kind)}» تحت «{KIND_AR.get(parent.kind, parent.kind) if parent else 'المستوى الرئيسي'}». المسموح هناك: "
+                            + ("، ".join(KIND_AR[k] for k in allowed) or "لا شيء"))
+    if db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.parent_id == (parent.id if parent else None),
+                                OrgUnit.name == x.name, OrgUnit.status == "active", OrgUnit.id != x.id).first():
+        raise HTTPException(409, "يوجد عنصر بالاسم نفسه في الوجهة؛ غيّر الاسم أولاً")
+    old = x.path
+    new = (parent.path if parent else "/") + f"{x.id}/"
+    sub = db.query(OrgUnit).filter(OrgUnit.institution_id == u.institution_id, OrgUnit.path.like(old + "%")).all()
+    for y in sub:
+        y.path = new + y.path[len(old):]
+    x.parent_id, x.updated_at = parent.id if parent else None, now()
+    db.commit()
+    _audit(db, u, "org_unit", x.name, f"نقل وحدة ({len(sub)} عنصراً بفروعها)", request)
+    db.commit()
+    return {"ok": True, "moved": len(sub)}
+
+
+class TransferIn(BaseModel):
+    user_ids: list[int] = Field(min_length=1, max_length=500)
+    to_unit_id: int
+    from_unit_id: int | None = None
+    mode: str = "move"                         # move: ينقل من الوحدة المصدر | add: يضيف عضوية إضافية (نظري + عملي)
+
+
+@router.post("/units/transfer")
+def unit_transfer(b: TransferIn, request: Request, u: User = Depends(org_user), db: Session = Depends(get_db)):
+    """نقل أعضاء بين الوحدات أو إضافتهم لوحدة أخرى مع بقائهم في الأولى (طالب مشترك في شعبة نظرية وقسم عملي)."""
+    _need(db, u, "users.manage")
+    if b.mode not in ("move", "add"):
+        raise HTTPException(422, "نمط غير صالح")
+    paths = _scope_paths(db, u)
+    to = _unit(db, u, b.to_unit_id, paths)
+    src = _unit(db, u, b.from_unit_id, paths) if b.from_unit_id else None
+    if b.mode == "move" and not src:
+        raise HTTPException(422, "حدّد الوحدة المصدر للنقل")
+    moved = added = skipped = 0
+    for tid in dict.fromkeys(b.user_ids):
+        t = _target(db, u, tid, paths)
+        if t.inst_role in ("owner", "guardian") or RANK[t.inst_role] >= RANK[u.inst_role]:
+            skipped += 1
+            continue
+        have = {m.unit_id: m for m in db.query(UserUnit).filter(UserUnit.institution_id == u.institution_id, UserUnit.user_id == t.id)}
+        if b.mode == "move" and src.id not in have:
+            skipped += 1
+            continue
+        if to.id not in have:
+            db.add(UserUnit(institution_id=u.institution_id, user_id=t.id, unit_id=to.id, role="member"))
+            added += 1
+        if b.mode == "move" and src.id != to.id:
+            if have[src.id].role == "head":
+                skipped += 1                    # لا يُنقل مدير الوحدة تلقائياً؛ يُغيَّر من «تعديل الوحدة»
+                continue
+            db.delete(have[src.id])
+            moved += 1
+    db.commit()
+    _audit(db, u, "org_user", to.name, f"{'نقل' if b.mode == 'move' else 'إضافة'} أعضاء: {added} جديد، {moved} منقول، {skipped} متجاهل", request)
+    db.commit()
+    return {"ok": True, "added": added, "moved": moved, "skipped": skipped}
 
 
 # ───────── المستخدمون

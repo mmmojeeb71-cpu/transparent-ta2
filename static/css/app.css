@@ -29,3 +29,8 @@
 .pwa-sheet p { margin: 0 0 var(--s-3); }
 .pwa-sheet ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: var(--s-2); }
 @media (min-width: 700px) { .pwa-bar { inset-inline: auto 24px; width: 420px; } }
+
+/* تنبيه الفحص المسبق (لا يمنع الإرسال) */
+.warnbox{margin:12px 0;padding:12px 14px;border:1px solid #d4a017;border-inline-start:5px solid #d4a017;border-radius:12px;background:rgba(212,160,23,.12);white-space:pre-line}
+.warnbox ul{margin:6px 0;padding-inline-start:20px}
+.warnbox .btn{margin-top:6px}

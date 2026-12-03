@@ -43,6 +43,7 @@
       <label for="docs">وثائق الإثبات <small id="dpol"></small></label><input id="docs" type="file" multiple>
       <div class="hide" aria-hidden="true"><label for="hp">اترك هذا الحقل فارغاً</label><input id="hp" tabindex="-1" autocomplete="off"></div>
       <label class="check"><input type="checkbox" id="ag"> أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط</a> و<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a></label>
+      <div id="warnbox" class="warnbox hide" role="alert"><b>تنبيه قبل الإرسال</b><ul id="warnl"></ul><p class="muted">هذه ملاحظات لا تمنع الإرسال، لكن ستراها الإدارة. يمكنك تعديل بياناتك أو المتابعة.</p><button class="btn" type="button" id="warnok">فهمت، أكمل الإرسال</button></div>
       <p class="sticky-act"><button class="btn pri block" id="go" type="submit">إرسال الطلب</button></p>
     </form>
 
@@ -60,6 +61,9 @@
       <button class="btn pri block mt-3" type="submit">عرض الحالة</button>
       <div id="sres" class="mt-3 hide">
         <p><b id="sl"></b></p><p id="sn" class="muted"></p><p class="muted" id="sm"></p>
+        <div id="srev" class="hide"><h3 class="fs-lg">المطلوب منك تعديله</h3><p class="muted" id="srevn"></p><div id="srevf"></div>
+          <div id="swarn" class="warnbox hide" role="alert"><b>تنبيه</b><ul id="swarnl"></ul><button class="btn" type="button" id="swarnok">فهمت، أكمل الإرسال</button></div>
+          <button class="btn pri mt-2" id="srevgo" type="button">إرسال التعديلات للمراجعة</button><p class="muted">لا يُقبل الطلب مباشرة بعد التعديل؛ يعود إلى المراجعة.</p></div>
         <div id="sadd" class="hide"><label for="sf">إضافة وثائق</label><input id="sf" type="file" multiple><button class="btn sm mt-2" id="sgo" type="button">رفع</button></div>
       </div>
     </form>

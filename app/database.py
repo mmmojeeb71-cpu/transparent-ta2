@@ -427,6 +427,8 @@ class InstApplication(Base):                              # طلب تسجيل م
     status = Column(String(12), default="review", index=True)   # review | need_info | approved | rejected | cancelled
     review_notes = Column(String(600), default="")             # يراها مقدم الطلب (سبب الرفض/المطلوب استكماله)
     internal_notes = Column(Text, default="")                  # ملاحظات داخلية لا يراها مقدم الطلب
+    need_fields = Column(String(300), default="")              # حقول طلبت الإدارة تعديلها (CSV)؛ فارغ = أي حقل
+    warnings = Column(Text, default="")                        # تحذيرات الفحص المسبق التي تجاوزها المتقدم (تراها الإدارة)
     reviewed_by = Column(Integer, nullable=True)
     reviewed_at = Column(DateTime, nullable=True)
     institution_id = Column(Integer, nullable=True)
@@ -705,6 +707,11 @@ class ChatMessage(HasOwner, Base):
     body = Column(Text, default="")
     created_at = Column(DateTime, default=now)
     deleted = Column(Integer, default=0)
+    kind = Column(String(8), default="text")              # text | image | file | voice
+    att_key = Column(String(80), default="")              # مفتاح الملف في التخزين
+    att_name = Column(String(120), default="")
+    att_mime = Column(String(60), default="")
+    att_size = Column(Integer, default=0)
 
 
 class ChatRead(Base):                                     # آخر رسالة قرأها المستخدم في الغرفة

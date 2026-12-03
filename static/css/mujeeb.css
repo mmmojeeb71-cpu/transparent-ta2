@@ -880,6 +880,12 @@ input[aria-invalid="true"] { border-color: var(--danger-tx, #b91c1c) !important;
 @media (prefers-reduced-motion: reduce) { .sso-b { transition: none; } .sso-b:hover { transform: none; } }
 @media (max-width: 340px) { .sso-list { grid-template-columns: 1fr; } }
 
+
+/* مرفقات الدردشة */
+.chat-img { max-width: min(100%, 320px); max-height: 260px; border-radius: 10px; display: block; margin: 4px 0; object-fit: cover; }
+.chat-audio { width: min(100%, 280px); margin: 4px 0; display: block; }
+.chat-in #cattach, .chat-in #crec { min-width: 44px; }
+
 /* COMPAT:BEGIN — مُولَّد بـ tools/compat_css.py، لا تعدّله يدوياً */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   .tn.hl > .tn-row { background: transparent; outline: 1px solid var(--brand); }

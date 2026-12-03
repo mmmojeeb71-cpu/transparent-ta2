@@ -315,18 +315,19 @@ def signed_url(name: str, filename: str, ttl: int = 300) -> str | None:
         return None
 
 
-def response(name: str, filename: str, mime: str = "application/octet-stream"):
-    """استجابة تنزيل جاهزة: تحويل لرابط موقّع إن أمكن وإلا بثّ الملف عبر الخادم. 404 إن لم يوجد."""
+def response(name: str, filename: str, mime: str = "application/octet-stream", inline: bool = False):
+    """استجابة تنزيل جاهزة: تحويل لرابط موقّع إن أمكن وإلا بثّ الملف عبر الخادم. 404 إن لم يوجد.
+    inline=True للعرض داخل الصفحة (صور/صوت): يُبثّ عبر الخادم دائماً لأن الرابط الموقّع يفرض التنزيل."""
     from fastapi import HTTPException
     from fastapi.responses import RedirectResponse, Response
-    url = signed_url(name, filename)
+    url = None if inline else signed_url(name, filename)
     if url:
         return RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
     data = read(name)
     if data is None:
         raise HTTPException(404, "الملف غير موجود في التخزين (قد يكون رُفع قبل ضبط التخزين الخارجي وحُذف عند إعادة بناء الاستضافة)")
     return Response(data, media_type=mime, headers={
-        "Content-Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(filename or name),
+        "Content-Disposition": ("inline" if inline else "attachment") + "; filename*=UTF-8''" + urllib.parse.quote(filename or name),
         "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
 

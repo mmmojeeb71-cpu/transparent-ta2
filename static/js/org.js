@@ -89,21 +89,50 @@ ACT.bprev = () => printDoc('معاينة ترويسة التقارير', '<p>ه�
 let CH = { rooms: [], cur: null, last: 0, timers: [] };
 const linkify = t => esc(t).replace(/https?:\/\/[^\s<>"']+/g, u0 => { const u = u0.replace(/[).,;!؟،]+$/, ''), tail = u0.slice(u.length); let h = ''; try { h = new URL(u.replace(/&amp;/g, '&')).hostname.replace(/^www\./, ''); } catch (e) { return u0; }
   return `<button type="button" class="lnk" data-a="olink" data-u="${u.replace(/&amp;/g, '&')}" data-t="${esc(h)}">${esc(h)} ↗</button>${tail}`; });
-const msgHtml = m => `<div class="msg${m.mine ? ' mine' : ''}" data-id="${m.id}"><div class="mh"><b>${esc(m.name)}</b> <small>${esc(m.role)} · ${esc(m.at)}</small>${m.can_del ? `<button type="button" class="btn sm ghost" data-a="chdel" data-id="${m.id}" aria-label="حذف الرسالة">حذف</button>` : ''}</div><div class="mb">${m.deleted ? '<i class="muted">رسالة محذوفة</i>' : linkify(m.body)}</div></div>`;
+const msgHtml = m => `<div class="msg${m.mine ? ' mine' : ''}" data-id="${m.id}"><div class="mh"><b>${esc(m.name)}</b> <small>${esc(m.role)} · ${esc(m.at)}</small>${m.can_del ? `<button type="button" class="btn sm ghost" data-a="chdel" data-id="${m.id}" aria-label="حذف الرسالة">حذف</button>` : ''}</div><div class="mb">${m.deleted ? '<i class="muted">رسالة محذوفة</i>' : attHtml(m) + linkify(m.body)}</div></div>`;
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+const attHtml = m => { if (!m.att) return ''; const u = `/api/chat/messages/${m.id}/file`;
+  if (m.kind === 'image') return `<a href="${u}" target="_blank" rel="noopener"><img class="chat-img" src="${u}" alt="${esc(m.att.name)}" loading="lazy"></a>`;
+  if (m.kind === 'voice') return `<audio class="chat-audio" controls preload="none" src="${u}"></audio>`;
+  return `<a class="btn sm" href="${u}?dl=1" download>📎 ${esc(m.att.name)} · ${kb(m.att.size)}</a>`; };
 async function ch() {
   CH.timers.forEach(clearInterval); CH.timers = [];
   const r = await api('/api/chat/rooms'); CH.rooms = r.rows;
   if (!CH.rooms.find(x => x.id === CH.cur)) CH.cur = CH.rooms[0] && CH.rooms[0].id;
-  view().innerHTML = `<div class="page-head"><h1>الدردشة وغرف الاجتماع</h1>${r.can_manage ? '<button class="btn" data-a="chnew">غرفة جديدة</button>' : ''}</div>
+  view().innerHTML = `<div class="page-head"><h1>الدردشة وغرف الاجتماع</h1>${r.can_manage ? '<div class="row"><button class="btn" data-a="chnew">غرفة جديدة</button>' + (CH.cur ? '<button class="btn" data-a="chset">إعدادات الغرفة</button>' : '') + '</div>' : ''}</div>
   <div class="chat"><aside class="chat-rooms" aria-label="الغرف">${CH.rooms.map(x => `<button type="button" class="room" data-a="chroom" data-id="${x.id}" aria-current="${x.id === CH.cur}"><span>${esc(x.name)}</span>${x.unread ? `<b class="badge">${x.unread}</b>` : ''}<small>${esc(x.kind === 'guardians' ? 'مع أولياء الأمور' : x.kind === 'staff' ? 'الموظفون والإدارة' : x.roles.join('، '))}</small></button>`).join('')}</aside>
   <section class="chat-main"><div id="msgs" class="msgs" role="log" aria-live="polite"></div>
-  <form id="cf_" class="chat-in" autocomplete="off"><textarea id="cb" rows="2" maxlength="2000" placeholder="اكتب رسالة… الروابط (Discord، واتساب، يوتيوب…) تُفتح داخل المنصة" aria-label="الرسالة"></textarea><button class="btn pri" type="submit">إرسال</button></form>
+  <form id="cf_" class="chat-in" autocomplete="off"><textarea id="cb" rows="2" maxlength="2000" placeholder="اكتب رسالة… الروابط (Discord، واتساب، يوتيوب…) تُفتح داخل المنصة" aria-label="الرسالة"></textarea><input type="file" id="cfile" class="hide" accept="image/*,.pdf,.docx,.xlsx,.pptx,.txt,.csv"><button class="btn" type="button" id="cattach" aria-label="إرفاق ملف أو صورة" title="إرفاق ملف أو صورة">📎</button><button class="btn" type="button" id="crec" aria-label="تسجيل رسالة صوتية" title="تسجيل رسالة صوتية">🎤</button><button class="btn pri" type="submit">إرسال</button></form><p class="muted hide" id="crecst" role="status"></p>
   <p class="muted">${CH.rooms.length ? 'تُعرض الروابط كأزرار تُفتح داخل المنصة مع خيار الفتح الخارجي.' : 'لا غرف متاحة لدورك.'}</p></section></div>`;
   if (!CH.cur) return;
   $('#cf_').onsubmit = async e => { e.preventDefault(); const b = $('#cb').value.trim(); if (!b) return; $('#cb').value = ''; try { await api(`/api/chat/rooms/${CH.cur}/messages`, { method: 'POST', body: { body: b } }); await chPoll(); } catch (x) { toast(x.message, true); $('#cb').value = b; } };
+  $('#cattach').onclick = () => $('#cfile').click();
+  $('#cfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await chUpload(f, false); };
+  $('#crec').onclick = chRecord;
   $('#cb').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cf_').requestSubmit(); } };
   CH.last = 0; $('#msgs').innerHTML = ''; await chPoll(true);
   every(() => chPoll().catch(() => {}), 4000, CH.timers);
+}
+async function chUpload(blob, voice, name) {
+  const fd = new FormData(); fd.append('file', blob, name || blob.name || 'file'); if (voice) fd.append('voice', '1');
+  const cap = $('#cb').value.trim(); if (cap && !voice) { fd.append('caption', cap); $('#cb').value = ''; }
+  const st = $('#crecst'); st.textContent = 'جارٍ الرفع…'; st.classList.remove('hide');
+  try { await api(`/api/chat/rooms/${CH.cur}/upload`, { method: 'POST', form: fd }); await chPoll(); } catch (x) { toast(x.message, true); }
+  st.classList.add('hide');
+}
+let REC = null;
+async function chRecord() {
+  const btn = $('#crec'), st = $('#crecst');
+  if (REC) { REC.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('متصفحك لا يدعم التسجيل الصوتي؛ أرفق ملفاً صوتياً أو حدّث المتصفح', true); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('لم يُسمح بالوصول إلى الميكروفون. اسمح به من إعدادات الموقع في المتصفح', true); return; }
+  const chunks = []; const mr = new MediaRecorder(stream); const t0 = Date.now(); let cancel = false;
+  const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); st.textContent = '● جارٍ التسجيل ' + s + 'ث — اضغط ⏹ للإرسال'; st.classList.remove('hide'); if (s >= 120) mr.stop(); }, 500);
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  mr.onstop = async () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); REC = null; btn.textContent = '🎤'; st.classList.add('hide');
+    if (cancel || !chunks.length) return; const b = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+    if (b.size > 5 * 1048576) { toast('التسجيل أكبر من 5MB', true); return; } await chUpload(b, true, 'voice.webm'); };
+  REC = mr; btn.textContent = '⏹'; mr.start();
 }
 async function chPoll(first) {
   const box = $('#msgs'); if (!box || !CH.cur) return;
@@ -115,6 +144,15 @@ async function chPoll(first) {
 }
 ACT.chroom = d => { CH.cur = +d.id; ch(); };
 ACT.chdel = async d => { if (!await ask('حذف الرسالة؟', { ok: 'حذف', danger: true })) return; await act(() => api('/api/chat/messages/' + d.id, { method: 'DELETE' })); const el = document.querySelector(`.msg[data-id="${d.id}"] .mb`); if (el) el.innerHTML = '<i class="muted">رسالة محذوفة</i>'; };
+ACT.chset = () => {
+  const r = CH.rooms.find(x => x.id === CH.cur); if (!r) return;
+  const roles = Object.entries(O.roles).concat([[O.role, O.role_label]]), custom = r.kind === 'custom';
+  const m = modal(`${fld('rn', 'اسم الغرفة', r.name)}${custom ? `<label>الأدوار المسموح لها</label><div class="checks">${roles.map(([k, v]) => `<label class="check"><input type="checkbox" class="rr" value="${esc(k)}"${(r.role_keys || []).includes(k) ? ' checked' : ''}> ${esc(v)}</label>`).join('')}</div>
+  <label for="ru">تقييد بوحدة (اختياري)</label><select id="ru"><option value="">كل المؤسسة</option>${UN.map(x => `<option value="${x.id}"${r.unit_id === x.id ? ' selected' : ''}>${esc(x.kind_label + ': ' + x.name)}</option>`).join('')}</select>` : '<p class="muted">الغرف الأساسية: يمكن تغيير الاسم فقط.</p>'}
+  <div class="row mt-3"><button class="btn pri" id="rsv">حفظ</button>${custom ? '<button class="btn danger" id="rdel">حذف (أرشفة) الغرفة</button>' : ''}</div><p class="muted">إعدادات الغرف لإدارة المؤسسة فقط.</p>`, { title: 'إعدادات الغرفة' });
+  m.querySelector('#rsv').onclick = async () => { const ok = await act(() => api('/api/chat/rooms/' + r.id, { method: 'PUT', body: { name: $('#rn').value, roles: custom ? [...document.querySelectorAll('.rr:checked')].map(x => x.value) : ['owner', 'admin'], unit_id: custom && $('#ru').value ? +$('#ru').value : null } }), 'حُفظت'); if (ok) { m.close(); ch(); } };
+  const dl = m.querySelector('#rdel'); if (dl) dl.onclick = async () => { if (!await ask('أرشفة الغرفة؟ ستختفي لكل الأعضاء.', { ok: 'أرشفة', danger: true })) return; const ok = await act(() => api('/api/chat/rooms/' + r.id, { method: 'DELETE' }), 'أُرشفت'); if (ok) { m.close(); CH.cur = 0; ch(); } };
+};
 ACT.chnew = () => {
   const roles = Object.entries(O.roles).concat([[O.role, O.role_label]]);
   const m = modal(`${fld('rn', 'اسم الغرفة')}<label>الأدوار المسموح لها</label><div class="checks">${roles.map(([k, v]) => `<label class="check"><input type="checkbox" class="rr" value="${esc(k)}"> ${esc(v)}</label>`).join('')}</div>
@@ -123,7 +161,7 @@ ACT.chnew = () => {
 };
 
 /* ───── الهيكل ───── */
-const TREE = { school: { '': ['stage'], stage: ['grade'], grade: ['section'] }, university: { '': ['faculty'], faculty: ['department'], department: ['specialization'], specialization: ['level'], level: ['group'] }, college: { '': ['department'], department: ['specialization'], specialization: ['level'], level: ['group'] }, institute: { '': ['program'], program: ['cohort'], cohort: ['group'] }, quran: { '': ['track'], track: ['halaqa'] } };
+const TREE = { school: { '': ['stage'], stage: ['grade'], grade: ['section', 'practical'] }, university: { '': ['faculty'], faculty: ['department'], department: ['specialization'], specialization: ['level'], level: ['group', 'practical'] }, college: { '': ['department'], department: ['specialization'], specialization: ['level'], level: ['group', 'practical'] }, institute: { '': ['program'], program: ['cohort'], cohort: ['group', 'practical'] }, quran: { '': ['track'], track: ['halaqa'] } };
 let UN = [], TAB = 'all', OPEN = new Set();
 const kidsOf = id => UN.filter(x => (x.parent_id || null) === (id || null));
 const roots = () => kidsOf(null);
@@ -154,7 +192,8 @@ function treeNode(x) {
   const tog = ks.length ? `<button type="button" class="tg" data-a="utog" data-id="${x.id}" aria-expanded="${open}" aria-label="${open ? 'طيّ' : 'عرض'} ${esc(x.name)}"><span aria-hidden="true">${open ? '▾' : '▸'}</span></button>` : '<span class="tg tg0" aria-hidden="true">•</span>';
   const menu = `<details class="menu"><summary class="btn sm" aria-label="خيارات ${esc(x.name)}">⋯</summary><div class="menu-list">
     ${canEdit() && child.length ? `<button type="button" data-a="uadd" data-id="${x.id}">+ ${esc(O.kinds[child[0]])} فرعية</button><button type="button" data-a="ubulk" data-id="${x.id}">إضافة عدة عناصر فرعية</button>` : ''}
-    ${canEdit() ? `<button type="button" data-a="unitedit" data-id="${x.id}">تعديل الاسم/الرمز/المدير</button><button type="button" data-a="uclone" data-id="${x.id}">نسخ هذه الوحدة</button>` : ''}
+    ${canEdit() ? `<button type="button" data-a="unitedit" data-id="${x.id}">تعديل الاسم/الرمز/المدير</button><button type="button" data-a="uclone" data-id="${x.id}">نسخ هذه الوحدة</button><button type="button" data-a="umove" data-id="${x.id}">نقل هذه الوحدة إلى مكان آخر</button>` : ''}
+    ${has('users.manage') ? `<button type="button" data-a="umem" data-id="${x.id}">نقل / إضافة أعضاء (نظري + عملي)</button>` : ''}
     <button type="button" data-a="ustat" data-id="${x.id}">إحصائيات الوحدة</button>
     ${canEdit() ? `<button type="button" class="danger" data-a="uarc" data-id="${x.id}">أرشفة</button>` : ''}</div></details>`;
   return `<li class="tn" role="treeitem" aria-expanded="${ks.length ? open : 'false'}" data-id="${x.id}"><div class="tn-row">${tog}<span class="tn-k">${esc(x.kind_label)}</span><b class="tn-n">${esc(x.name)}</b>${x.code ? `<small class="muted ltr">${esc(x.code)}</small>` : ''}
@@ -194,6 +233,31 @@ ACT.unitedit = async d => {
   const staff = O.role === 'owner' || O.role === 'admin' ? (await api('/api/org/users?limit=200')).rows.filter(t => t.role !== 'student') : [];
   const m = modal(`${fld('en', 'الاسم', x.name)}${fld('ec', 'الرمز', x.code)}${staff.length ? `<label for="eh">مدير الوحدة</label><select id="eh"><option value="">— بلا تغيير —</option>${staff.map(t => `<option value="${t.id}"${t.id === x.head_user_id ? ' selected' : ''}>${esc(t.name)} (${esc(t.role_label)})</option>`).join('')}</select>` : ''}<p class="mt-3"><button class="btn pri" id="esv">حفظ</button></p>`, { title: 'تعديل: ' + x.name });
   m.querySelector('#esv').onclick = async () => { const r = await act(() => api('/api/org/units/' + x.id, { method: 'PUT', body: { name: $('#en').value, code: $('#ec').value, head_user_id: $('#eh') && $('#eh').value ? +$('#eh').value : null } }), 'حُفظ'); if (r) { m.close(); un(); } };
+};
+ACT.umove = d => {
+  closeMenus();
+  const x = UN.find(y => String(y.id) === d.id); const ty = O.institution.type;
+  const ok = y => ((TREE[ty] || {})[y.kind] || []).includes(x.kind) && !y.path.startsWith(x.path) && y.id !== x.parent_id;
+  const rootOk = ((TREE[ty] || {})[''] || []).includes(x.kind) && x.parent_id;
+  const m = modal(`<p>نقل «${esc(x.kind_label + ': ' + x.name)}» بكل فروعها وأعضائها. تُعرض الأماكن المسموح بها لنوعها فقط.</p>
+  <label for="mvp">الوجهة</label><select id="mvp">${rootOk && O.whole ? '<option value="">المستوى الرئيسي</option>' : ''}${uOpts('', ok)}</select><p class="mt-3"><button class="btn pri" id="mvs">نقل</button></p>`, { title: 'نقل وحدة' });
+  m.querySelector('#mvs').onclick = async () => { const r = await act(() => api(`/api/org/units/${x.id}/move`, { method: 'PUT', body: { parent_id: $('#mvp').value ? +$('#mvp').value : null } }), 'نُقلت'); if (r) { m.close(); un(); } };
+};
+ACT.umem = async d => {
+  closeMenus();
+  const x = UN.find(y => String(y.id) === d.id); const r = await api(`/api/org/users?unit_id=${x.id}&limit=100`);
+  const rows = r.rows.filter(t => t.role !== 'owner' && t.role !== 'guardian');
+  const m = modal(`<p>الأعضاء في «${esc(x.kind_label + ': ' + x.name)}» (${r.total}). اختر من تريد ثم الوجهة:</p>
+  <div class="checks scroll" style="max-height:240px">${rows.map(t => `<label class="check"><input type="checkbox" class="mu" value="${t.id}"> ${esc(t.name)} <small class="muted">${esc(t.role_label)}</small></label>`).join('') || '<p class="muted">لا أعضاء</p>'}</div>
+  <label for="mt">الوجهة</label><select id="mt">${uOpts('', y => y.id !== x.id)}</select>
+  <label class="check"><input type="radio" name="mm" value="move" checked> نقل (يغادرون هذه الوحدة)</label>
+  <label class="check"><input type="radio" name="mm" value="add"> إضافة مع الإبقاء (مثلاً طالب في شعبة نظرية وقسم عملي معاً)</label>
+  <p class="mt-3"><button class="btn pri" id="mgo">تنفيذ</button></p>`, { title: 'نقل / إضافة أعضاء' });
+  m.querySelector('#mgo').onclick = async () => {
+    const ids = [...m.querySelectorAll('.mu:checked')].map(c => +c.value); if (!ids.length) { toast('اختر عضواً واحداً على الأقل', true); return; }
+    const res = await act(() => api('/api/org/units/transfer', { method: 'POST', body: { user_ids: ids, to_unit_id: +$('#mt').value, from_unit_id: x.id, mode: m.querySelector('[name=mm]:checked').value } }), 'تم');
+    if (res) { toast(`أُضيف ${res.added} · نُقل ${res.moved} · تُجوهل ${res.skipped}`); m.close(); un(); }
+  };
 };
 ACT.uarc = async d => { closeMenus(); if (await ask('أرشفة الوحدة؟ تبقى سجلاتها ولا تُحذف.', { ok: 'أرشفة' })) { await act(() => api('/api/org/units/' + d.id, { method: 'PUT', body: { status: 'archived' } }), 'أُرشفت'); un(); } };
 ACT.uclone = d => {
@@ -334,7 +398,7 @@ ACT.unew = () => {
 ACT.pall = d => document.querySelectorAll('.np').forEach(c => (c.checked = d.v === '1'));
 ACT.uedit = d => {
   const t = window.__US.find(x => String(x.id) === d.id);
-  const m = modal(`${fld('en', 'الاسم', t.name)}<label for="er">الدور</label><select id="er">${opts(Object.entries(O.roles), t.role)}</select><label for="eun">الوحدات</label><select id="eun" multiple size="6">${unitOpts(t.unit_ids)}</select><p class="mt-3"><button class="btn pri" id="esv">حفظ</button></p>`, { title: t.name });
+  const m = modal(`${fld('en', 'الاسم', t.name)}<label for="er">الدور</label><select id="er">${opts(Object.entries(O.roles), t.role)}</select><label for="eun">الوحدات (للطالب: يمكن اختيار شعبة نظرية وقسماً عملياً معاً)</label><select id="eun" multiple size="6">${unitOpts(t.unit_ids)}</select><p class="mt-3"><button class="btn pri" id="esv">حفظ</button></p>`, { title: t.name });
   m.querySelector('#esv').onclick = async () => { const r = await act(() => api('/api/org/users/' + t.id, { method: 'PUT', body: { name: $('#en').value, role: $('#er').value, unit_ids: [...$('#eun').selectedOptions].map(o => +o.value) } }), 'حُفظ'); if (r) { m.close(); us(); } };
 };
 ACT.ust = async d => { await act(() => api('/api/org/users/' + d.id, { method: 'PUT', body: { status: d.s } }), 'تم'); us(); };

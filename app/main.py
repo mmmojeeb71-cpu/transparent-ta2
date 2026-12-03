@@ -232,7 +232,7 @@ async def security_headers(request, call_next):
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")      # يلزم لتشغيل فيديوهات يوتيوب المضمّنة
     if request.url.path.startswith("/static/"):
         h.setdefault("Cache-Control", "public, max-age=31536000, immutable")      # الروابط تحمل ?v=BUILD فتتجدد عند أي تعديل
-    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self)")
     h.setdefault("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
     h.setdefault("Content-Security-Policy", CSP)
     if C.MODE == "cloud":

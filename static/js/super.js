@@ -67,15 +67,17 @@ ACT.iopen = async d => {
   const dm = modal(`<ul class="flags">${info.map(([k, v]) => `<li>${esc(k)}: <b>${esc(String(v || '—'))}</b></li>`).join('')}</ul>
   ${a.lat != null ? `<p class="mt-2">موقع المؤسسة: <span class="ltr">${a.lat}, ${a.lng}</span> <button class="btn sm" data-a="imap" data-lat="${a.lat}" data-lng="${a.lng}" data-n="${esc(a.name)}">عرض على الخريطة</button></p>` : '<p class="muted mt-2">لم يُحدَّد موقع (طلب قديم)</p>'}
   <h3 class="mt-3">الوثائق (${a.docs.length})</h3><ul class="flags">${a.docs.map(x => `<li>${esc(x.name)} · ${Math.round(x.size / 1024)}KB · <span class="ltr">${esc(x.sha256)}</span> <button class="btn sm" data-a="idoc" data-id="${x.id}" data-n="${esc(x.name)}">تنزيل</button></li>`).join('') || '<li>لا وثائق</li>'}</ul>
+  ${(a.warnings || []).length ? `<h3 class="mt-3">⚠ تحذيرات الفحص المسبق (تجاوزها المتقدم)</h3><ul class="flags">${a.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
   ${a.internal ? `<h3 class="mt-3">ملاحظات داخلية</h3><pre class="muted">${esc(a.internal)}</pre>` : ''}
   ${['approved', 'cancelled'].includes(a.status) ? '' : `<label for="rn">ملاحظة لمقدم الطلب (إلزامية للرفض/الاستكمال)</label><textarea id="rn" rows="3" maxlength="600"></textarea><label for="ri">ملاحظة داخلية</label><textarea id="ri" rows="2" maxlength="2000"></textarea>
+  <fieldset class="mt-2"><legend>عند «طلب استكمال»: ما الذي يُسمح للمتقدم بتعديله؟ (بلا تحديد = أي حقل)</legend><div class="row">${[['name', 'الاسم'], ['display_name', 'اسم العرض'], ['country', 'الدولة'], ['city', 'المدينة'], ['address', 'العنوان'], ['website', 'الموقع'], ['contact_name', 'اسم المسؤول'], ['contact_title', 'صفته'], ['email', 'البريد'], ['phone', 'الهاتف'], ['expected_students', 'عدد الطلاب'], ['expected_staff', 'عدد الموظفين'], ['location', 'موقع الخريطة']].map(([k, t]) => `<label class="check"><input type="checkbox" class="nf" value="${k}"> ${t}</label>`).join('')}</div></fieldset>
   <div class="row mt-3"><button class="btn pri" data-a="irev" data-ref="${esc(a.ref)}" data-x="approve">قبول وإرسال الدعوة</button><button class="btn" data-a="irev" data-ref="${esc(a.ref)}" data-x="need_info">طلب استكمال</button><button class="btn danger" data-a="irev" data-ref="${esc(a.ref)}" data-x="reject">رفض</button></div>`}`, { title: a.name });
   dm.dataset.ref = a.ref;
 };
 ACT.idoc = d => download('/api/super/inst/docs/' + d.id, d.n || 'document');
 ACT.irev = async (d, el) => {
   if (d.x === 'approve' && !(await ask('قبول المؤسسة وإنشاء حساب مديرها وإرسال دعوة التفعيل؟', { ok: 'قبول' }))) return;
-  const r = await act(() => api(`/api/super/inst/applications/${encodeURIComponent(d.ref)}/review`, { method: 'POST', body: { action: d.x, notes: $('#rn').value, internal: $('#ri').value } }), 'تم');
+  const r = await act(() => api(`/api/super/inst/applications/${encodeURIComponent(d.ref)}/review`, { method: 'POST', body: { action: d.x, notes: $('#rn').value, internal: $('#ri').value, fields: [...document.querySelectorAll('.nf:checked')].map(c => c.value) } }), 'تم');
   if (r) {
     const dlg = el.closest('dialog'); if (dlg) dlg.close();
     if (r.invite_url) { const m = modal(`<p>تم قبول المؤسسة وأُنشئ حساب المدير. أُرسلت الدعوة إلى البريد، وهذا الرابط احتياطاً (صالح لمرة واحدة):</p><input readonly dir="ltr" id="ivu" value="${esc(r.invite_url)}"><p class="mt-3"><button class="btn pri" id="ivc">نسخ الرابط</button></p>`, { title: 'تم القبول' });
