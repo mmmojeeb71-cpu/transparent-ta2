@@ -87,13 +87,17 @@ def delete_teacher(uid: int, request: Request, db: Session = Depends(get_db), me
     u = db.get(User, uid)
     if not u or u.role != "teacher":
         raise HTTPException(404, "غير موجود أو لا يمكن حذفه (المعيد الأصل محمي)")
+    uname = u.username                                         # قبل الحذف: بعد commit يصير الكائن محذوفاً وقراءته تُسقط الطلب بخطأ 500 بعد أن تمّ الحذف
     for m in db.query(Material).filter(Material.owner_id == uid, Material.kind == "file"):
-        storage.delete(m.url)
+        try:
+            storage.delete(m.url)
+        except Exception:                                      # noqa: BLE001  فشل حذف ملف لا يمنع حذف الحساب
+            pass
     for model in OWNED:
         db.query(model).filter(model.owner_id == uid).delete(synchronize_session=False)
     db.query(User).filter(User.owner_id == uid).delete(synchronize_session=False)      # الطلاب وحساب المعيد نفسه
     db.commit()
-    log(db, "teacher_delete", "high", me, target=u.username, detail="حُذفت كل بياناته", request=request, owner=None)
+    log(db, "teacher_delete", "high", me, target=uname, detail="حُذفت كل بياناته", request=request, owner=None)
     return {"ok": True}
 
 
