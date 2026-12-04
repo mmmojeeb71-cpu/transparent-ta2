@@ -57,7 +57,7 @@ async function br() {
   const img = (k, src, label) => `<div class="card mt-3"><h3>${label}</h3>${src ? `<img class="brand-prev" src="${esc(src)}" alt="${label}">` : '<p class="muted">لم يُرفع بعد</p>'}
     <div class="row mt-3"><label class="btn sm">رفع صورة<input type="file" id="f_${k}" accept="image/png,image/jpeg,image/webp" hidden data-ch="up" data-k="${k}"></label>${src ? `<button class="btn sm danger" data-a="brm" data-k="${k}">إزالة</button>` : ''}</div></div>`;
   view().innerHTML = `<div class="page-head"><h1>هوية المؤسسة وموقعها</h1></div>
-  <div class="grid">${img('logo', b.logo, `الشعار (PNG/JPG/WEBP حتى ${b.limits.logo_kb} KB — أي مقاس، يُعرض كاملاً)`)}${img('banner', b.banner, `البنر (حتى ${b.limits.banner_kb} KB — أي مقاس، يُعرض كاملاً) — يظهر أعلى لوحة المؤسسة ويُطبع في ترويسة التقارير`)}</div>
+  <div class="grid">${img('logo', b.logo, 'الشعار (PNG/JPG/WEBP حتى 1MB، مربع يفضَّل)')}${img('banner', b.banner, 'البنر (عريض، حتى 2.5MB) — يظهر أعلى لوحة المؤسسة ويُطبع في ترويسة التقارير')}</div>
   <div class="card mt-4"><h2>بيانات الترويسة والألوان</h2>
   ${fld('b_dn', 'الاسم المعروض', b.name, 'maxlength="120"')}${fld('b_tg', 'شعار نصي قصير (يظهر تحت الاسم)', b.tagline, 'maxlength="120"')}
   <div class="row"><div class="grow">${fld('b_ph', 'هاتف المؤسسة', b.phone, 'maxlength="40" dir="ltr"')}</div><div class="grow">${fld('b_em', 'بريد المؤسسة', b.email, 'maxlength="120" dir="ltr"')}</div></div>
@@ -74,8 +74,6 @@ async function br() {
 }
 document.addEventListener('change', async e => {
   const el = e.target.closest('[data-ch="up"]'); if (!el || !el.files[0]) return;
-  const lim = (O.institution.brand.limits || {})[el.dataset.k + '_kb'];
-  if (lim && el.files[0].size > lim * 1024) { toast(`حجم الصورة ${Math.round(el.files[0].size / 1024)} KB أكبر من المسموح (${lim} KB). صغّرها ثم أعد الرفع`, true); el.value = ''; return; }
   const fd = new FormData(); fd.append('file', el.files[0]);
   try { await api('/api/org/branding/' + el.dataset.k, { method: 'POST', form: fd }); toast('تم الرفع'); br(); } catch (x) { toast(x.message, true); }
 });

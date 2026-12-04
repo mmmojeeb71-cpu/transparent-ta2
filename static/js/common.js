@@ -348,39 +348,6 @@ function applyBrand(b) {
   if (nb && (b.logo || b.name)) nb.innerHTML = (b.logo ? `<img class="brand-logo" src="${esc(b.logo)}" alt="شعار ${esc(b.name)}">` : '') + `<div><b>${esc(b.name)}</b><small>${esc(b.tagline || 'Transparent TA')}</small></div>`;
   if (/^#[0-9a-fA-F]{6}$/.test(b.color || '')) { document.documentElement.style.setProperty('--brand', b.color); document.documentElement.dataset.instBrand = '1'; }
 }
-
-/* ───── عرض صور المؤسسة كاملة بلا قصّ، وتلوين جوانبها بلون حوافّ الصورة نفسها (دمج مع التصميم) ───── */
-const FIT_SEL = 'img.inst-banner, img.brand-logo, img.brand-prev, img.pr-banner, img.pr-logo';
-function edgeColors(img) {
-  const w = 48, h = Math.max(8, Math.round(48 * (img.naturalHeight || 1) / (img.naturalWidth || 1))), c = document.createElement('canvas'); c.width = w; c.height = Math.min(h, 200);
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
-  const d = x.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
-  const avg = pts => { let r = 0, g = 0, b = 0, n = 0; pts.forEach(([px, py]) => { const k = (py * W + px) * 4; if (d[k + 3] > 40) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; } }); return n ? `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})` : ''; };
-  const col = (x0, x1) => { const p = []; for (let i = x0; i < x1; i++) for (let j = 0; j < H; j++) p.push([i, j]); return p; };
-  const row = (y0, y1) => { const p = []; for (let j = y0; j < y1; j++) for (let i = 0; i < W; i++) p.push([i, j]); return p; };
-  const L = avg(col(0, 2)), R = avg(col(W - 2, W)), T = avg(row(0, 2)), B = avg(row(H - 2, H));
-  return { l: L, r: R, t: T, b: B, all: avg([...col(0, 2), ...col(W - 2, W), ...row(0, 2), ...row(H - 2, H)]) };
-}
-function fitImg(img) {
-  if (img.dataset.fit) return; img.dataset.fit = '1';
-  img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
-  const go = () => {
-    try {
-      const key = 'edge:' + img.currentSrc; let e = null; try { e = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (z) {}
-      if (!e) { e = edgeColors(img); try { sessionStorage.setItem(key, JSON.stringify(e)); } catch (z) {} }
-      const bw = img.clientWidth || 1, bh = img.clientHeight || 1, wide = img.naturalWidth / img.naturalHeight > bw / bh;
-      const a = wide ? (e.t || e.all) : (e.l || e.all), z = wide ? (e.b || e.all) : (e.r || e.all);
-      img.style.objectFit = 'contain';
-      if (a) img.style.background = a === z ? a : `linear-gradient(${wide ? 'to bottom' : 'to right'}, ${a}, ${z})`;
-    } catch (err) { /* صورة من أصل آخر أو متصفح قديم: يبقى العرض الكامل بلا تلوين */ }
-  };
-  if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
-}
-(function () {
-  const scan = r => (r.matches && r.matches(FIT_SEL) ? [r] : []).concat([].slice.call(r.querySelectorAll ? r.querySelectorAll(FIT_SEL) : [])).forEach(fitImg);
-  const start = () => { scan(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && scan(n)))).observe(document.documentElement, { childList: true, subtree: true }); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-})();
 function printDoc(title, html, b) {
   b = b || {}; $('#pr') && $('#pr').remove();
   const d = document.createElement('div'); d.id = 'pr'; d.className = 'print-sheet';

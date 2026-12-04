@@ -38,7 +38,7 @@ COUNTRIES = ["اليمن", "السعودية", "مصر", "الإمارات", "ا
              "سوريا", "السودان", "ليبيا", "تونس", "الجزائر", "المغرب", "موريتانيا", "الصومال", "جيبوتي", "جزر القمر",
              "تركيا", "باكستان", "فرنسا", "إسبانيا", "روسيا", "الصين", "المملكة المتحدة", "الولايات المتحدة", "دولة أخرى"]
 STATUS_AR = {"review": "قيد المراجعة", "need_info": "مطلوب استكمال بيانات", "approved": "مقبول", "rejected": "مرفوض", "cancelled": "ملغي"}
-POLICY_DEFAULTS = {"inst_doc_types": "pdf,jpg,png,webp", "inst_doc_max_mb": "5", "inst_doc_max_count": "6", "inst_reg_open": "1", "brand_logo_kb": "1000", "brand_banner_kb": "2500"}
+POLICY_DEFAULTS = {"inst_doc_types": "pdf,jpg,png,webp", "inst_doc_max_mb": "5", "inst_doc_max_count": "6", "inst_reg_open": "1"}
 MAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 USER_RE = re.compile(r"^[a-z0-9_.]{3,32}$")
 MAGIC = {"pdf": (b"%PDF-", "application/pdf"), "png": (b"\x89PNG\r\n\x1a\n", "image/png"), "jpg": (b"\xff\xd8\xff", "image/jpeg")}
@@ -642,8 +642,6 @@ class PolicyIn(BaseModel):
     inst_doc_max_mb: int = Field(default=5, ge=1, le=25)
     inst_doc_max_count: int = Field(default=6, ge=1, le=20)
     inst_reg_open: bool = True
-    brand_logo_kb: int = Field(default=1000, ge=50, le=10240)       # أقصى حجم لشعار المؤسسة (KB)
-    brand_banner_kb: int = Field(default=2500, ge=50, le=10240)     # أقصى حجم لبنر المؤسسة (KB)
 
 
 @router.put("/api/super/inst/policy")
@@ -652,7 +650,7 @@ def put_policy(b: PolicyIn, request: Request, db: Session = Depends(get_db), me=
     if not types or any(t not in ("pdf", "jpg", "jpeg", "png", "webp") for t in types):
         raise HTTPException(422, "الأنواع المسموحة: pdf, jpg, png, webp")
     for k, v in (("inst_doc_types", ",".join(types)), ("inst_doc_max_mb", b.inst_doc_max_mb), ("inst_doc_max_count", b.inst_doc_max_count),
-                 ("inst_reg_open", "1" if b.inst_reg_open else "0"), ("brand_logo_kb", b.brand_logo_kb), ("brand_banner_kb", b.brand_banner_kb)):
+                 ("inst_reg_open", "1" if b.inst_reg_open else "0")):
         set_setting(db, k, v, owner=None)
     log(db, "platform_settings", "info", me, "institutions", "سياسة تسجيل المؤسسات", request, owner=None)
     return {"ok": True}
