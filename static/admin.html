@@ -15,7 +15,7 @@
 <p id="diag" class="tx-danger hide" role="alert"></p>
 <script>
 window.addEventListener('error', function (e) {
-  var d = document.getElementById('diag'), t = e.target || {}; if (!d || /fonts\.g/.test(t.href || '')) return;
+  var d = document.getElementById('diag'), t = e.target || {}; if (!d || t.tagName === 'IMG' || /fonts\.g/.test(t.href || '')) return;   // الصور لها معالجتها الخاصة
   d.textContent = (t.src || t.href) ? 'تعذّر تحميل: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — حدّث الصفحة بـ Ctrl+F5' : 'خطأ في الصفحة: ' + e.message;
   d.classList.remove('hide');
 }, true);

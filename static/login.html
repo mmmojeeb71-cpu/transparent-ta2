@@ -47,7 +47,7 @@
   var diag = function (m) { var d = $('#diag'); d.textContent = m; d.classList.remove('hide'); };
   window.addEventListener('error', function (e) {
     var t = e.target || {};
-    if ((t.src || t.href) && !/fonts\.g/.test(t.href || '')) diag('تعذّر تحميل ملف: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — تأكد أن الخادم يعمل وحدّث الصفحة (Ctrl+F5).');
+    if ((t.src || t.href) && t.tagName !== 'IMG' && !/fonts\.g/.test(t.href || '')) diag('تعذّر تحميل ملف: ' + (t.src || t.href).split('/').slice(-2).join('/') + ' — تأكد أن الخادم يعمل وحدّث الصفحة (Ctrl+F5).');
   }, true);
   $('#thm').addEventListener('click', function () {
     var n = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
