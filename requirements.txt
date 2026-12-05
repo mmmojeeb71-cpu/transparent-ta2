@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 fastapi>=0.110,<0.120
+=======
+fastapi>=0.110,<0.120         
+>>>>>>> 1e2bcde (Add new version release)
 uvicorn[standard]>=0.29,<1.0
 sqlalchemy>=2.0
 psycopg2-binary>=2.9.10

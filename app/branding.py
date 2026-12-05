@@ -19,7 +19,17 @@ from .org import org_user, _inst
 
 router = APIRouter()
 SIGS = {"png": (b"\x89PNG\r\n\x1a\n", "image/png"), "jpg": (b"\xff\xd8\xff", "image/jpeg")}
-LIMIT = {"logo": 1_000_000, "banner": 2_500_000}
+LIMIT = {"logo": 1_000_000, "banner": 2_500_000}          # افتراضي؛ الحدّ الفعلي من إعدادات المنصة (brand_*_kb)
+
+
+def limit(db, kind: str) -> int:
+    """أقصى حجم للصورة بالبايت، يحدده مدير المنصة من «سياسة وثائق التسجيل»."""
+    from .institutions import pol
+    try:
+        return max(50, min(int(pol(db, f"brand_{kind}_kb")), 10240)) * 1024
+    except (TypeError, ValueError):
+        return LIMIT[kind]
+
 DEF = {"color": "", "tagline": "", "phone": "", "email": "", "print_footer": "", "show_banner": 1, "show_logo": 1}
 COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -67,7 +77,9 @@ def _admin(u: User):
 
 @router.get("/api/org/branding")
 def branding(u: User = Depends(org_user), db: Session = Depends(get_db)):
-    return get_brand(_inst(db, u))
+    b = get_brand(_inst(db, u))
+    b["limits"] = {"logo_kb": limit(db, "logo") // 1024, "banner_kb": limit(db, "banner") // 1024}
+    return b
 
 
 @router.post("/api/org/branding/{kind}")
@@ -76,9 +88,10 @@ async def upload(kind: str, request: Request, file: UploadFile = File(...), u: U
     if kind not in LIMIT:
         raise HTTPException(404, "غير موجود")
     rate(f"brand:{u.id}", 20, 3600, "رفع كثير — حاول لاحقاً")
-    data = await file.read(LIMIT[kind] + 1)
-    if len(data) > LIMIT[kind]:
-        raise HTTPException(413, f"الحجم الأقصى {LIMIT[kind] // 1_000_000 if kind == 'banner' else 1} MB")
+    cap = limit(db, kind)
+    data = await file.read(cap + 1)
+    if len(data) > cap:
+        raise HTTPException(413, f"حجم الصورة أكبر من المسموح ({cap // 1024} KB لـ{'الشعار' if kind == 'logo' else 'البنر'}). صغّر الصورة أو اضغطها ثم أعد الرفع")
     if not sniff(data):
         raise HTTPException(422, "الصيغ المسموحة: PNG أو JPG أو WEBP")
     i = _inst(db, u)

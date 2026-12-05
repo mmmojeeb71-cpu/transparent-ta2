@@ -13,7 +13,10 @@
 
   /* شريط متحرك: نسخة مكررة لحلقة سلسة (للقارئات: النسخة مخفية) */
   const tr = document.getElementById('mxtrack');
-  if (tr && !calm) { [...tr.children].forEach(n => { const c = n.cloneNode(true); c.setAttribute('aria-hidden', 'true'); tr.appendChild(c); }); }
+  if (tr && !calm) { [...tr.children].forEach(n => { const c = n.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; c.removeAttribute('data-a'); if (c.dataset.kind) { c.dataset.a2 = 'reg'; c.setAttribute('role', 'presentation'); } tr.appendChild(c); }); }
+
+  /* النسخة المكررة من الشريط تعمل أيضاً (تُفتح نافذة التسجيل بنوع الحساب المختار) */
+  if (tr) tr.addEventListener('click', e => { const b = e.target.closest('[data-a2="reg"]'); if (b) { e.preventDefault(); ACT.reg({ kind: b.dataset.kind }); } });
 
   /* عرض توضيحي لرمز التحضير: أرقام تتبدّل كل 30 ثانية مع المؤقت (ليست بيانات فعلية) */
   const codeBox = document.getElementById('mxcode');
@@ -82,10 +85,10 @@
     <button class="btn pri block mt-4 sticky-act" id="rgo" type="submit">إنشاء الحساب</button>
     <p class="muted mt-3">بتسجيلك تؤكد أنك معيد أو دكتور وأنك مسؤول عن طلابك وبياناتهم. ستصلك رسالة تفعيل على بريدك.</p></form>`;
 
-  ACT.reg = () => {
+  ACT.reg = (dd) => {
     if (!canReg) return toast('التسجيل متاح على الموقع السحابي فقط', true);
     const d = modal(form, { title: 'تسجيل معيد / دكتور جديد' });
-    const want = new URLSearchParams(location.search).get('kind');
+    const want = (dd && dd.kind) || new URLSearchParams(location.search).get('kind');
     if (want) { const r = d.querySelector(`input[name="kind"][value="${CSS.escape(want)}"]`); if (r) r.checked = true; }
     setTimeout(() => fetch('/api/oauth/providers').then(r => r.json()).then(x => {
       (x.providers || []).forEach(p => { if (!p.on) { const a = $(`#rssol [data-p="${p.id}"]`, d); if (a) { a.classList.add('off'); a.dataset.why = p.why || ''; a.setAttribute('href', '#'); } } });

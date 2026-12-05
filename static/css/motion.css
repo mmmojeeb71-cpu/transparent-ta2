@@ -93,7 +93,7 @@
 /* ───── شريط متحرك ───── */
 .mx-marq { overflow: hidden; border-block: 1px solid var(--line); background: var(--surface); -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
 .mx-track { display: flex; width: max-content; gap: var(--s-3); padding-block: var(--s-4); }
-.mx-track span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas); color: var(--tx); font-weight: 500; white-space: nowrap; }
+.mx-track span, .mx-track .mx-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas); color: var(--tx); font-weight: 500; white-space: nowrap; }
 .mx-track svg { color: var(--brand); }
 .mx-marq:hover .mx-track { animation-play-state: paused; }
 
@@ -271,6 +271,13 @@
   @keyframes mx-unspin2 { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
   @keyframes mx-core2 { 50% { transform: scale(1.05); } }
 }
+
+
+/* عناصر الشريط المتحرك: روابط حقيقية قابلة للنقر */
+.mx-track .mx-chip { font: inherit; cursor: pointer; text-decoration: none; transition: transform .15s, background-color .15s, border-color .15s, box-shadow .15s; }
+.mx-track .mx-chip:hover, .mx-track .mx-chip:focus-visible { border-color: var(--brand); background: var(--brand-soft, rgba(110, 60, 220, .1)); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(80, 40, 180, .18); }
+.mx-track .mx-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.mx-marq:focus-within .mx-track { animation-play-state: paused; }
 
 /* COMPAT:BEGIN — مُولَّد بـ tools/compat_css.py، لا تعدّله يدوياً */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
