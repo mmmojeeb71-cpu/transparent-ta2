@@ -249,6 +249,27 @@ def health(x_api_key: str = Header(default="")):
             "db_persistent": not C.DATABASE_URL.startswith("sqlite"), "mail": provider(), "sync": 2}
 
 
+_THEME = {"t": 0.0, "mode": "both", "def": "light"}
+
+
+@app.get("/static/js/theme.js", include_in_schema=False)
+def theme_js():
+    """سكربت المظهر بإعدادات مدير المنصة مضمّنة (نهاري/ليلي/الاثنان + الرئيسي) كي لا يحدث وميض عند التحميل.
+    يُخزَّن 60 ثانية فقط حتى تصل تغييرات الإدارة بسرعة."""
+    from fastapi.responses import Response
+    import time as _t
+    if _t.time() - _THEME["t"] > 30:
+        try:
+            with SessionLocal() as db:
+                m, d = setting(db, "theme_mode", None) or "both", setting(db, "theme_default", None) or "light"
+            _THEME.update(t=_t.time(), mode=m if m in ("both", "light", "dark") else "both", **{"def": d if d in ("light", "dark") else "light"})
+        except Exception:                                              # noqa: BLE001  عند أي خلل: السلوك القديم (فاتح + تبديل)
+            _THEME.update(t=_t.time(), mode="both", **{"def": "light"})
+    src = (STATIC / "js" / "theme.js").read_text(encoding="utf-8")
+    cfg = f'var TTA_THEME = {{ mode: "{_THEME["mode"]}", def: "{_THEME["def"]}" }};\n'
+    return Response(cfg + src, media_type="application/javascript", headers={"Cache-Control": "public, max-age=60"})
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

@@ -189,7 +189,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="{b}/static/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="{b}/static/img/og.png"><script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"Transparent TA","url":"{b}/","logo":"{b}/static/img/logo.png"}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <script src="/static/js/theme.js?v={BUILD['v']}"></script>
-<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/motion.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/ui26.css?v={BUILD['v']}">
+<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/motion.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/ui26.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/night.css?v={BUILD['v']}">
 {extra_head}{jsonld}
 </head>
 <body data-page="content">

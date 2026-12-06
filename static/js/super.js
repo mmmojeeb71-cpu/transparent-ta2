@@ -199,9 +199,13 @@ async function pf() {
   ${fld('p_ms', 'الحد الأقصى للطلاب لكل معيد', p.max_students, 'type="number" min="1"')}${fld('p_mu', 'الحد الأقصى لحجم الملف المرفوع (MB)', p.max_upload_mb, 'type="number" min="1"')}
   ${fld('p_tz', 'فرق التوقيت عن UTC (ساعات)', p.tz_offset, 'type="number" step="0.5"')}${fld('p_lf', 'محاولات الدخول الفاشلة قبل القفل', p.max_login_fails, 'type="number" min="1"')}${fld('p_lm', 'مدة القفل (دقائق)', p.lockout_minutes, 'type="number" min="1"')}
   ${ckb('p_bd', 'منع الجهاز المشترك بين حسابين', p.block_shared_device === '1')}
+  <h2 class="mt-4">المظهر (نهاري / ليلي)</h2>
+  <label for="p_tm">المظاهر المتاحة للمستخدمين</label><select id="p_tm">${opts([['both', 'الاثنان معاً (يبدّل المستخدم بينهما)'], ['light', 'النهاري فقط'], ['dark', 'الليلي فقط']], p.theme_mode || 'both')}</select>
+  <label for="p_td">المظهر الرئيسي (يظهر لمن لم يختر بنفسه)</label><select id="p_td">${opts([['light', 'النهاري'], ['dark', 'الليلي']], p.theme_default || 'light')}</select>
+  <p class="muted">عند اختيار مظهر واحد يُخفى زر التبديل ويُفرض المظهر على الجميع. التغيير يصل للمستخدمين خلال دقيقة تقريباً.</p>
   <p class="mt-4"><button class="btn pri" data-a="pfsave">حفظ</button></p></div>`;
 }
-ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0' } }), 'تم الحفظ'); };
+ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', theme_mode: g('p_tm').value, theme_default: g('p_td').value } }), 'تم الحفظ'); };
 
 async function ev() {
   const sv = $('#esv') ? $('#esv').value : '';

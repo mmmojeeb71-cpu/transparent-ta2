@@ -34,3 +34,6 @@
 .warnbox{margin:12px 0;padding:12px 14px;border:1px solid #d4a017;border-inline-start:5px solid #d4a017;border-radius:12px;background:rgba(212,160,23,.12);white-space:pre-line}
 .warnbox ul{margin:6px 0;padding-inline-start:20px}
 .warnbox .btn{margin-top:6px}
+
+/* مظهر واحد مفروض من الإدارة: لا حاجة لأزرار التبديل */
+:root[data-theme-lock] [data-a="theme"], :root[data-theme-lock] #thm, :root[data-theme-lock] #sxTheme, :root[data-theme-lock] .hm-theme { display: none !important; }

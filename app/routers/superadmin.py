@@ -135,7 +135,7 @@ def find_users(q: str = "", db: Session = Depends(get_db), _=S):
     return [{"id": u.id, "name": u.name, "username": u.username, "role": u.role, "email": u.email} for u in rows]
 
 
-PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device")
+PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device", "theme_mode", "theme_default")
 
 
 @router.get("/platform")
@@ -146,6 +146,8 @@ def get_platform(db: Session = Depends(get_db), _=S):
 @router.put("/platform")
 def put_platform(b: dict, request: Request, db: Session = Depends(get_db), me=S):
     ch = []
+    if b.get("theme_mode") not in (None, "both", "light", "dark") or b.get("theme_default") not in (None, "light", "dark"):
+        raise HTTPException(422, "قيم المظهر غير صالحة")
     for k, v in b.items():
         if k in PLATFORM:
             set_setting(db, k, v, None)
