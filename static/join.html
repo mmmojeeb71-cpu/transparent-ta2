@@ -8,7 +8,7 @@
 <script src="/static/js/i18n.js?v=__V__"></script>
 <script src="/static/js/theme.js?v=__V__"></script>
 <link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
-<link rel="stylesheet" href="/static/css/ui26.css?v=__V__"><link rel="stylesheet" href="/static/css/night.css?v=__V__">
+<link rel="stylesheet" href="/static/css/ui26.css?v=__V__"><link rel="stylesheet" href="/static/css/pro.css?v=__V__"><link rel="stylesheet" href="/static/css/night.css?v=__V__">
 </head>
 <body data-page="join">
 <main class="auth" id="view">
@@ -16,6 +16,7 @@
     <div class="auth-brand"><img class="brand-logo" src="/static/img/icon-192.png" width="56" height="56" alt="" decoding="async"><div><b>Transparent TA</b><small>التقديم للالتحاق بمؤسسة</small></div></div>
     <p class="row mb-3"><button class="btn sm pri" id="tA" type="button">تقديم طلب</button><button class="btn sm" id="tS" type="button">متابعة طلب</button><a class="btn sm" href="/welcome">الرئيسية</a></p>
 
+    <ul class="pr-mini" data-live aria-label="أرقام المنصة"></ul>
     <section id="pick">
       <div class="row"><div class="grow"><label for="q">ابحث عن مؤسسة</label><input id="q" maxlength="60"></div><div class="grow"><label for="ty">النوع</label><select id="ty"><option value="">الكل</option><option value="school">مدرسة</option><option value="university">جامعة</option><option value="college">كلية</option><option value="institute">معهد</option><option value="quran">مدرسة تحفيظ قرآن</option></select></div></div>
       <ul class="list mt-3" id="ilist"></ul><p class="muted hide" id="iempty">لا توجد مؤسسات تفتح باب التقديم حالياً.</p>
@@ -55,5 +56,6 @@
   </div>
 </main>
 <script src="/static/js/join.js?v=__V__"></script>
+<script src="/static/js/pro.js?v=__V__" defer></script>
 </body>
 </html>

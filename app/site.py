@@ -189,7 +189,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="{b}/static/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="{b}/static/img/og.png"><script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"Transparent TA","url":"{b}/","logo":"{b}/static/img/logo.png"}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <script src="/static/js/theme.js?v={BUILD['v']}"></script>
-<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/motion.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/ui26.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/night.css?v={BUILD['v']}">
+<link rel="stylesheet" href="/static/css/mujeeb.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/site.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/app.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/motion.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/pro.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/ui26.css?v={BUILD['v']}"><link rel="stylesheet" href="/static/css/night.css?v={BUILD['v']}">
 {extra_head}{jsonld}
 </head>
 <body data-page="content">
@@ -210,7 +210,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 </div></main>
 <footer class="sx-foot"><div class="sx-wrap"><div class="sx-fgrid">{footer_cols}</div>
 <p class="sx-copy">© {datetime.now(timezone.utc).year} Transparent TA · AL-MUJEEB. {ui('rights')}</p></div></footer>
-<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script>
+<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pro.js?v={BUILD['v']}" defer></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script>
 </body></html>"""
 
 
@@ -302,7 +302,7 @@ def p_learn_index(request, lang):
     chips = '<nav class="sx-chips" aria-label="' + ui("nav_learn") + '">' + "".join(f'<a href="#g-{esc(g)}">{esc(label)}</a>' for g, label in shown) + "</nav>"
     ctas = f'<a class="btn pri lg" href="{home}?reg=1">{ui("register")}</a><a class="btn lg" href="/institutions">{ui("reg_inst")}</a>'
     hr = hero(lang, pick(lang, "ui", "learn_h"), pick(lang, "ui", "learn_p"), pick(lang, "ui", "nav_learn"), ctas, chips)
-    body = []
+    body = [f'<div class="pr-search"><input id="prSearch" type="search" placeholder="{ui("search_ph")}" aria-label="{ui("search_ph")}"></div><p class="pr-empty" id="prEmpty" hidden>{ui("search_none")}</p>']
     n = 0
     for g, label in shown:
         items = [(s, d) for s, d in pages.items() if d.get("group") == g]

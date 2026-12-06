@@ -8,7 +8,7 @@
 <script src="/static/js/i18n.js?v=__V__"></script>
 <script src="/static/js/theme.js?v=__V__"></script>
 <link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__">
-<link rel="stylesheet" href="/static/css/ui26.css?v=__V__"><link rel="stylesheet" href="/static/css/night.css?v=__V__">
+<link rel="stylesheet" href="/static/css/ui26.css?v=__V__"><link rel="stylesheet" href="/static/css/pro.css?v=__V__"><link rel="stylesheet" href="/static/css/night.css?v=__V__">
 </head>
 <body data-page="institution">
 <main class="auth" id="view">
@@ -16,6 +16,8 @@
     <div class="auth-brand"><img class="brand-logo" src="/static/img/icon-192.png" width="56" height="56" alt="" decoding="async"><div><b>Transparent TA</b><small>بوابة المؤسسات التعليمية</small></div></div>
     <p class="row mb-3"><button class="btn sm pri" id="tA" type="button">تسجيل مؤسسة</button><button class="btn sm" id="tS" type="button">متابعة طلب</button><a class="btn sm" href="/welcome">الرئيسية</a></p>
 
+    <ul class="pr-mini" data-live aria-label="أرقام المنصة"></ul>
+    <ol class="pr-stepper" aria-label="خطوات التسجيل"><li class="on">بيانات المؤسسة</li><li>موقعها على الخريطة</li><li>المسؤول والتواصل</li><li>وثائق الإثبات</li><li>مراجعة الإدارة</li></ol>
     <form id="fa" autocomplete="off" novalidate>
       <h1 class="fs-lg" id="typeh">تسجيل مؤسسة تعليمية</h1>
       <label for="type">نوع المؤسسة</label><select id="type" required></select>
@@ -81,5 +83,6 @@
 </main>
 <script src="/static/js/geomap.js?v=__V__"></script>
 <script src="/static/js/institution.js?v=__V__"></script>
+<script src="/static/js/pro.js?v=__V__" defer></script>
 </body>
 </html>

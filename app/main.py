@@ -249,6 +249,35 @@ def health(x_api_key: str = Header(default="")):
             "db_persistent": not C.DATABASE_URL.startswith("sqlite"), "mail": provider(), "sync": 2}
 
 
+_PSTATS = {"t": 0.0, "d": {}}
+
+
+@app.get("/api/public/stats")
+def public_stats():
+    """أرقام تجميعية حية للصفحة العامة: أعداد فقط، بلا أسماء أو بيانات شخصية. تُخزَّن 5 دقائق.
+    لا يُعاد رقم صفري (تُحذف الخانة) كي لا يظهر للزائر «0 مؤسسة» في منصة ناشئة."""
+    from sqlalchemy import func
+    from .database import Attendance, Institution, Quiz
+    if time.time() - _PSTATS["t"] > 300:
+        db = SessionLocal()
+        try:
+            n = lambda q: int(q or 0)
+            d = {
+                "institutions": n(db.query(func.count(Institution.id)).filter(Institution.status == "active").scalar()),
+                "teachers": n(db.query(func.count(User.id)).filter(User.role.in_(("admin", "teacher")), User.status == "active").scalar()),
+                "students": n(db.query(func.count(User.id)).filter(User.role == "student", User.status == "active").scalar()),
+                "attendance": n(db.query(func.count(Attendance.id)).scalar()),
+                "quizzes": n(db.query(func.count(Quiz.id)).scalar()),
+            }
+            _PSTATS.update(t=time.time(), d={k: v for k, v in d.items() if v > 0})
+        except Exception:
+            logging.getLogger("tta").exception("public_stats")
+            _PSTATS.update(t=time.time() - 240, d=_PSTATS["d"])
+        finally:
+            db.close()
+    return JSONResponse(_PSTATS["d"], headers={"Cache-Control": "public, max-age=120"})
+
+
 _THEME = {"t": 0.0, "mode": "both", "def": "light"}
 
 

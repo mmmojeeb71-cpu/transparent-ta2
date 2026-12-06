@@ -9,7 +9,7 @@
 <script src="/static/js/theme.js?v=__V__"></script>
 <link rel="stylesheet" href="/static/css/mujeeb.css?v=__V__"><link rel="stylesheet" href="/static/css/app.css?v=__V__"><link rel="stylesheet" href="/static/css/home.css?v=__V__"><link rel="stylesheet" href="/static/css/motion.css?v=__V__">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transparent TA"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="/static/js/pwa.js?v=__V__" defer></script>
-<link rel="stylesheet" href="/static/css/ui26.css?v=__V__"><link rel="stylesheet" href="/static/css/night.css?v=__V__">
+<link rel="stylesheet" href="/static/css/pro.css?v=__V__"><link rel="stylesheet" href="/static/css/ui26.css?v=__V__"><link rel="stylesheet" href="/static/css/night.css?v=__V__">
 </head>
 <body data-page="landing">
 <a class="skip" href="#top">تخطي إلى المحتوى</a>
@@ -18,7 +18,7 @@
   <div class="mx-bar">
     <a class="mx-brand" href="/welcome" aria-label="Transparent TA — الصفحة الرئيسية"><img src="/static/img/icon-192.png" width="40" height="40" alt=""><span><b>Transparent TA</b><small>تحضير المعيد الشفاف</small></span></a>
     <nav class="mx-nav" id="hmnav" aria-label="أقسام الصفحة">
-      <a href="#features">المزايا</a><a href="#orgs">المؤسسات</a><a href="#how">آلية العمل</a><a href="#security">الحماية ومنع الغش</a><a href="#faq">الأسئلة الشائعة</a>
+      <a href="#path">المسارات</a><a href="#features">المزايا</a><a href="#orgs">المؤسسات</a><a href="#how">آلية العمل</a><a href="#security">الحماية ومنع الغش</a><a href="#faq">الأسئلة الشائعة</a>
       <span class="mx-extra"><a href="/learn" data-i18n-path>المركز التعليمي</a><a href="/blog" data-i18n-path>المدونة</a><button type="button" class="hm-link" data-install>تحميل التطبيق</button><span class="lang-slot" data-lang-switch></span></span>
     </nav>
     <div class="mx-acts">
@@ -58,6 +58,24 @@
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg><b>إجابات على الخادم</b><span>تُحفظ عند كل إجابة</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><b>حسابات وصلاحيات منفصلة</b><span>بيانات كل معيد معزولة</span></li>
     </ul>
+  </section>
+
+  <section class="pr-live" id="live" hidden aria-label="أرقام حية من المنصة">
+    <div class="hm-wrap"><ul class="pr-live-list" id="prLive"></ul><p class="pr-live-note"><i></i>أرقام حيّة من قاعدة بيانات المنصة، تُحدَّث كل بضع دقائق</p></div>
+  </section>
+
+  <section class="hm-sec pr-path" id="path">
+    <div class="hm-wrap">
+      <header class="hm-sechead"><p class="hm-eyebrow">اختر مسارك</p><h2>كل مستخدم يبدأ من مكانه</h2><p class="hm-lead">فرد أو مؤسسة أو طالب: ما يتاح لك وكيف تبدأ.</p></header>
+      <div class="pr-seg" role="tablist" aria-label="المسارات"><button type="button" role="tab" id="pt-t" aria-controls="pp-t" aria-selected="true" tabindex="0">معيد / دكتور</button><button type="button" role="tab" id="pt-o" aria-controls="pp-o" aria-selected="false" tabindex="-1">مؤسسة</button><button type="button" role="tab" id="pt-s" aria-controls="pp-s" aria-selected="false" tabindex="-1">طالب</button></div>
+      <div class="pr-panel on" role="tabpanel" id="pp-t" aria-labelledby="pt-t">
+        <div class="pr-card"><h3>معيد أو دكتور مستقل</h3><p>حساب خاص ببياناتك وحدك، دون الحاجة إلى مؤسسة.</p><ul class="pr-ul"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>دفعات وطلاب</b><small>أضف الطلاب ببريداتهم وتصلهم بيانات الدخول تلقائياً.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>تحضير برمز متغيّر</b><small>يُتحقق منه على الخادم، والرمز يظهر على الشاشة فقط.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>اختبارات تُوثَّق إجاباتها</b><small>تُحفظ كل إجابة لحظة اختيارها مع مؤشرات للمراجعة.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>تقارير ونسخ احتياطي</b><small>تصدير الحضور والدرجات، ونسخ يدوية أو مجدولة.</small></span></li></ul></div>
+        <div class="pr-card"><h3>كيف تبدأ</h3><ol class="pr-steps"><li><b>أنشئ حسابك</b><small>وأكّد بريدك.</small></li><li><b>أنشئ الدفعة</b><small>وأضف الطلاب.</small></li><li><b>افتح التحضير أو الاختبار</b><small>وتابع النتائج.</small></li></ol><div class="pr-cta"><button type="button" class="btn pri reg-btn" data-a="reg">إنشاء حساب معيد</button><a class="btn" href="/learn">الدليل التعليمي</a></div></div></div><div class="pr-panel" role="tabpanel" id="pp-o" aria-labelledby="pt-o" hidden>
+        <div class="pr-card"><h3>مدرسة أو جامعة أو معهد أو دار تحفيظ</h3><p>بوابة مستقلة بهيكل المؤسسة وصلاحيات كل مستوى.</p><ul class="pr-ul"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>هيكل وأدوار</b><small>كليات وأقسام ومراحل وصفوف وحلقات، وقسم عملي عند الحاجة.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>قبول الطلاب</b><small>تقديم الطالب لمؤسسة محددة ومراجعته من المخوَّلين فقط.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>تواصل داخلي</b><small>غرف دردشة بملفات وصور ورسائل صوتية بحسب الصلاحيات.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>عزل ونسخ احتياطي</b><small>بيانات كل مؤسسة معزولة ونسخها ضمن نطاقها.</small></span></li></ul></div>
+        <div class="pr-card"><h3>كيف تبدأ</h3><ol class="pr-steps"><li><b>سجّل مؤسستك</b><small>وحدّد موقعها على الخريطة وارفع وثائق الإثبات.</small></li><li><b>تراجعها إدارة المنصة</b><small>وتتابع حالة الطلب برقم مرجعي.</small></li><li><b>فعّل حساب المدير</b><small>وابنِ الهيكل وادعُ المستخدمين.</small></li></ol><div class="pr-cta"><a class="btn pri" href="/institutions">تسجيل مؤسسة</a><a class="btn" href="/institutions#status">متابعة طلب</a></div></div></div><div class="pr-panel" role="tabpanel" id="pp-s" aria-labelledby="pt-s" hidden>
+        <div class="pr-card"><h3>طالب</h3><p>ادخل بحساب أعطاك إياه معيدك أو مؤسستك.</p><ul class="pr-ul"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>تحضير من هاتفك</b><small>أدخل الرمز المعروض ضمن المدة المحددة.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>اختبارات منظّمة</b><small>تظهر لك الجلسات المتاحة وتُحفظ إجاباتك أولاً بأول.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>نتائجك في مكان واحد</b><small>حضورك ودرجاتك بوضوح.</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><b>يعمل من المتصفح</b><small>دون تثبيت، ويمكن إضافته للشاشة الرئيسية.</small></span></li></ul></div>
+        <div class="pr-card"><h3>كيف تبدأ</h3><ol class="pr-steps"><li><b>سجّل الدخول</b><small>بالبيانات التي وصلتك.</small></li><li><b>أدخل رمز التحضير</b><small>أو افتح الاختبار المتاح.</small></li><li><b>تابع نتائجك</b><small>من صفحتك.</small></li></ol><div class="pr-cta"><a class="btn pri" href="/login">تسجيل الدخول</a><a class="btn" href="/join">التقديم لمؤسسة</a></div></div></div>
+    </div>
   </section>
 
   <section class="hm-sec" id="problem">
@@ -233,7 +251,7 @@
   <section class="hm-sec hm-alt" id="faq">
     <div class="hm-wrap hm-narrow">
       <header class="hm-sechead"><p class="hm-eyebrow">الأسئلة الشائعة</p><h2>إجابات سريعة</h2></header>
-      <div class="hm-faq">
+      <div class="pr-search"><input id="prSearch" type="search" placeholder="ابحث في الأسئلة…" aria-label="بحث في الأسئلة الشائعة"></div><p class="pr-empty" id="prEmpty" hidden>لا توجد نتائج مطابقة.</p><div class="hm-faq">
         <details><summary>هل التسجيل مجاني؟</summary><p>نعم. التسجيل وإنشاء الحساب مجاني، ولا تحتوي المنصة على أي إعلانات.</p></details>
         <details><summary>من يمكنه التسجيل؟</summary><p>المعيدون والدكاترة. أما الطلاب فيُضيفهم معيدهم، ويصلهم بريد ببيانات الدخول.</p></details>
         <details><summary>كيف أفعّل حسابي بعد التسجيل؟</summary><p>افتح الرابط في رسالة التفعيل (صالح 24 ساعة) ثم اضغط «تفعيل الحساب». راجع مجلد الرسائل غير المرغوبة إن تأخرت، ويمكنك طلب إرسالها من جديد.</p></details>
@@ -276,7 +294,7 @@
 <script src="/static/js/i18n.js?v=__V__"></script>
 <script src="/static/js/common.js?v=__V__"></script>
 <script src="/static/js/fp.js?v=__V__"></script>
-<script src="/static/js/landing.js?v=__V__"></script>
+<script src="/static/js/landing.js?v=__V__"></script><script src="/static/js/pro.js?v=__V__" defer></script>
 
 </body>
 </html>
