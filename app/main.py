@@ -21,7 +21,7 @@ from . import worker
 from .core import _TZ, set_setting, setting
 from .database import Base, HasOwner, migrate, SessionLocal, Setting, User, engine, now
 from .mailer import provider
-from . import academic, admissions, apps, billing, institutions, org, site, tenant_backup, branding, org_stats, chat, teaching, school, national, oauth
+from . import academic, admissions, apps, bulk_students, billing, institutions, org, site, tenant_backup, branding, org_stats, chat, teaching, school, national, oauth
 from .routers import attendance, audit, auth, lms, quizzes, reports, student, students, superadmin, support, sync
 from .routers.sync import key_ok
 from .security import hash_pw, verify_pw
@@ -138,6 +138,7 @@ app = FastAPI(title=C.SITE_NAME, version=C.VERSION, lifespan=lifespan, docs_url=
 app.add_middleware(GZipMiddleware, minimum_size=800)
 for r in (auth, students, attendance, quizzes, lms, reports, audit, sync, student, superadmin, support, institutions, org, academic, admissions, billing, tenant_backup, branding, org_stats, chat, teaching, school, national, oauth):
     app.include_router(r.router)
+app.include_router(bulk_students.router)                    # إضافة الطلاب بالاسم + بيانات الدخول + التصدير والإرسال
 app.include_router(admissions.pub)                       # مسارات التقديم العامة /api/join/* (قائمة المؤسسات والتقديم والمتابعة)
 site.BUILD["v"] = BUILD
 apps.BUILD["v"] = BUILD

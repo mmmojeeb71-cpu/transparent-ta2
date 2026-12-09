@@ -71,10 +71,10 @@
     });
   }
 
-  if (document.body.scrollHeight > innerHeight * 2.2) {
+  if (document.body.scrollHeight > window.innerHeight * 2.2) {
     var t = document.createElement('button'); t.type = 'button'; t.className = 'pr-top'; t.setAttribute('aria-label', 'العودة للأعلى');
     t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
-    t.onclick = function () { scrollTo({ top: 0, behavior: 'smooth' }); }; document.body.appendChild(t);
-    addEventListener('scroll', function () { t.classList.toggle('on', scrollY > innerHeight * 1.2); }, { passive: true });
+    t.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }; document.body.appendChild(t);
+    window.addEventListener('scroll', function () { t.classList.toggle('on', window.scrollY > window.innerHeight * 1.2); }, { passive: true });
   }
 })();

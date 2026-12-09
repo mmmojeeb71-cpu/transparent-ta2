@@ -7,7 +7,7 @@ const html = h => { V().innerHTML = h; a11y(V()); };
 const TITLES = { lab: 'التحضير والكويز', mat: 'المواد التعليمية', com: 'المجتمع', rec: 'سجلّي', ins: 'مؤسستي' };
 
 (async function boot() {
-  try { ME = await api('/api/me'); } catch (e) { return; }
+  try { ME = await api('/api/me'); } catch (e) { return; } mustChange(ME);
   if (isStaff(ME.role)) return (location.href = '/admin');
   if (ME.role === 'super') return (location.href = '/super');
   MODE = ME.mode;

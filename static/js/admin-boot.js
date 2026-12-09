@@ -1,5 +1,5 @@
 (async function boot() {
-  try { ME = await api('/api/me'); } catch (e) { return; }
+  try { ME = await api('/api/me'); } catch (e) { return; } mustChange(ME);
   META = await api('/api/meta');
   const tabs = TABS.filter(t => t[3]());
   if (!tabs.length) return (location.href = '/student');

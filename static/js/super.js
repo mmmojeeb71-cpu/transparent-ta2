@@ -193,7 +193,10 @@ ACT.bkrs = d => {
 ACT.bkrun = async () => { const r = await act(() => api('/api/super/backups/run', { method: 'POST' }), 'بدأت النسخة؛ حدّث الصفحة بعد دقيقة'); if (r) setTimeout(bk, 4000); };
 
 async function pf() {
-  const p = await api('/api/super/platform');
+  const p = await api('/api/super/platform'), bs = await soft('/api/super/bulk/status', {});
+  const BD = { bulk_enabled: '1', bulk_roles: 'admin,teacher', bulk_max: '300', bulk_formats: 'pdf,xlsx,csv,txt,docx', bulk_ttl_min: '60', bulk_link_min: '30', bulk_pw_len: '12', bulk_force_change: '1', bulk_modes: 'auto,name,prefix,manual', bulk_daily_send: '100', wa_enabled: '0', wa_tpl_link: '', wa_tpl_cred: '', wa_lang: 'ar', tg_enabled: '0' };
+  const bv = k => (p[k] === undefined || p[k] === null || p[k] === '' ? BD[k] : p[k]);
+  const chk = (cls, all, cur) => all.map(([v, t]) => `<label class="check"><input type="checkbox" class="${cls}" value="${v}"${cur.split(',').includes(v) ? ' checked' : ''}> ${t}</label>`).join('');
   view().innerHTML = `<div class="page-head"><h1>إعدادات المنصة</h1></div><div class="card">
   ${ckb('p_reg', 'السماح بتسجيل معيدين/دكاترة جدد', p.reg_open !== '0')}
   ${fld('p_ms', 'الحد الأقصى للطلاب لكل معيد', p.max_students, 'type="number" min="1"')}${fld('p_mu', 'الحد الأقصى لحجم الملف المرفوع (MB)', p.max_upload_mb, 'type="number" min="1"')}
@@ -203,9 +206,27 @@ async function pf() {
   <label for="p_tm">المظاهر المتاحة للمستخدمين</label><select id="p_tm">${opts([['both', 'الاثنان معاً (يبدّل المستخدم بينهما)'], ['light', 'النهاري فقط'], ['dark', 'الليلي فقط']], p.theme_mode || 'both')}</select>
   <label for="p_td">المظهر الرئيسي (يظهر لمن لم يختر بنفسه)</label><select id="p_td">${opts([['light', 'النهاري'], ['dark', 'الليلي']], p.theme_default || 'light')}</select>
   <p class="muted">عند اختيار مظهر واحد يُخفى زر التبديل ويُفرض المظهر على الجميع. التغيير يصل للمستخدمين خلال دقيقة تقريباً.</p>
+  <h2 class="mt-4">إضافة الطلاب بالاسم فقط (جماعياً)</h2>
+  ${ckb('bk_en', 'تفعيل الميزة', bv('bulk_enabled') === '1')}
+  <p class="muted mb-1">الأدوار المسموح لها</p>${chk('bk_roles', [['admin', 'المعيد الأصل'], ['teacher', 'معيد/دكتور/معلم مؤسسة'], ['student', 'طالب مفوَّض']], bv('bulk_roles'))}
+  ${fld('bk_max', 'الحد الأقصى للطلاب في العملية الواحدة', bv('bulk_max'), 'type="number" min="1" max="2000"')}${fld('bk_pw', 'طول كلمة المرور المولَّدة (8–20)', bv('bulk_pw_len'), 'type="number" min="8" max="20"')}
+  ${ckb('bk_fc', 'إلزام تغيير كلمة المرور عند أول دخول (افتراضياً)', bv('bulk_force_change') === '1')}
+  <p class="muted mb-1">أنماط أسماء المستخدمين المسموحة</p>${chk('bk_modes', [['auto', 'تلقائي'], ['name', 'حسب الاسم'], ['prefix', 'بادئة مخصصة'], ['manual', 'يدوي']], bv('bulk_modes'))}
+  <p class="muted mb-1">صيغ الملفات المسموحة</p>${chk('bk_fmts', [['pdf', 'PDF'], ['xlsx', 'XLSX'], ['csv', 'CSV'], ['txt', 'TXT'], ['docx', 'DOCX']], bv('bulk_formats'))}
+  ${fld('bk_ttl', 'مدة بقاء بيانات الدخول المؤقتة بعد الإنشاء (دقيقة)', bv('bulk_ttl_min'), 'type="number" min="5" max="1440"')}${fld('bk_lnk', 'مدة صلاحية روابط التنزيل المؤقتة (دقيقة)', bv('bulk_link_min'), 'type="number" min="5" max="1440"')}${fld('bk_ds', 'الحد اليومي لرسائل الإرسال لكل معيد', bv('bulk_daily_send'), 'type="number" min="1" max="2000"')}
+  <h3 class="mt-3">واتساب الرسمي (WhatsApp Business Platform)</h3>
+  <p class="muted">المفاتيح (WA_TOKEN وWA_PHONE_ID) متغيرات بيئة على الخادم فقط. الحالة: <b>${bs.wa_env ? 'المفاتيح مضبوطة' : 'غير مضبوطة'}</b>. تحتاج رقماً معتمداً وقوالب موافَقاً عليها من Meta، وقد تترتب تكلفة. لا تُفعّله قبل الاختبار.</p>
+  ${ckb('bk_wa', 'تفعيل الإرسال الرسمي عبر واتساب', bv('wa_enabled') === '1')}
+  ${fld('bk_wtl', 'اسم قالب «رابط الملف» (متغيران: الاسم، الرابط)', bv('wa_tpl_link'), 'dir="ltr"')}${fld('bk_wtc', 'اسم قالب «بيانات الطالب» (3 متغيرات: الاسم، المستخدم، كلمة المرور)', bv('wa_tpl_cred'), 'dir="ltr"')}${fld('bk_wl', 'رمز لغة القالب (ar أو en_US)', bv('wa_lang'), 'dir="ltr"')}
+  <h3 class="mt-3">بوت تيليجرام</h3>
+  <p class="muted">المفاتيح (TG_BOT_TOKEN وTG_BOT_USERNAME) متغيرات بيئة. الحالة: <b>${bs.tg_env ? 'مضبوطة' : 'غير مضبوطة'}</b>. بعد ضبطها وتفعيل الخيار اضغط «تسجيل Webhook» مرة واحدة (يتطلب SITE_URL بـ https).</p>
+  ${ckb('bk_tg', 'تفعيل إرسال الملفات عبر تيليجرام', bv('tg_enabled') === '1')}<p><button class="btn" data-a="tgwh">تسجيل Webhook للبوت</button></p>
   <p class="mt-4"><button class="btn pri" data-a="pfsave">حفظ</button></p></div>`;
 }
-ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', theme_mode: g('p_tm').value, theme_default: g('p_td').value } }), 'تم الحفظ'); };
+ACT.tgwh = () => act(() => api('/api/super/bulk/tg-webhook', { method: 'POST' }), 'تم تسجيل Webhook');
+const csvOf = c => $$('.' + c + ':checked').map(x => x.value).join(',');
+const bulkBody = () => { const g = id => $('#' + id); return { bulk_enabled: g('bk_en').checked ? '1' : '0', bulk_roles: csvOf('bk_roles'), bulk_max: g('bk_max').value, bulk_pw_len: g('bk_pw').value, bulk_force_change: g('bk_fc').checked ? '1' : '0', bulk_modes: csvOf('bk_modes'), bulk_formats: csvOf('bk_fmts'), bulk_ttl_min: g('bk_ttl').value, bulk_link_min: g('bk_lnk').value, bulk_daily_send: g('bk_ds').value, wa_enabled: g('bk_wa').checked ? '1' : '0', wa_tpl_link: g('bk_wtl').value.trim(), wa_tpl_cred: g('bk_wtc').value.trim(), wa_lang: g('bk_wl').value.trim() || 'ar', tg_enabled: g('bk_tg').checked ? '1' : '0' }; };
+ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', theme_mode: g('p_tm').value, theme_default: g('p_td').value, ...bulkBody() } }), 'تم الحفظ'); };
 
 async function ev() {
   const sv = $('#esv') ? $('#esv').value : '';

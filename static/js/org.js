@@ -348,11 +348,12 @@ async function us() {
   const d = await api('/api/org/users?' + qs({ role: US.role, q: US.q, unit_id: US.unit, limit: 100 }));
   const rows = d.rows.map(t => [`<b>${esc(t.name)}</b><br><small class="ltr">${esc(t.username || t.email)}</small>`, esc(t.role_label), esc(t.units.join('، ') || '—'), esc(t.status === 'invited' ? 'بانتظار التفعيل' : t.status === 'active' ? 'نشط' : 'موقوف'),
     `<div class="row">${t.status === 'invited' ? `<button class="btn sm" data-a="uinv" data-id="${t.id}">إعادة الدعوة</button>` : ''}${t.status === 'suspended' ? `<button class="btn sm pri" data-a="ust" data-id="${t.id}" data-s="active">تفعيل</button>` : `<button class="btn sm danger" data-a="ust" data-id="${t.id}" data-s="suspended">إيقاف</button>`}<button class="btn sm" data-a="uedit" data-id="${t.id}">تعديل</button></div>`]);
-  view().innerHTML = `<div class="page-head"><h1>المستخدمون (${d.total})</h1><button class="btn pri" data-a="unew">+ مستخدم جديد</button></div>
+  view().innerHTML = `<div class="page-head"><h1>المستخدمون (${d.total})</h1><span class="row"><button class="btn" data-a="orgbulk">+ طلاب بالأسماء فقط</button><button class="btn pri" data-a="unew">+ مستخدم جديد</button></span></div>
   <div class="card"><div class="row"><div class="grow"><label for="fr">الدور</label><select id="fr">${opts(Object.entries(O.roles), US.role, 'الكل')}</select></div><div class="grow"><label for="fq">بحث</label><input id="fq" value="${esc(US.q)}"></div><button class="btn" data-a="ufind">بحث</button></div></div>
   <div class="card mt-4"><div class="scroll">${tableHtml(['الاسم', 'الدور', 'الوحدات', 'الحالة', ''], rows, true)}</div></div>`;
   window.__US = d.rows;
 }
+ACT.orgbulk = () => BULK.open({ inst: true, units: UN });
 ACT.ufind = () => { US.role = $('#fr').value; US.q = $('#fq').value; return us(); };
 const depth = x => Math.max(0, (x.path || '').split('/').filter(Boolean).length - 1);
 const unitOpts = sel => UN.map(x => `<option value="${x.id}"${(sel || []).includes(x.id) ? ' selected' : ''}>${'— '.repeat(depth(x))}${esc(x.kind_label + ': ' + x.name)}</option>`).join('');
@@ -650,6 +651,7 @@ ACT.oqres = async d => {
 (async function boot() {
   let un0;
   try { [ME, O, un0] = await Promise.all([api('/api/me'), api('/api/org/me').catch(() => null), api('/api/org/units').catch(() => ({ rows: [] }))]); } catch (e) { return; }
+  mustChange(ME);
   if (!ME.institution_id || !O) return (location.href = ME.home || '/admin');
   UN = un0.rows;
   shell({ items: tabs().map(t => ({ id: t[0], t: t[1], i: t[2] })), who: `<b>${esc(ME.name)}</b>${esc(O.role_label)}`, status: false });

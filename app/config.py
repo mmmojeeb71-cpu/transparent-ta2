@@ -6,7 +6,7 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "9.7.0"
+VERSION = "9.8.0"
 BILLING_SECRETS = os.getenv("BILLING_WEBHOOK_SECRETS", "").strip()          # JSON: {"generic":"...","stripe":"whsec_..."} — لا تُخزَّن في القاعدة
 TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
@@ -36,6 +36,11 @@ APP_SECRET = clean_secret(os.getenv("APP_SECRET", "")) or (os.getenv("SYNC_API_K
 SYNC_API_KEY = clean_secret(os.getenv("SYNC_API_KEY", "change-me"))
 CLOUD_URL = normalize_url(os.getenv("CLOUD_URL", ""))
 SITE_URL = normalize_url(os.getenv("SITE_URL", ""))
+# تكامل الإرسال الرسمي للإضافة الجماعية (المفاتيح على الخادم فقط، لا في قاعدة البيانات ولا في الواجهة)
+WA_TOKEN = clean_secret(os.getenv("WA_TOKEN", ""))                  # WhatsApp Business Platform (Cloud API): رمز الوصول الدائم
+WA_PHONE_ID = os.getenv("WA_PHONE_ID", "").strip()                  # معرّف رقم الهاتف في Meta
+TG_BOT_TOKEN = clean_secret(os.getenv("TG_BOT_TOKEN", ""))          # رمز بوت تيليجرام من @BotFather
+TG_BOT_USERNAME = os.getenv("TG_BOT_USERNAME", "").strip().lstrip("@")
 CONTENT_DATE = os.getenv("CONTENT_DATE", "2026-11-22")                      # تاريخ آخر تحديث فعلي للمحتوى في خريطة الموقع (لا تاريخ اليوم)
 LOCAL_URL = os.getenv("LOCAL_URL", "http://192.168.137.1:8000").strip()
 HOTSPOT_SSID = os.getenv("HOTSPOT_SSID", "")

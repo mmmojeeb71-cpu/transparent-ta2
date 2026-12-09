@@ -60,13 +60,13 @@ ACT.syncnow = async (d, b) => { b.disabled = true; await act(() => api('/api/adm
 VIEWS.students = async () => {
   html(`<div class="page-head"><h1>الطلاب والدفعات</h1></div><div class="grid">
    <div class="card"><h2>الدفعات</h2><div class="chips" id="bch"></div><div class="row mt-3"><input id="bname" class="grow" placeholder="اسم دفعة جديدة"><button class="btn" data-a="addbatch">إضافة دفعة</button></div></div>
-   <div class="card"><h2>إضافة طلاب</h2><textarea id="emails" dir="ltr" placeholder="email@example.com, الاسم" aria-label="قائمة الإيميلات، سطر لكل طالب"></textarea>
+   <div class="card"><h2>إضافة طلاب</h2><button type="button" class="btn pri block" data-a="bkopen">إضافة طلاب بالاسم فقط (بدون بريد)</button><p class="muted mt-2">لا يلزم بريد إلكتروني. أو أضفهم بالبريد من الحقل التالي:</p><textarea id="emails" dir="ltr" placeholder="email@example.com, الاسم" aria-label="قائمة الإيميلات، سطر لكل طالب"></textarea>
      <div class="row mt-2"><select id="abatch" class="grow" aria-label="الدفعة"></select><input type="file" id="csvf" accept=".csv,.txt" class="grow" aria-label="ملف CSV"><button class="btn pri" data-a="addst">إضافة</button></div></div>
    <div class="card"><h2>بيانات الدخول</h2><p class="muted">تُوضع الرسائل في طابور البريد وتُرسل تلقائياً عند توفر الإنترنت. كلمات السر تُمسح بعد وضعها في الطابور.</p>
      <div class="row mt-3"><button class="btn amber" data-a="sendcred">إرسال بيانات الحسابات</button><button class="btn" data-a="showcred">عرض الجديدة ونسخها</button><button class="btn" data-a="csvcred">تنزيل CSV</button></div></div></div>
   <div class="card mt-4"><div class="row"><select id="fb" class="sm-in" aria-label="تصفية بالدفعة"></select><select id="fs" class="sm-in" aria-label="تصفية بالحالة"></select><input id="fq" class="grow" placeholder="بحث بالاسم أو المستخدم أو الإيميل" type="search"></div>
    <div class="row my-2"><select id="bulk" class="sm-in" aria-label="إجراء جماعي"><option value="">إجراء جماعي…</option><option value="suspend">إيقاف</option><option value="activate">تفعيل</option><option value="set_batch">نقل لدفعة</option>${ME.role === 'admin' ? '<option value="delete">حذف نهائي</option>' : ''}</select>
-   <select id="bbatch" class="sm-in" aria-label="الدفعة المستهدفة"></select><button class="btn sm" data-a="bulk">تطبيق على المحدد</button><span class="muted" id="cnt" role="status"></span></div>
+   <select id="bbatch" class="sm-in" aria-label="الدفعة المستهدفة"></select><button class="btn sm" data-a="bulk">تطبيق على المحدد</button><button class="btn sm" data-a="bkreissue">إصدار بيانات دخول جديدة للمحدد</button><span class="muted" id="cnt" role="status"></span></div>
    <div class="scroll" id="stt"></div></div>`);
   const fillBatches = () => {
     $('#bch').innerHTML = BATCHES.map(([id, n]) => `<span class="chip">${esc(n)}<button class="btn sm" data-a="delbatch" data-id="${id}" aria-label="حذف الدفعة ${esc(n)}">${ic('x')}</button></span>`).join('') || '<span class="muted">لا توجد دفعات</span>';

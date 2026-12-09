@@ -115,6 +115,7 @@ class User(HasOwner, Base):
     created_ip = Column(String(60), default="")
     institution_id = Column(Integer, index=True, nullable=True)   # المؤسسة التي يتبع لها (فارغ = معيد مستقل)
     inst_role = Column(String(20), default="")            # owner | admin | dept_head | staff | teacher | student | guardian
+    must_change = Column(Integer, default=0)              # 1 = يُطلب من المستخدم تغيير كلمة سره عند أول دخول (حسابات الإضافة الجماعية)
 
 
 class Grant(HasOwner, Base):                                        # صلاحية ممنوحة: لشخص / لدفعة / للجميع
@@ -260,6 +261,37 @@ class Event(HasOwner, Base):                                        # سجل ا�
     ua = Column(String(250), default="")
     node = Column(String(8), default="local")
     is_read = Column(Integer, default=0)
+
+
+class BulkJob(HasOwner, Base):                            # عملية إضافة جماعية: بيانات الدخول الأولية مشفّرة ومؤقتة (تُمسح عند الانتهاء)
+    __tablename__ = "bulk_jobs"
+    id = Column(String(24), primary_key=True)
+    user_id = Column(Integer, index=True)                 # المعيد الذي أنشأها (وحده يصل إليها)
+    idem = Column(String(64), index=True, default="")     # مفتاح منع التكرار عند إعادة الطلب
+    batch_id = Column(Integer, nullable=True)
+    group = Column(String(120), default="")
+    count = Column(Integer, default=0)
+    payload = Column(Text, default="")                    # AES-GCM: {rows:[{n,name,username,password}]}
+    created_at = Column(DateTime, default=now)
+    expires_at = Column(DateTime, nullable=True, index=True)
+    __table_args__ = (UniqueConstraint("owner_id", "idem"),)
+
+
+class BulkSend(HasOwner, Base):                           # سجل إرسال (واتساب/تيليجرام) وحالته الحقيقية، بلا أسرار
+    __tablename__ = "bulk_sends"
+    id = Column(Integer, primary_key=True)
+    job_id = Column(String(24), index=True)
+    user_id = Column(Integer, index=True)
+    channel = Column(String(12))                          # whatsapp | telegram
+    kind = Column(String(12), default="")                 # file | text
+    target_key = Column(String(40), default="")           # teacher | s<رقم>
+    target_mask = Column(String(40), default="")          # رقم مُخفى جزئياً للعرض
+    status = Column(String(10), default="pending")        # pending | sent | failed | action
+    error = Column(String(250), default="")
+    provider_id = Column(String(80), default="")
+    created_at = Column(DateTime, default=now)
+    updated_at = Column(DateTime, default=now)
+    __table_args__ = (UniqueConstraint("job_id", "channel", "target_key"),)
 
 
 class Setting(Base):

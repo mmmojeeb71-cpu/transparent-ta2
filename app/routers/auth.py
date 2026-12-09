@@ -131,7 +131,7 @@ def me(u: User = Depends(current), db: Session = Depends(get_db)):
             "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE, "kind": u.kind,
             "email": u.email,
             "init_pw": (u.temp_pw or "") if u.role == "teacher" else "",      # كلمة سر مولَّدة لحساب أُنشئ عبر مزوّد خارجي (تُعرض له ليغيّرها)
-            "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u)}
+            "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u), "must_change": bool(u.must_change)}
 
 
 @router.get("/api/meta")
@@ -153,7 +153,7 @@ def change_pw(b: PwIn, request: Request, u: User = Depends(current), db: Session
         raise HTTPException(403, "كلمة السر الحالية غير صحيحة")
     if len(b.new) < 8:
         raise HTTPException(422, "كلمة السر الجديدة قصيرة (8 أحرف على الأقل)")
-    u.pw_hash, u.temp_pw = hash_pw(b.new), ""
+    u.pw_hash, u.temp_pw, u.must_change = hash_pw(b.new), "", 0
     db.commit()
     log(db, "password_change", "info", u, request=request)
     return {"ok": True}

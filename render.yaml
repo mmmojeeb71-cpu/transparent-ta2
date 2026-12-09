@@ -31,6 +31,14 @@ services:
         generateValue: true
       - key: SITE_URL
         sync: false
+      - key: WA_TOKEN                # اختياري: واتساب الرسمي (Cloud API) للإضافة الجماعية للطلاب
+        sync: false
+      - key: WA_PHONE_ID
+        sync: false
+      - key: TG_BOT_TOKEN            # اختياري: بوت تيليجرام
+        sync: false
+      - key: TG_BOT_USERNAME
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM_EMAIL

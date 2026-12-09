@@ -8,9 +8,11 @@ from .. import storage, backup as BK
 from .. import cache
 from .. import config as C
 from ..mailer import provider
+from ..bulk_students import BULK_KEYS
 from ..core import get_db, log, lt, set_setting, setting, super_only
 from ..database import engine, SessionLocal, Setting
 import json
+import re
 from ..database import (Attempt, Attendance, Batch, Comment, Event, Grant, LabSession, Link, Material, Outbox, Quiz,
                         Subject, User, now)
 from pathlib import Path
@@ -135,7 +137,7 @@ def find_users(q: str = "", db: Session = Depends(get_db), _=S):
     return [{"id": u.id, "name": u.name, "username": u.username, "role": u.role, "email": u.email} for u in rows]
 
 
-PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device", "theme_mode", "theme_default")
+PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device", "theme_mode", "theme_default") + BULK_KEYS
 
 
 @router.get("/platform")
@@ -143,11 +145,37 @@ def get_platform(db: Session = Depends(get_db), _=S):
     return {k: setting(db, k, None) for k in PLATFORM}
 
 
+def _bulk_check(b: dict):
+    """تحقق من إعدادات الإضافة الجماعية قبل حفظها."""
+    def rng(k, lo, hi):
+        if k in b:
+            try:
+                ok = lo <= int(b[k]) <= hi
+            except (TypeError, ValueError):
+                ok = False
+            if not ok:
+                raise HTTPException(422, f"قيمة غير صالحة: {k} ({lo}–{hi})")
+    rng("bulk_max", 1, 2000); rng("bulk_ttl_min", 5, 1440); rng("bulk_link_min", 5, 1440); rng("bulk_pw_len", 8, 20); rng("bulk_daily_send", 1, 2000)
+    for k in ("bulk_enabled", "bulk_force_change", "wa_enabled", "tg_enabled"):
+        if k in b and str(b[k]) not in ("0", "1"):
+            raise HTTPException(422, f"قيمة غير صالحة: {k}")
+    sets = {"bulk_formats": {"pdf", "xlsx", "csv", "txt", "docx"}, "bulk_roles": {"admin", "teacher", "student"}, "bulk_modes": {"auto", "name", "prefix", "manual"}}
+    for k, allowed in sets.items():
+        if k in b and not (set(x.strip() for x in str(b[k]).split(",") if x.strip()) <= allowed and str(b[k]).strip()):
+            raise HTTPException(422, f"قيمة غير صالحة: {k}")
+    for k in ("wa_tpl_link", "wa_tpl_cred"):
+        if k in b and not re.fullmatch(r"[a-z0-9_]{0,60}", str(b[k])):
+            raise HTTPException(422, "اسم القالب: أحرف لاتينية صغيرة وأرقام و _ فقط")
+    if "wa_lang" in b and not re.fullmatch(r"[a-z]{2}(_[A-Z]{2})?", str(b["wa_lang"])):
+        raise HTTPException(422, "رمز لغة القالب غير صالح (مثال: ar أو en_US)")
+
+
 @router.put("/platform")
 def put_platform(b: dict, request: Request, db: Session = Depends(get_db), me=S):
     ch = []
     if b.get("theme_mode") not in (None, "both", "light", "dark") or b.get("theme_default") not in (None, "light", "dark"):
         raise HTTPException(422, "قيم المظهر غير صالحة")
+    _bulk_check(b)
     for k, v in b.items():
         if k in PLATFORM:
             set_setting(db, k, v, None)

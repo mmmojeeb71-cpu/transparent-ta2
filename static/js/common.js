@@ -392,3 +392,22 @@ function printDoc(title, html, b) {
   const imgs = Array.from(d.querySelectorAll('img')).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }));
   Promise.all(imgs).then(() => setTimeout(() => window.print(), 100));
 }
+
+/* إلزام تغيير كلمة المرور عند أول دخول (حسابات الإضافة الجماعية): نافذة لا تُغلق قبل النجاح */
+function mustChange(me) {
+  if (!me || !me.must_change || document.getElementById('mcf')) return;
+  const d = modal(`<p>لأمان حسابك، اختر كلمة مرور جديدة قبل المتابعة.</p><form id="mcf" autocomplete="off" novalidate>
+    <label for="mco">كلمة المرور الحالية (التي استلمتها)</label><input id="mco" type="password" dir="ltr" autocomplete="current-password" required>
+    <label for="mcn">كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="mcn" type="password" dir="ltr" autocomplete="new-password" minlength="8" required>
+    <label for="mcr">أعد كتابتها</label><input id="mcr" type="password" dir="ltr" autocomplete="new-password" required>
+    <p class="tx-danger hide" id="mce" role="alert"></p><button class="btn pri block mt-3" type="submit">حفظ ومتابعة</button></form>`, { title: 'تغيير كلمة المرور' });
+  d.addEventListener('cancel', e => e.preventDefault());
+  d.addEventListener('close', () => { if (me.must_change) setTimeout(() => mustChange(me), 0); });
+  d.querySelector('[data-a="mclose"]')?.remove();
+  d.querySelector('#mcf').onsubmit = async e => {
+    e.preventDefault(); const er = d.querySelector('#mce'); er.classList.add('hide');
+    if (d.querySelector('#mcn').value !== d.querySelector('#mcr').value) { er.textContent = 'كلمتا المرور غير متطابقتين'; return er.classList.remove('hide'); }
+    try { await api('/api/change-password', { method: 'POST', body: { old: d.querySelector('#mco').value, new: d.querySelector('#mcn').value } }); me.must_change = false; d.close(); toast('تم تغيير كلمة المرور'); }
+    catch (x) { er.textContent = x.message; er.classList.remove('hide'); }
+  };
+}
