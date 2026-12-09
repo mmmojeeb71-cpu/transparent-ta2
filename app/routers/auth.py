@@ -78,9 +78,11 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
             raise HTTPException(400, "تعذّر تعريف الجهاز")
         other = db.query(User).filter(User.device_id == b.device_id, User.id != u.id, User.role == "student").first()
         if other:
-            log(db, "device_shared", "high", u, target=uname, detail=f"الجهاز مرتبط بحساب آخر: {other.username}", request=request)
+            log(db, "device_shared", "high", u, target=uname, detail=f"هذا المتصفح/الجهاز رُبط سابقاً بحساب: {other.username} ({other.name or '-'}). لفكّ الارتباط: الطلاب ← زر إعادة ضبط الجهاز أمام ذلك الحساب", request=request)
             if setting(db, "block_shared_device") == "1":
-                raise HTTPException(403, "هذا الجهاز مرتبط بحساب طالب آخر. تم إبلاغ المعيد.")
+                ou = other.username or ""
+                hint = (ou[:2] + "***" + ou[-2:]) if len(ou) > 5 else "***"
+                raise HTTPException(403, f"هذا المتصفح/الجهاز رُبط سابقاً بحساب طالب آخر ({hint}) وليس بحسابك. حسابك نفسه غير مرتبط بأي جهاز. اطلب من المعيد إعادة ضبط جهاز الحساب ({hint}) أو ادخل من جهازك الشخصي.")
         if u.device_id and u.device_id != b.device_id:
             log(db, "device_mismatch", "high", u, target=uname, detail="محاولة دخول من جهاز غير المسجّل", request=request)
             raise HTTPException(403, "هذا الحساب مقيّد بجهاز آخر. اطلب من المعيد إعادة ضبط الجهاز.")

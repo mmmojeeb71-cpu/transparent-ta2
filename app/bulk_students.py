@@ -290,9 +290,16 @@ def _plan(db, o: Opts):
     return F.renumber(rows, o.sort), {"errors": errors, "dups": dups, "blanks": blanks}
 
 
+def _issuer_key(uid) -> str:
+    """مفتاح توقيع خاص بكل مُصدِر (مشتق من APP_SECRET + رقمه)؛ لا يُخزَّن ولا يُرسل."""
+    return hmac.new(_key(), f"sign|{uid}".encode(), hashlib.sha256).hexdigest()
+
+
 def _meta(db, me, request, group: str, must: bool, date=None):
     base = (C.SITE_URL or str(request.base_url)).rstrip("/")
-    return {"group": group, "date": date or lt(now(), "%Y-%m-%d"), "teacher": me.name or me.username, "url": base + "/login", "must": must}
+    uid = getattr(me, "id", None)
+    return {"group": group, "date": date or lt(now(), "%Y-%m-%d"), "teacher": me.name or me.username, "url": base + "/login", "must": must,
+            "issuer": uid, "sk": _issuer_key(uid) if uid else ""}
 
 
 def _group_name(db, batch_id):
@@ -493,15 +500,15 @@ def _render(db, me, request, jid, kind, fmt, ids, sort, seq, lang):
     meta = _meta(db, me, request, j.group, bool(d.get("must")), lt(j.created_at, "%Y-%m-%d"))
     if lang not in ("ar", "en"):
         lang = "ar"
-    stem = F.safe_name(f"{j.group or 'students'}_{meta['date']}", "students", 70)
+    stem = F.doc_stem(meta)
     if kind == "file":
         return F.build(fmt, meta, rows, lang), f"{stem}.{fmt}", fmt
     if kind == "zip":
-        return F.build_zip(fmt, meta, rows, lang), f"{stem}_{fmt}.zip", "zip"
+        return F.build_zip(fmt, meta, rows, lang), f"{stem}.zip", "zip"
     r = next((x for x in rows if x["seq"] == seq), None)
     if not r:
         raise HTTPException(404, "الطالب غير موجود في التحديد")
-    return F.build_one(fmt, meta, r, lang), F.one_name(r, fmt), fmt
+    return F.build_one(fmt, meta, r, lang), F.one_name(meta, r, fmt), fmt
 
 
 @router.get("/api/bulk/{job}/file")
@@ -587,19 +594,70 @@ def bulk_dl(tok: str, request: Request):
         data = _unseal(j.id, j.payload)
         rows = _pick(data, d.get("i", ""), d.get("s", "input"))
         u = a.get(User, d["u"])
-        meta = _meta(a, u or type("X", (), {"name": "", "username": ""})(), request, j.group, bool(data.get("must")), lt(j.created_at, "%Y-%m-%d"))
+        meta = _meta(a, u or type("X", (), {"name": "", "username": "", "id": d.get("u")})(), request, j.group, bool(data.get("must")), lt(j.created_at, "%Y-%m-%d"))
         fmt, lang = d["f"], d.get("l", "ar")
-        stem = F.safe_name(f"{j.group or 'students'}_{meta['date']}", "students", 70)
+        stem = F.doc_stem(meta)
         if d["k"] == "file":
             return _resp(F.build(fmt, meta, rows, lang), f"{stem}.{fmt}", fmt)
         if d["k"] == "zip":
-            return _resp(F.build_zip(fmt, meta, rows, lang), f"{stem}_{fmt}.zip", "zip")
+            return _resp(F.build_zip(fmt, meta, rows, lang), f"{stem}.zip", "zip")
         r = next((x for x in rows if x["seq"] == d.get("q")), None)
         if not r:
             raise HTTPException(404, "غير موجود")
-        return _resp(F.build_one(fmt, meta, r, lang), F.one_name(r, fmt), fmt)
+        return _resp(F.build_one(fmt, meta, r, lang), F.one_name(meta, r, fmt), fmt)
     finally:
         a.close()
+
+
+# ───────────────────────── التحقق العلني من توقيع البطاقة
+def _check_sig(code: str, username: str):
+    """يتحقق من (رمز، اسم مستخدم) دون الاعتماد على ملف الدخول: يُرجع (صالح؟، اسم الطالب، اسم المُصدِر، الحالة)."""
+    try:
+        iss = int(code.split("-", 1)[0])
+    except Exception:
+        return False, "", "", ""
+    a = SessionLocal()
+    try:
+        exp = F.sign_code({"issuer": iss, "sk": _issuer_key(iss)}, username)
+        if not hmac.compare_digest(exp.upper(), code.strip().upper()):
+            return False, "", "", ""
+        u = a.query(User).filter(User.username == username, User.role == "student").first()
+        i = a.get(User, iss)
+        if not u or not i or u.owner_id != i.owner_id:
+            return False, "", "", ""
+        return True, u.name or "", i.name or i.username, u.status
+    finally:
+        a.close()
+
+
+@router.get("/api/doc-verify")
+def doc_verify(request: Request, u: str = "", c: str = ""):
+    rate(f"dv:{request.client.host if request.client else '-'}", 30, 600, "محاولات تحقق كثيرة، انتظر قليلاً")
+    ok, name, issuer, st = _check_sig(c[:60], u[:64])
+    return {"valid": ok, "student": name if ok else "", "issuer": issuer if ok else "", "active": st == "active" if ok else False}
+
+
+@router.get("/doc-verify")
+def doc_verify_page(request: Request, u: str = "", c: str = ""):
+    import html as H
+    r = doc_verify(request, u, c) if (u and c) else None
+    if r is None:
+        body = "<p>أدخل اسم المستخدم ورمز التوقيع المطبوع على البطاقة.</p>"
+    elif r["valid"]:
+        body = (f'<div class="ok">✔ توقيع صحيح</div><p>الحساب: <b dir="ltr">{H.escape(u)}</b></p><p>الطالب: <b>{H.escape(r["student"])}</b></p>'
+                f'<p>أصدرها: <b>{H.escape(r["issuer"])}</b></p><p>حالة الحساب: <b>{"نشط" if r["active"] else "موقوف"}</b></p>'
+                '<p class="n">قارن الاسم أعلاه باسم صاحب البطاقة. التوقيع يثبت أن المنصة أصدرت هذا الحساب لهذا المُصدِر، لا أن كلمة المرور المطبوعة ما زالت سارية.</p>')
+    else:
+        body = '<div class="bad">✘ التوقيع غير صحيح أو غير معروف. لا تقبل هذه البطاقة وأبلغ المعيد.</div>'
+    page = ('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>التحقق من البطاقة</title><style>body{font-family:system-ui,Arial;background:#f3f0fc;margin:0;display:grid;place-items:center;min-height:100vh}'
+            '.c{background:#fff;border-radius:14px;padding:26px;max-width:440px;width:92%;box-shadow:0 8px 30px #3b1d8a22}h1{color:#3b1d8a;font-size:20px;margin-top:0}'
+            '.ok{background:#e7f8ee;color:#0a6b35;padding:12px;border-radius:8px;font-weight:700}.bad{background:#fde8ec;color:#b00020;padding:12px;border-radius:8px;font-weight:700}'
+            '.n{color:#555;font-size:13px}input{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 10px;border:1px solid #ccc;border-radius:8px;font:inherit}'
+            'button{background:#5b2fc9;color:#fff;border:0;padding:11px 18px;border-radius:8px;font:inherit;cursor:pointer;width:100%}</style>'
+            f'<div class="c"><h1>التحقق من توقيع البطاقة</h1>{body}<form method="get"><label>اسم المستخدم</label><input name="u" dir="ltr" value="{H.escape(u)}">'
+            f'<label>رمز التوقيع</label><input name="c" dir="ltr" value="{H.escape(c)}"><button>تحقق</button></form></div></html>')
+    return Response(page, media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 # ───────────────────────── الإرسال: واتساب (Cloud API) وتيليجرام (Bot API) — حالة حقيقية لكل محاولة
@@ -743,7 +801,7 @@ def bulk_send(job: str, b: SendIn, request: Request, db: Session = Depends(get_d
     try:
         _fmt_ok(db, b.fmt)
         data = F.build(b.fmt, meta, _pick(d, b.ids, b.sort), b.lang if b.lang in ("ar", "en") else "ar")
-        stem = F.safe_name(f"{j.group or 'students'}_{meta['date']}", "students", 70)
+        stem = F.doc_stem(meta)
         st_, jj = _tg_doc(str(chat), data, f"{stem}.{b.fmt}", f"بيانات دخول {j.count} طالباً — سرّي")
         ok = 200 <= st_ < 300 and jj.get("ok")
         s.status = "sent" if ok else ("action" if st_ in (400, 403) else "failed")

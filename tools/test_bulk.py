@@ -97,7 +97,7 @@ t("رابط منتهٍ مرفوض", B._verify(B._sign({"j": "x", "exp": int(B.no
 t("رقم صالح", bool(B._PHONE.match("+967771234567")) and not B._PHONE.match("0771234567") and not B._PHONE.match("+12"))
 t("قناع الرقم", B._mask("+967771234567") == "+96•••567")
 # الملفات
-meta = {"group": "دفعة/1:*", "date": "2026-12-08", "teacher": "م", "url": "https://x.test/login", "must": True}
+meta = {"group": "دفعة/1:*", "date": "2026-12-08", "teacher": "م", "url": "https://x.test/login", "must": True, "issuer": 7, "sk": B._issuer_key(7)}
 rows = F.renumber([{"n": i, "input_no": i, "name": nm, "username": f"u{i}", "password": "Ab3kXy92Qmn4"} for i, nm in enumerate(["=cmd|' /C calc'!A0", "سارة", "Ahmed"], 1)], "alpha")
 for f in F.FORMATS:
     d = F.build(f, meta, rows); t(f"بناء {f}", len(d) > 100)
@@ -109,8 +109,42 @@ wb = openpyxl.load_workbook(io.BytesIO(F.build("xlsx", meta, rows)))
 t("XLSX: لا صيغ منفَّذة", all(not (isinstance(c.value, str) and c.value.startswith("=")) for r in wb.active.iter_rows() for c in r))
 z = zipfile.ZipFile(io.BytesIO(F.build_zip("pdf", meta, rows)))
 nm = z.namelist()
-t("ZIP: مجلد باسم المجموعة والتاريخ دون محارف ممنوعة", len(nm) == 3 and all("/" in x and x.count("/") == 1 and ":" not in x and "*" not in x for x in nm))
-t("ZIP: أسماء Student_001_Login.pdf", nm[0].endswith("/Student_001_Login.pdf") and nm[2].endswith("/Student_003_Login.pdf"))
+t("ZIP: ملفات باسم الطالب مباشرة بلا مجلد ولا محارف ممنوعة", len(nm) == 3 and all("/" not in x and ":" not in x and "*" not in x for x in nm))
+t("ZIP: اسم كل ملف = اسم الطالب", "سارة.pdf" in nm and "Ahmed.pdf" in nm)
+dup = [{"seq": 1, "name": "علي", "username": "a1", "password": "x"}, {"seq": 2, "name": "علي", "username": "a2", "password": "x"}]
+t("ZIP: تكرار الاسم يُفكّ برقم", len(set(zipfile.ZipFile(io.BytesIO(F.build_zip("txt", meta, dup))).namelist())) == 2)
+t("اسم الملف الجامع = اسم الدفعة", F.doc_stem(meta) == "دفعة_1__" or F.doc_stem(meta).startswith("دفعة") and ":" not in F.doc_stem(meta) and "/" not in F.doc_stem(meta))
+sara = next(r for r in rows if r["name"] == "سارة")
+t("ملف مفرد: الدفعة بجانب الطالب", F.one_name(meta, sara, "pdf").endswith(" - سارة.pdf") and F.one_name(meta, sara, "pdf").startswith("دفعة"))
+# التوقيع الرقمي
+c1 = F.sign_code(meta, "u1")
+t("توقيع: ثابت ويبدأ برقم المُصدِر", c1 == F.sign_code(meta, "u1") and c1.startswith("7-") and len(c1.split("-")) == 5)
+t("توقيع: يتغير مع اسم المستخدم", c1 != F.sign_code(meta, "u2"))
+t("توقيع: يختلف بين مُصدِرين", F.sign_code({**meta, "issuer": 8, "sk": B._issuer_key(8)}, "u1")[2:] != c1[2:])
+t("توقيع: تزوير بمفتاح مُصدِر آخر لا يطابق", F.sign_code({**meta, "sk": B._issuer_key(8)}, "u1") != c1)
+t("توقيع: ملف بلا مفتاح غير موقّع", F.sign_code({"url": "x"}, "u1") == "")
+for f in F.FORMATS:
+    t(f"التوقيع داخل {f}", f in ("pdf", "docx", "xlsx") or c1.encode() in F.build(f, meta, [{**rows[0], "username": "u1"}]))
+import subprocess, tempfile, os
+tmp = tempfile.mkdtemp()
+pdfp = os.path.join(tmp, "a.pdf")
+open(pdfp, "wb").write(F.build_one("pdf", meta, {"seq": 1, "name": "محمد أحمد العمراني", "username": "mhmd.ahmd", "password": "X9ezznSMjjD2"}))
+try:
+    txt = subprocess.run(["pdftotext", "-layout", pdfp, "-"], capture_output=True, text=True).stdout
+    # ملاحظة: poppler يعكس ActualText العربي من تلقاء نفسه، فلا نختبر ترتيب الاسم العربي بقارئه؛ نختبر وجود الوسم وسلامة الحقول اللاتينية
+    import pypdf
+    raw = pypdf.PdfReader(pdfp).pages[0].get_contents().get_data()
+    t("PDF: وسم ActualText للنص العربي موجود", b"/ActualText" in raw)
+    t("PDF: اسم المستخدم وكلمة المرور تُنسخان كما هما", "mhmd.ahmd" in txt and "X9ezznSMjjD2" in txt and c1.split("-")[0] == "7")
+except FileNotFoundError:
+    print("(pdftotext غير متاح: تخطي)")
+mp = os.path.join(tmp, "m.pdf")
+open(mp, "wb").write(F.build("pdf", meta, [{"seq": i, "name": f"طالب {i}", "username": f"s{i}", "password": "Ab3kXy92Qmn4"} for i in range(1, 60)]))
+try:
+    txt = subprocess.run(["pdftotext", "-layout", mp, "-"], capture_output=True, text=True).stdout
+    t("PDF متعدد: صفحات وتنقّل وتوقيع لكل صف", txt.count("Ab3kXy92Qmn4") == 59 and "7-" in txt)
+except FileNotFoundError:
+    pass
 t("ZIP: كل ملف نص مستقل لا يحوي زملاءه", all(b"Ahmed" not in F.build_one("txt", meta, r) for r in rows if r["name"] != "Ahmed"))
 one = F.build_one("txt", meta, rows[1]).decode()
 t("TXT مستقل: بيانات الطالب فقط", rows[1]["name"] in one and rows[0]["name"] not in one and rows[2]["name"] not in one)

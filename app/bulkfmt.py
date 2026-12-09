@@ -7,6 +7,8 @@ arabic_reshaper و python-bidi إن وُجدا). الخط: DejaVu Sans المر�
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
 import re
 import unicodedata as U
@@ -20,14 +22,18 @@ MIME = {"pdf": "application/pdf", "csv": "text/csv; charset=utf-8", "txt": "text
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "zip": "application/zip"}
 
 L10N = {
-    "ar": {"title": "بيانات دخول الطلاب", "no": "م", "name": "الاسم", "user": "اسم المستخدم", "pw": "كلمة المرور", "group": "المجموعة",
-           "date": "التاريخ", "teacher": "المعيد", "url": "رابط الدخول", "conf": "سرّي: سلّم لكل طالب بياناته وحده، ولا تنشر هذا الملف.",
+    "ar": {"title": "بيانات دخول الطلاب", "no": "م", "name": "الاسم", "user": "اسم المستخدم", "pw": "كلمة المرور", "group": "الدفعة",
+           "date": "التاريخ", "teacher": "المُصدِر", "url": "رابط الدخول", "conf": "سرّي: سلّم لكل طالب بياناته وحده، ولا تنشر هذا الملف.",
            "steps": ["افتح رابط الدخول من المتصفح.", "أدخل اسم المستخدم وكلمة المرور كما هما.", "غيّر كلمة المرور عند طلب المنصة ذلك."],
-           "card": "بطاقة دخول", "scan": "امسح للوصول إلى صفحة الدخول", "total": "العدد", "must": "سيُطلب منك تغيير كلمة المرور عند أول دخول."},
-    "en": {"title": "Student login credentials", "no": "#", "name": "Name", "user": "Username", "pw": "Password", "group": "Group",
-           "date": "Date", "teacher": "Instructor", "url": "Login URL", "conf": "Confidential: hand each student only their own details; do not publish this file.",
+           "card": "بطاقة دخول", "scan": "امسح للوصول إلى صفحة الدخول", "total": "العدد", "must": "سيُطلب منك تغيير كلمة المرور عند أول دخول.",
+           "sig": "التوقيع الرقمي", "vscan": "امسح للتحقق من صحة البطاقة", "vnote": "كل بطاقة موقّعة رقمياً من مُصدِرها. لا تقبل بطاقة لا يطابق توقيعها صفحة التحقق.",
+           "page": "صفحة", "of": "من", "copy": "اضغط على القيمة وانسخها كما هي", "sheet": "بيانات الدخول", "brand": "المعيد الشفاف"},
+    "en": {"title": "Student login credentials", "no": "#", "name": "Name", "user": "Username", "pw": "Password", "group": "Batch",
+           "date": "Date", "teacher": "Issued by", "url": "Login URL", "conf": "Confidential: hand each student only their own details; do not publish this file.",
            "steps": ["Open the login link in your browser.", "Enter the username and password exactly as shown.", "Change your password when asked."],
-           "card": "Login card", "scan": "Scan to open the login page", "total": "Total", "must": "You will be asked to change your password at first login."},
+           "card": "Login card", "scan": "Scan to open the login page", "total": "Total", "must": "You will be asked to change your password at first login.",
+           "sig": "Digital signature", "vscan": "Scan to verify this card", "vnote": "Every card is digitally signed by its issuer. Reject any card whose signature does not match the verification page.",
+           "page": "Page", "of": "of", "copy": "Select a value and copy it exactly as shown", "sheet": "Credentials", "brand": "Transparent TA"},
 }
 
 
@@ -171,7 +177,40 @@ def _t(lang):
     return L10N.get(lang) or L10N["ar"]
 
 
-# ───────────────────────── CSV / TXT / XLSX / DOCX
+# ───────────────────────── التوقيع الرقمي (HMAC بمفتاح مشتق خاص بكل مُصدِر)
+def sign_code(meta: dict, username: str) -> str:
+    """رمز توقيع يربط (المُصدِر + اسم المستخدم). يُحسب بمفتاح خاص بالمُصدِر (meta['sk'] بصيغة hex).
+    الصيغة: <رقم المُصدِر>-XXXX-XXXX-XXXX-XXXX. بلا مفتاح يُرجع نصاً فارغاً (ملف غير موقّع)."""
+    if not meta.get("sk") or not meta.get("issuer"):
+        return ""
+    mac = hmac.new(bytes.fromhex(meta["sk"]), f'{meta["issuer"]}|{username}'.encode(), hashlib.sha256).hexdigest()[:16].upper()
+    return f'{meta["issuer"]}-' + "-".join(mac[i:i + 4] for i in range(0, 16, 4))
+
+
+def verify_url(meta: dict, r: dict) -> str:
+    from urllib.parse import quote
+    base = meta["url"].rsplit("/login", 1)[0]
+    return f'{base}/doc-verify?u={quote(r["username"])}&c={sign_code(meta, r["username"])}'
+
+
+def _sig(meta, r):
+    return sign_code(meta, r["username"])
+
+
+# ───────────────────────── أسماء الملفات
+def doc_stem(meta: dict) -> str:
+    """اسم الملف الجامع/الـZIP: اسم الدفعة نفسه."""
+    return safe_name(meta.get("group") or "", "") or safe_name(f'students_{meta["date"]}', "students", 70)
+
+
+def one_name(meta: dict, r: dict, fmt: str, with_group: bool = True) -> str:
+    """ملف طالب مفرد: «الدفعة - الطالب.pdf»؛ داخل الـZIP اسم الطالب وحده."""
+    n = safe_name(r["name"], f'student_{r["seq"]:03d}', 50)
+    g = safe_name(meta.get("group") or "", "", 40)
+    return f"{g} - {n}.{fmt}" if (g and with_group) else f"{n}.{fmt}"
+
+
+# ───────────────────────── CSV / TXT
 def _cell(x):
     x = "" if x is None else str(x)
     return "'" + x if x[:1] in ("=", "+", "-", "@", "\t", "\r") else x
@@ -181,44 +220,108 @@ def to_csv(meta: dict, rows: list[dict], lang="ar") -> bytes:
     t = _t(lang)
     b = io.StringIO()
     w = csv.writer(b)
-    w.writerow([t["no"], t["name"], t["user"], t["pw"], t["group"], t["url"]])
+    w.writerow([t["no"], t["name"], t["user"], t["pw"], t["group"], t["date"], t["url"], t["teacher"], t["sig"]])
     for r in rows:
-        w.writerow([r["seq"], _cell(r["name"]), r["username"], r["password"], _cell(meta.get("group", "")), meta["url"]])
+        w.writerow([r["seq"], _cell(r["name"]), r["username"], r["password"], _cell(meta.get("group", "")), meta["date"], meta["url"], _cell(meta.get("teacher", "")), _sig(meta, r)])
     return ("﻿" + b.getvalue()).encode("utf-8")
 
 
 def to_txt(meta: dict, rows: list[dict], lang="ar") -> bytes:
     t = _t(lang)
-    out = [t["title"], f'{t["group"]}: {meta.get("group", "") or "-"}', f'{t["date"]}: {meta["date"]}', f'{t["url"]}: {meta["url"]}', "=" * 48]
+    bar = "=" * 56
+    out = [bar, f' {t["title"]}', bar,
+           f'{t["group"]:<14}: {meta.get("group", "") or "-"}', f'{t["date"]:<14}: {meta["date"]}',
+           f'{t["teacher"]:<14}: {meta.get("teacher", "") or "-"}', f'{t["url"]:<14}: {meta["url"]}', f'{t["total"]:<14}: {len(rows)}', bar, ""]
     for r in rows:
-        out += [f'{r["seq"]}. {r["name"]}', f'   {t["user"]}: {r["username"]}', f'   {t["pw"]}: {r["password"]}', ""]
-    out += ["-" * 48, t["conf"]]
+        out += [f'[{r["seq"]:03d}] {r["name"]}', f'      {t["user"]:<14}: {r["username"]}', f'      {t["pw"]:<14}: {r["password"]}']
+        if _sig(meta, r):
+            out.append(f'      {t["sig"]:<14}: {_sig(meta, r)}')
+        out.append("")
+    out += ["-" * 56, t["conf"], t["vnote"]]
     return ("\n".join(out) + "\n").encode("utf-8")
 
 
+# ───────────────────────── XLSX
 def to_xlsx(meta: dict, rows: list[dict], lang="ar") -> bytes:
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     t = _t(lang)
     wb = Workbook()
     ws = wb.active
-    ws.title = safe_name(t["title"], "Students", 28)
+    ws.title = safe_name(t["sheet"], "Students", 28)
     ws.sheet_view.rightToLeft = lang == "ar"
-    ws.append([t["no"], t["name"], t["user"], t["pw"], t["group"], t["url"]])
-    for c in ws[1]:
-        c.font = Font(bold=True, color="FFFFFF")
+    ws.sheet_view.showGridLines = False
+    thin = Side(style="thin", color="D9D4EC")
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    NC = 8
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=NC)
+    ws["A1"] = t["title"]
+    ws["A1"].font = Font(name="Calibri", size=16, bold=True, color="FFFFFF")
+    ws["A1"].fill = PatternFill("solid", fgColor="3B1D8A")
+    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 34
+    info = [(t["group"], meta.get("group", "") or "-"), (t["date"], meta["date"]), (t["teacher"], meta.get("teacher", "") or "-"), (t["total"], len(rows))]
+    for i, (k, v) in enumerate(info):
+        col = 1 + i * 2
+        a, b = ws.cell(row=2, column=col, value=k), ws.cell(row=2, column=col + 1, value=_cell(v) if isinstance(v, str) else v)
+        a.font, b.font = Font(bold=True, color="5B2FC9"), Font(bold=True)
+        for c in (a, b):
+            c.fill = PatternFill("solid", fgColor="F3F0FC")
+            c.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[2].height = 22
+    ws.cell(row=3, column=1, value=t["url"]).font = Font(color="666666", size=9)
+    ws.merge_cells(start_row=3, start_column=2, end_row=3, end_column=4)
+    u = ws.cell(row=3, column=2, value=meta["url"])
+    u.hyperlink = meta["url"]
+    u.font = Font(color="0563C1", underline="single", size=9)
+    HR = 5
+    heads = [t["no"], t["name"], t["user"], t["pw"], t["group"], t["date"], t["url"], t["sig"]]
+    for j, h in enumerate(heads, 1):
+        c = ws.cell(row=HR, column=j, value=h)
+        c.font = Font(bold=True, color="FFFFFF", size=11)
         c.fill = PatternFill("solid", fgColor="5B2FC9")
         c.alignment = Alignment(horizontal="center", vertical="center")
-    for r in rows:
-        ws.append([r["seq"], _cell(r["name"]), _cell(r["username"]), _cell(r["password"]), _cell(meta.get("group", "")), meta["url"]])
-    for col, wd in zip("ABCDEF", (6, 34, 22, 20, 22, 34)):
+        c.border = box
+    ws.row_dimensions[HR].height = 26
+    mono = Font(name="Consolas", bold=True, size=11)
+    for i, r in enumerate(rows):
+        rr = HR + 1 + i
+        vals = [r["seq"], _cell(r["name"]), _cell(r["username"]), _cell(r["password"]), _cell(meta.get("group", "")), meta["date"], meta["url"], _sig(meta, r)]
+        for j, v in enumerate(vals, 1):
+            c = ws.cell(row=rr, column=j, value=v)
+            c.border = box
+            c.alignment = Alignment(horizontal="center" if j in (1, 3, 4, 6, 8) else ("right" if lang == "ar" else "left"), vertical="center")
+            if j in (3, 4):
+                c.font = mono
+                c.number_format = "@"
+            elif j == 8:
+                c.font = Font(name="Consolas", size=9, color="555555")
+            if i % 2:
+                c.fill = PatternFill("solid", fgColor="F7F5FD")
+        ws.row_dimensions[rr].height = 22
+    for col, wd in zip("ABCDEFGH", (6, 34, 22, 20, 24, 13, 44, 32)):
         ws.column_dimensions[col].width = wd
-    ws.freeze_panes = "A2"
+    ws.freeze_panes = ws.cell(row=HR + 1, column=1)
+    ws.auto_filter.ref = f"A{HR}:H{HR + max(len(rows), 1)}"
+    end = HR + len(rows) + 2
+    ws.merge_cells(start_row=end, start_column=1, end_row=end, end_column=NC)
+    ws.cell(row=end, column=1, value=t["conf"] + "  ·  " + t["vnote"]).font = Font(size=9, color="B00020", italic=True)
+    ws.cell(row=end, column=1).alignment = Alignment(wrap_text=True, vertical="center", horizontal="right" if lang == "ar" else "left")
+    ws.row_dimensions[end].height = 30
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_title_rows = f"{HR}:{HR}"
+    ws.oddFooter.center.text = "&P / &N"
+    ws.oddFooter.right.text = t["conf"]
+    wb.properties.title = t["title"]
+    wb.properties.creator = "Transparent TA"
     bio = io.BytesIO()
     wb.save(bio)
     return bio.getvalue()
 
 
+# ───────────────────────── DOCX
 def _rtl_par(p, on):
     if not on:
         return
@@ -230,42 +333,181 @@ def _rtl_par(p, on):
         rpr.append(OxmlElement("w:rtl"))
 
 
-def to_docx(meta: dict, rows: list[dict], lang="ar") -> bytes:
+def _shade(cell, fill):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    tcpr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    tcpr.append(shd)
+
+
+def _run(p, text, size=11, bold=False, color=None, font=None, rtl=False):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+    r = p.add_run(text)
+    r.font.size, r.font.bold = Pt(size), bold
+    if color:
+        r.font.color.rgb = RGBColor.from_string(color)
+    if font:
+        r.font.name = font
+        rf = r._r.get_or_add_rPr().get_or_add_rFonts()
+        rf.set(qn("w:cs"), font)
+    rpr = r._r.get_or_add_rPr()
+    sz = OxmlElement("w:szCs")                    # الخط المعقّد (العربية) يقرأ szCs/bCs لا sz/b
+    sz.set(qn("w:val"), str(int(size * 2)))
+    rpr.append(sz)
+    if bold:
+        rpr.append(OxmlElement("w:bCs"))
+    if rtl:
+        rpr.append(OxmlElement("w:rtl"))
+    return r
+
+
+def _docx_base(lang):
     import docx
+    from docx.shared import Cm
+    d = docx.Document()
+    s = d.sections[0]
+    s.left_margin = s.right_margin = Cm(1.8)
+    s.top_margin = s.bottom_margin = Cm(1.6)
+    d.styles["Normal"].font.name = "Arial"
+    return d
+
+
+def _par(d_or_cell, text="", align=None, rtl=False, **kw):
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as A
+    p = d_or_cell.add_paragraph()
+    if text:
+        _run(p, text, rtl=rtl, **kw)
+    if rtl:
+        from docx.oxml import OxmlElement
+        p._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+    if align:
+        p.alignment = {"c": A.CENTER, "l": A.LEFT, "r": A.RIGHT}[align]
+    return p
+
+
+def to_docx(meta: dict, rows: list[dict], lang="ar") -> bytes:
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.shared import Cm
     t = _t(lang)
     rtl = lang == "ar"
-    d = docx.Document()
-    d.add_heading(t["title"], 1)
-    for k, v in ((t["group"], meta.get("group", "") or "-"), (t["date"], meta["date"]), (t["url"], meta["url"])):
-        p = d.add_paragraph(f"{k}: {v}")
-        _rtl_par(p, rtl)
-    tb = d.add_table(rows=1, cols=4)
+    d = _docx_base(lang)
+    _par(d, t["title"], "c", rtl, size=20, bold=True, color="3B1D8A")
+    info = d.add_table(rows=2, cols=4)
+    info.style = "Table Grid"
+    info.alignment = WD_TABLE_ALIGNMENT.CENTER
+    pairs = [(t["group"], meta.get("group", "") or "-"), (t["date"], meta["date"]), (t["teacher"], meta.get("teacher", "") or "-"), (t["total"], str(len(rows)))]
+    for i, (k, v) in enumerate(pairs):
+        a, b = info.rows[i // 2].cells[(i % 2) * 2], info.rows[i // 2].cells[(i % 2) * 2 + 1]
+        _shade(a, "F3F0FC")
+        a.paragraphs[0].text = ""
+        _run(a.paragraphs[0], k, 10, True, "5B2FC9", rtl=rtl)
+        _run(b.paragraphs[0], v, 10, True, rtl=rtl)
+        _rtl_par(a.paragraphs[0], False)
+        for c in (a, b):
+            if rtl:
+                from docx.oxml import OxmlElement
+                c.paragraphs[0]._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+    _par(d, "")
+    tb = d.add_table(rows=1, cols=5)
     tb.style = "Table Grid"
-    for c, h in zip(tb.rows[0].cells, (t["no"], t["name"], t["user"], t["pw"])):
-        c.text = h
-        for p in c.paragraphs:
-            for r in p.runs:
-                r.bold = True
-            _rtl_par(p, rtl)
-    for r in rows:
+    tb.alignment = WD_TABLE_ALIGNMENT.CENTER
+    heads = (t["no"], t["name"], t["user"], t["pw"], t["sig"])
+    widths = (Cm(1.0), Cm(5.2), Cm(3.4), Cm(3.2), Cm(4.4))
+    for c, h, w in zip(tb.rows[0].cells, heads, widths):
+        c.width = w
+        _shade(c, "5B2FC9")
+        c.paragraphs[0].text = ""
+        _run(c.paragraphs[0], h, 10, True, "FFFFFF", rtl=rtl)
+        c.paragraphs[0].alignment = 1
+    for i, r in enumerate(rows):
         cells = tb.add_row().cells
-        for c, v in zip(cells, (str(r["seq"]), r["name"], r["username"], r["password"])):
-            c.text = v
-            for p in c.paragraphs:
-                _rtl_par(p, rtl and c is cells[1])
-    p = d.add_paragraph(t["conf"])
-    _rtl_par(p, rtl)
+        vals = (str(r["seq"]), r["name"], r["username"], r["password"], _sig(meta, r))
+        for j, (c, v, w) in enumerate(zip(cells, vals, widths)):
+            c.width = w
+            if i % 2:
+                _shade(c, "F7F5FD")
+            c.paragraphs[0].text = ""
+            if j in (2, 3):
+                _run(c.paragraphs[0], v, 11, True, font="Consolas")
+                c.paragraphs[0].alignment = 1
+            elif j == 4:
+                _run(c.paragraphs[0], v, 8, False, "555555", font="Consolas")
+                c.paragraphs[0].alignment = 1
+            elif j == 1:
+                _run(c.paragraphs[0], v, 11, False, rtl=rtl)
+                if rtl:
+                    from docx.oxml import OxmlElement
+                    c.paragraphs[0]._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+            else:
+                _run(c.paragraphs[0], v, 10)
+                c.paragraphs[0].alignment = 1
+    _par(d, "")
+    _par(d, f'{t["url"]}: {meta["url"]}', "r" if rtl else "l", rtl, size=9, color="0563C1")
+    _par(d, t["conf"], "r" if rtl else "l", rtl, size=9, color="B00020")
+    _par(d, t["vnote"], "r" if rtl else "l", rtl, size=8, color="555555")
+    d.core_properties.title, d.core_properties.author = t["title"], "Transparent TA"
     bio = io.BytesIO()
     d.save(bio)
     return bio.getvalue()
 
 
 def to_docx_single(meta: dict, r: dict, lang="ar") -> bytes:
-    return to_docx(meta, [r], lang)
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.shared import Cm
+    t = _t(lang)
+    rtl = lang == "ar"
+    d = _docx_base(lang)
+    _par(d, t["brand"], "c", rtl, size=11, bold=True, color="5B2FC9")
+    _par(d, t["card"], "c", rtl, size=22, bold=True, color="3B1D8A")
+    _par(d, f'{t["group"]}: {meta.get("group", "") or "-"}   ·   {t["date"]}: {meta["date"]}', "c", rtl, size=10, color="555555")
+    _par(d, "")
+    _par(d, r["name"], "c", rtl, size=20, bold=True)
+    tb = d.add_table(rows=2, cols=2)
+    tb.style = "Table Grid"
+    tb.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for row, (lab, val) in zip(tb.rows, ((t["user"], r["username"]), (t["pw"], r["password"]))):
+        a, b = row.cells
+        a.width, b.width = Cm(4.5), Cm(11)
+        _shade(a, "F3F0FC")
+        a.paragraphs[0].text = ""
+        b.paragraphs[0].text = ""
+        _run(a.paragraphs[0], lab, 11, True, "5B2FC9", rtl=rtl)
+        if rtl:
+            from docx.oxml import OxmlElement
+            a.paragraphs[0]._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+        _run(b.paragraphs[0], val, 16, True, font="Consolas")
+        b.paragraphs[0].alignment = 1
+    _par(d, "")
+    _par(d, f'{t["url"]}: {meta["url"]}', "c", False, size=10, color="0563C1")
+    for i, s in enumerate(t["steps"], 1):
+        _par(d, f"{i}. {s}", "r" if rtl else "l", rtl, size=10)
+    if meta.get("must"):
+        _par(d, t["must"], "r" if rtl else "l", rtl, size=10, bold=True, color="B00020")
+    _par(d, "")
+    sg = _sig(meta, r)
+    if sg:
+        _par(d, t["sig"], "c", rtl, size=10, bold=True, color="3B1D8A")
+        _par(d, sg, "c", False, size=12, bold=True, color="3B1D8A", font="Consolas")
+        _par(d, f'{t["teacher"]}: {meta.get("teacher", "") or "-"}', "c", rtl, size=9, color="555555")
+        _par(d, verify_url(meta, r), "c", False, size=8, color="0563C1")
+        _par(d, t["vnote"], "c", rtl, size=8, color="555555")
+    _par(d, t["conf"], "c", rtl, size=8, color="B00020")
+    d.core_properties.title, d.core_properties.author = f'{t["card"]} - {r["name"]}', "Transparent TA"
+    bio = io.BytesIO()
+    d.save(bio)
+    return bio.getvalue()
 
 
 # ───────────────────────── PDF
 _FONT_READY: dict = {}
+BR = (0.357, 0.184, 0.788)       # #5B2FC9
+DK = (0.231, 0.114, 0.541)       # #3B1D8A
 
 
 def _fonts():
@@ -276,6 +518,8 @@ def _fonts():
     reg = TTFont("TTA", str(FONTS / "DejaVuSans.ttf"))
     pdfmetrics.registerFont(reg)
     pdfmetrics.registerFont(TTFont("TTA-B", str(FONTS / "DejaVuSans-Bold.ttf")))
+    pdfmetrics.registerFont(TTFont("TTA-M", str(FONTS / "DejaVuSansMono.ttf")))
+    pdfmetrics.registerFont(TTFont("TTA-MB", str(FONTS / "DejaVuSansMono-Bold.ttf")))
     cm = reg.face.charToGlyph
     _FONT_READY["has"] = lambda cp: cp in cm
     return _FONT_READY["has"]
@@ -285,21 +529,33 @@ def _clean(s: str, has) -> str:
     return "".join(c if (has(ord(c)) or c in " \n") else "?" for c in s)
 
 
+def _actual(c, text, fn):
+    """يحيط الرسم بـ ActualText كي يُنسخ النص العربي بترتيبه المنطقي السليم لا بأشكاله المرسومة."""
+    hx = ("﻿" + text).encode("utf-16-be").hex().upper()
+    c._code.append(f"/Span <</ActualText <{hx}>>> BDC")
+    fn()
+    c._code.append("EMC")
+
+
 def _draw_rtl(c, x_right, y, text, font, size, has, maxw=None):
     from reportlab.pdfbase.pdfmetrics import stringWidth
-    v = visual(_clean(text, has), has)
+    clean = _clean(text, has)
+    v = visual(clean, has)
     while maxw and stringWidth(v, font, size) > maxw and size > 6:
         size -= 0.5
     c.setFont(font, size)
-    c.drawRightString(x_right, y, v)
+    _actual(c, clean, lambda: c.drawRightString(x_right, y, v))
 
 
-def _draw_ltr(c, x_left, y, text, font, size, maxw=None):
+def _draw_ltr(c, x_left, y, text, font, size, maxw=None, center=None):
     from reportlab.pdfbase.pdfmetrics import stringWidth
     while maxw and stringWidth(text, font, size) > maxw and size > 6:
         size -= 0.5
     c.setFont(font, size)
-    c.drawString(x_left, y, text)
+    if center is not None:
+        c.drawCentredString(center, y, text)
+    else:
+        c.drawString(x_left, y, text)
 
 
 def _qr(c, url, x, y, size):
@@ -316,73 +572,122 @@ def _qr(c, url, x, y, size):
         pass
 
 
+def _band(c, W, H, h, t, has, sub=None):
+    c.setFillColorRGB(*DK)
+    c.rect(0, H - h, W, h, stroke=0, fill=1)
+    c.setFillColorRGB(*BR)
+    c.rect(0, H - h, W, 4, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    _draw_ltr(c, 34, H - h / 2 - 4, "Transparent TA", "TTA-B", 11)
+    return c
+
+
 def to_pdf(meta: dict, rows: list[dict], lang="ar") -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfgen import canvas
     has = _fonts()
     t = _t(lang)
     W, H = A4
+    M = 34
     bio = io.BytesIO()
     c = canvas.Canvas(bio, pagesize=A4)
-    c.setTitle(t["title"])
-    c.setAuthor("Transparent TA")
-    M = 36
-    # أعمدة (من اليمين): م، الاسم، اسم المستخدم، كلمة المرور
-    cols = [("no", 28), ("name", 205), ("user", 150), ("pw", 130)]
-    tw = sum(w for _, w in cols)
-    x0 = (W + tw) / 2
+    c.setTitle(f'{meta.get("group") or t["title"]}')
+    c.setAuthor(meta.get("teacher") or "Transparent TA")
+    c.setSubject(t["title"])
+    cols = [("no", 26), ("name", 140), ("user", 112), ("pw", 104), ("sig", W - 2 * M - 26 - 140 - 112 - 104)]
+    tw = W - 2 * M
+    x0 = W - M
+    RH, TOP = 26, H - 64 - 14 - 40 - 12 - 24      # بداية الصفوف بعد الشريط والبيانات ورأس الجدول
+    rpp = max(1, int((TOP - (M + 34)) // RH))
+    pages = max(1, -(-len(rows) // rpp))
 
     def head(page):
-        y = H - M
-        _draw_rtl(c, W - M, y, t["title"], "TTA-B", 17, has)
-        y -= 20
-        line = f'{t["group"]}: {meta.get("group") or "-"}   |   {t["date"]}: {meta["date"]}   |   {t["total"]}: {len(rows)}'
-        _draw_rtl(c, W - M, y, line, "TTA", 9.5, has)
-        y -= 14
-        _draw_rtl(c, W - M, y, f'{t["teacher"]}: {meta.get("teacher") or "-"}', "TTA", 9.5, has)
-        y -= 14
-        _draw_ltr(c, M, y + 14, f"page {page}", "TTA", 8)
-        y -= 6
-        c.setFillColorRGB(0.357, 0.184, 0.788)
-        c.rect(x0 - tw, y - 20, tw, 22, stroke=0, fill=1)
+        _band(c, W, H, 64, t, has)
+        c.setFillColorRGB(1, 1, 1)
+        _draw_rtl(c, W - M, H - 30, t["title"], "TTA-B", 20, has)
+        _draw_rtl(c, W - M, H - 50, meta.get("group") or "", "TTA", 11, has, 300)
+        # بطاقة البيانات
+        y = H - 64 - 14
+        c.setFillColorRGB(0.953, 0.941, 0.988)
+        c.setStrokeColorRGB(0.85, 0.83, 0.93)
+        c.roundRect(M, y - 40, tw, 40, 6, stroke=1, fill=1)
+        items = [(t["group"], meta.get("group") or "-"), (t["date"], meta["date"]), (t["teacher"], meta.get("teacher") or "-"), (t["total"], str(len(rows)))]
+        cw = tw / 4
+        for i, (k, v) in enumerate(items):
+            xr = x0 - i * cw - 10
+            c.setFillColorRGB(*BR)
+            _draw_rtl(c, xr, y - 15, k, "TTA", 8.5, has)
+            c.setFillGray(0.1)
+            _draw_rtl(c, xr, y - 31, v, "TTA-B", 10.5, has, cw - 16)
+        # رأس الجدول
+        yh = y - 40 - 12
+        c.setFillColorRGB(*BR)
+        c.rect(M, yh - 24, tw, 24, stroke=0, fill=1)
         c.setFillColorRGB(1, 1, 1)
         x = x0
         for k, wd in cols:
-            _draw_rtl(c, x - 6, y - 14, t[k], "TTA-B", 10, has)
+            _draw_rtl(c, x - 8, yh - 16, t[k], "TTA-B", 10, has, wd - 12)
             x -= wd
         c.setFillGray(0)
-        return y - 22
+        # تذييل
+        c.setStrokeGray(0.8)
+        c.line(M, M + 26, W - M, M + 26)
+        c.setFillGray(0.35)
+        _draw_rtl(c, W - M, M + 14, t["conf"], "TTA", 8, has)
+        _draw_rtl(c, W - M, M + 3, t["vnote"], "TTA", 7.5, has)
+        _draw_ltr(c, M, M + 14, f'{page} / {pages}', "TTA-B", 9)
+        c.setFillGray(0)
+        return yh - 24
 
     page, y = 1, head(1)
     for i, r in enumerate(rows):
-        if y < M + 60:
-            c.setFont("TTA", 8)
+        if i and i % rpp == 0:
             c.showPage()
             page += 1
             y = head(page)
-        rh = 24
         if i % 2 == 0:
-            c.setFillGray(0.95)
-            c.rect(x0 - tw, y - rh + 5, tw, rh, stroke=0, fill=1)
-            c.setFillGray(0)
+            c.setFillColorRGB(0.973, 0.965, 0.992)
+            c.rect(M, y - RH, tw, RH, stroke=0, fill=1)
+        c.setStrokeColorRGB(0.88, 0.86, 0.95)
+        c.line(M, y - RH, W - M, y - RH)
+        c.setFillGray(0)
         x = x0
+        by = y - RH / 2 - 3.5
         for k, wd in cols:
             if k == "no":
-                _draw_ltr(c, x - wd + 6, y - 9, str(r["seq"]), "TTA", 10)
+                _draw_ltr(c, 0, by, str(r["seq"]), "TTA", 9.5, center=x - wd / 2)
             elif k == "name":
-                _draw_rtl(c, x - 6, y - 9, r["name"], "TTA", 11, has, wd - 12)
+                _draw_rtl(c, x - 8, by, r["name"], "TTA", 10.5, has, wd - 14)
             elif k == "user":
-                _draw_ltr(c, x - wd + 6, y - 9, r["username"], "TTA-B", 10, wd - 12)
+                _draw_ltr(c, x - wd + 8, by, r["username"], "TTA-MB", 10, wd - 14)
+            elif k == "pw":
+                _draw_ltr(c, x - wd + 8, by, r["password"], "TTA-MB", 10.5, wd - 14)
             else:
-                _draw_ltr(c, x - wd + 6, y - 9, r["password"], "TTA-B", 10.5, wd - 12)
+                c.setFillGray(0.4)
+                _draw_ltr(c, x - wd + 6, by, _sig(meta, r), "TTA-M", 7, wd - 10)
+                c.setFillGray(0)
             x -= wd
-        y -= rh
-    y -= 6
-    _draw_ltr(c, M, y - 4, meta["url"], "TTA", 9, 300)
-    _draw_rtl(c, W - M, y - 18, t["conf"], "TTA", 9, has)
+        y -= RH
+    c.setFillColorRGB(*BR)
+    _draw_ltr(c, M, y - 16, meta["url"], "TTA-B", 9, 360)
+    c.linkURL(meta["url"], (M, y - 20, M + 300, y - 6), relative=0)
     c.showPage()
     c.save()
     return bio.getvalue()
+
+
+def _field(c, has, t, M, W, y, label, val, mono=True, size=16):
+    """حقل ببطاقة: التسمية فوق، والقيمة في مربع مستقل ككتلة نصية واحدة (تُحدَّد وتُنسخ بنقرة مزدوجة)."""
+    c.setFillColorRGB(*BR)
+    _draw_rtl(c, W - M, y, label, "TTA-B", 9, has)
+    c.setFillColorRGB(0.973, 0.965, 0.992)
+    c.setStrokeColorRGB(0.8, 0.77, 0.92)
+    c.roundRect(M, y - 46, W - 2 * M, 38, 7, stroke=1, fill=1)
+    c.setFillGray(0.05)
+    if mono:
+        _draw_ltr(c, M + 14, y - 33, val, "TTA-MB", size, W - 2 * M - 28)
+    else:
+        _draw_rtl(c, W - M - 14, y - 33, val, "TTA-B", size, has, W - 2 * M - 28)
 
 
 def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
@@ -393,40 +698,53 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
     W, H = A5
     bio = io.BytesIO()
     c = canvas.Canvas(bio, pagesize=A5)
-    c.setTitle(f'{t["card"]} {r["seq"]:03d}')
-    c.setAuthor("Transparent TA")
+    c.setTitle(f'{meta.get("group") or t["card"]} - {r["name"]}')
+    c.setAuthor(meta.get("teacher") or "Transparent TA")
+    c.setSubject(f'{t["sig"]}: {_sig(meta, r)}')
     M = 30
-    c.setFillColorRGB(0.357, 0.184, 0.788)
-    c.rect(0, H - 70, W, 70, stroke=0, fill=1)
+    _band(c, W, H, 92, t, has)
     c.setFillColorRGB(1, 1, 1)
-    _draw_rtl(c, W - M, H - 38, t["card"], "TTA-B", 18, has)
-    _draw_rtl(c, W - M, H - 56, f'{meta.get("group") or ""}', "TTA", 10, has, W - 2 * M)
-    c.setFillGray(0)
-    y = H - 110
-    _draw_rtl(c, W - M, y, t["name"], "TTA", 9, has)
-    _draw_rtl(c, W - M, y - 22, r["name"], "TTA-B", 17, has, W - 2 * M)
-    y -= 62
-    for lab, val in ((t["user"], r["username"]), (t["pw"], r["password"])):
-        c.setFillGray(0.4)
-        _draw_rtl(c, W - M, y, lab, "TTA", 9, has)
-        c.setFillGray(0.96)
-        c.roundRect(M, y - 38, W - 2 * M, 30, 6, stroke=0, fill=1)
-        c.setFillGray(0)
-        _draw_ltr(c, M + 12, y - 28, val, "TTA-B", 15, W - 2 * M - 24)
-        y -= 62
+    _draw_rtl(c, W - M, H - 40, t["card"], "TTA-B", 22, has)
+    _draw_rtl(c, W - M, H - 62, meta.get("group") or "", "TTA", 11, has, W - 2 * M - 110)
+    _draw_ltr(c, M, H - 62, meta["date"], "TTA", 9)
     c.setFillGray(0.4)
-    _draw_rtl(c, W - M, y + 4, t["url"], "TTA", 9, has)
-    _draw_ltr(c, M, y - 10, meta["url"], "TTA-B", 9.5, W - 2 * M)
-    c.setFillGray(0)
-    y -= 36
+    _draw_rtl(c, W - M, H - 112, t["copy"], "TTA", 8, has)
+    _field(c, has, t, M, W, H - 128, t["name"], r["name"], mono=False, size=17)
+    _field(c, has, t, M, W, H - 128 - 62, t["user"], r["username"])
+    _field(c, has, t, M, W, H - 128 - 124, t["pw"], r["password"])
+    y = H - 128 - 124 - 46 - 26
+    c.setFillColorRGB(*BR)
+    _draw_rtl(c, W - M, y, t["url"], "TTA-B", 9, has)
+    c.setFillColorRGB(0.02, 0.38, 0.76)
+    _draw_ltr(c, M, y - 14, meta["url"], "TTA-B", 10, W - 2 * M)
+    c.linkURL(meta["url"], (M, y - 18, W - M, y - 4), relative=0)
+    c.setFillGray(0.15)
+    y -= 38
     for i, s in enumerate(t["steps"], 1):
-        _draw_rtl(c, W - M, y, f"{i}. {s}", "TTA", 9.5, has, W - 2 * M - 80)
-        y -= 15
+        _draw_rtl(c, W - M, y, f"{i}. {s}", "TTA", 9.5, has, W - 2 * M)
+        y -= 14
     if meta.get("must"):
-        _draw_rtl(c, W - M, y - 2, t["must"], "TTA-B", 9, has, W - 2 * M - 80)
-    _qr(c, meta["url"], M, 36, 64)
-    c.setFillGray(0.45)
-    _draw_rtl(c, W - M, 36, t["conf"], "TTA", 8, has, W - 2 * M - 80)
+        c.setFillColorRGB(0.69, 0, 0.13)
+        _draw_rtl(c, W - M, y - 2, t["must"], "TTA-B", 9, has, W - 2 * M)
+    # لوحة التوقيع
+    sg = _sig(meta, r)
+    top = 118
+    c.setFillColorRGB(0.953, 0.941, 0.988)
+    c.setStrokeColorRGB(0.8, 0.77, 0.92)
+    c.roundRect(M, 34, W - 2 * M, top - 34, 8, stroke=1, fill=1)
+    if sg:
+        _qr(c, verify_url(meta, r), M + 10, 42, 66)
+        c.linkURL(verify_url(meta, r), (M + 10, 42, M + 76, 108), relative=0)
+        xr = W - M - 12
+        c.setFillColorRGB(*DK)
+        _draw_rtl(c, xr, top - 18, t["sig"], "TTA-B", 10, has)
+        c.setFillGray(0.05)
+        _draw_ltr(c, M + 90, top - 38, sg, "TTA-MB", 10, W - 2 * M - 100)
+        c.setFillGray(0.3)
+        _draw_rtl(c, xr, top - 54, f'{t["teacher"]}: {meta.get("teacher") or "-"}', "TTA", 8.5, has, W - 2 * M - 100)
+        _draw_rtl(c, xr, top - 66, t["vscan"], "TTA", 8, has, W - 2 * M - 100)
+    c.setFillGray(0.4)
+    _draw_rtl(c, W - M, 22, t["conf"], "TTA", 7.5, has, W - 2 * M)
     c.showPage()
     c.save()
     return bio.getvalue()
@@ -434,10 +752,6 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
 
 BUILD = {"pdf": to_pdf, "xlsx": to_xlsx, "csv": to_csv, "txt": to_txt, "docx": to_docx}
 BUILD_ONE = {"pdf": to_pdf_single, "xlsx": to_xlsx, "csv": to_csv, "txt": to_txt, "docx": to_docx_single}
-
-
-def one_name(r: dict, fmt: str) -> str:
-    return f'Student_{r["seq"]:03d}_Login.{fmt}'
 
 
 def build(fmt: str, meta: dict, rows: list[dict], lang="ar") -> bytes:
@@ -451,9 +765,14 @@ def build_one(fmt: str, meta: dict, r: dict, lang="ar") -> bytes:
 
 
 def build_zip(fmt: str, meta: dict, rows: list[dict], lang="ar") -> bytes:
-    folder = safe_name(f'{meta.get("group") or "students"}_{meta["date"]}', "students", 80)
+    """ملف لكل طالب باسمه داخل الأرشيف (مباشرة بلا مجلد). تُفكّ تعارضات الأسماء المكررة برقم الطالب."""
     bio = io.BytesIO()
+    used: set = set()
     with zipfile.ZipFile(bio, "w", zipfile.ZIP_DEFLATED) as z:
         for r in rows:
-            z.writestr(f"{folder}/{one_name(r, fmt)}", build_one(fmt, meta, r, lang))
+            nm = one_name(meta, r, fmt, with_group=False)
+            if nm.casefold() in used:
+                nm = nm[: -(len(fmt) + 1)] + f' ({r["seq"]:03d}).{fmt}'
+            used.add(nm.casefold())
+            z.writestr(nm, build_one(fmt, meta, r, lang))
     return bio.getvalue()

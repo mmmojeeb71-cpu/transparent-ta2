@@ -146,7 +146,7 @@ const BULK = (function () {
           <div class="row"><div class="grow"><label for="bkfm">الصيغة</label><select id="bkfm">${c.formats.map(f => `<option value="${f}"${f === W.fmt ? ' selected' : ''}>${FMT[f]}</option>`).join('')}</select></div>
           <div class="grow"><label for="bkds">الترتيب</label><select id="bkds">${SORTS.map(([v, t]) => `<option value="${v}"${v === W.dlsort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
           <div class="grow"><label for="bksc">الطلاب</label><select id="bksc"><option value="all"${W.scope === 'all' ? ' selected' : ''}>الجميع (${r.count})</option><option value="sel"${W.scope === 'sel' ? ' selected' : ''}>المحدَّدون فقط (${W.sel.size})</option></select></div></div></section>
-        <section class="bk-opt"><h3>2) تنزيل مباشر</h3><p>ملف واحد يضم الجميع، أو ملف مستقل لكل طالب (Student_001_Login) في ZIP واحد.</p>
+        <section class="bk-opt"><h3>2) تنزيل مباشر</h3><p>ملف واحد يضم الجميع، أو ملف مستقل لكل طالب باسمه داخل ZIP باسم الدفعة، وكل ملف موقّع رقمياً باسمك.</p>
           <div class="row"><button type="button" class="btn pri" data-a="bkfile">ملف واحد للجميع</button><button type="button" class="btn" data-a="bkzip">ملف لكل طالب (ZIP)</button></div><p class="bk-status muted" id="bkst" role="status"></p></section>
         <section class="bk-opt"><h3>3) إرسالها إليّ</h3><p>${c.wa.official ? 'واتساب الرسمي مفعّل: يُرسل رابط تنزيل آمن مؤقت.' : 'الإرسال المباشر الرسمي عبر واتساب غير مُفعَّل بعد؛ المتاح فتح واتساب لإرسال الرابط يدوياً.'} ${c.tg.official ? '' : 'بوت تيليجرام غير مُفعَّل من إدارة المنصة.'}</p>
           <div class="row"><button type="button" class="btn" data-a="bkwat">واتساب</button><button type="button" class="btn" data-a="bktg"${c.tg.official ? '' : ' disabled'}>${c.tg.linked ? 'تيليجرام' : 'ربط تيليجرام'}</button></div></section>
@@ -190,7 +190,7 @@ const BULK = (function () {
   };
   ACT.bkzip = async () => {
     const e = await soft(`/api/bulk/${W.res.job}/estimate?${q()}`, null);
-    if (!(await confirmBox('ملف مستقل لكل طالب (ZIP)', [`<b>الصيغة:</b> ${FMT[W.fmt]}`, `<b>عدد الملفات:</b> ${scopeCount()} (Student_001_Login.${W.fmt}…) داخل مجلد باسم المجموعة والتاريخ`, '<b>الخصوصية:</b> كل ملف يحوي بيانات طالب واحد فقط', ...common().slice(2), e ? `<b>الحجم التقريبي:</b> ${kb(e.zip_bytes)}` : ''].filter(Boolean), 'تنزيل ZIP'))) return;
+    if (!(await confirmBox('ملف مستقل لكل طالب (ZIP)', [`<b>الصيغة:</b> ${FMT[W.fmt]}`, `<b>عدد الملفات:</b> ${scopeCount()} باسم كل طالب (مثل: اسم الطالب.${W.fmt}) داخل ZIP باسم الدفعة`, '<b>الخصوصية:</b> كل ملف يحوي بيانات طالب واحد فقط، وموقّع رقمياً', ...common().slice(2), e ? `<b>الحجم التقريبي:</b> ${kb(e.zip_bytes)}` : ''].filter(Boolean), 'تنزيل ZIP'))) return;
     dl(`/api/bulk/${W.res.job}/zip?${q()}`, 'students.zip');
   };
   ACT.bkone = async d => {

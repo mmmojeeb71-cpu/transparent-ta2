@@ -139,7 +139,7 @@ def reset_device(uid: int, request: Request, db: Session = Depends(get_db), me=S
     u = db.get(User, uid)
     if not u:
         raise HTTPException(404, "غير موجود")
-    u.device_id, u.token = "", ""
+    u.device_id, u.fp, u.token = "", "", ""
     db.commit()
     log(db, "device_reset", "warn", me, target=u.username, request=request)
     return {"ok": True}
