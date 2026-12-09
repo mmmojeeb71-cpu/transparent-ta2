@@ -148,4 +148,15 @@ except FileNotFoundError:
 t("ZIP: كل ملف نص مستقل لا يحوي زملاءه", all(b"Ahmed" not in F.build_one("txt", meta, r) for r in rows if r["name"] != "Ahmed"))
 one = F.build_one("txt", meta, rows[1]).decode()
 t("TXT مستقل: بيانات الطالب فقط", rows[1]["name"] in one and rows[0]["name"] not in one and rows[2]["name"] not in one)
+# استيراد الأسماء من ملف
+from openpyxl import Workbook
+wbx = Workbook(); w0 = wbx.active; w0.append(["م", "الاسم", "ملاحظة"]); w0.append([1, "محمد أحمد", "x"]); w0.append([2, "  سارة   علي ", ""]); w0.append([None, None, None]); w0.append([3, "=SUM(A1)", ""])
+bio_ = io.BytesIO(); wbx.save(bio_)
+got = B._parse_names("a.xlsx", bio_.getvalue(), 100)
+t("استيراد xlsx: عمود «الاسم» وتنظيف", got == ["محمد أحمد", "سارة علي"])
+t("استيراد csv: عمود أول أرقام تسلسلية", B._parse_names("a.csv", "1,علي حسن\n2,منى سالم\n".encode(), 100) == ["علي حسن", "منى سالم"])
+t("استيراد txt: سطر لكل اسم + ترقيم", B._parse_names("a.txt", "1- عمر\n2- ليلى\n".encode("utf-8"), 100) == ["عمر", "ليلى"])
+t("استيراد: سقف العدد", len(B._parse_names("a.txt", ("\n".join(f"اسم{i}" for i in range(50))).encode(), 10)) == 10)
+t("استيراد: صيغة غير مدعومة", raises(lambda: B._parse_names("a.exe", b"x", 10), 422))
+t("استيراد: xlsx تالف", raises(lambda: B._parse_names("a.xlsx", b"nope", 10), 422))
 print(f"✓ {n} فحصاً نجح")

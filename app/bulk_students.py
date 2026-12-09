@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import csv
 import hmac
+import io
 import json
 import os
 import re
@@ -609,6 +611,69 @@ def bulk_dl(tok: str, request: Request):
         a.close()
 
 
+# ───────────────────────── استيراد الأسماء من ملف (Excel / CSV / TXT)
+_NAME_HEAD = re.compile(r"^(اسم|الاسم|اسم الطالب|الطالب|name|full ?name|student( name)?)$", re.I)
+
+
+def _parse_names(fname: str, raw: bytes, cap: int) -> list[str]:
+    ext = (fname.rsplit(".", 1)[-1] if "." in fname else "").lower()
+    rows: list[list] = []
+    if ext in ("xlsx", "xlsm"):
+        from openpyxl import load_workbook
+        try:
+            wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+            rows = [list(r) for r in wb.worksheets[0].iter_rows(values_only=True, max_row=cap * 3)]
+        except Exception:
+            raise HTTPException(422, "تعذّر قراءة ملف Excel. تأكد أنه xlsx سليم وغير محمي بكلمة مرور")
+    elif ext in ("csv", "txt"):
+        for enc in ("utf-8-sig", "cp1256", "latin-1"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        lines = text.splitlines()[: cap * 3]
+        sep = next((d for d in (",", ";", "\t") if any(d in x for x in lines[:20])), None)
+        rows = list(csv.reader(lines, delimiter=sep)) if sep else [[x] for x in lines]
+    else:
+        raise HTTPException(422, "صيغة غير مدعومة. استخدم xlsx أو csv أو txt")
+    rows = [r for r in rows if r and any(str(c or "").strip() for c in r)]
+    if not rows:
+        return []
+    col = 0
+    head = [str(c or "").strip() for c in rows[0]]
+    hi = next((i for i, h in enumerate(head) if _NAME_HEAD.match(h)), None)
+    if hi is not None:
+        col, rows = hi, rows[1:]
+    elif len(rows[0]) > 1 and all(re.fullmatch(r"[\d\u0660-\u0669]+", str(r[0] or "").strip() or "x") for r in rows[:5]):
+        col = 1                                             # عمود أول للأرقام التسلسلية
+    out = []
+    for r in rows:
+        v = clean_name(str(r[col] if col < len(r) and r[col] is not None else ""))
+        if v:
+            out.append(v)
+    return out[:cap]
+
+
+class ParseIn(BaseModel):
+    name: str = ""
+    data: str = ""
+
+
+@router.post("/api/bulk/parse")
+def bulk_parse(b: ParseIn, db: Session = Depends(get_db), me=S):
+    _gate(db, me)
+    rate(f"bulkp:{me.id}", 30, 600, "محاولات رفع كثيرة، انتظر قليلاً")
+    if len(b.data) > 3_000_000:
+        raise HTTPException(422, "الملف كبير. الحد 2 م.ب")
+    try:
+        raw = base64.b64decode(b.data, validate=False)
+    except Exception:
+        raise HTTPException(422, "ملف غير صالح")
+    names = _parse_names(b.name[:120], raw, int(cfg(db, "bulk_max")))
+    return {"names": names, "count": len(names)}
+
+
 # ───────────────────────── التحقق العلني من توقيع البطاقة
 def _check_sig(code: str, username: str):
     """يتحقق من (رمز، اسم مستخدم) دون الاعتماد على ملف الدخول: يُرجع (صالح؟، اسم الطالب، اسم المُصدِر، الحالة)."""
@@ -739,6 +804,7 @@ class SendIn(BaseModel):
     ids: str = ""
     confirm: bool = False
     lang: str = "ar"
+    kind: str = "file"                  # file (ملف واحد) | zip (ملف لكل طالب)
 
 
 def _record(db, me, jid, channel, kind, tkey, mask):
@@ -756,6 +822,8 @@ def _record(db, me, jid, channel, kind, tkey, mask):
 @router.post("/api/bulk/{job}/send")
 def bulk_send(job: str, b: SendIn, request: Request, db: Session = Depends(get_db), me=S):
     _gate(db, me)
+    if b.kind not in ("file", "zip"):
+        raise HTTPException(422, "نوع الإرسال غير صالح")
     if b.channel not in ("whatsapp", "telegram") or b.to not in ("teacher", "student"):
         raise HTTPException(422, "قناة أو مستلم غير صالح")
     if not b.confirm:
@@ -795,14 +863,19 @@ def bulk_send(job: str, b: SendIn, request: Request, db: Session = Depends(get_d
     chat = setting(db, f"tgchat:{me.id}", None)
     if not chat:
         return {"status": "action", "error": "اربط حسابك ببوت تيليجرام أولاً (زر «ربط تيليجرام»)", "mask": ""}
-    s, dup = _record(db, me, job, "telegram", "file", "teacher", "•••")
+    zipk = b.kind == "zip"
+    # مفتاح التكرار يشمل النوع والصيغة كي لا يمنع إرسالُ PDF إرسالَ Excel أو ZIP لاحقاً
+    s, dup = _record(db, me, job, "telegram", b.kind, f"teacher-{b.kind}-{b.fmt}"[:40], "•••")
     if dup:
         return {"status": "sent", "error": "", "dup": True, "mask": "•••"}
     try:
         _fmt_ok(db, b.fmt)
-        data = F.build(b.fmt, meta, _pick(d, b.ids, b.sort), b.lang if b.lang in ("ar", "en") else "ar")
+        lang_ = b.lang if b.lang in ("ar", "en") else "ar"
+        picked = _pick(d, b.ids, b.sort)
+        data = F.build_zip(b.fmt, meta, picked, lang_) if zipk else F.build(b.fmt, meta, picked, lang_)
         stem = F.doc_stem(meta)
-        st_, jj = _tg_doc(str(chat), data, f"{stem}.{b.fmt}", f"بيانات دخول {j.count} طالباً — سرّي")
+        cap = f"بيانات دخول {len(picked)} طالباً" + (" — ملف مستقل وموقّع لكل طالب" if zipk else "") + " — سرّي"
+        st_, jj = _tg_doc(str(chat), data, f"{stem}.zip" if zipk else f"{stem}.{b.fmt}", cap)
         ok = 200 <= st_ < 300 and jj.get("ok")
         s.status = "sent" if ok else ("action" if st_ in (400, 403) else "failed")
         s.error = "" if ok else ("أوقفتَ البوت أو حذفتَ المحادثة. أعد ربط الحساب" if st_ in (400, 403) else f"رفض تيليجرام الإرسال ({st_})")
@@ -813,7 +886,7 @@ def bulk_send(job: str, b: SendIn, request: Request, db: Session = Depends(get_d
         s.status, s.error = "failed", "تعذّر الاتصال بتيليجرام"
     s.updated_at = now()
     db.commit()
-    log(db, "bulk_students_send", "info" if s.status == "sent" else "warn", me, detail=f"telegram/file : {s.status}", request=request)
+    log(db, "bulk_students_send", "info" if s.status == "sent" else "warn", me, detail=f"telegram/{b.kind}/{b.fmt} : {s.status}", request=request)
     return {"status": s.status, "error": s.error, "mask": "•••"}
 
 

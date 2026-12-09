@@ -12,13 +12,34 @@ const BULK = (function () {
   const SORTS = [['input', 'ترتيب الإدخال'], ['alpha', 'أبجدي (أ ← ي)'], ['alpha_desc', 'أبجدي تنازلي'], ['username', 'حسب اسم المستخدم']];
   const CH = { sent: 'قُبلت للإرسال', failed: 'فشل', action: 'يتطلب إجراء', pending: 'قيد الإرسال' };
   let W = null;
+  const sv = (d, x = '') => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${x}>${d}</svg>`;
+  const I = {
+    adduser: sv('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5M19 8v6M16 11h6"/>'),
+    users: sv('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.7-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.6 3.5 2.4 3.5 5.6"/>'),
+    kbd: sv('<rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
+    xls: sv('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8l8 8M16 8l-8 8"/>'),
+    clip: sv('<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>'),
+    check: sv('<path d="M4 12.5l5 5L20 6.5"/>'),
+    dl: sv('<path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/>'),
+    zip: sv('<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M12 10v5M10.5 11.5h3"/>'),
+    file: sv('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'),
+    link: sv('<path d="M10 14a4 4 0 0 0 5.6 0l3-3A4 4 0 0 0 13 5.4l-1 1M14 10a4 4 0 0 0-5.6 0l-3 3A4 4 0 0 0 11 18.6l1-1"/>'),
+    wa: sv('<path d="M20 11.5A8 8 0 0 1 8.2 18.6L4 20l1.4-4A8 8 0 1 1 20 11.5z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.4-2-1-1 .6c-1-.4-1.8-1.2-2.2-2.2l.6-1-1-2z"/>'),
+    tg: sv('<path d="M21 4L3 11l6 2.2L11 20l3.2-4.2L19 19z"/><path d="M9 13.2L21 4"/>'),
+    eye: sv('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    copy: sv('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+    shield: sv('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/>'),
+    spark: sv('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
+  };
+  const FI = { pdf: 'PDF', xlsx: 'Excel', csv: 'CSV', txt: 'TXT', docx: 'Word' };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
   const norm = s => String(s || '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
   const names = () => W.rows.map(r => ({ name: r.name, username: r.username || '' }));
   const dupSet = () => { const seen = {}, d = new Set(); W.rows.forEach((r, i) => { const k = norm(r.name); if (!k) return; if (seen[k] !== undefined) d.add(i); else seen[k] = i; }); return d; };
   const kb = n => n < 1024 ? n + ' بايت' : n < 1048576 ? (n / 1024).toFixed(1) + ' ك.ب' : (n / 1048576).toFixed(1) + ' م.ب';
   const body = () => document.getElementById('bkw');
-  const steps = n => `<ol class="bk-steps" aria-label="خطوات">${['إدخال الأسماء', 'إعداد الحسابات', 'المراجعة', 'التنزيل والمشاركة'].map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
+  const STEP_T = ['إدخال الطلاب', 'إعداد الحسابات', 'المراجعة', 'التحميل والمشاركة'];
+  const steps = n => `<ol class="bk-steps" aria-label="خطوات">${STEP_T.map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}><span class="c">${i + 1 < n ? I.check : i + 1}</span><span class="t">${t}</span></li>`).join('')}</ol>`;
 
   async function open(ctx) {
     const cfg = await act(() => api('/api/bulk/config'));
@@ -42,18 +63,37 @@ const BULK = (function () {
     return W.rows.map((r, i) => `<li class="${d.has(i) ? 'dup' : ''}"><span class="bk-n">${i + 1}</span><input class="bk-ed" data-i="${i}" value="${esc(r.name)}" maxlength="120" aria-label="اسم الطالب ${i + 1}">${d.has(i) ? '<span class="bk-tag">اسم مكرر؟</span>' : ''}<button type="button" class="btn icon sm" data-a="bkdel" data-i="${i}" aria-label="حذف">${ic('x')}</button></li>`).join('');
   }
   function s1(b) {
-    const c = W.ctx;
+    const c = W.ctx, tab = W.tab || 'type';
     const where = c.inst
       ? `<label for="bku">الوحدة / الفصل (اختر وحدة واحدة أو أكثر)</label><select id="bku" multiple size="4">${(c.units || []).map(x => `<option value="${x.id}"${W.units.includes(String(x.id)) ? ' selected' : ''}>${esc((x.kind_label ? x.kind_label + ': ' : '') + x.name)}</option>`).join('')}</select>`
       : `<label for="bkb">الدفعة / المجموعة (اختياري)</label><select id="bkb">${opts(W.cfg.batches, W.batch, 'بدون دفعة')}</select>`;
-    b.innerHTML = `${steps(1)}<div class="bk-ctx">${where}</div>
-      <label for="bkn">اسم الطالب</label>
-      <div class="bk-add"><input id="bkn" maxlength="120" autocomplete="off" enterkeyhint="next" placeholder="اكتب الاسم بأي لغة ثم اضغط «التالي»"><button type="button" class="btn pri" data-a="bkadd">التالي ←</button></div>
-      <details class="bk-paste"><summary>لصق قائمة أسماء دفعة واحدة</summary><p class="muted">اسم في كل سطر. يمكنك لصقها من Excel أو Word أو واتساب، وتصحيحها قبل الاعتماد.</p><textarea id="bkp" dir="auto" placeholder="محمد أحمد&#10;فاطمة علي&#10;Ahmed Ali"></textarea><button type="button" class="btn" data-a="bkpaste">إضافة القائمة</button></details>
-      <div class="bk-count"><span id="bkc">${W.rows.length} طالب</span><span class="muted">الحد الأقصى ${W.cfg.max} في العملية</span></div>
+    const tabs = [['type', I.kbd, 'بالاسم فقط'], ['file', I.xls, 'ملف Excel / CSV'], ['paste', I.clip, 'قائمة منسوخة']]
+      .map(([k, ic2, t]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="bk-tab${k === tab ? ' on' : ''}" data-a="bktab" data-t="${k}">${ic2}<span>${t}</span></button>`).join('');
+    const pane = tab === 'type'
+      ? `<label for="bkn" class="sr">اسم الطالب</label><div class="bk-add"><input id="bkn" maxlength="120" autocomplete="off" enterkeyhint="next" placeholder="اكتب اسم الطالب بأي لغة ثم اضغط «التالي»"><button type="button" class="btn pri" data-a="bkadd">التالي ←</button></div><p class="muted bk-hint">اكتب الاسم فقط. نحن نولّد اسم المستخدم وكلمة المرور.</p>`
+      : tab === 'file'
+        ? `<label class="bk-drop" id="bkdrop" for="bkfile">${I.xls}<b>اسحب الملف هنا أو اضغط للاختيار</b><small>Excel (xlsx) أو CSV أو TXT. يؤخذ عمود الاسم (أو العمود الأول)، حتى 2 م.ب.</small><input id="bkfile" type="file" accept=".xlsx,.xlsm,.csv,.txt,text/csv,text/plain" hidden></label>`
+        : `<textarea id="bkp" dir="auto" placeholder="محمد أحمد&#10;فاطمة علي&#10;Ahmed Ali"></textarea><button type="button" class="btn pri" data-a="bkpaste">إضافة القائمة</button><p class="muted bk-hint">اسم في كل سطر؛ يمكنك اللصق من Excel أو Word أو واتساب.</p>`;
+    b.innerHTML = `<div class="bk-hero"><span class="bk-hero-i">${I.adduser}</span><div><h3>إضافة الطلاب بسهولة واحترافية</h3><p>أضف طلابك بالاسم فقط، وسنقوم بتوليد بيانات الدخول تلقائياً.</p></div></div>
+      ${steps(1)}<div class="bk-card"><h4 class="bk-h">${I.users} طريقة الإضافة</h4><div class="bk-tabs" role="tablist">${tabs}</div><div class="bk-pane">${pane}</div><div class="bk-ctx">${where}</div></div>
+      <div class="bk-count"><span id="bkc">${W.rows.length} طالب</span><span class="muted">${W.rows.length} / ${W.cfg.max}</span></div>
       <ol class="bk-list" id="bkl">${listHtml()}</ol>${foot(false, 'bknext', 'متابعة: إعداد الحسابات ←', !W.rows.length)}`;
   }
-  const refreshList = () => { const l = document.getElementById('bkl'); if (l) l.innerHTML = listHtml(); const c = document.getElementById('bkc'); if (c) c.textContent = W.rows.length + ' طالب'; const n = document.querySelector('[data-a="bknext"]'); if (n) n.disabled = !W.rows.length; };
+  ACT.bktab = d => { W.tab = d.t; render(); };
+  async function readFile(f) {
+    if (!f) return;
+    if (f.size > 2 * 1048576) return toast('الملف أكبر من 2 م.ب', true);
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+    const r = await act(() => api('/api/bulk/parse', { method: 'POST', body: { name: f.name, data: btoa(bin) } })); if (!r) return;
+    const n = addNames(r.names); toast(n ? `أُضيف ${n} اسماً من الملف` : 'لم يُعثر على أسماء في الملف', !n);
+  }
+  document.addEventListener('change', e => { if (W && e.target && e.target.id === 'bkfile') readFile(e.target.files[0]); });
+  ['dragover', 'drop'].forEach(ev => document.addEventListener(ev, e => {
+    const z = W && e.target.closest && e.target.closest('#bkdrop'); if (!z) return; e.preventDefault();
+    if (ev === 'dragover') z.classList.add('over'); else { z.classList.remove('over'); readFile(e.dataTransfer.files[0]); }
+  }));
+  const refreshList = () => { const l = document.getElementById('bkl'); if (l) l.innerHTML = listHtml(); const c = document.getElementById('bkc'); if (c) { c.textContent = W.rows.length + ' طالب'; if (c.nextElementSibling) c.nextElementSibling.textContent = W.rows.length + ' / ' + W.cfg.max; } const n = document.querySelector('[data-a="bknext"]'); if (n) n.disabled = !W.rows.length; };
   function addNames(arr) {
     let added = 0, over = 0;
     arr.forEach(x => { const n = x.replace(/^\s*[\d\u0660-\u0669]{1,4}\s*[.\-)\]:،]\s+/, '').replace(/\s+/g, ' ').trim(); if (!n) return; if (W.rows.length >= W.cfg.max) { over++; return; } W.rows.push({ name: n, username: '' }); added++; });
@@ -137,33 +177,55 @@ const BULK = (function () {
   function s4(b) {
     const r = W.res, c = W.cfg, left = Math.max(0, c.ttl_min - Math.floor((Date.now() - W.t0) / 60000));
     W.dlsort = W.dlsort || W.sort;
-    const stu = r.rows.slice().sort((a, b2) => a.n - b2.n).map(x => `<li><label class="check grow"><input type="checkbox" class="bk-sel" value="${x.n}"${W.sel.has(x.n) ? ' checked' : ''}> ${esc(x.name)} <span class="ltr muted">${esc(x.username)}</span></label><button type="button" class="btn sm" data-a="bkone" data-n="${x.n}">ملف</button><button type="button" class="btn sm" data-a="bkstu" data-n="${x.n}">إرسال</button></li>`).join('');
-    b.innerHTML = `${steps(4)}<p class="bk-ok">✓ ${r.replay ? 'العملية منفَّذة سابقاً (لم تتكرر الحسابات)' : `أُنشئ ${r.count} حساباً`}</p>
-      <p class="muted">بيانات الدخول متاحة للتنزيل والمشاركة لمدة <b>${left} دقيقة</b> فقط ثم تُمسح من الخادم. بعدها لا يمكن استرجاعها، بل إعادة إصدار كلمات جديدة من جدول الطلاب.</p>
-      <div class="bk-warn">سرّي: كل بيانات الدخول في هذه النافذة وملفاتها تخص طلابك. لا تنشرها عامةً، وسلّم كل طالب بياناته وحده.</div>
-      <div class="bk-opts">
-        <section class="bk-opt"><h3>1) ما الذي تريد تنزيله؟</h3><p>اختر الصيغة والترتيب ونطاق الطلاب، ثم أي إجراء أدناه (لن يبدأ شيء قبل أن تؤكد).</p>
-          <div class="row"><div class="grow"><label for="bkfm">الصيغة</label><select id="bkfm">${c.formats.map(f => `<option value="${f}"${f === W.fmt ? ' selected' : ''}>${FMT[f]}</option>`).join('')}</select></div>
-          <div class="grow"><label for="bkds">الترتيب</label><select id="bkds">${SORTS.map(([v, t]) => `<option value="${v}"${v === W.dlsort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-          <div class="grow"><label for="bksc">الطلاب</label><select id="bksc"><option value="all"${W.scope === 'all' ? ' selected' : ''}>الجميع (${r.count})</option><option value="sel"${W.scope === 'sel' ? ' selected' : ''}>المحدَّدون فقط (${W.sel.size})</option></select></div></div></section>
-        <section class="bk-opt"><h3>2) تنزيل مباشر</h3><p>ملف واحد يضم الجميع، أو ملف مستقل لكل طالب باسمه داخل ZIP باسم الدفعة، وكل ملف موقّع رقمياً باسمك.</p>
-          <div class="row"><button type="button" class="btn pri" data-a="bkfile">ملف واحد للجميع</button><button type="button" class="btn" data-a="bkzip">ملف لكل طالب (ZIP)</button></div><p class="bk-status muted" id="bkst" role="status"></p></section>
-        <section class="bk-opt"><h3>3) إرسالها إليّ</h3><p>${c.wa.official ? 'واتساب الرسمي مفعّل: يُرسل رابط تنزيل آمن مؤقت.' : 'الإرسال المباشر الرسمي عبر واتساب غير مُفعَّل بعد؛ المتاح فتح واتساب لإرسال الرابط يدوياً.'} ${c.tg.official ? '' : 'بوت تيليجرام غير مُفعَّل من إدارة المنصة.'}</p>
-          <div class="row"><button type="button" class="btn" data-a="bkwat">واتساب</button><button type="button" class="btn" data-a="bktg"${c.tg.official ? '' : ' disabled'}>${c.tg.linked ? 'تيليجرام' : 'ربط تيليجرام'}</button></div></section>
-        <section class="bk-opt"><h3>4) الطلاب (حدّد، أو نزّل/أرسل لطالب واحد)</h3><ul class="bk-stl">${stu}</ul></section>
-        <section class="bk-opt"><h3>سجل الإرسال</h3><ul class="bk-stl" id="bkhist"><li class="muted">لا عمليات إرسال بعد.</li></ul></section>
-      </div><div class="bk-foot"><span></span><button type="button" class="btn pri" data-a="mclose">إنهاء</button></div>`;
+    const ini = n => esc(Array.from(String(n || '?').trim())[0] || '?');
+    const stu = r.rows.slice().sort((a, b2) => a.n - b2.n).map(x => `<li><label class="check"><input type="checkbox" class="bk-sel" value="${x.n}"${W.sel.has(x.n) ? ' checked' : ''} aria-label="تحديد ${esc(x.name)}"><span class="bk-av">${ini(x.name)}</span></label><div class="grow bk-who"><b>${esc(x.name)}</b><small class="ltr"><span>اسم المستخدم:</span> <code>${esc(x.username)}</code></small><small class="ltr"><span>كلمة المرور:</span> <code>${esc(x.password)}</code></small></div><button type="button" class="btn sm" data-a="bkcopy" data-n="${x.n}" title="نسخ بيانات الدخول">${I.copy}</button><button type="button" class="btn sm" data-a="bkone" data-n="${x.n}">ملف</button><button type="button" class="btn sm" data-a="bkstu" data-n="${x.n}">إرسال</button></li>`).join('');
+    const chips = c.formats.map(f => `<button type="button" class="bk-chip${f === W.fmt ? ' on' : ''}" role="radio" aria-checked="${f === W.fmt}" data-a="bkfmt" data-f="${f}">${FI[f] || f}</button>`).join('');
+    b.innerHTML = `${steps(4)}
+      <div class="bk-done"><span class="bk-done-i">${I.check}</span><div><h3>${r.replay ? 'العملية منفَّذة سابقاً' : 'تم إنشاء الحسابات بنجاح!'}</h3><p>${r.replay ? 'لم تتكرر الحسابات.' : `أُنشئ ${r.count} حساباً وهي جاهزة للمشاركة.`}</p></div></div>
+      <div class="bk-stats"><div>${I.users}<b>${r.count}</b><small>إجمالي الطلاب</small></div><div class="ok">${I.check}<b>${r.count}</b><small>تم إنشاؤه بنجاح</small></div><div>${I.file}<b>0</b><small>فشل في الإنشاء</small></div></div>
+      <p class="muted bk-ttl">${I.shield}<span>بيانات الدخول متاحة لمدة <b>${left} دقيقة</b> فقط ثم تُمسح من الخادم. بعدها تُعاد إصدار كلمات جديدة من جدول الطلاب.</span></p>
+      <div class="bk-warn">سرّي: هذه البيانات تخص طلابك. لا تنشرها عامةً، وسلّم كل طالب بياناته وحده. كل ملف موقّع رقمياً باسمك.</div>
+      <section class="bk-card"><h4 class="bk-h">${I.dl} خيارات التحميل والمشاركة</h4>
+        <div class="bk-fmts" role="radiogroup" aria-label="الصيغة">${chips}</div>
+        <div class="bk-tiles">
+          <button type="button" class="bk-tile pri" data-a="bkzip">${I.zip}<b>تحميل الكل</b><small>ZIP: ملف لكل طالب</small></button>
+          <button type="button" class="bk-tile" data-a="bkfile">${I.file}<b>ملف واحد</b><small>الجميع في ملف</small></button>
+          <button type="button" class="bk-tile" data-a="bklink">${I.link}<b>نسخ رابط مؤقت</b><small>يعمل ${c.link_min} دقيقة</small></button>
+        </div>
+        <p class="bk-status muted" id="bkst" role="status"></p>
+        <div class="bk-share">
+          <button type="button" class="bk-sh wa" data-a="bkwat">${I.wa}<span>إرسال عبر WhatsApp</span></button>
+          <button type="button" class="bk-sh tgf" data-a="bktg"${c.tg.official ? '' : ' disabled'}>${I.tg}<span>${c.tg.linked ? 'تيليجرام: ملف واحد' : 'ربط تيليجرام'}</span></button>
+          <button type="button" class="bk-sh tgz" data-a="bktgzip"${c.tg.official ? '' : ' disabled'}>${I.zip}<span>${c.tg.linked ? 'تيليجرام: ZIP لكل طالب' : 'ربط تيليجرام أولاً'}</span></button>
+        </div>
+        <p class="muted bk-hint">${c.wa.official ? 'واتساب الرسمي مفعّل: يُرسل رابط تنزيل آمن مؤقت.' : 'الإرسال الرسمي عبر واتساب غير مُفعَّل؛ يُفتح واتساب برسالة جاهزة.'} ${c.tg.official ? '' : 'بوت تيليجرام غير مُفعَّل من إدارة المنصة.'}</p>
+        <details class="bk-adv"><summary>خيارات متقدمة: الترتيب ونطاق الطلاب</summary><div class="row"><div class="grow"><label for="bkds">الترتيب</label><select id="bkds">${SORTS.map(([v, t]) => `<option value="${v}"${v === W.dlsort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="grow"><label for="bksc">الطلاب</label><select id="bksc"><option value="all"${W.scope === 'all' ? ' selected' : ''}>الجميع (${r.count})</option><option value="sel"${W.scope === 'sel' ? ' selected' : ''}>المحدَّدون فقط (${W.sel.size})</option></select></div></div></details>
+      </section>
+      <details class="bk-acc"><summary>${I.eye} تفاصيل الحسابات (${r.count}) <small>حدّد طلاباً ثم اختر «المحدَّدون فقط» من الخيارات المتقدمة</small></summary><ul class="bk-stl bk-stl-big">${stu}</ul></details>
+      <details class="bk-acc"><summary>سجل الإرسال</summary><ul class="bk-stl" id="bkhist"><li class="muted">لا عمليات إرسال بعد.</li></ul></details>
+      <div class="bk-foot"><span></span><button type="button" class="btn pri" data-a="mclose">إنهاء</button></div>`;
     loadHist();
   }
+  ACT.bkfmt = (d, el) => { W.fmt = d.f; $$('.bk-chip').forEach(x => { const on = x === el; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };
+  ACT.bkcopy = async d => {
+    const r = W.res.rows.find(x => x.n === +d.n);
+    const t = `${r.name}\nاسم المستخدم: ${r.username}\nكلمة المرور: ${r.password}\n${location.origin}/login`;
+    try { await navigator.clipboard.writeText(t); toast('تم نسخ بيانات الدخول'); } catch (e) { window.prompt('انسخ البيانات:', t); }
+  };
+  ACT.bklink = async () => {
+    const l = await act(() => api(`/api/bulk/${W.res.job}/link`, { method: 'POST', body: { kind: 'zip', fmt: W.fmt, ids: scopeIds(), sort: W.dlsort } })); if (!l) return;
+    try { await navigator.clipboard.writeText(l.url); toast(`نُسخ الرابط (يعمل ${l.minutes} دقيقة)`); } catch (e) { window.prompt('انسخ الرابط:', l.url); }
+  };
   document.addEventListener('change', e => {
     if (!W || W.step !== 4 || !e.target) return; const t = e.target;
-    if (t.id === 'bkfm') W.fmt = t.value; else if (t.id === 'bkds') W.dlsort = t.value; else if (t.id === 'bksc') W.scope = t.value;
+    if (t.id === 'bkds') W.dlsort = t.value; else if (t.id === 'bksc') W.scope = t.value;
     else if (t.classList.contains('bk-sel')) { t.checked ? W.sel.add(+t.value) : W.sel.delete(+t.value); const s = document.getElementById('bksc'); if (s) s.options[1].textContent = `المحدَّدون فقط (${W.sel.size})`; }
   });
   async function loadHist() {
     const h = document.getElementById('bkhist'); if (!h || !W.res) return;
     const rows = await soft(`/api/bulk/${W.res.job}/sends`);
-    if (rows.length) h.innerHTML = rows.map(s => `<li><span class="bk-ch ${s.status}">${CH[s.status] || s.status}</span><span class="grow">${s.channel === 'whatsapp' ? 'واتساب' : 'تيليجرام'} · ${s.target === 'teacher' ? 'إليّ' : 'طالب'} ${esc(s.mask)}</span><span class="muted">${esc(s.at)}</span>${s.error ? `<small class="tx-danger" style="flex-basis:100%">${esc(s.error)}</small>` : ''}</li>`).join('');
+    if (rows.length) h.innerHTML = rows.map(s => `<li><span class="bk-ch ${s.status}">${CH[s.status] || s.status}</span><span class="grow">${s.channel === 'whatsapp' ? 'واتساب' : 'تيليجرام'}${s.kind === 'zip' ? ' (ZIP)' : ''} · ${String(s.target).startsWith('teacher') ? 'إليّ' : 'طالب'} ${esc(s.mask)}</span><span class="muted">${esc(s.at)}</span>${s.error ? `<small class="tx-danger" style="flex-basis:100%">${esc(s.error)}</small>` : ''}</li>`).join('');
   }
   async function dl(path, fb) {
     const st = document.getElementById('bkst'); if (st) st.textContent = '⏳ جارٍ تجهيز الملف…';
@@ -238,16 +300,23 @@ const BULK = (function () {
       window.open(`https://wa.me/${waNum(ph)}?text=${encodeURIComponent(studentText(r))}`, '_blank', 'noopener');
     });
   };
-  ACT.bktg = async () => {
+  async function tgReady() {
     const c = W.cfg;
-    if (!c.tg.linked) {
-      const l = await act(() => api('/api/bulk-tg/link', { method: 'POST' })); if (!l) return;
-      window.open(l.url, '_blank', 'noopener'); toast('اضغط Start في تيليجرام ثم ارجع هنا…');
-      for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 3000)); if (!W) return; const s = await soft('/api/bulk-tg/status', {}); if (s.linked) { c.tg.linked = true; toast('تم ربط تيليجرام ✓'); render(); return; } }
-      return toast('لم يكتمل الربط. أعد المحاولة', true);
-    }
-    if (!(await confirmBox('إرسال الملف عبر تيليجرام', [`<b>المستلم:</b> حسابك المرتبط بالبوت`, `<b>الصيغة:</b> ${FMT[W.fmt]}`, ...common()], 'إرسال'))) return;
-    sendOfficial({ channel: 'telegram', to: 'teacher' });
+    if (c.tg.linked) return true;
+    const l = await act(() => api('/api/bulk-tg/link', { method: 'POST' })); if (!l) return false;
+    window.open(l.url, '_blank', 'noopener'); toast('اضغط Start في تيليجرام ثم ارجع هنا…');
+    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 3000)); if (!W) return false; const s = await soft('/api/bulk-tg/status', {}); if (s.linked) { c.tg.linked = true; toast('تم ربط تيليجرام ✓'); render(); return false; } }
+    toast('لم يكتمل الربط. أعد المحاولة', true); return false;
+  }
+  ACT.bktg = async () => {
+    if (!(await tgReady())) return;
+    if (!(await confirmBox('إرسال الملف عبر تيليجرام', [`<b>المستلم:</b> حسابك المرتبط بالبوت`, `<b>الصيغة:</b> ${FMT[W.fmt]}`, '<b>المحتوى:</b> ملف واحد يضم الجميع', ...common()], 'إرسال'))) return;
+    sendOfficial({ channel: 'telegram', to: 'teacher', kind: 'file' });
+  };
+  ACT.bktgzip = async () => {
+    if (!(await tgReady())) return;
+    if (!(await confirmBox('إرسال ZIP عبر بوت تيليجرام', [`<b>المستلم:</b> حسابك المرتبط بالبوت`, `<b>الصيغة:</b> ${FMT[W.fmt]}`, `<b>المحتوى:</b> ملف ZIP باسم الدفعة، بداخله ملف مستقل وموقّع رقمياً لكل طالب (${scopeCount()} ملفاً)`, ...common().slice(2)], 'إرسال ZIP'))) return;
+    sendOfficial({ channel: 'telegram', to: 'teacher', kind: 'zip' });
   };
 
   /* ───── إعادة إصدار كلمات المرور لطلاب محدَّدين ───── */
