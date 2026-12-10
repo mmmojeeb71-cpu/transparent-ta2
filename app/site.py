@@ -210,7 +210,7 @@ def shell(request, lang, path, title, desc, body, *, kind="website", ld=None, si
 </div></main>
 <footer class="sx-foot"><div class="sx-wrap"><div class="sx-fgrid">{footer_cols}</div>
 <p class="sx-copy">© {datetime.now(timezone.utc).year} Transparent TA · AL-MUJEEB. {ui('rights')}</p></div></footer>
-<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pro.js?v={BUILD['v']}" defer></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script>
+<script src="/static/js/site.js?v={BUILD['v']}"></script><script src="/static/js/pro.js?v={BUILD['v']}" defer></script><script src="/static/js/icons.js?v={BUILD['v']}" defer></script><script src="/static/js/pwa.js?v={BUILD['v']}" defer></script>
 </body></html>"""
 
 

@@ -1,0 +1,15 @@
+/* أيقونات الأزرار الدلالية (icons.js) — خطية، تتبع لون الزر، تتفاعل بلطف عند المرور */
+.btn > .bi { width: 1.2em; height: 1.2em; flex: none; transition: transform .18s var(--ease, ease), color .18s; }
+.btn.sm > .bi { width: 1.1em; height: 1.1em; }
+.btn:hover > .bi { transform: translateY(-1px) scale(1.1); }
+.btn:active > .bi { transform: scale(.94); }
+html[dir="ltr"] .btn > .bi-flip { transform: scaleX(-1); }
+html[dir="ltr"] .btn:hover > .bi-flip { transform: scaleX(-1) translateY(-1px) scale(1.1); }
+.btn.block, .btn.w100 { display: flex; }
+/* دلالة لونية خفيفة عند المرور: الخطِر أحمر، والمراسلة بلون منصتها */
+.btn[data-ic="trash"]:hover:not(:disabled), .btn[data-ic="ban"]:hover:not(:disabled), .btn[data-ic="shieldoff"]:hover:not(:disabled), .btn[data-ic="pause"]:hover:not(:disabled) { color: #d64545; border-color: #d64545; background: rgba(214, 69, 69, .1); }
+.btn[data-ic="wa"] > .bi { color: #1fb85a; }
+.btn[data-ic="tg"] > .bi { color: #2aabee; }
+.btn[data-ic="check"] > .bi, .btn[data-ic="usercheck"] > .bi, .btn[data-ic="checkc"] > .bi { color: #1fa971; }
+.btn.pri > .bi, .btn.dark > .bi, .btn[data-ic] > .bi:where(.btn.pri *) { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .btn > .bi { transition: none; } .btn:hover > .bi, .btn:active > .bi { transform: none; } }

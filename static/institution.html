@@ -27,12 +27,15 @@
       <label for="country">الدولة</label><select id="country" required></select>
       <label for="city">المدينة</label><input id="city" maxlength="80">
       <label for="addr">العنوان</label><input id="addr" maxlength="250">
-      <fieldset class="geo"><legend>موقع المؤسسة على الخريطة (مطلوب)</legend>
-        <p class="muted">اضغط «استخدم موقعي الحالي» وأذن للمتصفح بالوصول للموقع، أو ابحث باسم المكان، أو اضغط على الخريطة / اسحب العلامة لتحديد موقع مؤسستك بدقة.</p>
-        <div class="row"><input id="gq" placeholder="ابحث عن مكان (مدينة، حي، اسم المؤسسة)" aria-label="بحث عن مكان"><button type="button" class="btn" id="gsearch">بحث</button><button type="button" class="btn" id="gme">استخدم موقعي الحالي</button></div>
-        <ul id="gres" class="flags"></ul>
-        <div id="gmap" class="gmap" role="application" aria-label="خريطة تحديد الموقع"></div>
-        <p class="muted" id="gout">لم يُحدَّد الموقع بعد</p>
+      <fieldset class="geo" id="geo"><legend>موقع المؤسسة على الخريطة (مطلوب)</legend>
+        <button type="button" class="btn geo-toggle" id="gtoggle" aria-expanded="false" aria-controls="gbox"><span aria-hidden="true">📍</span> <span id="gtl">تحديد موقع المؤسسة على الخريطة</span></button>
+        <p class="muted geo-out" id="gout" role="status">لم يُحدَّد الموقع بعد</p>
+        <div id="gbox" class="hide">
+          <p class="muted">اضغط «استخدم موقعي الحالي» وأذن للمتصفح بالوصول للموقع، أو ابحث باسم المكان، أو اضغط على الخريطة / اسحب العلامة لتحديد موقع مؤسستك بدقة.</p>
+          <div class="row"><input id="gq" placeholder="ابحث عن مكان (مدينة، حي، اسم المؤسسة)" aria-label="بحث عن مكان"><button type="button" class="btn" id="gsearch">بحث</button><button type="button" class="btn" id="gme">استخدم موقعي الحالي</button></div>
+          <ul id="gres" class="flags"></ul>
+          <div id="gmap" class="gmap" role="application" aria-label="خريطة تحديد الموقع"></div>
+        </div>
         <input type="hidden" id="glat"><input type="hidden" id="glng">
       </fieldset>
       <label for="web">الموقع الإلكتروني (إن وجد)</label><input id="web" dir="ltr" inputmode="url" maxlength="200">
@@ -84,5 +87,6 @@
 <script src="/static/js/geomap.js?v=__V__"></script>
 <script src="/static/js/institution.js?v=__V__"></script>
 <script src="/static/js/pro.js?v=__V__" defer></script>
+<script src="/static/js/icons.js?v=__V__" defer></script>
 </body>
 </html>

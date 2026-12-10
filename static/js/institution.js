@@ -45,7 +45,7 @@
     var fd = new FormData();
     var map = { type: 'type', name: 'name', display_name: 'dn', country: 'country', city: 'city', address: 'addr', website: 'web', contact_name: 'cn', contact_title: 'ct', email: 'em', phone: 'ph', expected_students: 'es', expected_staff: 'ef', hp: 'hp' };
     Object.keys(map).forEach(function (k) { var v = $(map[k]).value; if (k.indexOf('expected') === 0 && !v) v = '0'; fd.append(k, v); });
-    if (!$('glat').value) { err('حدّد موقع المؤسسة على الخريطة أولاً'); $('gmap').scrollIntoView({ block: 'center' }); return; }
+    if (!$('glat').value) { err('حدّد موقع المؤسسة على الخريطة أولاً'); geoOpen(true); $('geo').scrollIntoView({ block: 'center' }); return; }
     fd.append('lat', $('glat').value); fd.append('lng', $('glng').value);
     fd.append('agree', $('ag').checked ? '1' : '');
     fd.append('ack', ACK ? '1' : '');
@@ -64,7 +64,17 @@
   $('warnok').onclick = function () { ACK = true; $('fa').requestSubmit(); };
   Array.prototype.forEach.call($('fa').querySelectorAll('input,select'), function (el) { el.addEventListener('input', function () { ACK = false; show('warnbox', false); }); });
 
-  if (window.GeoMap) GeoMap.picker({ map: $('gmap'), lat: $('glat'), lng: $('glng'), out: $('gout'), q: $('gq'), search: $('gsearch'), me: $('gme'), res: $('gres') });
+  /* الخريطة مخفية افتراضياً؛ لا يُحمَّل Leaflet ولا يُطلب إذن الموقع إلا عند النقر على الزر */
+  var geoInit = false;
+  function geoOpen(on) {
+    var box = $('gbox'); if (!box) return;
+    if (on === undefined) on = box.classList.contains('hide');
+    show('gbox', on); $('gtoggle').setAttribute('aria-expanded', on ? 'true' : 'false');
+    $('gtl').textContent = on ? 'إخفاء الخريطة' : ($('glat').value ? 'تعديل موقع المؤسسة' : 'تحديد موقع المؤسسة على الخريطة');
+    if (on && !geoInit && window.GeoMap) { geoInit = true; GeoMap.picker({ map: $('gmap'), lat: $('glat'), lng: $('glng'), out: $('gout'), q: $('gq'), search: $('gsearch'), me: $('gme'), res: $('gres') }); }
+    if (on) setTimeout(function () { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+  }
+  $('gtoggle').onclick = function () { geoOpen(); };
   var cur = null, NEED = [], ACK2 = false, RC = null;
   $('fs').onsubmit = function (e) {
     e.preventDefault();
