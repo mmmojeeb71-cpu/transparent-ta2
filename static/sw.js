@@ -1,6 +1,6 @@
 /* Service Worker — Transparent TA. يخزّن هيكل الواجهة فقط؛ لا يخزّن أي استدعاء /api أبداً (بيانات الطلاب والدرجات). */
 const V = 'tta-__V__';
-const SHELL = ['/static/offline.html', '/static/css/mujeeb.css?v=__V__', '/static/css/ui26.css?v=__V__', '/static/css/night.css?v=__V__', '/static/css/pro.css?v=__V__', '/static/css/icons.css?v=__V__', '/static/js/icons.js?v=__V__', '/static/img/icon-192.png'];
+const SHELL = ['/static/offline.html', '/static/css/mujeeb.css?v=__V__', '/static/css/ui26.css?v=__V__', '/static/css/night.css?v=__V__', '/static/css/v10.css?v=__V__', '/static/css/pro.css?v=__V__', '/static/css/icons.css?v=__V__', '/static/js/icons.js?v=__V__', '/static/img/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('tta-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
