@@ -224,6 +224,7 @@ class Material(HasOwner, Base):
     downloadable = Column(Integer, default=1)
     uploader_id = Column(Integer, nullable=True)
     downloads = Column(Integer, default=0)
+    sort_order = Column(Integer, default=0)               # ترتيب يدوي (0 = بلا ترتيب → الأحدث أولاً)
     created_at = Column(DateTime, default=now)
 
 

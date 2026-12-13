@@ -13,8 +13,14 @@ VIEWS.lms = async () => {
    <div class="card"><h2>روابط التواصل (Discord / Telegram)</h2><div class="two"><select id="lp" aria-label="المنصة">${opts(PLAT, 'discord')}</select><input id="lt" placeholder="العنوان"></div>
     <input id="lu" dir="ltr" class="mt-2" placeholder="https://discord.gg/..."><div class="row mt-2"><select id="ls" class="grow" aria-label="المادة">${opts(sopts, '', 'كل المواد')}</select><select id="lb" class="grow" aria-label="الدفعة">${opts(BATCHES, '', 'كل الدفعات')}</select><button class="btn pri" data-a="ladd">إضافة</button></div>
     <div class="mt-3">${links.map(l => `<div class="ev"><b>${esc(l.title)}</b> <span class="badge">${esc(l.platform)}</span> <span class="muted">${esc(l.subject)} ${esc(l.batch)}</span> <button class="btn sm danger" data-a="dellink" data-id="${l.id}" aria-label="حذف الرابط ${esc(l.title)}">${ic('x')}</button></div>`).join('')}</div></div></div>
-  <div class="card mt-4"><h2>المواد المرفوعة</h2><div class="scroll">${tableHtml(['العنوان', 'المادة', 'النوع', 'الرافع', 'تنزيلات', 'تعليقات', 'التاريخ', ''], m.map(x => [esc(x.title), esc(x.subject), `<span class="badge">${esc(x.kind)}</span>`, esc(x.uploader), x.downloads, x.comments, `<span class="muted">${esc(x.date)}</span>`,
+  <div class="card mt-4"><h2>المواد المرفوعة</h2><p class="muted">رتّب المواد كما تريد: اسحب المقبض ⠿ بالماوس أو الإصبع، أو اكتب رقم الموضع، أو استخدم ▲ ▼. يُحفظ الترتيب تلقائياً ويظهر للطلاب بنفس الترتيب.</p>
+   <div class="scroll" id="mtab">${tableHtml(['العنوان', 'الترتيب', 'المادة', 'النوع', 'الرافع', 'تنزيلات', 'تعليقات', 'التاريخ', ''], m.map((x, i) => [esc(x.title),
+    `<div class="ord"><button type="button" class="grab" aria-label="اسحب لإعادة الترتيب: ${esc(x.title)}" title="اسحب لإعادة الترتيب"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>
+     <input type="number" class="ord-n" min="1" max="${m.length}" value="${i + 1}" inputmode="numeric" aria-label="موضع المادة ${esc(x.title)}">
+     <button type="button" class="btn sm icon" data-mv="-1" aria-label="تقديم">▲</button><button type="button" class="btn sm icon" data-mv="1" aria-label="تأخير">▼</button></div>`,
+    esc(x.subject), `<span class="badge">${esc(x.kind)}</span>`, esc(x.uploader), x.downloads, x.comments, `<span class="muted">${esc(x.date)}</span>`,
     `<div class="row"><button class="btn sm" data-a="showcm" data-id="${x.id}">التعليقات</button>${x.mine ? `<button class="btn sm danger" data-a="delmat" data-id="${x.id}">حذف</button>` : ''}</div>`]), true)}</div></div>`);
+  initMatOrder(m);
   $('#mk').onchange = () => { const f = $('#mk').value === 'file'; $('#mf').classList.toggle('hide', !f); $('#mu').classList.toggle('hide', f); };
 };
 ACT.sadd = async () => { if (await act(() => api('/api/subjects', { method: 'POST', body: { name: $('#sn').value, code: $('#sc').value, batch_id: +$('#sb').value || null } }), 'أُضيفت المادة')) go('lms'); };
@@ -147,3 +153,39 @@ ACT.ktest = async (d, b) => {
   $('#ksteps').innerHTML = r.steps.map(x => `<div class="ev ${x.ok ? 'ok' : 'high'}">${x.ok ? '✓' : '✗'} <b>${esc(x.name)}</b> — ${esc(x.detail)}</div>`).join('');
 };
 ACT.pchg = async () => { if (await act(() => api('/api/change-password', { method: 'POST', body: { old: $('#po').value, new: $('#pn').value } }), 'تم تغيير كلمة السر')) { $('#po').value = $('#pn').value = ''; if (ME.init_pw) { ME.init_pw = ''; VIEWS.set(); } } };
+
+/* ───── ترتيب المواد: سحب (ماوس/لمس) أو رقم أو ▲▼ ───── */
+function initMatOrder(m) {
+  const wrap = $('#mtab'); const tb = wrap && wrap.querySelector('tbody'); if (!tb || !m.length) return;
+  const rows = () => [...tb.querySelectorAll('tr')];
+  rows().forEach((tr, i) => { if (m[i]) tr.dataset.mid = m[i].id; });
+  let chain = Promise.resolve(), last = rows().map(r => r.dataset.mid).join(',');
+  const renum = () => rows().forEach((tr, i) => { const n = tr.querySelector('.ord-n'); if (n) n.value = i + 1; });
+  const save = () => {
+    const ids = rows().map(r => +r.dataset.mid), key = ids.join(','); if (key === last) return; last = key;
+    chain = chain.then(() => act(() => api('/api/materials/order', { method: 'POST', body: { ids } }), 'حُفظ الترتيب')).then(ok => { if (!ok) go('lms'); });
+  };
+  const flash = tr => { tr.classList.remove('moved'); void tr.offsetWidth; tr.classList.add('moved'); };
+  const moveTo = (tr, pos) => {
+    const rs = rows(), p = Math.max(1, Math.min(rs.length, Math.round(+pos) || 1)) - 1;
+    const others = rs.filter(r => r !== tr); tb.insertBefore(tr, others[p] || null); renum(); flash(tr); save();
+  };
+  tb.addEventListener('change', e => { const n = e.target.closest('.ord-n'); if (n) moveTo(n.closest('tr'), n.value); });
+  tb.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('.ord-n'); if (n && e.key === 'Enter') { e.preventDefault(); moveTo(n.closest('tr'), n.value); n.blur(); } });
+  tb.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (!b) return; const tr = b.closest('tr'), i = rows().indexOf(tr); moveTo(tr, i + 1 + (+b.dataset.mv)); const nb = tr.querySelector(`[data-mv="${b.dataset.mv}"]`); if (nb) nb.focus(); });
+  let drag = null;
+  tb.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.grab'); if (!g || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault(); const tr = g.closest('tr'); drag = { tr, id: e.pointerId }; tr.classList.add('dragging'); tb.classList.add('sorting'); g.setPointerCapture(e.pointerId);
+  });
+  tb.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const y = e.clientY; if (y < 70) scrollBy(0, -14); else if (y > innerHeight - 70) scrollBy(0, 14);
+    const el = document.elementFromPoint(e.clientX, y), over = el && el.closest && el.closest('tr'); if (!over || over === drag.tr || over.parentNode !== tb) return;
+    const r = over.getBoundingClientRect(), after = y > r.top + r.height / 2;
+    tb.insertBefore(drag.tr, after ? over.nextSibling : over); renum();
+  });
+  const end = e => { if (!drag || (e && e.pointerId !== drag.id)) return; drag.tr.classList.remove('dragging'); tb.classList.remove('sorting'); const tr = drag.tr; drag = null; renum(); flash(tr); save(); };
+  tb.addEventListener('pointerup', end); tb.addEventListener('pointercancel', end);
+  tb.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.grab'); if (!g) return; const tr = g.closest('tr'), i = rows().indexOf(tr); if (e.key === 'ArrowUp') { e.preventDefault(); moveTo(tr, i); g.focus(); } else if (e.key === 'ArrowDown') { e.preventDefault(); moveTo(tr, i + 2); g.focus(); } });
+}

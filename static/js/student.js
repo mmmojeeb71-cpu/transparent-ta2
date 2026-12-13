@@ -163,14 +163,22 @@ ACT.reload = () => location.reload();
 const ytId = u => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 VIEW.mat = async () => {
   const subs = await api('/api/subjects');
-  html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="grid mt-4" id="mgrid" aria-live="polite"></div>`);
+  html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="mt-4" id="mgrid" aria-live="polite"></div>`);
+  const card = m => {
+    const k = m.kind === 'youtube' ? ['b', 'play', 'فيديو'] : m.kind === 'link' ? ['g', 'link', 'رابط'] : ['v', 'file', 'ملف'];
+    const acts = m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">${ic('play')} تشغيل هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">يوتيوب</a>` :
+      m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.title)}">${ic('link')} فتح هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">خارجياً</a>` :
+      m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">${ic('dl')} تنزيل</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>';
+    return `<article class="mcard"><span class="gi gi-${k[0]}">${ic(k[1])}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
+      <div class="mc-meta"><span class="badge">${k[2]}</span><span class="muted">${esc(m.date)}</span></div></div>
+      <div class="mc-act">${acts}<button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">${ic('chat')} التعليقات (${m.comments})</button></div>
+      <div id="pl${m.id}" class="mc-wide"></div><div id="cm${m.id}" class="mc-wide"></div></article>`;
+  };
   const load = async () => {
     const d = await api('/api/materials?' + qs({ subject_id: $('#sf').value }));
-    $('#mgrid').innerHTML = d.map((m, n) => `<div class="card"><b>${esc(m.title)}</b> <span class="muted">${esc(m.subject)} • ${esc(m.date)}</span><div id="pl${m.id}"></div>
-     <div class="row mt-2">${m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">تشغيل داخل الموقع</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">فتح في يوتيوب</a>` :
-       m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.title)}">فتح داخل المنصة</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">فتح خارجياً</a>` :
-       m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">تنزيل الملف</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>'}
-     <button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">التعليقات (${m.comments})</button></div><div id="cm${m.id}"></div></div>`).join('') || '<p class="muted">لا توجد مواد بعد</p>';
+    // تجميع حسب المادة مع حفظ ترتيب المعيد داخل كل مجموعة وترتيب ظهور المجموعات
+    const groups = new Map(); d.forEach(m => { const g = m.subject || 'مواد عامة'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); });
+    $('#mgrid').innerHTML = [...groups].map(([g, list]) => `<section class="mgroup"><h2 class="mg-h">${esc(g)} <span class="badge">${list.length}</span></h2><div class="mlist">${list.map(card).join('')}</div></section>`).join('') || '<p class="muted">لا توجد مواد بعد</p>';
   };
   $('#sf').onchange = load; await load();
 };

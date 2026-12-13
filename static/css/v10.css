@@ -229,3 +229,36 @@ body[data-page="student"] #view > .page-head:first-child .btn:not(.pri) { backgr
 }
 .inst-id { display: flex; align-items: center; gap: var(--s-4); }
 .banner .brand-logo { width: 64px; height: 64px; object-fit: contain; border-radius: 16px; background: #fff; padding: 6px; }
+
+/* ═══ المواد التعليمية للطالب (عرض مرتّب يناسب الجوال) ═══ */
+.mgroup { margin-block-end: var(--s-5); min-width: 0; }
+.mg-h { display: flex; align-items: center; gap: var(--s-2); font-size: 1.1rem; margin: 0 0 var(--s-3); }
+.mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--s-3); }
+.mcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3) var(--s-3); align-items: start; min-width: 0; padding: var(--s-4); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-quantum-3d); }
+:root[data-theme="dark"] .mcard { background: linear-gradient(160deg, rgba(34, 38, 84, 0.72), rgba(18, 20, 43, 0.92)); border-color: rgba(120, 110, 220, 0.22); }
+.mcard .gi { width: 44px; height: 44px; }
+.mc-b { min-width: 0; }
+.mc-t { margin: 0; font-size: 1rem; line-height: 1.55; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
+.mc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-block-start: 4px; font-size: 0.85rem; }
+.mc-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.mc-act .btn, .mc-act .badge { min-width: 0; }
+.mc-wide { grid-column: 1 / -1; min-width: 0; }
+.mc-wide:empty { display: none; }
+.mc-wide iframe, .mc-wide .yt { width: 100%; max-width: 100%; }
+@media (max-width: 520px) { .mc-act .btn { flex: 1 1 calc(50% - var(--s-2)); justify-content: center; } .mcard { padding: var(--s-3); } }
+/* جدول ترتيب المواد (المعيد) */
+.ord { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.grab { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px dashed var(--line-strong); background: var(--brand-soft); color: var(--brand-tx); cursor: grab; touch-action: none; }
+.grab:active { cursor: grabbing; } .grab svg { width: 18px; height: 18px; }
+.ord-n { width: 4.2em; text-align: center; padding: 6px 4px; }
+tr.dragging { opacity: 0.55; outline: 2px dashed var(--brand-hi); background: var(--brand-soft); }
+.sorting { user-select: none; }
+tr.moved { animation: v10flash 0.9s ease; }
+@keyframes v10flash { from { background: var(--brand-soft); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { tr.moved { animation: none; } }
+@media (max-width: 479.98px) {
+  .rt td[data-label="الترتيب"] { display: block; grid-column: 1 / -1; }
+  .rt td[data-label="الترتيب"]::before { display: none; }
+  .ord { justify-content: flex-start; flex-wrap: wrap; }
+  .ord .btn.sm.icon { min-width: 44px; }
+}

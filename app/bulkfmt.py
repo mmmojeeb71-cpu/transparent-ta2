@@ -27,13 +27,13 @@ L10N = {
            "steps": ["افتح رابط الدخول من المتصفح.", "أدخل اسم المستخدم وكلمة المرور كما هما.", "غيّر كلمة المرور عند طلب المنصة ذلك."],
            "card": "بطاقة دخول", "scan": "امسح للوصول إلى صفحة الدخول", "total": "العدد", "must": "سيُطلب منك تغيير كلمة المرور عند أول دخول.",
            "sig": "التوقيع الرقمي", "vscan": "امسح للتحقق من صحة البطاقة", "vnote": "كل بطاقة موقّعة رقمياً من مُصدِرها. لا تقبل بطاقة لا يطابق توقيعها صفحة التحقق.",
-           "page": "صفحة", "of": "من", "copy": "اضغط «نسخ» أو حدّد القيمة وانسخها كما هي", "sheet": "بيانات الدخول", "brand": "المعيد الشفاف"},
+           "page": "صفحة", "of": "من", "copy": "حدّد القيمة بنقرتين ثم انسخها (Ctrl+C) كما هي", "sheet": "بيانات الدخول", "brand": "المعيد الشفاف"},
     "en": {"title": "Student login credentials", "no": "#", "name": "Name", "user": "Username", "pw": "Password", "group": "Batch",
            "date": "Date", "teacher": "Issued by", "url": "Login URL", "conf": "Confidential: hand each student only their own details; do not publish this file.",
            "steps": ["Open the login link in your browser.", "Enter the username and password exactly as shown.", "Change your password when asked."],
            "card": "Login card", "scan": "Scan to open the login page", "total": "Total", "must": "You will be asked to change your password at first login.",
            "sig": "Digital signature", "vscan": "Scan to verify this card", "vnote": "Every card is digitally signed by its issuer. Reject any card whose signature does not match the verification page.",
-           "page": "Page", "of": "of", "copy": "Press Copy, or select a value and copy it exactly as shown", "sheet": "Credentials", "brand": "Transparent TA"},
+           "page": "Page", "of": "of", "copy": "Double-click a value, then copy it (Ctrl+C) exactly as shown", "sheet": "Credentials", "brand": "Transparent TA"},
 }
 
 
@@ -693,10 +693,9 @@ def _grad_band(c, W, y0, h, c1, c2, steps=36):
         c.rect(0, y0 + h - (k + 1) * h / steps, W, h / steps + 0.6, stroke=0, fill=1)
 
 
-def _card_field(c, has, M, W, y, label, val, mono=True, size=15, copy_label=None, widgets=None, wname=None):
-    """حقل بطاقة أنيق: بطاقة بيضاء بشريط جانبي، التسمية فوق القيمة، وزر «نسخ» على الطرف المقابل.
-    القيمة مرسومة نصاً حقيقياً، وفوقها حقل نموذج شفاف للقراءة فقط (نقرة ثم Ctrl+C) وزر نسخ بإجراء JavaScript
-    تدعمه عارضات Acrobat/Foxit؛ في متصفحات PDF يُحدّد الزر الحقل فقط، فالنسخ اليدوي هو الضمان."""
+def _card_field(c, has, M, W, y, label, val, mono=True, size=17):
+    """حقل بطاقة أنيق: بطاقة بيضاء بشريط جانبي، التسمية فوق القيمة. القيمة نص PDF حقيقي قابل للتحديد والنسخ
+    (لا حقول نموذج ولا طبقات فوقه: وجودها كان يمنع التحديد في بعض العارضات)."""
     h = 54
     c.setFillColorRGB(0.86, 0.84, 0.95)
     c.roundRect(M + 1.5, y - h - 1.5, W - 2 * M, h, 10, stroke=0, fill=1)        # ظل خفيف
@@ -708,82 +707,10 @@ def _card_field(c, has, M, W, y, label, val, mono=True, size=15, copy_label=None
     c.setFillColorRGB(0.42, 0.38, 0.6)
     _draw_rtl(c, W - M - 16, y - 16, label, "TTA-B", 8.5, has)
     c.setFillGray(0.07)
-    bw = 58 if copy_label else 0
-    maxw = W - 2 * M - 40 - bw - 16
     if mono:
-        _draw_ltr(c, M + bw + 14, y - 41, val, "TTA-MB", size, maxw)
+        _draw_ltr(c, M + 16, y - 41, val, "TTA-MB", size, W - 2 * M - 40)
     else:
         _draw_rtl(c, W - M - 16, y - 41, val, "TTA-B", size + 1, has, W - 2 * M - 40)
-    if copy_label:
-        bx, by, bh = M + 9, y - h / 2 - 11, 22
-        c.setFillColorRGB(0.937, 0.918, 0.988)
-        c.setStrokeColorRGB(*BR)
-        c.setLineWidth(0.8)
-        c.roundRect(bx, by, 48, bh, 11, stroke=1, fill=1)
-        c.setLineWidth(1)
-        c.setStrokeColorRGB(*BR)                                                   # أيقونة نسخ: ورقتان
-        c.setFillColorRGB(1, 1, 1)
-        c.roundRect(bx + 7, by + 6, 6.5, 8.5, 1.5, stroke=1, fill=1)
-        c.roundRect(bx + 10, by + 8.5, 6.5, 8.5, 1.5, stroke=1, fill=1)
-        c.setFillColorRGB(*BR)
-        _draw_rtl(c, bx + 44, by + 7, copy_label, "TTA-B", 8, has)
-        if widgets is not None and wname:
-            widgets.append({"name": wname, "value": val, "field": (M + bw + 10, y - h + 6, W - M - 26, y - 6), "btn": (bx, by, bx + 48, by + bh)})
-
-
-def _inject_widgets(pdf: bytes, widgets: list) -> bytes:
-    """يضيف حقول نموذج شفافة (قيمة قابلة للتحديد والنسخ) وأزرار «نسخ» بإجراء JavaScript. أي فشل → نعيد PDF كما هو."""
-    if not widgets:
-        return pdf
-    try:
-        from pypdf import PdfReader, PdfWriter
-        from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, StreamObject, TextStringObject
-        w = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf)))
-        page = w.pages[0]
-        font = w._add_object(DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
-                                               NameObject("/BaseFont"): NameObject("/Helvetica"), NameObject("/Encoding"): NameObject("/WinAnsiEncoding")}))
-        annots = page.get("/Annots")
-        annots = ArrayObject(annots.get_object()) if annots is not None else ArrayObject()
-        fields = ArrayObject()
-
-        def rect(r):
-            return ArrayObject([FloatObject(x) for x in r])
-
-        def empty_ap(r):
-            st = StreamObject()
-            st.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
-                       NameObject("/BBox"): rect((0, 0, r[2] - r[0], r[3] - r[1]))})
-            st.set_data(b"")
-            return w._add_object(st)
-
-        for wd in widgets:
-            r = wd["field"]
-            fld = DictionaryObject({
-                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"), NameObject("/FT"): NameObject("/Tx"),
-                NameObject("/T"): TextStringObject(wd["name"]), NameObject("/V"): TextStringObject(wd["value"]), NameObject("/DV"): TextStringObject(wd["value"]),
-                NameObject("/Ff"): NumberObject(1), NameObject("/F"): NumberObject(4), NameObject("/Rect"): rect(r),
-                NameObject("/DA"): TextStringObject("/Helv 12 Tf 0 g"), NameObject("/TU"): TextStringObject(wd["value"]),
-                NameObject("/AP"): DictionaryObject({NameObject("/N"): empty_ap(r)}), NameObject("/P"): page.indirect_reference})
-            fr = w._add_object(fld)
-            js = ('var f=this.getField("%s");try{f.setFocus();app.execMenuItem("SelectAll");app.execMenuItem("Copy");}catch(e){}' % wd["name"])
-            b = wd["btn"]
-            btn = DictionaryObject({
-                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"), NameObject("/FT"): NameObject("/Btn"),
-                NameObject("/T"): TextStringObject(wd["name"] + "_copy"), NameObject("/Ff"): NumberObject(65536), NameObject("/F"): NumberObject(4),
-                NameObject("/Rect"): rect(b), NameObject("/TU"): TextStringObject("Copy"),
-                NameObject("/AP"): DictionaryObject({NameObject("/N"): empty_ap(b)}), NameObject("/P"): page.indirect_reference,
-                NameObject("/A"): DictionaryObject({NameObject("/S"): NameObject("/JavaScript"), NameObject("/JS"): TextStringObject(js)})})
-            br = w._add_object(btn)
-            annots.append(fr); annots.append(br); fields.append(fr); fields.append(br)
-        page[NameObject("/Annots")] = annots
-        w._root_object[NameObject("/AcroForm")] = DictionaryObject({
-            NameObject("/Fields"): fields, NameObject("/DA"): TextStringObject("/Helv 0 Tf 0 g"),
-            NameObject("/DR"): DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/Helv"): font})})})
-        out = io.BytesIO()
-        w.write(out)
-        return out.getvalue()
-    except Exception:
-        return pdf
 
 
 def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
@@ -791,7 +718,6 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
     from reportlab.pdfgen import canvas
     has = _fonts()
     t = _t(lang)
-    copy_lbl = "نسخ" if lang == "ar" else "Copy"
     W, H = A5
     bio = io.BytesIO()
     c = canvas.Canvas(bio, pagesize=A5)
@@ -799,7 +725,6 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
     c.setAuthor(meta.get("teacher") or "Transparent TA")
     c.setSubject(f'{t["sig"]}: {_sig(meta, r)}')
     M = 28
-    widgets: list = []
     # خلفية الصفحة
     c.setFillColorRGB(0.965, 0.957, 0.992)
     c.rect(0, 0, W, H, stroke=0, fill=1)
@@ -846,9 +771,9 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
     c.setFillColorRGB(0.45, 0.42, 0.62)
     _draw_rtl(c, W - M, y, t["copy"], "TTA", 8, has)
     y -= 12
-    _card_field(c, has, M, W, y, t["user"], r["username"], copy_label=copy_lbl, widgets=widgets, wname="tta_username")
+    _card_field(c, has, M, W, y, t["user"], r["username"])
     y -= 66
-    _card_field(c, has, M, W, y, t["pw"], r["password"], copy_label=copy_lbl, widgets=widgets, wname="tta_password")
+    _card_field(c, has, M, W, y, t["pw"], r["password"])
     y -= 76
     # رابط الدخول
     c.setFillColorRGB(*BR)
@@ -896,7 +821,7 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
     _draw_rtl(c, W - M, 20, t["conf"], "TTA", 7.5, has, W - 2 * M)
     c.showPage()
     c.save()
-    return _inject_widgets(bio.getvalue(), widgets)
+    return bio.getvalue()
 
 
 BUILD = {"pdf": to_pdf, "xlsx": to_xlsx, "csv": to_csv, "txt": to_txt, "docx": to_docx}

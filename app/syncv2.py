@@ -108,7 +108,7 @@ def export(db, kind: str, cx: Ctx | None = None, keys=None) -> dict:
         for m in db.query(Material):
             put(material_key(m), {"title": m.title or "", "kind": m.kind or "", "url": m.url or "", "filename": m.filename or "",
                                   "size": m.size or 0, "downloadable": m.downloadable if m.downloadable is not None else 1,
-                                  "downloads": m.downloads or 0, "subject": cx.subject.get(m.subject_id, ""),
+                                  "downloads": m.downloads or 0, "sort_order": m.sort_order or 0, "subject": cx.subject.get(m.subject_id, ""),
                                   "uploader": cx.user.get(m.uploader_id, ""), "created_at": _d(m.created_at)})
     elif kind == "link":
         for l in db.query(Link):
@@ -321,6 +321,7 @@ def _put(db, kind, key, rec, cx: Ctx):
             db.add(row)
         row.title, row.kind, row.url, row.filename, row.size = rec["title"], rec["kind"], rec["url"], rec.get("filename", ""), rec.get("size", 0)
         row.downloadable, row.downloads = rec.get("downloadable", 1), rec.get("downloads", 0)
+        row.sort_order = rec.get("sort_order", 0)
         row.subject_id = cx.subject_id.get(rec.get("subject")) if rec.get("subject") else None
         row.uploader_id = cx.user_id.get(rec.get("uploader")) if rec.get("uploader") else None
         if rec.get("created_at"):

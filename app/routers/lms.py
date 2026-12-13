@@ -70,6 +70,46 @@ def can_download(db, u, m):
     return u.role in STAFF or m.uploader_id == u.id or (bool(m.downloadable) and has_perm(db, u, "materials.download"))
 
 
+def reorder_seq(all_ids: list, ids: list) -> list:
+    """يضع ids بترتيبها الجديد في نفس المواضع التي كانت تشغلها داخل all_ids، وتبقى بقية العناصر في أماكنها."""
+    pos = {x: i for i, x in enumerate(all_ids)}
+    slots = sorted(pos[i] for i in ids)
+    seq = list(all_ids)
+    for slot, mid in zip(slots, ids):
+        seq[slot] = mid
+    return seq
+
+
+def _ordered(db):
+    """الترتيب اليدوي أولاً (sort_order > 0 تصاعدياً)، وما بلا ترتيب (0) يأتي قبله الأحدث أولاً كما كان."""
+    from sqlalchemy import func
+    return db.query(Material).order_by(func.coalesce(Material.sort_order, 0).asc(), Material.id.desc()).all()
+
+
+@router.post("/api/materials/order")
+def order_materials(request: Request, body: dict, db: Session = Depends(get_db), me=UP):
+    """إعادة ترتيب المواد: body = {ids: [..]} بالترتيب الجديد المطلوب لهذه المواد. تُوضع في نفس المواضع التي كانت تشغلها
+    (فتبقى المواد غير المذكورة في أماكنها)، ثم يُعاد ترقيم القائمة كلها 1..n."""
+    ids = body.get("ids")
+    if not isinstance(ids, list) or not ids or len(ids) > 5000 or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+        raise HTTPException(422, "قائمة غير صالحة")
+    ids = list(dict.fromkeys(ids))
+    allm = _ordered(db)
+    pos = {m.id: i for i, m in enumerate(allm)}
+    if any(i not in pos for i in ids):
+        raise HTTPException(404, "مادة غير موجودة")
+    byid = {m.id: m for m in allm}
+    if me.role not in STAFF and any(byid[i].uploader_id != me.id for i in ids):
+        raise HTTPException(403, "يمكنك ترتيب موادك أنت فقط")
+    seq = reorder_seq([m.id for m in allm], ids)
+    for n, mid in enumerate(seq, 1):
+        if byid[mid].sort_order != n:
+            byid[mid].sort_order = n
+    db.commit()
+    log(db, "material_reorder", "info", me, target=f"{len(ids)} مادة", request=request)
+    return {"ok": True}
+
+
 @router.get("/api/materials")
 def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Depends(get_db)):
     subs = {s.id: s for s in db.query(Subject)}
@@ -78,7 +118,7 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
     for c in db.query(Comment):
         cc[c.material_id] = cc.get(c.material_id, 0) + 1
     out = []
-    for m in db.query(Material).order_by(Material.id.desc()):
+    for m in _ordered(db):
         s = subs.get(m.subject_id)
         if subject_id and m.subject_id != subject_id:
             continue

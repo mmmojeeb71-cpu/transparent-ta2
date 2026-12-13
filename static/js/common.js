@@ -9,6 +9,9 @@ const ltr = s => `<span class="ltr">${esc(s)}</span>`;
 /* ───── أيقونات SVG (sprite) ───── */
 const ICONS = {
   back: 'M9 6l6 6-6 6',
+  play: 'M8 5l11 7-11 7z',
+  file: 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h6',
+  dl: 'M12 3v12m0 0l-4-4m4 4l4-4M5 21h14',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   users: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
   check: 'M20 6L9 17l-5-5',
