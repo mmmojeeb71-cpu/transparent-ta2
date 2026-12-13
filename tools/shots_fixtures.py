@@ -30,7 +30,7 @@ MONITOR = {"active": True, "rows": [
     {"name": NAMES[8], "invalid": False, "done": False, "answered": 12, "ping_ago": 2, "violations": 1, "risk": 18, "level": "low", "flags": [{"why": "تبديل نافذة", "pts": 18}]},
     {"name": NAMES[3], "invalid": False, "done": True, "answered": 15, "ping_ago": None, "violations": 0, "risk": 52, "level": "mid", "flags": [{"why": "تطابق أخطاء مع طالب آخر", "pts": 40}, {"why": "تسليم متقارب", "pts": 12}]}],
     "pairs": [{"a_name": NAMES[3], "b_name": NAMES[11], "shared": 4, "ratio": 80, "close_submit": True, "same_ip": False}]}
-OVERVIEW = {"rows": [["الطلاب", "120"], ["المحاضرات", "8"], ["نسبة الحضور", "87%"], ["الكويزات", "5"]]}
+OVERVIEW = {"rows": [["عدد الطلاب", 120], ["عدد الدفعات", 3], ["عدد المحاضرات", 8], ["نسبة الحضور الكلية %", 87], ["عدد الكويزات", 5], ["عدد المحاولات المسلّمة", 312], ["متوسط نتائج الكويزات %", 74.5], ["نسبة النجاح في الكويزات %", 82], ["طلاب أجهزتهم مربوطة", 109], ["طلاب موقوفون", 2], ["تنبيهات أمنية غير مقروءة", 3], ["إجمالي الأحداث المسجلة", 1840], ["رسائل بانتظار الإرسال", 4], ["آخر مزامنة", "2026-12-13 09:12"]]}
 STATE = {"attendance": {"session_id": 5, "title": "محاضرة 5 — قواعد البيانات", "remaining": 412, "total": 600, "req_code": True, "done": False, "status": ""},
          "quiz": {"id": 7, "title": "كويز الأسبوع 5 — الاستعلامات", "minutes": 10, "time_mode": "total", "join_remaining": 300, "submitted": False, "score": None, "total": None,
                   "needs_attendance": False, "in_progress": False}}
@@ -74,6 +74,7 @@ def reply(method, path, query):
     if p == "/api/meta": return {"quiz_defaults": OPTS, "version": "6.8", "mode": "cloud"}
     if p == "/api/batches": return [{"id": 1, "name": "الدفعة الأولى"}, {"id": 2, "name": "الدفعة الثانية"}]
     if p == "/api/reports/overview": return OVERVIEW
+    if p == "/api/reports/trend": return {"columns": [], "rows": [["محاضرة %d" % i, "11-%02d" % (i + 1), v, v, 100] for i, v in enumerate([78, 84, 81, 90, 87, 93, 89, 95])]}
     if p.startswith("/api/admin/events"): return {"rows": EVENTS, "total": 3}
     if p == "/api/admin/status": return {"mode": "cloud", "version": "6.8", "alerts": {"count": 3, "high": 1}, "attendance": {"remaining": 412}, "quiz": {"remaining": 240}, "mail": {"provider": "smtp", "failed": 0, "pending": 0}, "sync": None, "lab": {}}
     if p == "/api/admin/sync/status": return {"mode": "cloud"}

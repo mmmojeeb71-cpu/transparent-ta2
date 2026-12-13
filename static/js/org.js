@@ -40,11 +40,12 @@ async function ov() {
   let st = null;
   if (has('reports.export') || ['owner', 'admin', 'dept_head'].includes(O.role)) { try { st = await api('/api/org/stats'); } catch (e) { st = null; } }
   const T = st && st.totals;
-  const kp = (v, l) => `<div class="card stat"><b>${Number(v || 0).toLocaleString('ar-SA')}</b><span>${esc(l)}</span></div>`;
-  const kpis = T ? `<section class="grid kpi-grid" aria-label="أرقام المؤسسة">${kp(T.units, 'وحدات')}${kp(T.students, 'طلاب')}${kp(T.staff, 'كادر')}${kp(T.invited, 'دعوات معلّقة')}</section>` : '';
+  const kc = ['v', 'b', 'g', 'p'], ki = ['tree', 'users', 'user', 'inbox'];
+  const kp = (v, l, n) => `<div class="kpi kc-${kc[n]}"><span class="gi gi-${kc[n]}">${ic(ki[n])}</span><div class="kb"><b>${Number(v || 0).toLocaleString('en-US')}</b><span>${esc(l)}</span></div></div>`;
+  const kpis = T ? `<section class="kpis kpis4" aria-label="أرقام المؤسسة">${kp(T.units, 'وحدات', 0)}${kp(T.students, 'طلاب', 1)}${kp(T.staff, 'كادر', 2)}${kp(T.invited, 'دعوات معلّقة', 3)}</section>` : '';
   const quick = tabs().filter(t => !['ov', 'pw'].includes(t[0])).slice(0, 8)
     .map(t => `<button class="card quick" data-a="nav" data-id="${t[0]}">${ic(t[2])}<b>${esc(t[1])}</b></button>`).join('');
-  view().innerHTML = `${B.banner ? `<img class="inst-banner" src="${esc(B.banner)}" alt="">` : ''}<div class="page-head"><div class="inst-id">${B.logo ? `<img class="brand-logo" src="${esc(B.logo)}" alt="شعار المؤسسة">` : ''}<div><h1>${esc(O.institution.name)}</h1>${B.tagline ? `<p class="muted">${esc(B.tagline)}</p>` : ''}</div></div></div>
+  view().innerHTML = `${B.banner ? `<img class="inst-banner" src="${esc(B.banner)}" alt="">` : ''}<section class="banner" aria-label="المؤسسة"><div class="bn-tx inst-id">${B.logo ? `<img class="brand-logo" src="${esc(B.logo)}" alt="شعار المؤسسة">` : ''}<div><h1>${esc(O.institution.name)}</h1>${B.tagline ? `<p class="bn-st">${esc(B.tagline)}</p>` : ''}<div class="bn-meta"><span class="badge violet">${esc(O.role_label)}</span><span class="bn-st">${O.whole ? 'كل المؤسسة' : 'وحداتك وما تحتها'}</span></div></div></div><img class="bn-art" src="/static/img/art-org.svg" alt="" width="420" height="180" loading="lazy" decoding="async"></section>
   ${kpis}
   <h2 class="sec-h">اختصارات</h2><section class="grid quick-grid">${quick}</section>
   <div class="card"><ul class="flags"><li>دورك: <b>${esc(O.role_label)}</b></li><li>النطاق: <b>${O.whole ? 'كل المؤسسة' : 'وحداتك وما تحتها فقط'}</b></li><li>عدد الوحدات الظاهرة لك: <b>${n}</b></li><li>صلاحياتك: ${O.perms.map(p => esc(O.all_perms[p] || p)).join('، ') || 'لا شيء'}</li></ul>

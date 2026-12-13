@@ -44,15 +44,56 @@ async function pollStatus() {
 /* ───── لوحة القيادة ───── */
 VIEWS.dash = async () => {
   const adm = isStaff(ME.role), prim = ME.role === 'admin';
-  const [ov, ev, sy] = await Promise.all([api('/api/reports/overview'), adm ? api('/api/admin/events?min=warn&unread=1&limit=6') : { rows: [] }, prim ? api('/api/admin/sync/status') : null]);
-  const lab = (window.STATUS && STATUS.lab) || {};
-  html(`<div class="page-head"><h1>لوحة القيادة</h1></div>
-  <div class="kpis">${ov.rows.map(r => `<div class="kpi"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`).join('')}</div>
-  <div class="dual"><div class="card"><h2>آخر التنبيهات غير المقروءة</h2>${ev.rows.map(evRow).join('') || '<p class="muted">لا توجد تنبيهات.</p>'}</div>
+  const [ov, ev, sy, tr] = await Promise.all([api('/api/reports/overview'), adm ? api('/api/admin/events?min=warn&unread=1&limit=6') : { rows: [] }, prim ? api('/api/admin/sync/status') : null, api('/api/reports/trend').catch(() => ({ rows: [] }))]);
+  const lab = (window.STATUS && STATUS.lab) || {}, S = window.STATUS || {};
+  const M = {}; ov.rows.forEach(r => { M[r[0]] = r[1]; });
+  const g = k => Number(M[k]) || 0, X = V10;
+  const series = tr.rows.map(r => ({ l: r[1], v: Number(r[2]) || 0, t: `${r[0] || 'محاضرة'} — ${r[1]}: ${r[2]}% (${r[3]} من ${r[4]})` }));
+  const last = series.length ? series[series.length - 1].v : null, prev = series.length > 1 ? series[series.length - 2].v : null;
+  const delta = last != null && prev != null ? last - prev : null;
+  const dl = delta == null ? '' : `<span class="delta ${delta >= 0 ? 'up' : 'dn'}" title="مقارنة بالمحاضرة السابقة">${delta >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(delta * 10) / 10)}%</span>`;
+  const att = g('نسبة الحضور الكلية %'), avg = g('متوسط نتائج الكويزات %'), pass = g('نسبة النجاح في الكويزات %'), atts = g('عدد المحاولات المسلّمة');
+  const passN = Math.round(atts * pass / 100), failN = Math.max(0, atts - passN);
+  const kpi = (cls, ico, val, lab_, extra) => `<div class="kpi kc-${cls}"><span class="gi gi-${cls}">${ic(ico)}</span><div class="kb"><b>${esc(val)}</b><span>${esc(lab_)}</span></div>${extra || ''}</div>`;
+  const hm = new Date().getHours(), greet = hm < 12 ? 'صباح الخير' : hm < 18 ? 'مساء الخير' : 'مساء النور';
+  const tasks = [];
+  const al = g('تنبيهات أمنية غير مقروءة'); if (al && adm) tasks.push(['sec', 'shield', `${al} تنبيه أمني غير مقروء`, 'راجعها في الأمان والتدقيق']);
+  const mp = g('رسائل بانتظار الإرسال'); if (mp) tasks.push(['set', 'gear', `${mp} رسالة بانتظار الإرسال`, 'تُرسل تلقائياً عند توفر الإنترنت']);
+  const sus = g('طلاب موقوفون'); if (sus && has('students.manage')) tasks.push(['students', 'users', `${sus} طالب موقوف`, 'راجع حالتهم في الطلاب والدفعات']);
+  const st = g('عدد الطلاب'), bound = g('طلاب أجهزتهم مربوطة'); if (st && bound < st && has('students.manage')) tasks.push(['students', 'users', `${st - bound} طالب لم يربط جهازه`, 'يُربط عند أول تسجيل دخول']);
+  if (sy && sy.mode !== 'cloud' && sy.pending) tasks.push(['dash', 'db', 'تغييرات بانتظار الرفع للسحابة', 'استخدم «مزامنة الآن» أدناه']);
+  const taskRow = t => `<li><button type="button" class="task" data-a="nav" data-id="${t[0]}"><span class="gi gi-o">${ic(t[1])}</span><span><b>${esc(t[2])}</b><small>${esc(t[3])}</small></span></button></li>`;
+  html(`<section class="banner" aria-label="ترحيب">
+    <div class="bn-tx"><p class="bn-hi">${greet}</p><h1>أهلاً بك، ${esc(ME.name || ME.username)}</h1>
+      <div class="bn-meta"><span class="badge violet">${esc(ME.role === 'admin' ? 'المدير الرئيسي' : isStaff(ME.role) ? 'مساعد الإدارة' : 'معيد')}</span>
+      <span class="bn-st">${S.alerts && S.alerts.count ? esc(S.alerts.count) + ' تنبيه جديد' : 'لا تنبيهات جديدة'}</span></div>
+      <div class="row mt-3">${has('attendance.manage') ? '<button class="btn pri" data-a="nav" data-id="att">فتح التحضير</button>' : ''}${has('reports.view') ? '<button class="btn" data-a="nav" data-id="rep">التقارير</button>' : ''}</div></div>
+    <img class="bn-art" src="/static/img/art-admin.svg" alt="" width="420" height="180" loading="lazy" decoding="async"></section>
+  <div class="kpis kpis4">
+    ${kpi('v', 'users', st, 'عدد الطلاب', `<small class="kmeta">${esc(g('عدد الدفعات'))} دفعة</small>`)}
+    ${kpi('b', 'check', att + '%', 'نسبة الحضور الكلية', `<div class="kx">${dl}${X.spark(series.map(x => x.v), 'b')}</div>`)}
+    ${kpi('g', 'quiz', avg + '%', 'متوسط نتائج الكويزات', X.bar(avg, 'g'))}
+    ${kpi('p', 'chart', pass + '%', 'نسبة النجاح في الكويزات', X.bar(pass, 'p'))}
+  </div>
+  <div class="dgrid">
+    <div class="card"><h2>اتجاه الحضور — آخر المحاضرات</h2>${X.area(series, 'اتجاه نسبة الحضور لآخر المحاضرات')}</div>
+    <div class="card"><h2>نتائج الكويزات</h2>${atts ? X.donut([{ v: passN, cls: 'ok', l: 'ناجحون' }, { v: failN, cls: 'bad', l: 'غير ناجحين' }], pass + '%', 'نسبة النجاح') : '<p class="muted">لا توجد محاولات مسلّمة بعد.</p>'}</div>
+  </div>
+  <div class="dgrid3">
+    <div class="card"><h2>أحدث التنبيهات</h2>${ev.rows.map(evRow).join('') || '<p class="muted">لا توجد تنبيهات.</p>'}</div>
+    <div class="card"><h2>مهام تحتاج انتباهك <span class="badge ${tasks.length ? 'warn' : 'ok'}">${tasks.length}</span></h2>${tasks.length ? `<ul class="tasks">${tasks.map(taskRow).join('')}</ul>` : '<p class="muted">لا شيء عاجل. كل شيء يسير بشكل جيد.</p>'}</div>
+    <div class="card"><h2>مؤشرات سريعة</h2><div class="qtiles">
+      <div class="qt"><span class="gi gi-v">${ic('book')}</span><b>${esc(g('عدد المحاضرات'))}</b><span>محاضرة</span></div>
+      <div class="qt"><span class="gi gi-b">${ic('quiz')}</span><b>${esc(g('عدد الكويزات'))}</b><span>كويز</span></div>
+      <div class="qt"><span class="gi gi-g">${ic('check')}</span><b>${esc(atts)}</b><span>محاولة مسلّمة</span></div>
+      <div class="qt"><span class="gi gi-p">${ic('shield')}</span><b>${esc(g('إجمالي الأحداث المسجلة'))}</b><span>حدث مسجّل</span></div></div></div>
+  </div>
+  <div class="dual">
   <div class="stack">${sy ? `<div class="card"><h2>المزامنة مع السحابة</h2>${sy.mode === 'cloud' ? '<p class="muted">هذه هي النسخة السحابية. المزامنة تُدار من اللابتوب.</p>' :
       `<p>الرابط: ${ltr(sy.cloud_url || 'غير مضبوط')}</p><p>آخر مزامنة: <b>${esc(sy.last_sync || '—')}</b> ${sy.pending ? '<span class="badge warn">تغييرات بانتظار الرفع</span>' : '<span class="badge ok">محدّث</span>'}</p>
       ${sy.url_problem ? `<p class="badge bad">${esc(sy.url_problem)}</p>` : ''}${sy.error ? `<p class="badge bad">${esc(sy.error)}</p>` : ''}<button class="btn pri mt-3" data-a="syncnow">مزامنة الآن</button>`}</div>` : ''}
   ${lab.local_url || lab.site_url || lab.ssid ? `<div class="card"><h2>بيانات المعمل للطلاب</h2>${lab.ssid ? copyRow('شبكة Wi-Fi', lab.ssid) : ''}${lab.local_url ? copyRow('رابط المعمل (داخل الشبكة)', lab.local_url) : ''}${lab.site_url ? copyRow('رابط المنصّة (من أي مكان)', lab.site_url) : ''}</div>` : ''}</div></div>`);
+  X.bindCharts(V());
 };
 ACT.syncnow = async (d, b) => { b.disabled = true; await act(() => api('/api/admin/sync/now', { method: 'POST' }), 'تمت المزامنة'); go('dash'); };
 

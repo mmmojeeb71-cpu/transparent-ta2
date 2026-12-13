@@ -107,6 +107,25 @@ def r_overview(db, p):
     return {"title": "ملخص عام للنظام", "columns": ["المؤشر", "القيمة"], "rows": rows}
 
 
+def r_trend(db, p):
+    """سلسلة حقيقية للوحة القيادة: نسبة الحضور لآخر المحاضرات (قراءة فقط، نفس نطاق التقارير)."""
+    st = _students(db, {})
+    sess = db.query(LabSession).order_by(LabSession.id.desc()).limit(12).all()[::-1]
+    att = {(a.session_id, a.user_id): a for a in db.query(Attendance)}
+    rows = []
+    for s in sess:
+        n = ok = 0
+        for u in st:
+            if not _applies(s, u):
+                continue
+            n += 1
+            a = att.get((s.id, u.id))
+            if a and a.status in ("present", "late"):
+                ok += 1
+        rows.append([s.title or "", lt(s.created_at, "%m-%d"), _pct(ok, n), ok, n])
+    return {"title": "اتجاه الحضور", "columns": ["المحاضرة", "التاريخ", "نسبة الحضور %", "الحاضرون", "المعنيّون"], "rows": rows}
+
+
 def r_students_master(db, p):
     bn, st = _bn(db), _students(db, p)
     sess = db.query(LabSession).all()
@@ -314,7 +333,7 @@ def r_permissions(db, p):
 
 
 REPORTS = {  # name: (function, group, admin_only)
-    "overview": (r_overview, "عام", False), "grand_table": (r_grand_table, "عام", False),
+    "overview": (r_overview, "عام", False), "trend": (r_trend, "عام", False), "grand_table": (r_grand_table, "عام", False),
     "students_master": (r_students_master, "عام", False), "student_full": (r_student_full, "عام", False),
     "attendance_matrix": (r_attendance_matrix, "الحضور", False), "attendance_log": (r_attendance_log, "الحضور", False),
     "quiz_summary": (r_quiz_summary, "الكويزات", False), "quiz_results": (r_quiz_results, "الكويزات", False),
@@ -324,7 +343,7 @@ REPORTS = {  # name: (function, group, admin_only)
 }
 
 
-TITLES = {"overview": "ملخص عام للنظام", "grand_table": "الجدول الشامل (حضور + كويزات)", "students_master": "بيانات الطلاب الكاملة",
+TITLES = {"overview": "ملخص عام للنظام", "trend": "اتجاه الحضور", "grand_table": "الجدول الشامل (حضور + كويزات)", "students_master": "بيانات الطلاب الكاملة",
           "student_full": "ملف طالب (اختر الطالب)", "attendance_matrix": "جدول الحضور والغياب", "attendance_log": "سجل الحضور التفصيلي",
           "quiz_summary": "ملخص الكويزات", "quiz_results": "نتائج الكويزات التفصيلية", "question_analysis": "تحليل الأسئلة (اختر الكويز)",
           "materials_activity": "نشاط المواد التعليمية", "security_events": "سجل الأمان والتدقيق", "login_history": "سجل تسجيل الدخول",

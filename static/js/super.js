@@ -20,10 +20,30 @@ const storageCard = t => `<div class="card mt-4"><h2>تخزين الصور وا�
 ACT.sttest = async () => { const r = await act(() => api('/api/super/storage/test', { method: 'POST' }), 'تم الاختبار'); if (r) ov(); };
 
 async function ov() {
-  const o = await api('/api/super/overview');
-  const st = (n, t) => `<div class="card stat"><b>${n}</b><span>${esc(t)}</span></div>`;
-  view().innerHTML = `<div class="page-head"><h1>نظرة عامة على المنصة</h1></div>
-  <div class="grid">${st(o.teachers, 'معيدون ودكاترة')}${st(o.teachers_active, 'حسابات نشطة')}${st(o.teachers_pending, 'بانتظار تأكيد البريد')}${st(o.students, 'طلاب')}${st(o.logins_24h, 'تسجيلات دخول (24 س)')}${st(o.quizzes_24h, 'كويزات سُلّمت (24 س)')}${st(o.high_24h, 'تنبيهات خطيرة (24 س)')}${st(o.mail_pending, 'رسائل بريد معلّقة')}</div>
+  const o = await api('/api/super/overview'), X = V10;
+  const kpi = (cls, ico, v, l) => `<div class="kpi kc-${cls}"><span class="gi gi-${cls}">${ic(ico)}</span><div class="kb"><b>${esc(Number(v || 0).toLocaleString('en-US'))}</b><span>${esc(l)}</span></div></div>`;
+  const hm = new Date().getHours(), greet = hm < 12 ? 'صباح الخير' : hm < 18 ? 'مساء الخير' : 'مساء النور';
+  const oth = Math.max(0, o.teachers - o.teachers_active - o.teachers_pending);
+  const tasks = [];
+  if (o.high_24h) tasks.push(['ns', 'shield', `${o.high_24h} حدث عالي الخطورة خلال 24 ساعة`, 'راجع الإشراف والسجلات']);
+  if (o.mail_failed) tasks.push(['ov', 'inbox', `${o.mail_failed} رسالة بريد فاشلة`, 'تحقق من مزوّد البريد']);
+  if (o.teachers_pending) tasks.push(['te', 'users', `${o.teachers_pending} حساب بانتظار تأكيد البريد`, 'من المعيدون والدكاترة']);
+  (o.warnings || []).slice(0, 3).forEach(w => tasks.push(['ov', 'gear', w, 'تحذير إعداد']));
+  const taskRow = t => `<li><button type="button" class="task" data-a="nav" data-id="${t[0]}"><span class="gi gi-o">${ic(t[1])}</span><span><b>${esc(t[2])}</b><small>${esc(t[3])}</small></span></button></li>`;
+  view().innerHTML = `<section class="banner" aria-label="ترحيب"><div class="bn-tx"><p class="bn-hi">${greet}</p><h1>أهلاً بك، ${esc(ME.name)}</h1>
+    <div class="bn-meta"><span class="badge violet">مدير النظام</span><span class="bn-st">الإصدار ${esc(o.version)}</span></div>
+    <div class="row mt-3"><button class="btn pri" data-a="nav" data-id="te">المعيدون والدكاترة</button><button class="btn" data-a="nav" data-id="in">المؤسسات والطلبات</button></div></div>
+    <img class="bn-art" src="/static/img/art-admin.svg" alt="" width="420" height="180" loading="lazy" decoding="async"></section>
+  <div class="kpis kpis4">${kpi('v', 'users', o.teachers, 'معيدون ودكاترة')}${kpi('b', 'user', o.students, 'طلاب')}${kpi('g', 'check', o.logins_24h, 'تسجيلات دخول (24 ساعة)')}${kpi('p', 'quiz', o.quizzes_24h, 'كويزات مسلّمة (24 ساعة)')}</div>
+  <div class="dgrid3">
+    <div class="card"><h2>حالة حسابات المعيدين</h2>${o.teachers ? X.donut([{ v: o.teachers_active, cls: 'ok', l: 'نشطة' }, { v: o.teachers_pending, cls: 'warn', l: 'بانتظار التأكيد' }, { v: oth, cls: 'bad', l: 'موقوفة/أخرى' }], String(o.teachers), 'حساب') : '<p class="muted">لا توجد حسابات بعد.</p>'}</div>
+    <div class="card"><h2>مهام تحتاج انتباهك <span class="badge ${tasks.length ? 'warn' : 'ok'}">${tasks.length}</span></h2>${tasks.length ? `<ul class="tasks">${tasks.map(taskRow).join('')}</ul>` : '<p class="muted">لا شيء عاجل. كل شيء يسير بشكل جيد.</p>'}</div>
+    <div class="card"><h2>مؤشرات سريعة</h2><div class="qtiles">
+      <div class="qt"><span class="gi gi-v">${ic('shield')}</span><b>${esc(o.high_24h)}</b><span>أحداث عالية (24س)</span></div>
+      <div class="qt"><span class="gi gi-b">${ic('inbox')}</span><b>${esc(o.mail_pending)}</b><span>بريد بالانتظار</span></div>
+      <div class="qt"><span class="gi gi-g">${ic('check')}</span><b>${esc(o.teachers_active)}</b><span>حسابات نشطة</span></div>
+      <div class="qt"><span class="gi gi-p">${ic('gear')}</span><b>${esc(o.mail_failed)}</b><span>بريد فاشل</span></div></div></div>
+  </div>
   <div class="card mt-4"><h2>الحالة</h2><ul class="flags"><li>مزوّد البريد: ${esc(o.mail)}</li><li>رسائل بريد فاشلة: ${o.mail_failed}</li><li>الإصدار: <span class="ltr">${esc(o.version)}</span></li></ul>
   ${storageCard(o.storage)}
   ${o.warnings.length ? `<h3 class="mt-4">تحذيرات الإعداد</h3><ul class="flags">${o.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}</div>`;
