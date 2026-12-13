@@ -27,13 +27,13 @@ L10N = {
            "steps": ["افتح رابط الدخول من المتصفح.", "أدخل اسم المستخدم وكلمة المرور كما هما.", "غيّر كلمة المرور عند طلب المنصة ذلك."],
            "card": "بطاقة دخول", "scan": "امسح للوصول إلى صفحة الدخول", "total": "العدد", "must": "سيُطلب منك تغيير كلمة المرور عند أول دخول.",
            "sig": "التوقيع الرقمي", "vscan": "امسح للتحقق من صحة البطاقة", "vnote": "كل بطاقة موقّعة رقمياً من مُصدِرها. لا تقبل بطاقة لا يطابق توقيعها صفحة التحقق.",
-           "page": "صفحة", "of": "من", "copy": "اضغط على القيمة وانسخها كما هي", "sheet": "بيانات الدخول", "brand": "المعيد الشفاف"},
+           "page": "صفحة", "of": "من", "copy": "اضغط «نسخ» أو حدّد القيمة وانسخها كما هي", "sheet": "بيانات الدخول", "brand": "المعيد الشفاف"},
     "en": {"title": "Student login credentials", "no": "#", "name": "Name", "user": "Username", "pw": "Password", "group": "Batch",
            "date": "Date", "teacher": "Issued by", "url": "Login URL", "conf": "Confidential: hand each student only their own details; do not publish this file.",
            "steps": ["Open the login link in your browser.", "Enter the username and password exactly as shown.", "Change your password when asked."],
            "card": "Login card", "scan": "Scan to open the login page", "total": "Total", "must": "You will be asked to change your password at first login.",
            "sig": "Digital signature", "vscan": "Scan to verify this card", "vnote": "Every card is digitally signed by its issuer. Reject any card whose signature does not match the verification page.",
-           "page": "Page", "of": "of", "copy": "Select a value and copy it exactly as shown", "sheet": "Credentials", "brand": "Transparent TA"},
+           "page": "Page", "of": "of", "copy": "Press Copy, or select a value and copy it exactly as shown", "sheet": "Credentials", "brand": "Transparent TA"},
 }
 
 
@@ -676,18 +676,114 @@ def to_pdf(meta: dict, rows: list[dict], lang="ar") -> bytes:
     return bio.getvalue()
 
 
-def _field(c, has, t, M, W, y, label, val, mono=True, size=16):
-    """حقل ببطاقة: التسمية فوق، والقيمة في مربع مستقل ككتلة نصية واحدة (تُحدَّد وتُنسخ بنقرة مزدوجة)."""
+def _rtl_center(c, cx, y, text, font, size, has):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    clean = _clean(text, has)
+    v = visual(clean, has)
+    c.setFont(font, size)
+    w = stringWidth(v, font, size)
+    _actual(c, clean, lambda: c.drawString(cx - w / 2, y, v))
+
+
+def _grad_band(c, W, y0, h, c1, c2, steps=36):
+    """تدرّج أفقي-رأسي ناعم بمستطيلات متراصّة (يعمل في كل عارضات PDF)."""
+    for k in range(steps):
+        f = k / (steps - 1)
+        c.setFillColorRGB(*(c1[n] + (c2[n] - c1[n]) * f for n in range(3)))
+        c.rect(0, y0 + h - (k + 1) * h / steps, W, h / steps + 0.6, stroke=0, fill=1)
+
+
+def _card_field(c, has, M, W, y, label, val, mono=True, size=15, copy_label=None, widgets=None, wname=None):
+    """حقل بطاقة أنيق: بطاقة بيضاء بشريط جانبي، التسمية فوق القيمة، وزر «نسخ» على الطرف المقابل.
+    القيمة مرسومة نصاً حقيقياً، وفوقها حقل نموذج شفاف للقراءة فقط (نقرة ثم Ctrl+C) وزر نسخ بإجراء JavaScript
+    تدعمه عارضات Acrobat/Foxit؛ في متصفحات PDF يُحدّد الزر الحقل فقط، فالنسخ اليدوي هو الضمان."""
+    h = 54
+    c.setFillColorRGB(0.86, 0.84, 0.95)
+    c.roundRect(M + 1.5, y - h - 1.5, W - 2 * M, h, 10, stroke=0, fill=1)        # ظل خفيف
+    c.setFillColorRGB(1, 1, 1)
+    c.setStrokeColorRGB(0.85, 0.82, 0.95)
+    c.roundRect(M, y - h, W - 2 * M, h, 10, stroke=1, fill=1)
     c.setFillColorRGB(*BR)
-    _draw_rtl(c, W - M, y, label, "TTA-B", 9, has)
-    c.setFillColorRGB(0.973, 0.965, 0.992)
-    c.setStrokeColorRGB(0.8, 0.77, 0.92)
-    c.roundRect(M, y - 46, W - 2 * M, 38, 7, stroke=1, fill=1)
-    c.setFillGray(0.05)
+    c.roundRect(W - M - 5, y - h + 8, 5, h - 16, 2.5, stroke=0, fill=1)            # شريط الحدّ
+    c.setFillColorRGB(0.42, 0.38, 0.6)
+    _draw_rtl(c, W - M - 16, y - 16, label, "TTA-B", 8.5, has)
+    c.setFillGray(0.07)
+    bw = 58 if copy_label else 0
+    maxw = W - 2 * M - 40 - bw - 16
     if mono:
-        _draw_ltr(c, M + 14, y - 33, val, "TTA-MB", size, W - 2 * M - 28)
+        _draw_ltr(c, M + bw + 14, y - 41, val, "TTA-MB", size, maxw)
     else:
-        _draw_rtl(c, W - M - 14, y - 33, val, "TTA-B", size, has, W - 2 * M - 28)
+        _draw_rtl(c, W - M - 16, y - 41, val, "TTA-B", size + 1, has, W - 2 * M - 40)
+    if copy_label:
+        bx, by, bh = M + 9, y - h / 2 - 11, 22
+        c.setFillColorRGB(0.937, 0.918, 0.988)
+        c.setStrokeColorRGB(*BR)
+        c.setLineWidth(0.8)
+        c.roundRect(bx, by, 48, bh, 11, stroke=1, fill=1)
+        c.setLineWidth(1)
+        c.setStrokeColorRGB(*BR)                                                   # أيقونة نسخ: ورقتان
+        c.setFillColorRGB(1, 1, 1)
+        c.roundRect(bx + 7, by + 6, 6.5, 8.5, 1.5, stroke=1, fill=1)
+        c.roundRect(bx + 10, by + 8.5, 6.5, 8.5, 1.5, stroke=1, fill=1)
+        c.setFillColorRGB(*BR)
+        _draw_rtl(c, bx + 44, by + 7, copy_label, "TTA-B", 8, has)
+        if widgets is not None and wname:
+            widgets.append({"name": wname, "value": val, "field": (M + bw + 10, y - h + 6, W - M - 26, y - 6), "btn": (bx, by, bx + 48, by + bh)})
+
+
+def _inject_widgets(pdf: bytes, widgets: list) -> bytes:
+    """يضيف حقول نموذج شفافة (قيمة قابلة للتحديد والنسخ) وأزرار «نسخ» بإجراء JavaScript. أي فشل → نعيد PDF كما هو."""
+    if not widgets:
+        return pdf
+    try:
+        from pypdf import PdfReader, PdfWriter
+        from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, StreamObject, TextStringObject
+        w = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf)))
+        page = w.pages[0]
+        font = w._add_object(DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                                               NameObject("/BaseFont"): NameObject("/Helvetica"), NameObject("/Encoding"): NameObject("/WinAnsiEncoding")}))
+        annots = page.get("/Annots")
+        annots = ArrayObject(annots.get_object()) if annots is not None else ArrayObject()
+        fields = ArrayObject()
+
+        def rect(r):
+            return ArrayObject([FloatObject(x) for x in r])
+
+        def empty_ap(r):
+            st = StreamObject()
+            st.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
+                       NameObject("/BBox"): rect((0, 0, r[2] - r[0], r[3] - r[1]))})
+            st.set_data(b"")
+            return w._add_object(st)
+
+        for wd in widgets:
+            r = wd["field"]
+            fld = DictionaryObject({
+                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"), NameObject("/FT"): NameObject("/Tx"),
+                NameObject("/T"): TextStringObject(wd["name"]), NameObject("/V"): TextStringObject(wd["value"]), NameObject("/DV"): TextStringObject(wd["value"]),
+                NameObject("/Ff"): NumberObject(1), NameObject("/F"): NumberObject(4), NameObject("/Rect"): rect(r),
+                NameObject("/DA"): TextStringObject("/Helv 12 Tf 0 g"), NameObject("/TU"): TextStringObject(wd["value"]),
+                NameObject("/AP"): DictionaryObject({NameObject("/N"): empty_ap(r)}), NameObject("/P"): page.indirect_reference})
+            fr = w._add_object(fld)
+            js = ('var f=this.getField("%s");try{f.setFocus();app.execMenuItem("SelectAll");app.execMenuItem("Copy");}catch(e){}' % wd["name"])
+            b = wd["btn"]
+            btn = DictionaryObject({
+                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"), NameObject("/FT"): NameObject("/Btn"),
+                NameObject("/T"): TextStringObject(wd["name"] + "_copy"), NameObject("/Ff"): NumberObject(65536), NameObject("/F"): NumberObject(4),
+                NameObject("/Rect"): rect(b), NameObject("/TU"): TextStringObject("Copy"),
+                NameObject("/AP"): DictionaryObject({NameObject("/N"): empty_ap(b)}), NameObject("/P"): page.indirect_reference,
+                NameObject("/A"): DictionaryObject({NameObject("/S"): NameObject("/JavaScript"), NameObject("/JS"): TextStringObject(js)})})
+            br = w._add_object(btn)
+            annots.append(fr); annots.append(br); fields.append(fr); fields.append(br)
+        page[NameObject("/Annots")] = annots
+        w._root_object[NameObject("/AcroForm")] = DictionaryObject({
+            NameObject("/Fields"): fields, NameObject("/DA"): TextStringObject("/Helv 0 Tf 0 g"),
+            NameObject("/DR"): DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/Helv"): font})})})
+        out = io.BytesIO()
+        w.write(out)
+        return out.getvalue()
+    except Exception:
+        return pdf
 
 
 def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
@@ -695,59 +791,112 @@ def to_pdf_single(meta: dict, r: dict, lang="ar") -> bytes:
     from reportlab.pdfgen import canvas
     has = _fonts()
     t = _t(lang)
+    copy_lbl = "نسخ" if lang == "ar" else "Copy"
     W, H = A5
     bio = io.BytesIO()
     c = canvas.Canvas(bio, pagesize=A5)
     c.setTitle(f'{meta.get("group") or t["card"]} - {r["name"]}')
     c.setAuthor(meta.get("teacher") or "Transparent TA")
     c.setSubject(f'{t["sig"]}: {_sig(meta, r)}')
-    M = 30
-    _band(c, W, H, 92, t, has)
+    M = 28
+    widgets: list = []
+    # خلفية الصفحة
+    c.setFillColorRGB(0.965, 0.957, 0.992)
+    c.rect(0, 0, W, H, stroke=0, fill=1)
+    # ترويسة متدرّجة بدوائر زخرفية شفافة
+    HB = 150
+    _grad_band(c, W, H - HB, HB, (0.231, 0.114, 0.541), (0.357, 0.184, 0.788))
+    c.saveState()
+    c.setFillAlpha(0.10)
     c.setFillColorRGB(1, 1, 1)
-    _draw_rtl(c, W - M, H - 40, t["card"], "TTA-B", 22, has)
-    _draw_rtl(c, W - M, H - 62, meta.get("group") or "", "TTA", 11, has, W - 2 * M - 110)
-    _draw_ltr(c, M, H - 62, meta["date"], "TTA", 9)
-    c.setFillGray(0.4)
-    _draw_rtl(c, W - M, H - 112, t["copy"], "TTA", 8, has)
-    _field(c, has, t, M, W, H - 128, t["name"], r["name"], mono=False, size=17)
-    _field(c, has, t, M, W, H - 128 - 62, t["user"], r["username"])
-    _field(c, has, t, M, W, H - 128 - 124, t["pw"], r["password"])
-    y = H - 128 - 124 - 46 - 26
+    c.circle(W - 34, H - 18, 78, stroke=0, fill=1)
+    c.circle(40, H - HB + 6, 58, stroke=0, fill=1)
+    c.setFillAlpha(0.14)
+    c.setFillColorRGB(0.94, 0.54, 0.82)
+    c.circle(W * 0.52, H - HB - 8, 40, stroke=0, fill=1)
+    c.restoreState()
+    c.setFillColorRGB(0.973, 0.965, 0.992)
+    c.roundRect(-20, H - HB - 26, W + 40, 44, 22, stroke=0, fill=1)                   # حافة منحنية بين الترويسة والجسم
+    # الشعار
+    try:
+        logo = Path(__file__).resolve().parent.parent / "static" / "img" / "icon-192.png"
+        c.setFillColorRGB(1, 1, 1)
+        c.circle(M + 24, H - 52, 25, stroke=0, fill=1)
+        c.drawImage(str(logo), M + 7, H - 69, 34, 34, mask="auto", preserveAspectRatio=True)
+    except Exception:
+        pass
+    c.setFillColorRGB(1, 1, 1)
+    _draw_ltr(c, M + 58, H - 46, "Transparent TA", "TTA-B", 12)
+    c.setFillColorRGB(0.82, 0.78, 0.97)
+    _draw_ltr(c, M + 58, H - 60, meta["date"], "TTA", 8.5)
+    c.setFillColorRGB(1, 1, 1)
+    _draw_rtl(c, W - M, H - 52, t["card"], "TTA-B", 26, has)
+    _draw_rtl(c, W - M, H - 74, meta.get("group") or "", "TTA", 11, has, W - 2 * M - 150)
+    # اسم الطالب: بطاقة عائمة على الترويسة
+    ny = H - 104
+    c.setFillColorRGB(0.8, 0.77, 0.93)
+    c.roundRect(M + 2, ny - 38, W - 2 * M, 44, 12, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    c.roundRect(M, ny - 36, W - 2 * M, 44, 12, stroke=0, fill=1)
+    c.setFillColorRGB(0.42, 0.38, 0.6)
+    _draw_rtl(c, W - M - 14, ny - 8, t["name"], "TTA-B", 8, has)
+    c.setFillColorRGB(*DK)
+    _draw_rtl(c, W - M - 14, ny - 27, r["name"], "TTA-B", 16, has, W - 2 * M - 30)
+    y = ny - 54
+    c.setFillColorRGB(0.45, 0.42, 0.62)
+    _draw_rtl(c, W - M, y, t["copy"], "TTA", 8, has)
+    y -= 12
+    _card_field(c, has, M, W, y, t["user"], r["username"], copy_label=copy_lbl, widgets=widgets, wname="tta_username")
+    y -= 66
+    _card_field(c, has, M, W, y, t["pw"], r["password"], copy_label=copy_lbl, widgets=widgets, wname="tta_password")
+    y -= 76
+    # رابط الدخول
     c.setFillColorRGB(*BR)
     _draw_rtl(c, W - M, y, t["url"], "TTA-B", 9, has)
     c.setFillColorRGB(0.02, 0.38, 0.76)
     _draw_ltr(c, M, y - 14, meta["url"], "TTA-B", 10, W - 2 * M)
     c.linkURL(meta["url"], (M, y - 18, W - M, y - 4), relative=0)
-    c.setFillGray(0.15)
-    y -= 38
+    y -= 36
+    # الخطوات بدوائر مرقّمة
     for i, s in enumerate(t["steps"], 1):
-        _draw_rtl(c, W - M, y, f"{i}. {s}", "TTA", 9.5, has, W - 2 * M)
-        y -= 14
+        c.setFillColorRGB(*BR)
+        c.circle(W - M - 7, y + 3, 7, stroke=0, fill=1)
+        c.setFillColorRGB(1, 1, 1)
+        _draw_ltr(c, 0, y + 0.2, str(i), "TTA-B", 8, center=W - M - 7)
+        c.setFillGray(0.18)
+        _draw_rtl(c, W - M - 20, y, s, "TTA", 9.5, has, W - 2 * M - 26)
+        y -= 20
     if meta.get("must"):
+        c.setFillColorRGB(1, 0.94, 0.94)
+        c.setStrokeColorRGB(0.93, 0.7, 0.72)
+        c.roundRect(M, y - 8, W - 2 * M, 20, 8, stroke=1, fill=1)
         c.setFillColorRGB(0.69, 0, 0.13)
-        _draw_rtl(c, W - M, y - 2, t["must"], "TTA-B", 9, has, W - 2 * M)
-    # لوحة التوقيع
+        _draw_rtl(c, W - M - 10, y - 1.5, t["must"], "TTA-B", 9, has, W - 2 * M - 20)
+        y -= 22
+    # لوحة التوقيع والتحقق
     sg = _sig(meta, r)
-    top = 118
-    c.setFillColorRGB(0.953, 0.941, 0.988)
-    c.setStrokeColorRGB(0.8, 0.77, 0.92)
-    c.roundRect(M, 34, W - 2 * M, top - 34, 8, stroke=1, fill=1)
+    top = 124
     if sg:
-        _qr(c, verify_url(meta, r), M + 10, 42, 66)
-        c.linkURL(verify_url(meta, r), (M + 10, 42, M + 76, 108), relative=0)
+        c.setFillColorRGB(1, 1, 1)
+        c.setStrokeColorRGB(0.85, 0.82, 0.95)
+        c.roundRect(M, 34, W - 2 * M, top - 34, 10, stroke=1, fill=1)
+        c.setFillColorRGB(0.973, 0.965, 0.992)
+        c.roundRect(M + 8, 42, 76, 74, 8, stroke=0, fill=1)
+        _qr(c, verify_url(meta, r), M + 13, 46, 66)
+        c.linkURL(verify_url(meta, r), (M + 13, 46, M + 79, 112), relative=0)
         xr = W - M - 12
         c.setFillColorRGB(*DK)
-        _draw_rtl(c, xr, top - 18, t["sig"], "TTA-B", 10, has)
+        _draw_rtl(c, xr, top - 20, t["sig"], "TTA-B", 10.5, has)
         c.setFillGray(0.05)
-        _draw_ltr(c, M + 90, top - 38, sg, "TTA-MB", 10, W - 2 * M - 100)
-        c.setFillGray(0.3)
-        _draw_rtl(c, xr, top - 54, f'{t["teacher"]}: {meta.get("teacher") or "-"}', "TTA", 8.5, has, W - 2 * M - 100)
-        _draw_rtl(c, xr, top - 66, t["vscan"], "TTA", 8, has, W - 2 * M - 100)
-    c.setFillGray(0.4)
-    _draw_rtl(c, W - M, 22, t["conf"], "TTA", 7.5, has, W - 2 * M)
+        _draw_ltr(c, M + 96, top - 40, sg, "TTA-MB", 10, W - 2 * M - 108)
+        c.setFillGray(0.32)
+        _draw_rtl(c, xr, top - 58, f'{t["teacher"]}: {meta.get("teacher") or "-"}', "TTA", 8.5, has, W - 2 * M - 108)
+        _draw_rtl(c, xr, top - 71, t["vscan"], "TTA", 8, has, W - 2 * M - 108)
+    c.setFillGray(0.45)
+    _draw_rtl(c, W - M, 20, t["conf"], "TTA", 7.5, has, W - 2 * M)
     c.showPage()
     c.save()
-    return bio.getvalue()
+    return _inject_widgets(bio.getvalue(), widgets)
 
 
 BUILD = {"pdf": to_pdf, "xlsx": to_xlsx, "csv": to_csv, "txt": to_txt, "docx": to_docx}
