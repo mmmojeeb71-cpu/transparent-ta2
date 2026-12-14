@@ -81,16 +81,20 @@ input, select, textarea { border-radius: 12px; }
 :root { --v10-ban: linear-gradient(120deg, #5b2fc9 0%, #4a24ad 55%, #351a86 100%); }
 :root[data-theme="dark"] { --v10-ban: linear-gradient(120deg, #4a2cb4 0%, #2b1d78 55%, #181440 100%); }
 /* ترويسة لوحة القيادة تصير بانراً (CSS فقط، بلا بيانات جديدة) */
-.page-head:has(+ .kpis), body[data-page="student"] #view > .page-head:first-child {
+.page-head.hero {
   position: relative; overflow: hidden; isolation: isolate; padding: var(--s-5) var(--s-5); border-radius: 20px;
   background: var(--v10-ban); color: #fff; min-height: 112px; box-shadow: 0 18px 40px -22px rgba(60, 30, 140, 0.7);
 }
-.page-head:has(+ .kpis)::before, .page-head:has(+ .kpis)::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
-.page-head:has(+ .kpis)::before { width: 320px; height: 320px; inset-block-start: -170px; inset-inline-end: -60px; background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 68%); }
-.page-head:has(+ .kpis)::after { width: 260px; height: 260px; inset-block-end: -150px; inset-inline-start: 8%; background: radial-gradient(circle, rgba(240, 138, 208, 0.3), transparent 70%); }
-.page-head:has(+ .kpis) h1, .page-head:has(+ .kpis) p, .page-head:has(+ .kpis) .muted { color: #fff; }
-.page-head:has(+ .kpis) h1 { font-size: clamp(1.4rem, 3.2vw, 2rem); }
-.page-head:has(+ .kpis) .btn:not(.pri) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+body[data-page="student"] #view > .page-head:first-child {
+  position: relative; overflow: hidden; isolation: isolate; padding: var(--s-5) var(--s-5); border-radius: 20px;
+  background: var(--v10-ban); color: #fff; min-height: 112px; box-shadow: 0 18px 40px -22px rgba(60, 30, 140, 0.7);
+}
+.page-head.hero::before, .page-head.hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
+.page-head.hero::before { width: 320px; height: 320px; inset-block-start: -170px; inset-inline-end: -60px; background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 68%); }
+.page-head.hero::after { width: 260px; height: 260px; inset-block-end: -150px; inset-inline-start: 8%; background: radial-gradient(circle, rgba(240, 138, 208, 0.3), transparent 70%); }
+.page-head.hero h1, .page-head.hero p, .page-head.hero .muted { color: #fff; }
+.page-head.hero h1 { font-size: clamp(1.4rem, 3.2vw, 2rem); }
+.page-head.hero .btn:not(.pri) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
 /* أيقونات المؤشرات (زخرفية) */
 .kpi { padding-inline-end: calc(var(--s-5) + 52px); min-height: 92px; align-content: center; }
 .kpi::after {
@@ -135,15 +139,16 @@ input, select, textarea { border-radius: 12px; }
 .opt[aria-checked="true"] { background: var(--brand-soft); border-color: var(--brand-hi); }
 .exam progress { width: 100%; height: 10px; border-radius: 999px; overflow: hidden; accent-color: var(--brand-hi); }
 #etimer { font-variant-numeric: tabular-nums; border-radius: 999px; }
-@media (max-width: 420px) { .page-head:has(+ .kpis) { padding: var(--s-4); min-height: 88px; border-radius: 16px; } }
+@media (max-width: 420px) { .page-head.hero { padding: var(--s-4); min-height: 88px; border-radius: 16px; } }
 
 /* لا محتوى خارج الشاشة فعلياً؛ يمنع تمريراً أفقياً من هامش الشريط العلوي على الأجهزة اللوحية */
-html { overflow-x: clip; }
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html { overflow-x: clip; } }
 
 body[data-page="student"] #view > .page-head:first-child::before, body[data-page="student"] #view > .page-head:first-child::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
 body[data-page="student"] #view > .page-head:first-child::before { width: 320px; height: 320px; inset-block-start: -170px; inset-inline-end: -60px; background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 68%); }
 body[data-page="student"] #view > .page-head:first-child::after { width: 260px; height: 260px; inset-block-end: -150px; inset-inline-start: 8%; background: radial-gradient(circle, rgba(240, 138, 208, 0.3), transparent 70%); }
-body[data-page="student"] #view > .page-head:first-child :is(h1, p, .muted, span) { color: #fff; }
+body[data-page="student"] #view > .page-head:first-child h1, body[data-page="student"] #view > .page-head:first-child p, body[data-page="student"] #view > .page-head:first-child .muted, body[data-page="student"] #view > .page-head:first-child span { color: #fff; }
 body[data-page="student"] #view > .page-head:first-child .btn:not(.pri) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
 
 /* ═══ لوحة القيادة v10 (مطابقة للمرجع: بانر برسمة، مؤشرات، رسم مساحي، دائري، مهام) ═══ */
@@ -261,4 +266,20 @@ tr.moved { animation: v10flash 0.9s ease; }
   .rt td[data-label="الترتيب"]::before { display: none; }
   .ord { justify-content: flex-start; flex-wrap: wrap; }
   .ord .btn.sm.icon { min-width: 44px; }
+}
+
+/* 10.0.3 — تلميح الأدوات داخل الشريط العلوي كان يمتد خارج الشاشة (غير مرئي) فيوسّع الصفحة ~50px */
+.topbar [data-tip]::after { display: none !important; }
+/* 10.0.3 — أهداف لمس ≥44px على الشاشات اللمسية/الصغيرة */
+@media (max-width: 1024px) {
+  .lang-sel, .btn.sm, .back-btn { min-height: 44px; }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; margin-inline: -6px; }
+}
+.minw-btn { min-width: min(200px, 100%); max-width: 100%; }
+@media (max-width: 760px) { .dual { grid-template-columns: 1fr; } }
+/* 10.0.3 — مبدّل اللغة على الهاتف: مدمج كي لا يغطي عنوان الصفحة */
+@media (max-width: 479.98px) {
+  .lang-float .lang-sel { width: 64px; padding-inline: 8px; font-size: .78rem; text-overflow: ellipsis; }
+  .tb-title { max-width: calc(100vw - 64px - 124px - 40px); }
+  .crumbs #tb-sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 }

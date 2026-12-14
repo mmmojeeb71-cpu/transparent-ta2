@@ -414,3 +414,10 @@ function mustChange(me) {
     catch (x) { er.textContent = x.message; er.classList.remove('hide'); }
   };
 }
+
+/* وسم ترويسة الصفحة التي يليها شريط مؤشرات بالصنف hero (بدل :has غير المدعوم في متصفحات قديمة) */
+(() => {
+  const mark = () => document.querySelectorAll('.page-head + .kpis').forEach(k => { const h = k.previousElementSibling; if (h && !h.classList.contains('hero')) h.classList.add('hero'); });
+  const go = () => { mark(); new MutationObserver(() => mark()).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
