@@ -266,6 +266,12 @@ def add_grant(b: GrantIn, request: Request, db: Session = Depends(get_db), me=De
         raise HTTPException(422, "بيانات غير صالحة")
     if (b.scope == "user" and not b.user_id) or (b.scope == "batch" and not b.batch_id):
         raise HTTPException(422, "اختر الشخص أو الدفعة")
+    if b.perm == "deputy.full" and b.scope != "user":
+        raise HTTPException(422, "المنوب بصلاحية كاملة يُمنح لشخص محدد فقط")
+    if b.user_id and b.scope == "user":
+        tu = db.get(User, b.user_id)
+        if not tu or tu.role != "student":
+            raise HTTPException(404, "الطالب غير موجود")
     g = Grant(perm=b.perm, user_id=b.user_id if b.scope == "user" else None,
               batch_id=b.batch_id if b.scope == "batch" else None, note=b.note,
               expires_at=now() + timedelta(hours=b.hours) if b.hours > 0 else None)

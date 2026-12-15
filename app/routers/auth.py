@@ -83,13 +83,14 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
                 ou = other.username or ""
                 hint = (ou[:2] + "***" + ou[-2:]) if len(ou) > 5 else "***"
                 raise HTTPException(403, f"هذا المتصفح/الجهاز رُبط سابقاً بحساب طالب آخر ({hint}) وليس بحسابك. حسابك نفسه غير مرتبط بأي جهاز. اطلب من المعيد إعادة ضبط جهاز الحساب ({hint}) أو ادخل من جهازك الشخصي.")
-        if u.device_id and u.device_id != b.device_id:
+        multi = setting(db, "multi_device") == "1"       # سياسة المعيد: السماح بأكثر من جهاز للطالب (الافتراضي: جهاز واحد)
+        if u.device_id and u.device_id != b.device_id and not multi:
             log(db, "device_mismatch", "high", u, target=uname, detail="محاولة دخول من جهاز غير المسجّل", request=request)
             raise HTTPException(403, "هذا الحساب مقيّد بجهاز آخر. اطلب من المعيد إعادة ضبط الجهاز.")
         u.device_id = u.device_id or b.device_id
         fp = re.sub(r"[^0-9a-f]", "", b.fp.lower())[:64]
         if fp:
-            if u.fp and u.fp != fp:
+            if u.fp and u.fp != fp and not multi:
                 log(db, "fp_mismatch", "warn", u, target=uname, detail="تغيّرت بصمة الجهاز مع بقاء المعرّف نفسه", request=request)
             u.fp = u.fp or fp
             twin = db.query(User).filter(User.fp == fp, User.id != u.id, User.role == "student").first()

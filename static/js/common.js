@@ -111,10 +111,23 @@ async function api(path, { method = 'GET', body, form } = {}) {
 async function act(fn, ok) { try { const r = await fn(); if (ok) toast(ok); return r === undefined ? true : r; } catch (e) { toast(e.message, true); } }
 const soft = async (path, d = []) => { try { return await api(path); } catch (e) { return d; } };
 
+function dlName(cd, fallback, type) {
+  let n = '';
+  const m5 = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(cd || ''), m2 = /filename\s*=\s*"?([^";]+)"?/i.exec(cd || '');
+  try { if (m5) n = decodeURIComponent(m5[1]); else if (m2) n = m2[1]; } catch (e) { n = ''; }
+  n = (n || fallback || 'file').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'file';
+  if (!/\.[A-Za-z0-9]{1,6}$/.test(n)) {
+    const X = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'text/plain': 'txt', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3', 'application/zip': 'zip', 'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.ms-excel': 'xls' };
+    const e = X[(type || '').split(';')[0]]; if (e) n += '.' + e;
+  }
+  return n;
+}
 async function download(path, name) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
   if (!r.ok) return toast('تعذّر التنزيل', true);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click();
+  const b = await r.blob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+  a.download = dlName(r.headers.get('Content-Disposition'), name, b.type || r.headers.get('Content-Type')); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 

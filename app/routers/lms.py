@@ -126,6 +126,7 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
             continue
         out.append({"id": m.id, "title": m.title, "kind": m.kind, "url": m.url if m.kind != "file" else "",
                     "subject_id": m.subject_id, "subject": s.name if s else "", "size": m.size,
+                    "filename": (m.filename or "") if m.kind == "file" else "",
                     "can_download": can_download(db, u, m), "downloads": m.downloads, "uploader": up.get(m.uploader_id, ""),
                     "comments": cc.get(m.id, 0), "date": lt(m.created_at, "%Y-%m-%d"),
                     "mine": m.uploader_id == u.id or u.role in STAFF})
@@ -196,7 +197,10 @@ def download(mid: int, request: Request, u: User = Depends(current), db: Session
     m.downloads += 1
     db.commit()
     log(db, "material_download", "info", u, target=m.title, request=request)
-    return storage.response(m.url, m.filename or m.url)
+    import mimetypes
+    fn = m.filename or m.url
+    mt = mimetypes.guess_type(fn)[0] or "application/octet-stream"
+    return storage.response(m.url, fn, mt)
 
 
 # ── التعليقات

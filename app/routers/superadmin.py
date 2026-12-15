@@ -60,12 +60,27 @@ def teachers(status: str = "", q: str = "", db: Session = Depends(get_db), _=S):
     qc = dict(db.query(Quiz.owner_id, func.count(Quiz.id)).group_by(Quiz.owner_id).all())
     return [{"id": u.id, "name": u.name, "username": u.username, "email": u.email, "kind": u.kind or ("المعيد الأصل" if u.role == "admin" else ""),
              "institution": u.institution, "status": u.status, "primary": u.role == "admin", "created": lt(u.created_at),
-             "last_login": lt(u.last_login), "students": sc.get(u.id, 0), "quizzes": qc.get(u.id, 0)}
+             "last_login": lt(u.last_login), "students": sc.get(u.id, 0), "quizzes": qc.get(u.id, 0),
+             "multi_device": (db.get(Setting, f"t{u.id}:multi_device").value if db.get(Setting, f"t{u.id}:multi_device") else "0") == "1"}
             for u in query.order_by(User.id.desc()).limit(500)]
 
 
 class StatusIn(BaseModel):
     status: str
+
+
+class MultiIn(BaseModel):
+    allow: bool
+
+
+@router.put("/teachers/{uid}/multi-device")
+def set_multi_device(uid: int, b: MultiIn, request: Request, db: Session = Depends(get_db), me=S):
+    u = db.get(User, uid)
+    if not u or u.role not in ("teacher", "admin"):
+        raise HTTPException(404, "غير موجود")
+    set_setting(db, "multi_device", "1" if b.allow else "0", owner=u.id)
+    log(db, "teacher_multi_device", "warn", me, target=u.username, detail="سماح" if b.allow else "منع", request=request, owner=None)
+    return {"ok": True, "allow": b.allow}
 
 
 @router.put("/teachers/{uid}/status")

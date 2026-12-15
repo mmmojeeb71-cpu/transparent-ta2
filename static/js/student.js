@@ -22,6 +22,7 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
   const net = () => setStatus('mode', (MODE === 'cloud' ? 'سحابي' : 'محلي') + (navigator.onLine ? '' : ' · بلا اتصال'), navigator.onLine ? 'ok' : 'bad');
   addEventListener('online', net); addEventListener('offline', net);
   go('lab');
+  every(async () => { try { const m = await api('/api/me'); if (!EX && m.perms.slice().sort().join() !== ME.perms.slice().sort().join()) location.reload(); } catch (e) { } }, 30000);
 })();
 
 /* عناصر التنقل: كلمة السر نافذة، والبقية تبويبات */
@@ -167,7 +168,7 @@ VIEW.mat = async () => {
   const card = m => {
     const k = m.kind === 'youtube' ? ['b', 'play', 'فيديو'] : m.kind === 'link' ? ['g', 'link', 'رابط'] : ['v', 'file', 'ملف'];
     const acts = m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">${ic('play')} تشغيل هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">يوتيوب</a>` :
-      m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.title)}">${ic('link')} فتح هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">خارجياً</a>` :
+      m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.filename || m.title)}">${ic('link')} فتح هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">خارجياً</a>` :
       m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">${ic('dl')} تنزيل</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>';
     return `<article class="mcard"><span class="gi gi-${k[0]}">${ic(k[1])}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
       <div class="mc-meta"><span class="badge">${k[2]}</span><span class="muted">${esc(m.date)}</span></div></div>

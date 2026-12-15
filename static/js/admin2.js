@@ -19,10 +19,11 @@ VIEWS.lms = async () => {
      <input type="number" class="ord-n" min="1" max="${m.length}" value="${i + 1}" inputmode="numeric" aria-label="موضع المادة ${esc(x.title)}">
      <button type="button" class="btn sm icon" data-mv="-1" aria-label="تقديم">▲</button><button type="button" class="btn sm icon" data-mv="1" aria-label="تأخير">▼</button></div>`,
     esc(x.subject), `<span class="badge">${esc(x.kind)}</span>`, esc(x.uploader), x.downloads, x.comments, `<span class="muted">${esc(x.date)}</span>`,
-    `<div class="row"><button class="btn sm" data-a="showcm" data-id="${x.id}">التعليقات</button>${x.mine ? `<button class="btn sm danger" data-a="delmat" data-id="${x.id}">حذف</button>` : ''}</div>`]), true)}</div></div>`);
+    `<div class="row">${x.kind === 'file' ? `<button class="btn sm" data-a="dlmat" data-id="${x.id}" data-t="${esc(x.filename || x.title)}">تنزيل</button>` : ''}<button class="btn sm" data-a="showcm" data-id="${x.id}">التعليقات</button>${x.mine ? `<button class="btn sm danger" data-a="delmat" data-id="${x.id}">حذف</button>` : ''}</div>`]), true)}</div></div>`);
   initMatOrder(m);
   $('#mk').onchange = () => { const f = $('#mk').value === 'file'; $('#mf').classList.toggle('hide', !f); $('#mu').classList.toggle('hide', f); };
 };
+ACT.dlmat = d => download('/api/files/' + d.id, d.t);
 ACT.sadd = async () => { if (await act(() => api('/api/subjects', { method: 'POST', body: { name: $('#sn').value, code: $('#sc').value, batch_id: +$('#sb').value || null } }), 'أُضيفت المادة')) go('lms'); };
 ACT.madd = async () => {
   const f = new FormData(); f.append('title', $('#mt').value); f.append('kind', $('#mk').value); f.append('url', $('#mu').value);
@@ -74,6 +75,7 @@ VIEWS.perm = async () => {
    <div><label for="gh">مدة الصلاحية (ساعات، 0 = دائمة)</label><input id="gh" type="number" min="0" value="0"></div><div><label for="gn">ملاحظة</label><input id="gn"></div></div>
    <div class="row mt-4"><button class="btn pri" data-a="gadd">منح الصلاحية</button><button class="btn amber" data-a="gall">السماح لكل الطلاب بتنزيل الملفات</button></div></div>
   <div class="card mt-4"><h2>الصلاحيات الحالية</h2><div class="scroll">${tableHtml(['الصلاحية', 'النطاق', 'الممنوحة لـ', 'الانتهاء', 'ملاحظة', ''], gr.map(g => [esc(g.label), { user: 'شخص', batch: 'دفعة', all: 'الجميع' }[g.scope], esc(g.who), esc(g.expires), esc(g.note), `<button class="btn sm danger" data-a="revoke" data-id="${g.id}">سحب</button>`]), true)}</div></div>`);
+  $('#gp').onchange = () => { if ($('#gp').value === 'deputy.full') { $('#gs').value = 'user'; $('#gs').onchange(); } };
   $('#gs').onchange = () => { const v = $('#gs').value; $('#gu').classList.toggle('hide', v !== 'user'); $('#gb').classList.toggle('hide', v !== 'batch'); };
 };
 const grantAdd = body => act(() => api('/api/admin/grants', { method: 'POST', body }), 'مُنحت الصلاحية').then(r => r && go('perm'));
@@ -128,7 +130,7 @@ VIEWS.set = async () => {
     <label for="k_alert_min_severity">أقل درجة خطورة تُرسل بالإيميل</label><select id="k_alert_min_severity">${opts([['high', 'خطير فقط'], ['warn', 'تحذير وأعلى'], ['info', 'كل الأحداث']], s.alert_min_severity)}</select>
     ${ed('block_shared_device') ? ck('block_shared_device', 'منع دخول جهاز مرتبط بحساب طالب آخر') + ck('same_ip_check', 'كشف التحضير من نفس IP لطالب آخر (المحلي)') : ''}
     ${ed('max_login_fails') ? `<div class="two"><div><label for="k_max_login_fails">محاولات الدخول الفاشلة قبل القفل</label><input id="k_max_login_fails" type="number" min="3" value="${esc(s.max_login_fails)}"></div><div><label for="k_lockout_minutes">مدة القفل (دقائق)</label><input id="k_lockout_minutes" type="number" min="1" value="${esc(s.lockout_minutes)}"></div></div>` : ''}</div>
-   <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ed('auto_sync') ? ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات') + `<label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">` : ''}
+   <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ck('multi_device', 'السماح لطلابي بالتسجيل من أكثر من جهاز (إن أُلغي: جهاز واحد لكل طالب)')}${ed('auto_sync') ? ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات') + `<label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">` : ''}
     <button class="btn pri mt-3" data-a="ksave">حفظ الإعدادات</button></div>
    ${prim ? `<div class="card span-all"><h2>المزامنة مع السحابة</h2>${sy.mode === 'cloud' ? '<p class="muted">هذه النسخة السحابية، والمزامنة تُشغَّل من اللابتوب.</p>' : `
      <p>الرابط: ${ltr(sy.cloud_url || 'غير مضبوط')} ${sy.url_problem ? `<span class="badge bad">${esc(sy.url_problem)}</span>` : ''}</p>
@@ -140,7 +142,7 @@ VIEWS.set = async () => {
 };
 ACT.ksave = async () => {
   const b = { admin_email: $('#k_admin_email').value, alert_recipient: $('#k_alert_recipient').value };
-  ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'auto_sync'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.checked ? '1' : '0'; });
+  ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'multi_device', 'auto_sync'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.checked ? '1' : '0'; });
   ['login_alerts_mode', 'alert_min_severity', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };

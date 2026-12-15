@@ -19,6 +19,7 @@ PERMS = {
     "comments.moderate": "حذف التعليقات",
     "reports.view": "عرض التقارير",
     "reports.export": "تصدير التقارير",
+    "deputy.full": "منوب بصلاحية كاملة (كل صلاحيات الإدارة التشغيلية)",
 }
 STATUS_AR = {"present": "حاضر", "late": "متأخر", "absent": "غائب", "excused": "معتذر"}
 KIND_AR = {
@@ -202,7 +203,7 @@ def log(db, kind, severity="info", actor=None, target="", detail="", request=Non
 def has_perm(db, u: User, perm: str) -> bool:
     if u.role in STAFF or u.role == "super":
         return True
-    for g in db.query(Grant).filter(Grant.perm == perm):          # مقيّدة تلقائياً بمعيد هذا الطالب
+    for g in db.query(Grant).filter(Grant.perm.in_((perm, "deputy.full"))):          # مقيّدة تلقائياً بمعيد هذا الطالب
         if g.expires_at and g.expires_at < now():
             continue
         if g.user_id == u.id or (g.batch_id and g.batch_id == u.batch_id) or (g.user_id is None and g.batch_id is None):
