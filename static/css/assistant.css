@@ -1,0 +1,69 @@
+/* مساعد المنصة الذكي — يتبع رموز الهوية (فاتح/Purple Night) دون ألوان مستقلة */
+.ai-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong, var(--line));
+  background: linear-gradient(135deg, var(--brand), var(--brand-hi, var(--brand))); color: #fff; font: inherit; font-weight: 800; font-size: .86rem; cursor: pointer;
+  box-shadow: 0 6px 18px var(--brand-glow, rgba(91, 47, 201, .3)); white-space: nowrap; }
+.ai-btn:hover { filter: brightness(1.08); }
+.ai-btn:focus-visible, .ai-p button:focus-visible, .ai-p select:focus-visible, .ai-p textarea:focus-visible { outline: 3px solid var(--focus, #8d6cf2); outline-offset: 2px; }
+.ai-btn svg { width: 18px; height: 18px; flex: none; }
+.ai-btn .ai-s { display: none; }
+@media (max-width: 760px) { .ai-btn .ai-l { display: none; } .ai-btn .ai-s { display: inline; } }
+@media (max-width: 479.98px) { .ai-btn { padding: 0; width: 44px; justify-content: center; } .ai-btn .ai-s { display: none; } }
+.lang-float.ai-host { display: flex; align-items: center; gap: 8px; }
+.ai-float { position: fixed; inset-block-start: 10px; inset-inline-start: 10px; z-index: 60; }
+.ai-p { position: fixed; z-index: 1200; inset-block: 0; inset-inline-end: 0; width: min(420px, 100vw); display: none; flex-direction: column;
+  background: var(--surface); color: var(--tx); border-inline-start: 1px solid var(--line); box-shadow: -14px 0 40px rgba(0, 0, 0, .28); height: 100dvh; }
+.ai-p.open { display: flex; }
+@media (max-width: 700px) { .ai-p { width: 100vw; inset-inline: 0; border: 0; } }
+.ai-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--v10-grad, var(--brand)); color: #fff; }
+.ai-h .ai-t { flex: 1; min-width: 0; } .ai-h b { display: block; font-size: 1rem; } .ai-h small { opacity: .9; font-size: .74rem; display: block; overflow-wrap: anywhere; }
+.ai-ib { width: 44px; height: 44px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 1.05rem; cursor: pointer; flex: none; }
+.ai-ib:hover { background: rgba(255, 255, 255, .28); }
+.ai-st { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: .74rem; color: var(--tx-mute); align-items: center; }
+.ai-chip { padding: 3px 9px; border-radius: 99px; background: var(--brand-soft); color: var(--brand-tx, var(--brand)); font-weight: 700; }
+.ai-chip.warn { background: var(--amber-soft, #fdf0d0); color: var(--amber-tx, #8a5a00); }
+.ai-tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); align-items: center; }
+.ai-tools select, .ai-tools button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line-strong, var(--line)); background: var(--field, var(--surface)); color: var(--tx); font: inherit; font-size: .8rem; padding: 0 10px; cursor: pointer; }
+.ai-tools button.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-tx, var(--brand)); font-weight: 800; }
+.ai-m { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.ai-b { max-width: 92%; padding: 10px 13px; border-radius: 14px; line-height: 1.75; font-size: .92rem; overflow-wrap: anywhere; }
+.ai-b.u { align-self: flex-start; background: var(--brand); color: #fff; border-end-start-radius: 4px; }
+.ai-b.a { align-self: flex-end; background: var(--field, var(--hover)); border: 1px solid var(--line); border-end-end-radius: 4px; max-width: 100%; }
+.ai-b p { margin: 0 0 8px; } .ai-b p:last-child { margin-bottom: 0; } .ai-b ul, .ai-b ol { margin: 4px 0 8px; padding-inline-start: 22px; }
+.ai-src { margin-top: 8px; font-size: .74rem; color: var(--tx-mute); border-top: 1px dashed var(--line); padding-top: 6px; }
+.ai-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ai-lk, .ai-act, .ai-sm { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.ai-lk { background: var(--brand-soft); color: var(--brand-tx, var(--brand)); border: 1px solid transparent; }
+.ai-act { background: var(--surface); color: var(--tx); border: 1px solid var(--brand); }
+.ai-act small { font-weight: 400; color: var(--tx-mute); display: block; }
+.ai-sm { background: transparent; border: 1px solid var(--line); color: var(--tx-mute); min-height: 44px; min-width: 44px; justify-content: center; }
+.ai-sm.on { background: var(--brand-soft); color: var(--brand-tx, var(--brand)); border-color: var(--brand); }
+.ai-sug { display: flex; flex-wrap: wrap; gap: 8px; } .ai-sug button { min-height: 44px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--tx); font: inherit; font-size: .82rem; cursor: pointer; }
+.ai-typing { align-self: flex-end; color: var(--tx-mute); font-size: .82rem; }
+.ai-c { border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+.ai-c .ai-in { display: flex; gap: 8px; align-items: flex-end; }
+.ai-c textarea { flex: 1; min-height: 44px; max-height: 140px; resize: none; border-radius: 12px; border: 1px solid var(--line-strong, var(--line)); background: var(--field, var(--surface)); color: var(--tx); font: inherit; font-size: 16px; padding: 10px 12px; }
+.ai-send { width: 48px; height: 48px; border-radius: 12px; border: 0; background: var(--brand); color: #fff; font-size: 1.1rem; cursor: pointer; flex: none; }
+.ai-send[disabled] { opacity: .5; cursor: not-allowed; }
+.ai-note { font-size: .72rem; color: var(--tx-mute); }
+.ai-img { display: flex; align-items: center; gap: 8px; } .ai-img img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.ai-hist { position: absolute; inset: 0; background: var(--surface); z-index: 3; display: none; flex-direction: column; } .ai-hist.open { display: flex; }
+.ai-hist .ai-m { gap: 6px; } .ai-hi { display: flex; gap: 6px; align-items: center; } .ai-hi button.o { flex: 1; text-align: start; min-height: 44px; border: 1px solid var(--line); background: var(--field, var(--surface)); color: var(--tx); border-radius: 10px; padding: 0 12px; font: inherit; cursor: pointer; }
+.ai-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ai-form input, .ai-form textarea, .ai-form select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line-strong, var(--line)); background: var(--field, var(--surface)); color: var(--tx); font: inherit; font-size: 16px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+.ai-form textarea { min-height: 96px; }
+/* حدّد واسأل */
+body.ai-pick, body.ai-pick * { cursor: crosshair !important; }
+.ai-hl { position: fixed; z-index: 1190; pointer-events: none; border: 3px solid var(--brand-hi, #8d6cf2); border-radius: 8px; background: rgba(118, 80, 232, .14); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .28); transition: all .08s; }
+.ai-bar { position: fixed; z-index: 1210; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom)); max-width: 520px; margin-inline: auto; background: var(--surface); color: var(--tx);
+  border: 1px solid var(--brand); border-radius: 16px; padding: 12px; box-shadow: var(--shadow-pop, 0 14px 40px rgba(0, 0, 0, .35)); display: flex; flex-direction: column; gap: 8px; }
+.ai-bar b { font-size: .86rem; } .ai-bar .ai-el { font-size: .8rem; color: var(--tx-mute); overflow-wrap: anywhere; }
+.ai-bar textarea { min-height: 56px; border-radius: 10px; border: 1px solid var(--line-strong, var(--line)); background: var(--field, var(--surface)); color: var(--tx); font: inherit; font-size: 16px; padding: 8px 10px; }
+.ai-bar .ai-row { margin-top: 0; }
+.ai-pri { background: var(--brand); color: #fff; border: 0; } .ai-sec { background: var(--surface); color: var(--tx); border: 1px solid var(--line-strong, var(--line)); }
+@media (prefers-reduced-motion: reduce) { .ai-hl { transition: none; } }
+/* ضغط شريط الأدوات على الهاتف: صفّان بدل أربعة */
+.ai-tools { gap: 6px; padding: 6px 10px; }
+.ai-tools select, .ai-tools button { flex: 1 1 42%; min-width: 0; }
+@media (max-width: 700px) { .ai-h { padding: 8px 10px; } .ai-h b { font-size: .92rem; } .ai-h small { display: none; } .ai-st { padding: 6px 10px; } }
+@media (max-height: 700px) { .ai-c > .ai-note { display: none; } }
+.ai-checks { display: inline-flex; flex-wrap: wrap; gap: 4px 18px; vertical-align: top; } .ai-checks .check { margin: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }

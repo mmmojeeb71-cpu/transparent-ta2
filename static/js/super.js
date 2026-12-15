@@ -1,13 +1,13 @@
 /* لوحة مدير النظام: المعيدون والدكاترة، المؤسسات، الاشتراكات والفوترة، النسخ الاحتياطي، إعدادات المنصة، الأحداث. */
 let ME = null;
 const view = () => $('#view');
-const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'tree'], ['ns', 'الإشراف الوطني', 'chart'], ['bl', 'الاشتراكات والفوترة', 'card'], ['bk', 'البنية والنسخ الاحتياطي', 'db'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'list'], ['pw', 'كلمة السر', 'lock']];
+const TABS = [['ov', 'نظرة عامة', 'home'], ['te', 'المعيدون والدكاترة', 'users'], ['in', 'المؤسسات والطلبات', 'tree'], ['ns', 'الإشراف الوطني', 'chart'], ['bl', 'الاشتراكات والفوترة', 'card'], ['bk', 'البنية والنسخ الاحتياطي', 'db'], ['pf', 'إعدادات المنصة', 'gear'], ['ev', 'الأحداث', 'list'], ['ai', 'مساعد المنصة الذكي', 'chat'], ['pw', 'كلمة السر', 'lock']];
 const fld = (id, label, v, extra = '') => `<label for="${id}">${esc(label)}</label><input id="${id}" value="${esc(v)}" ${extra}>`;
 const ckb = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(label)}</label>`;
 
 function go(id) {
   setActive(id); view().innerHTML = SKEL;
-  const f = { ov, te, in: inst, ns, bl, bk, pf, ev, pw }[id];
+  const f = { ov, te, in: inst, ns, bl, bk, pf, ev, pw, ai: () => window.aiAdmin() }[id];
   Promise.resolve(f()).then(() => { a11y(view()); view().focus({ preventScroll: true }); }).catch(e => { view().innerHTML = `<p class="tx-danger" role="alert">${esc(e.message)}</p>`; });
 }
 ACT.nav = d => go(d.id);

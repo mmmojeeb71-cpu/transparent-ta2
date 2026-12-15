@@ -969,3 +969,61 @@ def migrate():
                 con.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {ddl}'))
         if not _sqlite:                                        # اسم الدفعة لم يعد فريداً على مستوى المنصة
             con.execute(text("ALTER TABLE batches DROP CONSTRAINT IF EXISTS batches_name_key"))
+
+
+# ───────── مساعد المنصة الذكي (app/ai + app/routers/assistant.py) ─────────
+class AiSource(Base):                                     # مصدر معرفة: يُفهرس عند الطلب؛ المسودة والمعطّل لا يُسترجعان
+    __tablename__ = "ai_sources"
+    id = Column(Integer, primary_key=True)
+    skey = Column(String(60), unique=True, index=True)    # مفتاح ثابت للمقالات المدمجة؛ للمضاف يدوياً: u-<hex>
+    kind = Column(String(14), default="guide")            # guide | procedure | troubleshoot | policy | faq | page
+    title = Column(String(160), default="")
+    body = Column(Text, default="")
+    keywords = Column(String(400), default="")
+    roles = Column(String(80), default="all")             # all | student,teacher,org,super,visitor
+    url = Column(String(200), default="")                 # رابط داخلي من خريطة الصفحات فقط
+    status = Column(String(10), default="published")      # published | draft | disabled
+    origin = Column(String(8), default="builtin")         # builtin | admin
+    confidentiality = Column(String(10), default="public")
+    version = Column(Integer, default=1)
+    updated_at = Column(DateTime, default=now)
+    updated_by = Column(String(80), default="")
+
+
+class AiConv(Base):                                       # محادثات خاصة بصاحبها
+    __tablename__ = "ai_convs"
+    id = Column(Integer, primary_key=True)
+    uid = Column(String(32), unique=True, index=True)
+    user_id = Column(Integer, index=True)
+    title = Column(String(120), default="")
+    created_at = Column(DateTime, default=now)
+    updated_at = Column(DateTime, default=now, index=True)
+
+
+class AiMsg(Base):
+    __tablename__ = "ai_msgs"
+    id = Column(Integer, primary_key=True)
+    conv_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    who = Column(String(10), default="user")              # user | assistant
+    text = Column(Text, default="")
+    meta = Column(Text, default="{}")                     # مصادر/روابط/نمط/لغة/زمن/مزود/unanswered (لا صور)
+    feedback = Column(Integer, default=0)                 # 1 مفيدة | -1 غير مفيدة
+    fb_reason = Column(String(40), default="")
+    reported = Column(Integer, default=0)                 # أبلغ صاحبها بخطأ: وحدها ما يراه المسؤول
+    report_note = Column(String(300), default="")
+    created_at = Column(DateTime, default=now, index=True)
+
+
+class AiAction(Base):                                     # إجراء إصلاح مقترح: لا يُنفَّذ إلا بنقرة موافقة صريحة من صاحبه
+    __tablename__ = "ai_actions"
+    id = Column(Integer, primary_key=True)
+    token = Column(String(40), unique=True, index=True)
+    user_id = Column(Integer, index=True)
+    conv_id = Column(Integer, nullable=True)
+    kind = Column(String(30))
+    params = Column(Text, default="{}")
+    status = Column(String(10), default="pending")        # pending | done | failed | cancelled
+    result = Column(String(400), default="")
+    created_at = Column(DateTime, default=now)
+    done_at = Column(DateTime, nullable=True)
