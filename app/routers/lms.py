@@ -148,12 +148,16 @@ async def add_material(request: Request, title: str = Form(...), kind: str = For
         data = await file.read(max_mb * 1024 * 1024 + 1)
         if len(data) > max_mb * 1024 * 1024:
             raise HTTPException(413, f"الحد الأقصى {max_mb} ميجابايت")
-        name = f"{uuid.uuid4().hex[:12]}_{re.sub(r'[^A-Za-z0-9._-]', '_', file.filename)}"
+        from ..filetype import fix_name
+        fname = fix_name(Path(file.filename).name, data)       # تعرّف تلقائي على النوع الحقيقي وتصحيح الامتداد
+        if Path(fname).suffix.lower() in BLOCKED_EXT:
+            raise HTTPException(422, "هذا النوع من الملفات غير مسموح (ملفات تنفيذية أو صفحات ويب)")
+        name = f"{uuid.uuid4().hex[:12]}_{re.sub(r'[^A-Za-z0-9._-]', '_', fname)}"
         try:
             await run_in_threadpool(storage.save, name, data)
         except Exception as e:                               # noqa: BLE001
             raise HTTPException(502, "تعذّر حفظ الملف في مزوّد التخزين: " + str(e)[:160])
-        m.url, m.filename, m.size = name, file.filename, len(data)
+        m.url, m.filename, m.size = name, fname[:200], len(data)
     elif kind == "youtube":
         if not _yt_ok(url):
             raise HTTPException(422, "رابط يوتيوب غير صالح")
@@ -197,10 +201,16 @@ def download(mid: int, request: Request, u: User = Depends(current), db: Session
     m.downloads += 1
     db.commit()
     log(db, "material_download", "info", u, target=m.title, request=request)
-    import mimetypes
+    from ..filetype import fix_name, mime_of
     fn = m.filename or m.url
-    mt = mimetypes.guess_type(fn)[0] or "application/octet-stream"
-    return storage.response(m.url, fn, mt)
+    head = storage.read(m.url)                                 # يصحّح أيضاً الملفات المرفوعة سابقاً بلا امتداد/بامتداد خاطئ
+    if head is not None:
+        fn2 = fix_name(m.filename or (m.title or "file"), head)
+        if fn2 != fn:
+            fn = fn2
+            m.filename = fn2[:200]
+            db.commit()
+    return storage.response(m.url, fn, mime_of(fn))
 
 
 # ── التعليقات

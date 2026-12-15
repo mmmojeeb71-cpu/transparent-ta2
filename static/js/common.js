@@ -125,9 +125,14 @@ function dlName(cd, fallback, type) {
 async function download(path, name) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
   if (!r.ok) return toast('تعذّر التنزيل', true);
-  const b = await r.blob();
+  let b = await r.blob(), nm = dlName(r.headers.get('Content-Disposition'), name, b.type || r.headers.get('Content-Type'));
+  if (!/\.[A-Za-z0-9]{1,6}$/.test(nm)) {            // بلا امتداد: نتعرّف عليه من بايتات الملف نفسه
+    const h = new Uint8Array(await b.slice(0, 12).arrayBuffer()), t = String.fromCharCode(...h);
+    const e = t.startsWith('%PDF') ? 'pdf' : t.startsWith('\x89PNG') ? 'png' : t.startsWith('\xff\xd8\xff') ? 'jpg' : t.startsWith('GIF8') ? 'gif' : t.startsWith('PK') ? 'zip' : t.startsWith('\xd0\xcf\x11\xe0') ? 'doc' : '';
+    if (e) nm += '.' + e;
+  }
   const a = document.createElement('a'); a.href = URL.createObjectURL(b);
-  a.download = dlName(r.headers.get('Content-Disposition'), name, b.type || r.headers.get('Content-Type')); a.click();
+  a.download = nm; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
