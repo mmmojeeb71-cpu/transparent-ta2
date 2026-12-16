@@ -13,7 +13,7 @@
     empty: 'No conversations yet.', mdl: 'Language model', kb: 'Direct knowledge mode', maint: 'Maintenance', sendT: 'Send ticket', subj: 'Subject', body: 'Details', created: 'Ticket created',
     loginT: 'Sign in to create a ticket.', run: 'Run', done: 'Done', why: 'What went wrong?', r_inaccurate: 'Inaccurate', r_unclear: 'Unclear', r_bad_link: 'Link broken', r_not_understood: 'Did not understand',
     r_too_long: 'Too long', r_too_short: 'Too short', r_other: 'Other', hide: 'Hide sensitive data (passwords, codes) before sending screenshots.', conf: 'Confirm', help: ['What does it do?', 'How do I use it?', 'Why is it not working?', 'Step by step', 'What does this message mean?', 'What should I do now?'],
-    go: 'Open', noimg: 'Image analysis is not enabled.', toolong: 'Image too large (max 3MB).', reported: 'Thanks — reported.', myq: 'Open support page'
+    go: 'Open', noimg: 'Image analysis is not enabled.', toolong: 'Image too large (max 3MB after compression).', novis: 'Note: image analysis is not enabled on the server.', maxi: 'Max %n images per message.', badtype: 'Unsupported type (PNG, JPG, WEBP only)', badimg: 'Could not read the image (corrupt?)', reported: 'Thanks — reported.', myq: 'Open support page'
   } : {
     name: 'مساعد المنصة الذكي', short: 'المساعد', title: 'مساعد Transparent TA', sub: 'اسألني عن أي شيء يخص استخدام المنصة', new: 'محادثة جديدة', hist: 'السجل', close: 'إغلاق',
     ph: 'اكتب سؤالك…', send: 'إرسال', stop: 'إيقاف', pick: 'حدّد المشكلة', pickOn: 'انقر على العنصر الذي تواجه مشكلة معه', attach: 'إرفاق صورة', style: 'نمط الإجابة', langs: 'لغة الرد',
@@ -22,10 +22,10 @@
     empty: 'لا توجد محادثات بعد.', mdl: 'نموذج لغوي', kb: 'وضع المعرفة المباشرة', maint: 'صيانة', sendT: 'إرسال التذكرة', subj: 'العنوان', body: 'التفاصيل', created: 'تم إنشاء التذكرة',
     loginT: 'سجّل دخولك لإنشاء تذكرة.', run: 'تنفيذ', done: 'تم', why: 'ما المشكلة؟', r_inaccurate: 'غير دقيقة', r_unclear: 'غير واضحة', r_bad_link: 'الرابط لا يعمل', r_not_understood: 'لم يفهم السؤال',
     r_too_long: 'طويلة أكثر من اللازم', r_too_short: 'مختصرة أكثر من اللازم', r_other: 'سبب آخر', hide: 'أخفِ البيانات الحساسة (كلمات المرور والرموز) قبل إرسال لقطات الشاشة.', conf: 'تأكيد', help: ['ما وظيفة هذا العنصر؟', 'كيف أستخدمه؟', 'لماذا لا يعمل؟', 'اشرح لي خطوة بخطوة', 'ما سبب ظهور هذه الرسالة؟', 'ما الإجراء الصحيح الآن؟'],
-    go: 'افتح', noimg: 'تحليل الصور غير مفعّل.', toolong: 'الصورة كبيرة (الحد 3MB).', reported: 'شكراً، تم الإبلاغ.', myq: 'افتح صفحة الدعم'
+    go: 'افتح', noimg: 'تحليل الصور غير مفعّل.', toolong: 'الصورة كبيرة جداً (الحد بعد الضغط 3MB).', novis: 'تنبيه: تحليل الصور غير مفعّل على الخادم حالياً.', maxi: 'الحد الأقصى %n صور في الرسالة.', badtype: 'نوع غير مدعوم (المسموح PNG وJPG وWEBP)', badimg: 'تعذّر قراءة الصورة (ملف تالف؟)', reported: 'شكراً، تم الإبلاغ.', myq: 'افتح صفحة الدعم'
   };
   var STY = { short: 'مختصر', detailed: 'تفصيلي', steps: 'خطوة بخطوة', beginner: 'للمبتدئين', technical: 'تقني', compare: 'مقارنة', checklist: 'قائمة تحقق', solve: 'حل مشكلة', exec: 'ملخص تنفيذي' };
-  var CFG = null, CONV = '', BUSY = false, CTRL = null, IMG = null, HIST = [], LAST_Q = '', ELEM = null;
+  var MAXI = 3, CFG = null, CONV = '', BUSY = false, CTRL = null, IMGS = [], HIST = [], LAST_Q = '', ELEM = null;
   try { CONV = sessionStorage.getItem('tta_ai_conv') || ''; } catch (e) {}
   var tok = function () { try { return localStorage.getItem('tta_token') || ''; } catch (e) { return ''; } };
 
@@ -54,7 +54,7 @@
   var P, MS, TA, SEND, STYSEL, LANGSEL, PICK, ATT, FILE, STAT, HISTBOX, NOTE, IMGBOX, BTN;
   function build() {
     P = h('div', 'ai-p'); P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', T.title); P.setAttribute('data-no-i18n', ''); P.dir = EN ? 'ltr' : 'rtl';
-    var hd = h('div', 'ai-h'); var tt = h('div', 'ai-t'); tt.appendChild(h('b', '', T.title)); tt.appendChild(h('small', '', T.sub)); hd.appendChild(tt);
+    var hd = h('div', 'ai-h'); var bot = h('img', 'ai-bot'); bot.src = '/static/img/ai-bot.webp'; bot.alt = ''; bot.width = bot.height = 40; hd.appendChild(bot); var tt = h('div', 'ai-t'); tt.appendChild(h('b', '', T.title)); tt.appendChild(h('small', '', T.sub)); hd.appendChild(tt);
     function ib(sym, label, fn) { var b = h('button', 'ai-ib', sym); b.type = 'button'; b.setAttribute('aria-label', label); b.title = label; b.onclick = fn; return b; }
     hd.appendChild(ib('＋', T.new, newChat)); var hb = ib('☰', T.hist, openHist); hb.id = 'ai-hb'; hd.appendChild(hb); hd.appendChild(ib('✕', T.close, close)); P.appendChild(hd);
     STAT = h('div', 'ai-st'); P.appendChild(STAT);
@@ -62,15 +62,18 @@
     STYSEL = h('select'); STYSEL.setAttribute('aria-label', T.style); tl.appendChild(STYSEL);
     LANGSEL = h('select'); LANGSEL.setAttribute('aria-label', T.langs); [['', T.auto], ['ar', 'العربية'], ['en', 'English']].forEach(function (o) { var op = h('option', '', o[1]); op.value = o[0]; LANGSEL.appendChild(op); }); tl.appendChild(LANGSEL);
     PICK = h('button', '', '◎ ' + T.pick); PICK.type = 'button'; PICK.onclick = startPick; tl.appendChild(PICK);
-    ATT = h('button', '', '🖼 ' + T.attach); ATT.type = 'button'; ATT.style.display = 'none'; ATT.onclick = function () { FILE.click(); }; tl.appendChild(ATT);
-    FILE = h('input'); FILE.type = 'file'; FILE.accept = 'image/png,image/jpeg,image/webp'; FILE.hidden = true; FILE.onchange = onFile; tl.appendChild(FILE); P.appendChild(tl);
+        FILE = h('input'); FILE.type = 'file'; FILE.accept = 'image/png,image/jpeg,image/webp'; FILE.multiple = true; FILE.hidden = true; FILE.onchange = function () { addFiles(FILE.files); FILE.value = ''; }; tl.appendChild(FILE); P.appendChild(tl);
     MS = h('div', 'ai-m'); MS.setAttribute('role', 'log'); MS.setAttribute('aria-live', 'polite'); P.appendChild(MS);
     var c = h('div', 'ai-c'); IMGBOX = h('div', 'ai-img'); IMGBOX.style.display = 'none'; c.appendChild(IMGBOX);
     var inr = h('div', 'ai-in'); TA = h('textarea'); TA.rows = 1; TA.placeholder = T.ph; TA.setAttribute('aria-label', T.ph); TA.maxLength = 1500;
     TA.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } };
     TA.oninput = function () { TA.style.height = 'auto'; TA.style.height = Math.min(TA.scrollHeight, 140) + 'px'; };
     SEND = h('button', 'ai-send', EN ? '➤' : '➤'); SEND.type = 'button'; SEND.setAttribute('aria-label', T.send); SEND.onclick = function () { if (BUSY && CTRL) CTRL.abort(); else submit(); };
-    inr.appendChild(TA); inr.appendChild(SEND); c.appendChild(inr); NOTE = h('div', 'ai-note', T.hide); c.appendChild(NOTE); P.appendChild(c);
+    ATT = h('button', 'ai-att', '📎'); ATT.type = 'button'; ATT.setAttribute('aria-label', T.attach); ATT.title = T.attach; ATT.onclick = function () { FILE.click(); }; inr.appendChild(ATT); inr.appendChild(TA); inr.appendChild(SEND);
+    TA.addEventListener('paste', function (e) { var fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); addFiles(fs); } });
+    P.addEventListener('dragover', function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') > -1) { e.preventDefault(); P.classList.add('drop'); } });
+    P.addEventListener('dragleave', function (e) { if (e.target === P) P.classList.remove('drop'); });
+    P.addEventListener('drop', function (e) { P.classList.remove('drop'); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } }); c.appendChild(inr); NOTE = h('div', 'ai-note', T.hide); c.appendChild(NOTE); P.appendChild(c);
     HISTBOX = h('div', 'ai-hist'); P.appendChild(HISTBOX);
     P.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (HISTBOX.classList.contains('open')) HISTBOX.classList.remove('open'); else close(); } });
     document.body.appendChild(P);
@@ -86,7 +89,7 @@
     return api('/api/assistant/config').then(function (c) {
       CFG = c; STYSEL.textContent = '';
       Object.keys(c.styles).forEach(function (k) { var o = h('option', '', EN ? c.styles[k].en : c.styles[k].ar); o.value = k; if (k === c.default_style) o.selected = true; STYSEL.appendChild(o); });
-      ATT.style.display = c.images ? '' : 'none'; document.getElementById('ai-hb').style.display = c.logged_in ? '' : 'none'; status();
+      ATT.style.display = c.images ? '' : 'none'; MAXI = c.max_images || 3; document.getElementById('ai-hb').style.display = c.logged_in ? '' : 'none'; status();
       if (!c.enabled) { MS.textContent = ''; var b = h('div', 'ai-b a'); b.textContent = c.maintenance ? (EN ? 'The assistant is under maintenance.' : 'المساعد في وضع الصيانة حالياً.') : (EN ? 'The assistant is currently unavailable.' : 'المساعد غير متاح حالياً.'); MS.appendChild(b); TA.disabled = SEND.disabled = true; }
     });
   }
@@ -166,27 +169,55 @@
   }
 
   function submit(auto) {
-    if (BUSY) return; var q = TA.value.trim(); if (!q && !IMG) return; if (!q) q = EN ? 'Please look at this image.' : 'انظر إلى هذه الصورة.';
+    if (BUSY) return; var q = TA.value.trim(); if (!q && !IMGS.length) return; if (!q) q = EN ? 'Please look at this image.' : 'انظر إلى هذه الصورة.';
     LAST_Q = q; TA.value = ''; TA.style.height = 'auto'; var sug = MS.querySelector('.ai-sug'); if (sug) sug.remove();
-    var el = ELEM, img = IMG; ELEM = null;
-    userBubble(q, el ? (T.selected + ': ' + (el.label || el.tag)) : null); send({ text: q, element: el, image: img });
+    var el = ELEM, img = IMGS.map(function (x) { return x.b64; }); ELEM = null; var cnt = img.length;
+    userBubble(q, el ? (T.selected + ': ' + (el.label || el.tag)) : (cnt ? '🖼 ×' + cnt : null)); send({ text: q, element: el, images: img });
   }
   function send(p) {
     BUSY = true; SEND.textContent = '■'; SEND.setAttribute('aria-label', T.stop); CTRL = new AbortController();
     var ty = h('div', 'ai-typing', T.thinking); MS.appendChild(ty); scroll();
-    var body = { text: p.text, conv: CONV, style: STYSEL.value, lang: LANGSEL.value, page: location.pathname + location.hash, element: p.element || undefined, image: p.image ? { b64: p.image } : undefined };
+    var body = { text: p.text, conv: CONV, style: STYSEL.value, lang: LANGSEL.value, page: location.pathname + location.hash, element: p.element || undefined, images: (p.images || []).map(function (b) { return { b64: b }; }) };
     api('/api/assistant/chat', { method: 'POST', body: body, signal: CTRL.signal }).then(function (d) {
-      ty.remove(); if (d.conv) { CONV = d.conv; try { sessionStorage.setItem('tta_ai_conv', CONV); } catch (e) {} } IMG = null; IMGBOX.style.display = 'none'; IMGBOX.textContent = ''; botBubble(d);
+      ty.remove(); if (d.conv) { CONV = d.conv; try { sessionStorage.setItem('tta_ai_conv', CONV); } catch (e) {} } clearImgs(); botBubble(d);
     }).catch(function (e) {
       ty.remove(); if (e.name === 'AbortError') { botBubble({ text: EN ? 'Stopped.' : 'تم الإيقاف.' }); return; }
       botBubble({ text: e.message || T.offline }, function () { send(p); });
     }).then(function () { BUSY = false; SEND.textContent = '➤'; SEND.setAttribute('aria-label', T.send); CTRL = null; });
   }
-  function onFile() {
-    var f = FILE.files[0]; FILE.value = ''; if (!f) return; if (f.size > 3000000) { botBubble({ text: T.toolong }); return; }
-    var r = new FileReader(); r.onload = function () { var s = String(r.result); IMG = s.slice(s.indexOf(',') + 1); IMGBOX.textContent = ''; var i = h('img'); i.src = s; i.alt = ''; IMGBOX.appendChild(i); var x = h('button', 'ai-sm', '✕'); x.type = 'button'; x.setAttribute('aria-label', T.cancel); x.onclick = function () { IMG = null; IMGBOX.style.display = 'none'; IMGBOX.textContent = ''; }; IMGBOX.appendChild(x); IMGBOX.appendChild(h('span', 'ai-note', T.hide)); IMGBOX.style.display = 'flex'; }; r.readAsDataURL(f);
+  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+  function clearImgs() { IMGS = []; drawImgs(); }
+  function drawImgs() {
+    IMGBOX.textContent = ''; if (!IMGS.length) { IMGBOX.style.display = 'none'; return; }
+    IMGS.forEach(function (m, i) {
+      var w = h('div', 'ai-th'), im = h('img'); im.src = m.url; im.alt = ''; w.appendChild(im); w.appendChild(h('span', '', m.name.slice(0, 18) + ' · ' + kb(m.size)));
+      var x = h('button', 'ai-sm', '✕'); x.type = 'button'; x.setAttribute('aria-label', T.cancel); x.onclick = function () { IMGS.splice(i, 1); drawImgs(); }; w.appendChild(x); IMGBOX.appendChild(w);
+    });
+    if (CFG && !CFG.vision) IMGBOX.appendChild(h('span', 'ai-note', T.novis)); IMGBOX.style.display = 'flex';
   }
-  function newChat() { CONV = ''; try { sessionStorage.removeItem('tta_ai_conv'); } catch (e) {} IMG = null; IMGBOX.style.display = 'none'; if (CFG) welcome(); }
+  function shrink(f) {                                      // تصغير لأقصى 1600px وإعادة ترميز JPEG: يحفظ وضوح النص ويقلل الحجم ويزيل بيانات EXIF
+    return new Promise(function (ok, bad) {
+      var u = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+        var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        var d = c.toDataURL('image/jpeg', 0.88); ok({ b64: d.slice(d.indexOf(',') + 1), url: d, size: Math.round(d.length * 0.75) });
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); bad(); }; im.src = u;
+    });
+  }
+  function addFiles(fl) {
+    var list = [].slice.call(fl || []), left = MAXI - IMGS.length;
+    if (!list.length) return; if (left <= 0) { botBubble({ text: T.maxi.replace('%n', MAXI) }); return; }
+    list.slice(0, left).forEach(function (f) {
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { botBubble({ text: T.badtype + ': ' + f.name }); return; }
+      if (f.size > 15000000) { botBubble({ text: T.toolong }); return; }
+      shrink(f).then(function (m) { if (m.size > 3000000) { botBubble({ text: T.toolong }); return; } m.name = f.name || 'image'; IMGS.push(m); drawImgs(); })
+        .catch(function () { botBubble({ text: T.badimg + ': ' + f.name }); });
+    });
+    if (list.length > left) botBubble({ text: T.maxi.replace('%n', MAXI) });
+  }
+  function newChat() { CONV = ''; try { sessionStorage.removeItem('tta_ai_conv'); } catch (e) {} clearImgs(); if (CFG) welcome(); }
   function openHist() {
     HISTBOX.textContent = ''; HISTBOX.classList.add('open'); var hd = h('div', 'ai-h'); var t = h('div', 'ai-t'); t.appendChild(h('b', '', T.hist)); hd.appendChild(t);
     var cb = h('button', 'ai-ib', '✕'); cb.type = 'button'; cb.setAttribute('aria-label', T.close); cb.onclick = function () { HISTBOX.classList.remove('open'); }; hd.appendChild(cb); HISTBOX.appendChild(hd);
@@ -264,6 +295,6 @@
     if (host) { host.classList.add('ai-host'); host.insertBefore(BTN, host.firstChild); }
     else { var slot = document.querySelector('[data-lang-switch]'); if (slot && slot.parentNode) slot.parentNode.insertBefore(BTN, slot); else { var f = h('div', 'ai-float'); f.setAttribute('data-no-i18n', ''); f.appendChild(BTN); document.body.appendChild(f); } }
   }
-  window.TTA_ASSISTANT = { open: open, close: close };
+  window.TTA_ASSISTANT = { open: open, close: close, ask: function (t) { open(); var n = 0, w = setInterval(function () { if (CFG && CFG.enabled) { clearInterval(w); TA.value = t; submit(); } else if (++n > 40) clearInterval(w); }, 150); }, clientAct: clientAct };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

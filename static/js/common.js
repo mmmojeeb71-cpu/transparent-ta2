@@ -91,7 +91,10 @@ function xhrUpload(path, method, headers, form) {
     x.send(form);
   });
 }
-async function api(path, { method = 'GET', body, form } = {}) {
+function reportProblem(path, status, message, method) {      // يُبلغ المساعد (إن وُجد) بمشكلة ظهرت للمستخدم؛ لا يفعل شيئاً بدونه
+  try { if (!/^\/api\/(assistant|notifications|profile\/\d)/.test(path)) window.dispatchEvent(new CustomEvent('tta:problem', { detail: { path, status, message, method } })); } catch (e) { }
+}
+async function api(path, { method = 'GET', body, form, signal } = {}) {
   const h = {}, t = localStorage.getItem('tta_token');
   if (t) h.Authorization = 'Bearer ' + t;
   if (body) h['Content-Type'] = 'application/json';
@@ -99,13 +102,13 @@ async function api(path, { method = 'GET', body, form } = {}) {
   if (form) {
     const r = await xhrUpload(path, method, h, form); status = r.status; d = r.d; ok = status >= 200 && status < 300;
     if (status === 401 && !path.includes('/login')) { logout(true); return new Promise(() => {}); }
-    if (!ok) { const e = new Error(status === 413 ? 'الملف أكبر من الحد المسموح' : typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع'); e.shown = true; throw e; }
+    if (!ok) { const e = new Error(status === 413 ? 'الملف أكبر من الحد المسموح' : typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع'); e.shown = true; e.status = status; reportProblem(path, status, e.message, method); throw e; }
     return d;
   }
-  let r; try { r = await fetch(path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }); } catch (e) { throw new Error(NETERR); }
+  let r; try { r = await fetch(path, { method, headers: h, body: body ? JSON.stringify(body) : undefined, signal }); } catch (e) { if (e && e.name === 'AbortError') throw e; const ne = new Error(NETERR); ne.status = 0; reportProblem(path, 0, NETERR, method); throw ne; }
   if (r.status === 401 && !path.includes('/login')) { logout(true); return new Promise(() => {}); }
   try { d = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع');
+  if (!r.ok) { const e = new Error(typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع'); e.status = r.status; reportProblem(path, r.status, e.message, method); throw e; }
   return d;
 }
 async function act(fn, ok) { try { const r = await fn(); if (ok) toast(ok); return r === undefined ? true : r; } catch (e) { toast(e.message, true); } }

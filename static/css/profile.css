@@ -1,0 +1,17 @@
+.pf-av { width: 44px; height: 44px; border-radius: 50%; flex: none; overflow: hidden; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--v10-grad, var(--brand)); border: 2px solid var(--line); }
+.pf-av.big { width: 88px; height: 88px; font-size: 2rem; } .pf-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-ov { position: fixed; inset: 0; z-index: 1300; background: rgba(8, 6, 24, .55); display: grid; place-items: center; padding: 12px; }
+.pf-d { width: min(520px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--surface); color: var(--tx); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: hidden; }
+.pf-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--v10-grad, var(--brand)); color: #fff; }
+.pf-x { width: 44px; height: 44px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .16); color: #fff; font-size: 1rem; cursor: pointer; }
+.pf-tabs { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .pf-tabs button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--tx); font: inherit; font-weight: 700; cursor: pointer; }
+.pf-tabs button.on { background: var(--brand-soft); color: var(--brand-tx, var(--brand)); border-color: var(--brand); }
+.pf-b { padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.pf-top { display: flex; align-items: center; gap: 14px; } .pf-nm { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .pf-nm small, .pf-rt small { color: var(--tx-mute); }
+.pf-ac { display: flex; flex-wrap: wrap; gap: 8px; } .pf-l { font-weight: 700; font-size: .86rem; }
+.pf-b textarea, .pf-b input[type=search] { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 10px; border: 1px solid var(--line-strong, var(--line)); background: var(--field, var(--surface)); color: var(--tx); font: inherit; padding: 10px; }
+.pf-c { color: var(--tx-mute); text-align: end; } .pf-ck { display: flex; align-items: center; gap: 8px; min-height: 44px; } .pf-n { color: var(--tx-mute); font-size: .8rem; margin: 0; }
+.pf-row { display: flex; gap: 12px; align-items: center; text-align: start; width: 100%; padding: 10px; min-height: 56px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--tx); font: inherit; cursor: pointer; }
+.pf-row:hover, .pf-row:focus-visible { border-color: var(--brand); background: var(--brand-soft); } .pf-rt { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; } .pf-rt span { font-size: .8rem; color: var(--tx-mute); }
+.pf-res { display: flex; flex-direction: column; gap: 8px; } .pf-bio { line-height: 1.9; overflow-wrap: anywhere; margin: 0; }
+.pf-b button:focus-visible, .pf-b textarea:focus-visible, .pf-b input:focus-visible { outline: 3px solid var(--focus, #8d6cf2); outline-offset: 2px; }

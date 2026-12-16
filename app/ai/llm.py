@@ -53,24 +53,25 @@ def _post(url: str, headers: dict, payload: dict) -> dict:
     raise last or LLMError("failed")
 
 
-def complete(system: str, messages: list, image: dict | None = None, max_tokens: int = 700) -> str:
+def complete(system: str, messages: list, image=None, max_tokens: int = 900) -> str:
     """messages: [{role:'user'|'assistant', content:str}] ; image: {media_type, b64} للرسالة الأخيرة (في الذاكرة فقط، لا تُخزَّن)."""
     p = provider()
     if p == "none":
         raise LLMError("no provider")
+    imgs = [image] if isinstance(image, dict) else list(image or [])           # صورة واحدة أو عدة صور
     if p == "anthropic":
         msgs = [dict(m) for m in messages]
-        if image and msgs and msgs[-1]["role"] == "user":
-            msgs[-1]["content"] = [{"type": "image", "source": {"type": "base64", "media_type": image["media_type"], "data": image["b64"]}},
-                                   {"type": "text", "text": msgs[-1]["content"]}]
+        if imgs and msgs and msgs[-1]["role"] == "user":
+            msgs[-1]["content"] = [{"type": "image", "source": {"type": "base64", "media_type": i["media_type"], "data": i["b64"]}} for i in imgs] + \
+                                  [{"type": "text", "text": msgs[-1]["content"]}]
         r = _post("https://api.anthropic.com/v1/messages", {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
                   {"model": model(), "max_tokens": max_tokens, "system": system, "messages": msgs})
         return "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text").strip()
     base = os.environ.get("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
     msgs = [{"role": "system", "content": system}] + [dict(m) for m in messages]
-    if image and msgs[-1]["role"] == "user":
-        uri = f"data:{image['media_type']};base64,{image['b64']}"
-        msgs[-1]["content"] = [{"type": "text", "text": msgs[-1]["content"]}, {"type": "image_url", "image_url": {"url": uri}}]
+    if imgs and msgs[-1]["role"] == "user":
+        msgs[-1]["content"] = [{"type": "text", "text": msgs[-1]["content"]}] + \
+                              [{"type": "image_url", "image_url": {"url": f"data:{i['media_type']};base64,{i['b64']}"}} for i in imgs]
     r = _post(base + "/chat/completions", {"authorization": "Bearer " + os.environ.get("AI_API_KEY", "")},
               {"model": model(), "max_tokens": max_tokens, "messages": msgs})
     return (r["choices"][0]["message"]["content"] or "").strip()

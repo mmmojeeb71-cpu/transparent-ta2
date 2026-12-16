@@ -51,11 +51,11 @@ KIND_AR = {
     "platform_settings": "تغيير إعدادات المنصة",
 }
 # إعدادات على مستوى كل معيد (باقي الإعدادات عامة للمنصة). المعيد يرى ويعدّل هذه فقط.
-TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled", "multi_device")
+TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled", "multi_device", "profiles_visible")
 DEFAULTS = {
     "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high",
     "max_login_fails": "5", "lockout_minutes": "10", "block_shared_device": "1", "same_ip_check": "1", "auto_sync": "1",
-    "comments_enabled": "1", "multi_device": "0", "tz_offset": "3",
+    "comments_enabled": "1", "multi_device": "0", "profiles_visible": "0", "tz_offset": "3",
     "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
 }
 SEV = {"info": 0, "warn": 1, "high": 2}

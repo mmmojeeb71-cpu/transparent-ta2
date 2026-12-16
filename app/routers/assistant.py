@@ -2,6 +2,7 @@
 قواعد: المفاتيح من البيئة فقط • الدور من الجلسة لا من الطلب • لا تُخزَّن الصور • الإجراءات قائمة بيضاء بموافقة صريحة •
 المسؤول لا يقرأ محادثات المستخدمين الخاصة (يرى فقط ما أبلغ عنه أصحابها) • كل وصول/تعديل إداري مسجّل."""
 import json
+import re
 import secrets
 import time
 from datetime import timedelta
@@ -101,7 +102,7 @@ def config(u=Depends(opt_user), db: Session = Depends(get_db)):
     sk = "org" if ("org" in roles and role == "teacher") else {"admin": "teacher"}.get(role, role)
     sug = SUGGEST.get(sk, SUGGEST["visitor"])
     return {"enabled": on, "maintenance": cfg(db, "ai.maintenance") == "1", "logged_in": logged, "role": role, "role_ar": ROLE_AR.get(role, ""),
-            "mode": "llm" if st["configured"] else "kb", "images": bool(st["vision"] and cfg(db, "ai.images") == "1"),
+            "mode": "llm" if st["configured"] else "kb", "images": cfg(db, "ai.images") == "1", "vision": bool(st["vision"]), "max_images": 3,
             "styles": {k: {"ar": v[0], "en": v[1]} for k, v in engine.STYLES.items()}, "default_style": cfg(db, "ai.default_style"),
             "welcome": {"ar": engine.welcome("ar"), "en": engine.welcome("en")}, "suggest": sug, "max_chars": int(cfg(db, "ai.max_chars"))}
 
@@ -118,6 +119,7 @@ class ChatIn(BaseModel):
     page: str = Field(default="", max_length=80)
     element: dict | None = None
     image: ImgIn | None = None
+    images: list[ImgIn] = Field(default_factory=list, max_length=3)
 
 
 def _purge(db):
@@ -150,19 +152,26 @@ def chat(b: ChatIn, request: Request, u=Depends(opt_user), db: Session = Depends
         rate(f"aiv:{ip}", 8, 60, "رسائل كثيرة، انتظر قليلاً")
         rate(f"aivd:{ip}", 30, 86400, "بلغت الحد اليومي. سجّل دخولك للمتابعة")
     _purge(db)
-    img = None
-    if b.image:
-        if cfg(db, "ai.images") != "1" or llm.provider() == "none":
-            raise HTTPException(400, "استقبال الصور غير مفعّل حالياً. اكتب وصف المشكلة وسأساعدك.")
+    img = []
+    raws = ([b.image] if b.image else []) + list(b.images)
+    if raws:
+        if cfg(db, "ai.images") != "1":
+            raise HTTPException(400, "استقبال الصور موقوف من إدارة المنصة. اكتب وصف المشكلة وسأساعدك.")
         import base64
-        try:
-            raw = base64.b64decode(b.image.b64, validate=True)
-        except Exception:                                       # noqa: BLE001
-            raise HTTPException(400, "الصورة غير صالحة")
-        mt = llm.sniff_image(raw)
-        if not mt or len(raw) > 3_000_000:
-            raise HTTPException(400, "الصورة يجب أن تكون PNG أو JPG أو WEBP وبحجم لا يتجاوز 3MB")
-        img = {"media_type": mt, "b64": llm.b64(raw)}
+        for x in raws[:3]:
+            try:
+                raw = base64.b64decode(x.b64, validate=True)
+            except Exception:                                   # noqa: BLE001
+                raise HTTPException(400, "إحدى الصور غير صالحة")
+            mt = llm.sniff_image(raw)
+            if not mt or len(raw) > 3_000_000:
+                raise HTTPException(400, "الصورة يجب أن تكون PNG أو JPG أو WEBP وبحجم لا يتجاوز 3MB")
+            img.append({"media_type": mt, "b64": llm.b64(raw)})
+    vision = llm.provider() != "none"
+    if img and not vision:
+        img_ignored, img = True, []                            # لا مزود رؤية: نقولها بصدق ولا نتظاهر بالتحليل
+    else:
+        img_ignored = False
     style = b.style if b.style in engine.STYLES else cfg(db, "ai.default_style")
     hist = []
     conv = None
@@ -175,12 +184,15 @@ def chat(b: ChatIn, request: Request, u=Depends(opt_user), db: Session = Depends
             conv = AiConv(uid=secrets.token_hex(12), user_id=u.id, title=guard.mask_secrets(guard.clean(b.text, 60)))
             db.add(conv)
             db.flush()
-        for m in db.query(AiMsg).filter(AiMsg.conv_id == conv.id).order_by(AiMsg.id.desc()).limit(6).all()[::-1]:
+        for m in db.query(AiMsg).filter(AiMsg.conv_id == conv.id).order_by(AiMsg.id.desc()).limit(12).all()[::-1]:
             hist.append({"role": "user" if m.who == "user" else "assistant", "content": m.text})
     has_email = bool(logged and (u.email or "").strip())
     res = engine.answer(b.text, index=index(db), roles=roles, role_name=ROLE_AR.get(role, role), logged_in=logged, page=guard.clean(b.page, 80),
                         element=b.element, history=hist, style=style, lang=b.lang or None, image=img, llm=_llm_fn(), has_email=has_email,
                         role_key=role, max_chars=int(cfg(db, "ai.max_chars")))
+    if img_ignored:
+        res["text"] = ("تعذّر تحليل الصورة: لم يُربط مزوّد نموذج رؤية بالخادم بعد، فاعتمدت على وصفك النصي فقط. اكتب لي ما يظهر في الصورة وسأتابع معك.\n\n" + res["text"])
+        res["image_ignored"] = True
     ms = int((time.time() - t0) * 1000)
     acts = []
     if logged:
@@ -195,8 +207,8 @@ def chat(b: ChatIn, request: Request, u=Depends(opt_user), db: Session = Depends
     mid = None
     if logged:
         meta = {"sources": res["sources"], "links": res["links"], "style": style, "lang": res["lang"], "mode": res["mode"], "ms": ms,
-                "unanswered": res["unanswered"], "has_image": bool(img), "provider": llm.status()["provider"], "llm_failed": bool(res.get("llm_failed"))}
-        um = AiMsg(conv_id=conv.id, user_id=u.id, who="user", text=guard.mask_secrets(guard.clean(b.text, 4000)), meta=json.dumps({"has_image": bool(img)}))
+                "unanswered": res["unanswered"], "has_image": bool(img) or img_ignored, "provider": llm.status()["provider"], "llm_failed": bool(res.get("llm_failed"))}
+        um = AiMsg(conv_id=conv.id, user_id=u.id, who="user", text=guard.mask_secrets(guard.clean(b.text, 4000)), meta=json.dumps({"has_image": bool(img) or img_ignored}))
         am = AiMsg(conv_id=conv.id, user_id=u.id, who="assistant", text=res["text"], meta=json.dumps(meta, ensure_ascii=False))
         db.add_all([um, am])
         conv.updated_at = now()
@@ -209,7 +221,7 @@ def chat(b: ChatIn, request: Request, u=Depends(opt_user), db: Session = Depends
         log(db, "ai_injection_attempt", "warn", None, target="visitor", detail="زائر: محاولة حقن", ip=ip, owner=None)
     return {"conv": conv.uid if conv else "", "msg_id": mid, "text": res["text"], "sources": res["sources"], "links": res["links"], "actions": acts,
             "mode": res["mode"], "unanswered": res["unanswered"], "llm_failed": bool(res.get("llm_failed")), "role_blocked": bool(res.get("role_blocked")),
-            "ms": ms}
+            "image_ignored": bool(res.get("image_ignored")), "out_of_scope": bool(res.get("out_of_scope")), "ms": ms}
 
 
 @router.get("/api/assistant/convs")
@@ -505,3 +517,57 @@ def a_cfg_set(b: CfgIn, request: Request, u: User = Depends(super_only), db: Ses
     log(db, "ai_settings", "info", u, detail=",".join(ch), request=request)
     db.commit()
     return {"ok": True}
+
+
+# ───────── فقاعة المشكلة التلقائية: حل سريع حتمي (بلا نموذج لغوي، بلا تكلفة، يعمل للزائر أيضاً) ─────────
+STATUS_HINT = {
+    0: ("لا يوجد اتصال بالخادم", ["تأكد أن الإنترنت يعمل ثم أعد المحاولة.", "حدّث الصفحة (Ctrl+F5 أو اسحب للأسفل على الهاتف).", "إن استمر الخلل فقد يكون الخادم يستيقظ من سكون؛ انتظر نصف دقيقة وأعد المحاولة."]),
+    401: ("انتهت جلستك أو سُجّل دخول من جهاز آخر", ["سجّل الدخول من جديد.", "الحساب يعمل بجلسة واحدة نشطة: الدخول من جهاز آخر ينهي الجلسة السابقة."]),
+    403: ("هذا الإجراء غير مسموح لحسابك حالياً", ["اقرأ سبب المنع في الرسالة أعلاه (جهاز مقيّد، صلاحية ناقصة، حساب موقوف).", "اطلب من معيدك منحك الصلاحية أو إعادة ضبط جهازك."]),
+    404: ("العنصر المطلوب غير موجود", ["ربما حُذف أو لم يعد متاحاً لك. ارجع للصفحة السابقة وحدّثها."]),
+    413: ("الملف أكبر من الحد المسموح", ["قلّل حجم الملف أو اضغطه، ثم أعد الرفع.", "الحد الأقصى يضبطه المعيد/الإدارة."]),
+    422: ("بيانات غير مكتملة أو غير صالحة", ["راجع الحقول المطلوبة في النموذج وصحّح ما تشير إليه الرسالة ثم أعد الإرسال."]),
+    429: ("محاولات كثيرة في وقت قصير", ["انتظر دقيقة أو دقيقتين ثم أعد المحاولة."]),
+    500: ("خطأ مؤقت في الخادم", ["أعد المحاولة بعد لحظات.", "إن تكرر فأرسل لنا تذكرة دعم ليُفحص السبب."]),
+}
+
+
+class ProbIn(BaseModel):
+    status: int = 0
+    message: str = Field(default="", max_length=300)
+    path: str = Field(default="", max_length=120)
+    page: str = Field(default="", max_length=80)
+
+
+@router.post("/api/assistant/problem")
+def problem(b: ProbIn, request: Request, u=Depends(opt_user), db: Session = Depends(get_db)):
+    role, roles, logged, _ = _ctx(u)
+    if cfg(db, "ai.enabled") != "1" or cfg(db, "ai.maintenance") == "1":
+        raise HTTPException(503, "المساعد متوقف")
+    ip, _ = client(request)
+    rate(f"aip:{u.id if u else ip}", 20, 60, "طلبات كثيرة")
+    st = 500 if b.status >= 500 else b.status if b.status in STATUS_HINT else 422 if 400 <= b.status < 500 else 0
+    title, steps = STATUS_HINT.get(st, STATUS_HINT[0])
+    msg = guard.mask_secrets(guard.clean(b.message, 300))
+    hits = [h for h in index(db).search(msg + " " + b.path.replace("/", " "), roles, k=1) if h["score"] >= engine.MIN_STRONG]
+    src = []
+    if hits:
+        lines = [l.strip() for l in hits[0]["text"].split("\n") if l.strip()][:4]
+        steps = steps[:1] + [re.sub(r"^\s*(?:\d+[\)\.]|[•\-])\s*", "", l) for l in lines[1:]]
+        src = [{"id": hits[0]["id"], "title": hits[0]["title"]}]
+    acts = []
+    for k in ACT.suggest(msg + " " + ("انتهت الجلسة" if st == 401 else "بطيئة" if st in (0, 500) else ""), role, logged, bool(logged and (u.email or "").strip())):
+        a = ACT.ACTIONS[k]
+        if logged:
+            tok = secrets.token_urlsafe(18)
+            conv = AiConv(uid=secrets.token_hex(12), user_id=u.id, title="مشكلة تلقائية")
+            db.add(conv)
+            db.flush()
+            db.add(AiAction(token=tok, user_id=u.id, conv_id=conv.id, kind=k))
+            acts.append({"token": tok, "kind": k, "label": a[0], "desc": a[2], "runs": a[4]})
+        elif k == "client_reset":
+            acts.append({"token": "", "kind": k, "label": a[0], "desc": a[2], "runs": "client"})
+    if st == 401 and not any(x["kind"] == "client_reset" for x in acts) and not logged:
+        pass
+    db.commit()
+    return {"status": st, "title": title, "happened": msg, "steps": steps[:4], "sources": src, "actions": acts[:2], "logged_in": logged}

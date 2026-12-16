@@ -1027,3 +1027,14 @@ class AiAction(Base):                                     # إجراء إصلا�
     result = Column(String(400), default="")
     created_at = Column(DateTime, default=now)
     done_at = Column(DateTime, nullable=True)
+
+
+# ───────── الملف الشخصي (صورة + نبذة) ─────────
+class Profile(HasOwner, Base):
+    __tablename__ = "profiles"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    bio = Column(String(300), default="")
+    avatar = Column(String(120), default="")               # اسم الملف في التخزين (فارغ = بلا صورة)
+    hidden = Column(Integer, default=0)                    # 1 = لا يظهر لزملائه في البحث
+    updated_at = Column(DateTime, default=now)
