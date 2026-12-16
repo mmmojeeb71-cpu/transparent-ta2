@@ -14,7 +14,8 @@ async function aiAdmin() {
   view().innerHTML = `
   <div class="page-head"><h1>مساعد المنصة الذكي</h1><p>إدارة المعرفة والسلوك والجودة. لا يُعرض هنا أي محادثة خاصة؛ ما يُبلَّغ عنه فقط.</p></div>
   <div class="card"><p>المزوّد: <b>${pv.configured ? esc(pv.provider) + ' / ' + esc(pv.model) : 'غير مضبوط — يعمل المساعد بوضع «المعرفة المباشرة» بلا توليد لغوي ولا تحليل صور'}</b></p>
-  <p class="muted">لتفعيل النموذج اللغوي اضبط على الخادم: <code>ANTHROPIC_API_KEY</code> (أو <code>AI_PROVIDER=openai</code> مع <code>AI_API_KEY</code> و<code>AI_BASE_URL</code>) و<code>AI_MODEL</code>. المفاتيح لا تُحفظ في قاعدة البيانات ولا تصل للواجهة.</p></div>
+  <p class="muted">لتفعيل النموذج اللغوي اضبط على الخادم: <code>ANTHROPIC_API_KEY</code> (أو <code>AI_PROVIDER=openai</code> مع <code>AI_API_KEY</code> و<code>AI_BASE_URL</code>) و<code>AI_MODEL</code>. المفاتيح لا تُحفظ في قاعدة البيانات ولا تصل للواجهة.</p>
+  ${pv.configured ? `<p class="muted">الخادم: <b dir="ltr">${esc(pv.host || '')}</b> • تحليل الصور: <b>${pv.vision ? 'مدعوم' : 'غير مدعوم (اضبط AI_VISION_MODEL لنموذج رؤية)'}</b>${pv.last && pv.last.ok === false ? ` • <span class="note warn">آخر خطأ: ${esc(pv.last.error)}</span>` : ''}</p><p><button class="btn pri" data-a="ailt">اختبار الاتصال بالمزوّد الآن</button></p><div id="ai_lt" role="status" aria-live="polite"></div>` : ''}</div>
   <div class="kpis kpis4 mt-4">${k('محادثات (30 يوماً)', o.convs)}${k('مستخدمون نشطون', o.users)}${k('إجابات', o.answers)}${k('بلا إجابة', o.unanswered, 'فجوات في المعرفة')}
   ${k('متوسط زمن الرد', o.avg_ms + ' ms')}${k('مفيدة / غير مفيدة', o.helpful + ' / ' + o.not_helpful, rs)}${k('أخطاء المزوّد', o.llm_failed)}${k('إجابات مُبلَّغ عنها', o.reported)}</div>
   <p class="muted">التكلفة: ${esc(o.cost_note)}</p>
@@ -23,6 +24,7 @@ async function aiAdmin() {
   <div class="mt-3"><b>الأدوار المفعّلة:</b> <span class="ai-checks">${['visitor', 'student', 'teacher', 'org', 'super'].map(r => `<label class="check"><input type="checkbox" data-r="${r}" ${cv['ai.roles'].split(',').includes(r) ? 'checked' : ''}> ${esc(AI_ROLES.find(x => x[0] === r)[1])}</label>`).join('')}</span></div>
   <div class="grid2 mt-3">${fld('ai_dl', 'حد الرسائل اليومي للمستخدم', cv['ai.daily_limit'], 'type="number" min="5"')}${fld('ai_mc', 'أقصى طول للسؤال (حرف)', cv['ai.max_chars'], 'type="number" min="100"')}${fld('ai_rd', 'مدة الاحتفاظ بالمحادثات (يوم)', cv['ai.retention_days'], 'type="number" min="1"')}
   <div><label for="ai_ds">النمط الافتراضي</label><select id="ai_ds">${Object.entries({ short: 'مختصر', detailed: 'تفصيلي', steps: 'خطوة بخطوة', beginner: 'للمبتدئين', technical: 'تقني', compare: 'مقارنة', checklist: 'قائمة تحقق', solve: 'حل مشكلة', exec: 'ملخص تنفيذي' }).map(([a, b]) => `<option value="${a}"${cv['ai.default_style'] === a ? ' selected' : ''}>${b}</option>`).join('')}</select></div></div>
+  <div class="mt-3"><label for="ai_sc">نطاق الإجابة</label><select id="ai_sc"><option value="open" ${cv['ai.scope'] !== 'platform' ? 'selected' : ''}>حر: يجيب عن أي موضوع (مع الأولوية لمسائل المنصة)</option><option value="platform" ${cv['ai.scope'] === 'platform' ? 'selected' : ''}>مقيّد بالمنصة: يعتذر عن الأسئلة الخارجية</option></select></div>
   <p class="mt-3"><button class="btn pri" data-a="aicfg">حفظ التحكم</button></p></div>
   <div class="card mt-4"><h2>معاينة الاسترجاع</h2><p class="muted">أي مقاطع سيسترجعها المساعد لسؤال ودور معيّنين (دون توليد). الحد الأدنى للاعتماد 3.0 (يظهر في النتيجة).</p>
   <div class="grid2">${fld('ai_pq', 'السؤال', '')}<div><label for="ai_pr">الدور</label><select id="ai_pr">${AI_ROLES.slice(1).map(r => `<option value="${r[0]}">${esc(r[1])}</option>`).join('')}</select></div></div>
@@ -68,8 +70,16 @@ ACT.aiprev = async () => {
   $('#ai_pv').innerHTML = r.hits.length ? `<ol>${r.hits.map(h => `<li><b>${esc(h.title)}</b> — ${h.score} ${h.score >= r.threshold ? '✓ فوق الحد' : '<span class="muted">(تحت الحد: لن يُعتمد)</span>'}<br><small class="muted">${esc(h.text)}</small></li>`).join('')}</ol>` : '<p class="muted">لا نتائج: سيجيب المساعد «لا أملك معلومة موثقة».</p>';
 };
 ACT.aicfg = async () => {
-  const values = { 'ai.enabled': $('#ai_en').checked ? '1' : '0', 'ai.maintenance': $('#ai_mt').checked ? '1' : '0', 'ai.images': $('#ai_im').checked ? '1' : '0', 'ai.visitors': $('#ai_vi').checked ? '1' : '0',
+  const values = { 'ai.scope': $('#ai_sc').value, 'ai.enabled': $('#ai_en').checked ? '1' : '0', 'ai.maintenance': $('#ai_mt').checked ? '1' : '0', 'ai.images': $('#ai_im').checked ? '1' : '0', 'ai.visitors': $('#ai_vi').checked ? '1' : '0',
     'ai.roles': $$('[data-r]:checked').map(x => x.dataset.r).join(','), 'ai.daily_limit': $('#ai_dl').value, 'ai.max_chars': $('#ai_mc').value, 'ai.retention_days': $('#ai_rd').value, 'ai.default_style': $('#ai_ds').value };
   await act(() => api('/api/assistant/admin/settings', { method: 'PUT', body: { values } }), 'تم الحفظ');
 };
 window.aiAdmin = aiAdmin;
+
+ACT.ailt = async () => {
+  const b = $('#ai_lt'); b.textContent = 'جارٍ الاختبار…';
+  try {
+    const r = await api('/api/assistant/admin/llm-test', { method: 'POST' });
+    b.innerHTML = r.ok ? `<p class="note">✅ يعمل: ردّ النموذج «${esc(r.reply)}» خلال ${r.ms}ms (${esc(r.model)})</p>` : `<p class="note warn">❌ فشل: <span dir="ltr">${esc(r.error)}</span></p><p><b>الحل المقترح:</b> ${esc(r.hint)}</p>`;
+  } catch (e) { b.innerHTML = `<p class="note warn">${esc(e.message)}</p>`; }
+};

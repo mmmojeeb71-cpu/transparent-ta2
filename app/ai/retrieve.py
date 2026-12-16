@@ -56,6 +56,8 @@ class Index:
                 f = d["tf"].get(t)
                 if f:
                     sc += self.idf.get(t, 0) * (f * (K1 + 1)) / (f + K1 * (1 - B + B * d["len"] / self.avg)) * (1 + 0.15 * (w - 1))
+            if sc and set(qc) <= set(tokens(d["src"].get("title", ""))):
+                sc += 1.5                                    # السؤال كله ضمن عنوان المقال = تطابق قوي (يثبّت النتيجة مع نمو الدليل)
             if sc >= min_score:
                 sid = d["src"]["id"]
                 if sid not in hits or sc > hits[sid][0]:

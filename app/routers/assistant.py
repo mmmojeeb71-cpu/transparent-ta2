@@ -20,7 +20,7 @@ from ..database import AiAction, AiConv, AiMsg, AiSource, Setting, User, now
 
 router = APIRouter()
 DEF = {"ai.enabled": "1", "ai.images": "1", "ai.visitors": "1", "ai.maintenance": "0", "ai.daily_limit": "60", "ai.max_chars": "1500",
-       "ai.default_style": "detailed", "ai.retention_days": "90", "ai.roles": "visitor,student,teacher,org,super"}
+       "ai.default_style": "detailed", "ai.scope": "open", "ai.retention_days": "90", "ai.roles": "visitor,student,teacher,org,super"}
 _IX = {"sig": None, "ix": None}
 _PURGE = {"t": 0}
 
@@ -167,7 +167,7 @@ def chat(b: ChatIn, request: Request, u=Depends(opt_user), db: Session = Depends
             if not mt or len(raw) > 3_000_000:
                 raise HTTPException(400, "الصورة يجب أن تكون PNG أو JPG أو WEBP وبحجم لا يتجاوز 3MB")
             img.append({"media_type": mt, "b64": llm.b64(raw)})
-    vision = llm.provider() != "none"
+    vision = llm.vision_ok()
     if img and not vision:
         img_ignored, img = True, []                            # لا مزود رؤية: نقولها بصدق ولا نتظاهر بالتحليل
     else:
@@ -189,9 +189,9 @@ def chat(b: ChatIn, request: Request, u=Depends(opt_user), db: Session = Depends
     has_email = bool(logged and (u.email or "").strip())
     res = engine.answer(b.text, index=index(db), roles=roles, role_name=ROLE_AR.get(role, role), logged_in=logged, page=guard.clean(b.page, 80),
                         element=b.element, history=hist, style=style, lang=b.lang or None, image=img, llm=_llm_fn(), has_email=has_email,
-                        role_key=role, max_chars=int(cfg(db, "ai.max_chars")))
+                        role_key=role, max_chars=int(cfg(db, "ai.max_chars")), open_scope=cfg(db, "ai.scope") != "platform")
     if img_ignored:
-        res["text"] = ("تعذّر تحليل الصورة: لم يُربط مزوّد نموذج رؤية بالخادم بعد، فاعتمدت على وصفك النصي فقط. اكتب لي ما يظهر في الصورة وسأتابع معك.\n\n" + res["text"])
+        res["text"] = ("تعذّر تحليل الصورة: النموذج المضبوط لا يدعم الصور (أو لم يُضبط AI_VISION_MODEL)، فاعتمدت على وصفك النصي فقط. اكتب لي ما يظهر في الصورة وسأتابع معك.\n\n" + res["text"])
         res["image_ignored"] = True
     ms = int((time.time() - t0) * 1000)
     acts = []
@@ -465,6 +465,12 @@ class PrevIn(BaseModel):
     role: str = "student"
 
 
+@router.post("/api/assistant/admin/llm-test")
+def a_llm_test(u: User = Depends(super_only), db: Session = Depends(get_db)):
+    rate(f"ailt:{u.id}", 10, 300, "اختبارات كثيرة")
+    return llm.ping()
+
+
 @router.post("/api/assistant/admin/preview")
 def a_preview(b: PrevIn, u: User = Depends(super_only), db: Session = Depends(get_db)):
     """معاينة المقاطع التي يسترجعها المساعد لسؤال ودور معيّنين (بلا توليد ولا تخزين)."""
@@ -510,6 +516,8 @@ def a_cfg_set(b: CfgIn, request: Request, u: User = Depends(super_only), db: Ses
         v = str(v)[:200]
         if k in ("ai.daily_limit", "ai.max_chars", "ai.retention_days") and not v.isdigit():
             raise HTTPException(400, f"قيمة غير صالحة: {k}")
+        if k == "ai.scope" and v not in ("open", "platform"):
+            raise HTTPException(400, "نطاق غير معروف")
         if k == "ai.default_style" and v not in engine.STYLES:
             raise HTTPException(400, "نمط غير معروف")
         set_cfg(db, k, v)

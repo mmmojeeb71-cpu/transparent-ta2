@@ -42,12 +42,13 @@ async function go(id, focus) {
 
 /* ── المعمل / التحضير (يعمل في الوضعين المحلي والسحابي) ── */
 VIEW.lab = async () => {
-  html(`<div class="page-head"><h1>مرحباً ${esc(ME.name)}</h1><span class="muted">${esc(ME.batch || '')}</span></div>
+  html(`<div id="bnr"></div><div class="page-head"><h1>مرحباً ${esc(ME.name)}</h1><span class="muted">${esc(ME.batch || '')}</span></div>
    <div class="dual"><div class="card center"><h2 id="atitle">لا توجد محاضرة الآن</h2><div id="aring" class="ringbox"></div>
    <div class="hide mt-3" id="codewrap"><label for="acode">رمز التحضير (4 أرقام من شاشة المعيد)</label><input id="acode" class="codein" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" dir="ltr"></div>
    <button class="btn pri minw-btn mt-2" id="abtn" data-a="attend" disabled>تسجيل الحضور</button><p class="muted mt-2" id="amsg" role="status"></p></div>
    <div class="card center hide" id="qcard"><h2 id="qtitle"></h2><p class="muted" id="qmeta"></p><button class="btn amber minw-btn mt-2" id="qbtn" data-a="qstart">بدء الكويز</button></div></div>`);
   ring($('#aring'), 0, 0, '—');
+  banner();
   poll(); timers.push(setInterval(() => { if (!document.hidden) poll(); }, 4000 + Math.floor(Math.random() * 800))); timers.push(setInterval(render, 1000));
 };
 ACT.attend = async () => {
@@ -219,3 +220,16 @@ VIEW.ins = async () => {
    <div class="card mt-4"><h2>درجاتي</h2><div class="scroll">${tableHtml(['المادة/الاختبار', 'الفصل', 'التاريخ', 'الدرجة'], d.grades.map(g => [g.title, g.unit, g.date, `${g.score} / ${g.max}`]))}</div></div>
    <div class="card mt-4"><h2>تعاميم ودروس</h2><ul class="flags">${d.posts.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.unit)} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''}</li>`).join('') || '<li class="muted">لا إعلانات</li>'}</ul></div>`);
 };
+
+/* بانر المعيد: صورة بعرض كامل أعلى الرئيسية؛ لا يظهر شيء إن لم يرفع المعيد صورة */
+async function banner() {
+  const box = $('#bnr'); if (!box) return;
+  try {
+    const b = await api('/api/banner'); if (!b.has) return;
+    const r = await fetch('/api/banner/image?v=' + b.v, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } }); if (!r.ok) return;
+    const url = URL.createObjectURL(await r.blob()), ok = /^(https?:\/\/|\/(?!\/))/.test(b.link || '');
+    const img = `<img src="${url}" alt="${esc(b.alt || 'إعلان من المعيد')}" width="1600" height="500">`;
+    if ($('#bnr') !== box) return;
+    box.innerHTML = `<figure class="bnr">${ok ? `<a href="${esc(b.link)}" ${/^https?:/.test(b.link) ? 'target="_blank" rel="noopener noreferrer"' : ''}>${img}</a>` : img}</figure>`;
+  } catch (e) { /* لا شيء يظهر عند الفشل */ }
+}

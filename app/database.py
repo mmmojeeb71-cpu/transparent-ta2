@@ -1038,3 +1038,15 @@ class Profile(HasOwner, Base):
     avatar = Column(String(120), default="")               # اسم الملف في التخزين (فارغ = بلا صورة)
     hidden = Column(Integer, default=0)                    # 1 = لا يظهر لزملائه في البحث
     updated_at = Column(DateTime, default=now)
+
+
+# ───────── إشعارات الجوال (Web Push) ─────────
+class PushSub(HasOwner, Base):
+    __tablename__ = "push_subs"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    endpoint = Column(String(600), unique=True, index=True)
+    p256dh = Column(String(200), default="")
+    auth = Column(String(80), default="")
+    ua = Column(String(160), default="")
+    created_at = Column(DateTime, default=now)

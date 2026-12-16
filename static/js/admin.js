@@ -13,6 +13,7 @@ const TABS = [
   ['rep', 'التقارير', 'chart', () => has('reports.view'), 1],
   ['perm', 'الصلاحيات', 'key', () => isStaff(ME.role), 1],
   ['sec', 'الأمان والتدقيق', 'shield', () => isStaff(ME.role), 1],
+  ['ann', 'إعلانات الطلاب', 'bell', () => isStaff(ME.role), 1],
   ['set', 'الإعدادات', 'gear', () => isStaff(ME.role), 1],
 ];
 

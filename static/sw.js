@@ -21,3 +21,13 @@ self.addEventListener('fetch', e => {
     })));
   }
 });
+
+/* إشعارات الجوال: تظهر في ستارة الإشعارات حتى والمنصة مغلقة. الحمولة {title, body, url, tag} من الخادم. */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Transparent TA', { body: d.body || '', icon: '/static/img/icon-192.png', badge: '/static/img/icon-192.png', tag: d.tag || 'tta', renotify: true, dir: 'rtl', lang: 'ar', data: { url: (d.url && String(d.url).startsWith('/') && !String(d.url).startsWith('//')) ? d.url : '/student' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const url = (e.notification.data && e.notification.data.url) || '/student';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { for (const c of cs) { if (new URL(c.url).origin === self.location.origin && 'focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } } return self.clients.openWindow(url); }));
+});

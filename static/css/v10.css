@@ -283,3 +283,22 @@ tr.moved { animation: v10flash 0.9s ease; }
   .tb-title { max-width: calc(100vw - 64px - 124px - 40px); }
   .crumbs #tb-sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 }
+
+/* قائمة الإشعارات المنسدلة */
+.tb-nw { position: relative; display: inline-flex; }
+.nd { position: absolute; inset-block-start: calc(100% + 10px); inset-inline-end: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70dvh, 520px); display: flex; flex-direction: column; background: var(--surface); color: var(--tx); border: 1px solid var(--line-strong, var(--line)); border-radius: 16px; box-shadow: 0 18px 48px rgba(30, 15, 100, .3); z-index: 1200; overflow: hidden; }
+.nd[hidden] { display: none; }
+.nd-h, .nd-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; } .nd-h { border-block-end: 1px solid var(--line); } .nd-f { border-block-start: 1px solid var(--line); flex-wrap: wrap; }
+.nd-a, .nd-p, .nd-all { min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 10px; border: 0; background: transparent; color: var(--brand-tx, var(--brand)); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.nd-a:hover, .nd-p:hover, .nd-all:hover { background: var(--brand-soft); } .nd-p[disabled] { opacity: .6; cursor: not-allowed; }
+.nd-l { overflow: auto; flex: 1; } .nd-e { margin: 0; padding: 22px 12px; text-align: center; color: var(--tx-mute); }
+.nd-i { width: 100%; display: flex; align-items: flex-start; gap: 10px; text-align: start; padding: 10px 12px; min-height: 56px; border: 0; border-block-end: 1px solid var(--line); background: transparent; color: var(--tx); font: inherit; cursor: pointer; }
+.nd-i.un { background: var(--brand-soft); } .nd-i:hover, .nd-i:focus-visible { background: var(--hover); outline-offset: -3px; } .nd-ic { font-size: 1.2rem; flex: none; }
+.nd-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; } .nd-t b { font-size: .88rem; } .nd-t small { color: var(--tx-mute); font-size: .78rem; } .nd-t time { color: var(--tx-mute); font-size: .7rem; }
+.nd-d { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; margin-block-start: 6px; }
+@media (max-width: 600px) { .nd { position: fixed; inset-inline: 12px; inset-block-start: 64px; width: auto; } }
+
+/* بانر المعيد على رئيسية الطالب */
+.bnr { margin: 0 0 var(--s-4, 16px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(40, 20, 120, .16); background: var(--surface); line-height: 0; }
+.bnr img { width: 100%; height: auto; max-height: 340px; object-fit: cover; display: block; } .bnr a { display: block; } .bnr a:focus-visible { outline: 3px solid var(--focus, #8d6cf2); outline-offset: -3px; }
+@media (max-width: 600px) { .bnr { border-radius: 14px; } .bnr img { max-height: 200px; } }

@@ -133,6 +133,25 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
     return out
 
 
+def _announce_material(db, m, me):
+    """إشعار تلقائي لكل طلاب المعيد (داخل المنصة + جوال) عند رفع ملف أو رابط؛ فشله لا يُفشل الرفع."""
+    try:
+        from ..notify import notify_many
+        from ..push import push_users
+        s = db.get(Subject, m.subject_id) if m.subject_id else None
+        q = db.query(User.id).filter(User.role == "student", User.status == "active", User.id != me.id)
+        if s and s.batch_id:
+            q = q.filter(User.batch_id == s.batch_id)
+        ids = [r[0] for r in q.all()]
+        title = ("ملف جديد: " if m.kind == "file" else "رابط جديد: ") + m.title[:100]
+        body = (s.name if s else "المواد التعليمية")[:100]
+        sent = notify_many(db, getattr(db, "tenant", None), ids, title, body, "material", "/student#mat", dedupe=f"mat-{m.id}")
+        db.commit()
+        push_users(sent, title, body, "/student#mat", tag=f"mat-{m.id}")
+    except Exception:                                        # noqa: BLE001
+        db.rollback()
+
+
 @router.post("/api/materials")
 async def add_material(request: Request, title: str = Form(...), kind: str = Form(...), url: str = Form(""),
                        subject_id: int = Form(0), downloadable: int = Form(1),
@@ -169,6 +188,7 @@ async def add_material(request: Request, title: str = Form(...), kind: str = For
     db.add(m)
     db.commit()
     log(db, "material_add", "info", me, target=m.title, detail=kind, request=request)
+    _announce_material(db, m, me)
     return {"ok": True}
 
 

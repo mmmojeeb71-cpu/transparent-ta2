@@ -292,7 +292,8 @@ function buildTopbar(items, who) {
   const u = pageRoleLabel(who), ini = (u.name || '؟').trim().charAt(0);
   const h = document.createElement('header'); h.id = 'topbar'; h.className = 'topbar';
   h.innerHTML = `<div class="tb-title"><nav class="crumbs" aria-label="مسار التنقل"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><span id="tb-sec">${esc(document.title.split(' — ')[0] || '')}</span><span aria-hidden="true" class="tb-sep2" hidden>›</span><span id="tb-cur" hidden></span></nav><p id="tb-desc" class="tb-desc"></p></div>
-  <div class="tb-tools"><a class="tb-btn" href="/support" id="tb-bell" aria-label="الإشعارات والدعم" data-tip="الإشعارات والدعم">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
+  <div class="tb-tools"><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
+  <div class="nd" id="tb-nd" role="dialog" aria-label="الإشعارات" hidden></div></span>
   <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
   <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
   main.insertBefore(h, main.firstChild);
@@ -306,6 +307,7 @@ function buildTopbar(items, who) {
   // عدّاد الإشعارات غير المقروءة (طلب خفيف؛ يتجاهل الفشل)
   const poll = () => { if (document.hidden) return; api('/api/notifications?limit=1').then(j => { const c = h.querySelector('#tb-cnt'); const n = (j && j.unread) || 0; c.textContent = n > 99 ? '99+' : n; c.classList.toggle('hide', !n); }).catch(() => {}); };
   poll(); setInterval(poll, 90000);
+  initBell(h, poll);
 }
 function syncTopbar(id) {
   const t = (window.__tbTitles || {})[id]; if (!t) return;
@@ -442,3 +444,44 @@ function mustChange(me) {
   const go = () => { mark(); new MutationObserver(() => mark()).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
+
+/* ── قائمة الإشعارات المنسدلة (بدل فتح صفحة منفصلة؛ «عرض الكل» يفتح الصفحة الكاملة) + تفعيل إشعارات الجوال ── */
+const ND_ICON = { announce: '📢', material: '📚', quiz: '📝', attendance: '✅', grade: '🎓', support: '💬', billing: '💳', system: '⚙️', info: '🔔' };
+function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+async function pushState() {
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  try { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); return s ? 'on' : 'off'; } catch (e) { return 'off'; }
+}
+async function pushToggle(on) {
+  const reg = await navigator.serviceWorker.ready;
+  if (!on) { const s = await reg.pushManager.getSubscription(); if (s) { await api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: s.endpoint } }).catch(() => {}); await s.unsubscribe(); } return; }
+  const k = await api('/api/push/key'); if (!k.enabled) throw new Error('إشعارات الجوال غير مفعّلة على الخادم بعد (على مدير المنصة ضبط مفاتيح VAPID)');
+  if ((await Notification.requestPermission()) !== 'granted') throw new Error('لم تسمح بالإشعارات من إعدادات المتصفح');
+  const s = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) });
+  const j = s.toJSON(); await api('/api/push/subscribe', { method: 'POST', body: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth } });
+}
+function initBell(h, refresh) {
+  const bell = h.querySelector('#tb-bell'), nd = h.querySelector('#tb-nd'); if (!bell || !nd) return;
+  const close = () => { nd.hidden = true; bell.setAttribute('aria-expanded', 'false'); };
+  async function draw() {
+    nd.innerHTML = `<div class="nd-h"><b>الإشعارات</b><button type="button" class="nd-a" data-nd="all">تعليم الكل كمقروء</button></div><div class="nd-l" id="nd-l" aria-live="polite"><p class="nd-e">جارٍ التحميل…</p></div><div class="nd-f"><a href="/support" class="nd-all">عرض الكل والدعم ›</a><button type="button" class="nd-p" id="nd-p" hidden></button></div>`;
+    try {
+      const j = await api('/api/notifications?limit=10'), l = nd.querySelector('#nd-l');
+      l.innerHTML = j.rows.length ? j.rows.map(n => `<button type="button" class="nd-i${n.read ? '' : ' un'}" data-nd="open" data-id="${n.id}" data-u="${esc(n.url || '')}"><span class="nd-ic" aria-hidden="true">${ND_ICON[n.kind] || '🔔'}</span><span class="nd-t"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<time>${esc(n.at)}</time></span>${n.read ? '' : '<i class="nd-d" aria-label="غير مقروء"></i>'}</button>`).join('') : '<p class="nd-e">لا توجد إشعارات بعد</p>';
+    } catch (e) { nd.querySelector('#nd-l').innerHTML = '<p class="nd-e">تعذّر تحميل الإشعارات</p>'; }
+    const pb = nd.querySelector('#nd-p'), st = await pushState();
+    if (st === 'unsupported') return;
+    pb.hidden = false; pb.dataset.on = st === 'on' ? '1' : '0';
+    pb.textContent = st === 'on' ? '🔕 إيقاف إشعارات الجوال' : st === 'denied' ? '🚫 الإشعارات محظورة من المتصفح' : '🔔 تفعيل إشعارات الجوال'; pb.disabled = st === 'denied';
+  }
+  bell.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const o = nd.hidden; if (!o) return close(); const mn = h.querySelector('#tb-menu'); if (mn) mn.hidden = true; nd.hidden = false; bell.setAttribute('aria-expanded', 'true'); draw(); });
+  nd.addEventListener('click', async e => {
+    e.stopPropagation(); const t = e.target.closest('[data-nd],#nd-p'); if (!t) return;
+    if (t.id === 'nd-p') { t.disabled = true; try { await pushToggle(t.dataset.on !== '1'); } catch (er) { toast(er.message || 'تعذّر', true); } return draw(); }
+    if (t.dataset.nd === 'all') { await api('/api/notifications/read', { method: 'POST', body: { ids: [] } }).catch(() => {}); refresh(); return draw(); }
+    if (t.dataset.nd === 'open') { await api('/api/notifications/read', { method: 'POST', body: { ids: [+t.dataset.id] } }).catch(() => {}); refresh(); const u = t.dataset.u; close(); if (u && u.startsWith('/') && !u.startsWith('//')) { if (location.pathname === u.split('#')[0] && u.includes('#')) { location.hash = u.split('#')[1]; } else location.href = u; } else draw(); }
+  });
+  document.addEventListener('click', e => { if (!nd.hidden && !e.target.closest('.tb-nw')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !nd.hidden) { close(); bell.focus(); } });
+}
