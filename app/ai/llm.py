@@ -60,6 +60,38 @@ def status() -> dict:
             "vision_model": os.environ.get("AI_VISION_MODEL", "").strip(), "last": dict(LAST)}
 
 
+def _retry_after(body: str, header) -> "float | None":
+    """مدة الانتظار التي يطلبها المزوّد عند 429 (من الرأس أو من نص الرسالة «try again in 29.34s»)."""
+    try:
+        if header:
+            return float(header)
+    except (TypeError, ValueError):
+        pass
+    m = re.search(r"try again in\s+([\d.]+)\s*(ms|s|m)\b", body or "", re.I)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return v / 1000 if m.group(2).lower() == "ms" else v * 60 if m.group(2).lower() == "m" else v
+
+
+def _extra(base: str, mdl: str) -> dict:
+    """معاملات خاصة بالمزوّد: نماذج Qwen3 على Groq تفكّر افتراضياً فتستهلك حد الإخراج (OTPM) قبل الجواب؛ نطلب الوضع المباشر."""
+    if "groq.com" in base and "qwen3" in (mdl or "").lower() and os.environ.get("AI_REASONING", "none") != "default":
+        return {"reasoning_effort": "none"}
+    return {}
+
+
+def _cap(base: str, max_tokens: int) -> int:
+    """سقف الإخراج: AI_MAX_TOKENS إن ضُبط؛ وعلى Groq المجاني نخفضه كي لا يتجاوز حد الدقيقة (يُحجز المطلوب كاملاً)."""
+    try:
+        env = int(os.environ.get("AI_MAX_TOKENS", "0"))
+    except ValueError:
+        env = 0
+    if env > 0:
+        return env
+    return min(max_tokens, 450) if "groq.com" in base else max_tokens
+
+
 def _post(url: str, headers: dict, payload: dict) -> dict:
     data = json.dumps(payload).encode()
     last = None
@@ -74,11 +106,18 @@ def _post(url: str, headers: dict, payload: dict) -> dict:
                 return out
         except urllib.error.HTTPError as e:
             try:
-                body = mask(e.read().decode("utf-8", "ignore"))
+                raw_body = e.read().decode("utf-8", "ignore")
             except Exception:                                  # noqa: BLE001
-                body = ""
+                raw_body = ""
+            body = mask(raw_body)
             last = LLMError(f"http {e.code}: {body}")
-            if e.code < 500 and e.code != 429:
+            if e.code == 429:
+                w = _retry_after(raw_body, e.headers.get("retry-after") if e.headers else None)
+                if attempt == 0 and w is not None and w <= 8:
+                    time.sleep(w + 0.3)
+                    continue
+                break
+            if e.code < 500:
                 break
         except Exception as e:                                 # noqa: BLE001
             last = LLMError(type(e).__name__ + ": " + mask(str(e)))
@@ -105,9 +144,43 @@ def complete(system: str, messages: list, image=None, max_tokens: int = 900) -> 
     if imgs and msgs[-1]["role"] == "user":
         msgs[-1]["content"] = [{"type": "text", "text": msgs[-1]["content"]}] + \
                               [{"type": "image_url", "image_url": {"url": f"data:{i['media_type']};base64,{i['b64']}"}} for i in imgs]
-    r = _post(base + "/chat/completions", {"authorization": "Bearer " + os.environ.get("AI_API_KEY", "")},
-              {"model": model(bool(imgs)), "max_tokens": max_tokens, "messages": msgs})
-    return (r["choices"][0]["message"]["content"] or "").strip()
+    mdl = model(bool(imgs))
+    payload = {"model": mdl, "max_tokens": _cap(base, max_tokens), "messages": msgs, **_extra(base, mdl)}
+    hdr = {"authorization": "Bearer " + os.environ.get("AI_API_KEY", "")}
+    try:
+        r = _post(base + "/chat/completions", hdr, payload)
+    except LLMError as e:
+        # المزوّد لا يعرف المعامل الإضافي: أعد المحاولة بدونه
+        if "http 400" in str(e) and "reasoning" in str(e).lower() and "reasoning_effort" in payload:
+            payload.pop("reasoning_effort")
+            r = _post(base + "/chat/completions", hdr, payload)
+        else:
+            raise
+    txt = (r["choices"][0]["message"]["content"] or "").strip()
+    return re.sub(r"<think>.*?</think>", "", txt, flags=re.S).strip()   # نماذج التفكير قد تُرجع وسم think
+
+
+def _red_png(n: int = 48) -> bytes:
+    import struct
+    import zlib
+    raw = b"".join(b"\x00" + b"\xff\x00\x00" * n for _ in range(n))
+    def ch(t, d):
+        c = struct.pack(">I", len(d)) + t + d
+        return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b"")
+
+
+def ping_vision() -> dict:
+    """اختبار تحليل الصور بصورة حمراء صغيرة مولَّدة محلياً (لا بيانات مستخدمين)."""
+    t0 = time.time()
+    st = {k: v for k, v in status().items() if k != "last"}
+    if not vision_ok():
+        return {"ok": False, "ms": 0, "error": "لا نموذج رؤية مضبوط", "hint": "اضبط AI_VISION_MODEL على نموذج يدعم الصور (مثل qwen/qwen3.8-27b على Groq).", **st}
+    try:
+        txt = complete("أجب بكلمة واحدة بالعربية.", [{"role": "user", "content": "ما لون هذه الصورة؟"}], {"media_type": "image/png", "b64": b64(_red_png())}, 30)
+        return {"ok": True, "ms": int((time.time() - t0) * 1000), "reply": mask(txt)[:80], "model": model(True), **st}
+    except Exception as e:                                     # noqa: BLE001
+        return {"ok": False, "ms": int((time.time() - t0) * 1000), "error": mask(str(e)), "hint": _hint(str(e)), "model": model(True), **st}
 
 
 def ping() -> dict:
@@ -131,7 +204,7 @@ def _hint(err: str) -> str:
     if "http 400" in e and "model" in e:
         return "اسم النموذج غير مقبول عند المزوّد: انسخه حرفياً من صفحة النماذج لديه."
     if "http 429" in e:
-        return "تجاوزت حد الطلبات المجاني عند المزوّد: انتظر قليلاً أو ارفع الخطة."
+        return "تجاوزت حد الطلبات/الرموز عند المزوّد (الخطة المجانية على Groq محدودة جداً): انتظر دقيقة أو ارفع الخطة."
     if "timeout" in e or "urlerror" in e or "name or service" in e:
         return "تعذّر الوصول للمزوّد من الخادم: تحقق من AI_BASE_URL ومن أن الخدمة تعمل."
     if "no provider" in e:

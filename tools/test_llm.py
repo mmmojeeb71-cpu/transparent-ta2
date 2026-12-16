@@ -36,4 +36,14 @@ o = engine.system_prompt("طالب", {"student"}, True, "detailed", "ar", "/s", 
 ok("نطاق حر: لا اعتذار عن الأسئلة الخارجية", "أي موضوع" in o and "[[scope:out]] ثم" not in o)
 ok("نطاق مقيّد: علامة الاعتذار موجودة", "[[scope:out]] ثم" in p)
 ok("حماية المحتوى الضار باقية في النطاق الحر", "محتوى جنسياً أو عنيفاً" in o)
+
+# ---- v10.3.2: حدود Groq، وضع qwen المباشر، اختبار الرؤية ----
+ok("Groq: reasoning_effort=none لـ qwen3", llm._extra("https://api.groq.com/openai/v1", "qwen/qwen3.8-27b") == {"reasoning_effort": "none"})
+ok("لا معاملات إضافية لـ llama أو لمزوّد آخر", llm._extra("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile") == {} and llm._extra("https://api.openai.com/v1", "qwen3") == {})
+os.environ.pop("AI_MAX_TOKENS", None)
+ok("سقف الإخراج 450 على Groq و900 عند غيره", llm._cap("https://api.groq.com/openai/v1", 900) == 450 and llm._cap("https://api.openai.com/v1", 900) == 900)
+os.environ["AI_MAX_TOKENS"] = "600"; ok("AI_MAX_TOKENS يتغلب", llm._cap("https://api.groq.com/openai/v1", 900) == 600); os.environ.pop("AI_MAX_TOKENS")
+ok("قراءة مدة 429 من النص", llm._retry_after("Please try again in 29.34s.", None) == 29.34 and abs(llm._retry_after("try again in 500ms", None) - 0.5) < 1e-9 and llm._retry_after("x", "3") == 3.0 and llm._retry_after("x", None) is None)
+png = llm._red_png(); ok("صورة الاختبار PNG صالحة", llm.sniff_image(png) == "image/png" and len(png) < 400)
+os.environ["AI_VISION_MODEL"] = ""; ok("ping_vision بلا نموذج رؤية يشرح السبب", (not llm.ping_vision()["ok"]) and "AI_VISION_MODEL" in llm.ping_vision()["hint"])
 n = sum(F); print(f"\n{n}/{len(F)} passed"); sys.exit(0 if n == len(F) else 1)

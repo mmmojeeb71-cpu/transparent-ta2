@@ -471,6 +471,12 @@ def a_llm_test(u: User = Depends(super_only), db: Session = Depends(get_db)):
     return llm.ping()
 
 
+@router.post("/api/assistant/admin/llm-test-vision")
+def a_llm_test_vision(u: User = Depends(super_only), db: Session = Depends(get_db)):
+    rate(f"ailv:{u.id}", 6, 300, "اختبارات كثيرة")
+    return llm.ping_vision()
+
+
 @router.post("/api/assistant/admin/preview")
 def a_preview(b: PrevIn, u: User = Depends(super_only), db: Session = Depends(get_db)):
     """معاينة المقاطع التي يسترجعها المساعد لسؤال ودور معيّنين (بلا توليد ولا تخزين)."""
