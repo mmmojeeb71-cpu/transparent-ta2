@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import (create_engine, event, Column, Integer, String, Text,
-                        DateTime, UniqueConstraint, Float)
+                        DateTime, UniqueConstraint, Float, Index)
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 from . import config as C
 
@@ -1050,3 +1050,102 @@ class PushSub(HasOwner, Base):
     auth = Column(String(80), default="")
     ua = Column(String(160), default="")
     created_at = Column(DateTime, default=now)
+
+
+# ───────── التواصل الاجتماعي (v10.4): صداقة • محادثات • مجموعات • مجتمع • محادثة المعيد ─────────
+class Friendship(HasOwner, Base):
+    __tablename__ = "soc_friends"
+    id = Column(Integer, primary_key=True)
+    pair = Column(String(24), unique=True, index=True)       # "الأصغر-الأكبر": يمنع تكرار الطلب ولو متبادلاً
+    a_id = Column(Integer, index=True)                        # المرسل
+    b_id = Column(Integer, index=True)                        # المستلم
+    status = Column(String(10), default="pending")            # pending | accepted | declined | canceled
+    created_at = Column(DateTime, default=now)
+    updated_at = Column(DateTime, default=now)
+
+
+class UserBlock(HasOwner, Base):
+    __tablename__ = "soc_blocks"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    blocked_id = Column(Integer, index=True)
+    created_at = Column(DateTime, default=now)
+    __table_args__ = (UniqueConstraint("user_id", "blocked_id"),)
+
+
+class SocPref(HasOwner, Base):
+    __tablename__ = "soc_prefs"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    req_from = Column(String(6), default="all")               # all | none  (من يستطيع إرسال طلب صداقة لي)
+    msg_from = Column(String(8), default="friends")           # friends | none (من يستطيع مراسلتي)
+
+
+class SocChat(HasOwner, Base):
+    __tablename__ = "soc_chats"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(10), index=True)                     # dm | group | teacher | community
+    pair = Column(String(30), unique=True, index=True, nullable=True)   # dm:الأصغر-الأكبر • t:رقم_الطالب
+    title = Column(String(60), default="")
+    descr = Column(String(300), default="")
+    privacy = Column(String(8), default="public")             # للمجموعات: public | invite | private
+    send_perm = Column(String(6), default="all")              # all | mods
+    allow_links = Column(Integer, default=1)
+    created_by = Column(Integer, index=True, nullable=True)
+    disabled = Column(Integer, default=0)
+    pinned_id = Column(Integer, default=0)
+    status = Column(String(10), default="new")                # لمحادثة المعيد: new | replying | answered | closed
+    staff_read_id = Column(Integer, default=0)                # آخر رسالة طالب قرأها المعيد
+    archived = Column(Integer, default=0)                     # أرشفة المعيد لمحادثة الطالب
+    created_at = Column(DateTime, default=now)
+    last_at = Column(DateTime, default=now, index=True)
+
+
+class SocMember(HasOwner, Base):
+    __tablename__ = "soc_members"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    role = Column(String(8), default="member")                # owner | mod | member | pending (طلب انضمام)
+    muted = Column(Integer, default=0)
+    banned = Column(Integer, default=0)
+    archived = Column(Integer, default=0)
+    last_read_id = Column(Integer, default=0)
+    joined_at = Column(DateTime, default=now)
+    __table_args__ = (UniqueConstraint("chat_id", "user_id"),)
+
+
+class SocMsg(HasOwner, Base):
+    __tablename__ = "soc_msgs"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, index=True)
+    sender_id = Column(Integer, index=True)
+    body = Column(Text, default="")
+    client_id = Column(String(40), default="")                # يمنع تكرار الرسالة عند إعادة الإرسال
+    deleted = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now)
+    __table_args__ = (Index("ix_soc_msgs_chat_id_id", "chat_id", "id"),)
+
+
+class SocReport(HasOwner, Base):
+    __tablename__ = "soc_reports"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(8))                                  # message | user | group
+    ref_id = Column(Integer, index=True)
+    chat_id = Column(Integer, nullable=True)
+    reporter_id = Column(Integer, index=True)
+    reason = Column(String(300), default="")
+    status = Column(String(10), default="open", index=True)   # open | resolved | dismissed
+    handled_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
+
+
+class SocLog(HasOwner, Base):                                 # سجل تغييرات إشراف المجموعات (بلا محتوى رسائل)
+    __tablename__ = "soc_log"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, index=True)
+    actor_id = Column(Integer)
+    action = Column(String(20))
+    target_id = Column(Integer, nullable=True)
+    detail = Column(String(200), default="")
+    at = Column(DateTime, default=now)

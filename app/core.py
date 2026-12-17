@@ -51,11 +51,15 @@ KIND_AR = {
     "platform_settings": "تغيير إعدادات المنصة",
 }
 # إعدادات على مستوى كل معيد (باقي الإعدادات عامة للمنصة). المعيد يرى ويعدّل هذه فقط.
-TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled", "multi_device", "profiles_visible")
+TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled", "multi_device", "profiles_visible",
+               "social_enabled", "social_dm", "social_group_create", "social_max_groups", "social_group_members", "social_msg_per_min", "social_req_per_hour",
+               "social_msg_max", "social_community", "social_community_post", "social_teacher_chat", "social_teacher_hours")
 DEFAULTS = {
     "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high",
     "max_login_fails": "5", "lockout_minutes": "10", "block_shared_device": "1", "same_ip_check": "1", "auto_sync": "1",
-    "comments_enabled": "1", "multi_device": "0", "profiles_visible": "0", "tz_offset": "3",
+    "comments_enabled": "1", "multi_device": "0", "profiles_visible": "0",
+    "social_enabled": "0", "social_dm": "1", "social_group_create": "teachers", "social_max_groups": "3", "social_group_members": "40", "social_msg_per_min": "20",
+    "social_req_per_hour": "15", "social_msg_max": "1000", "social_community": "0", "social_community_post": "1", "social_teacher_chat": "closed", "social_teacher_hours": "", "tz_offset": "3",
     "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
 }
 SEV = {"info": 0, "warn": 1, "high": 2}

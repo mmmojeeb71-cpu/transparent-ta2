@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import storage
 from ..core import STAFF, current, get_db, log, rate, setting
-from ..database import Batch, Profile, User, now
+from ..database import Batch, Friendship, Profile, User, now
 from ..profile_rules import check_avatar, clean_bio, match_query
 
 router = APIRouter()
@@ -97,9 +97,16 @@ def del_avatar(db: Session = Depends(get_db), me: User = Depends(current)):
 def _can_view(db, me, target, p) -> bool:
     if target.id == me.id or me.role in STAFF or me.role == "super":
         return True
-    if not _open(db, me) or (p and p.hidden):
+    if target.status != "active":
         return False
-    return target.status == "active"
+    if target.role in STAFF:                                   # صورة معيدي (ضمن نطاقي فقط، فـ db.get مقيّد بالمستأجر)
+        return setting(db, "social_enabled") == "1" or _open(db, me)
+    fr = db.query(Friendship.id).filter(Friendship.pair == f"{min(me.id, target.id)}-{max(me.id, target.id)}", Friendship.status == "accepted").first()
+    if fr:                                                     # الأصدقاء يرون صور بعضهم حتى لو أخفى أحدهم ملفه من البحث
+        return True
+    if not (_open(db, me) or setting(db, "social_enabled") == "1") or (p and p.hidden):
+        return False
+    return True
 
 
 @router.get("/api/profile/search")

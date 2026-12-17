@@ -14,6 +14,7 @@ const TABS = [
   ['perm', 'الصلاحيات', 'key', () => isStaff(ME.role), 1],
   ['sec', 'الأمان والتدقيق', 'shield', () => isStaff(ME.role), 1],
   ['ann', 'إعلانات الطلاب', 'bell', () => isStaff(ME.role), 1],
+  ['soc', 'تواصل الطلاب', 'msg', () => isStaff(ME.role), 1],
   ['set', 'الإعدادات', 'gear', () => isStaff(ME.role), 1],
 ];
 
