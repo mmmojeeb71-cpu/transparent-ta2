@@ -112,12 +112,13 @@ class OptsIn(BaseModel):
 
 
 @router.put("/api/admin/quizzes/{qid}/opts")
-def set_opts(qid: int, b: OptsIn, db: Session = Depends(get_db), _=Q):
+def set_opts(qid: int, b: OptsIn, request: Request, db: Session = Depends(get_db), me=Q):
     q = db.get(Quiz, qid)
     if not q:
         raise HTTPException(404, "غير موجود")
     q.opts = json.dumps(norm_opts(b.opts))
     db.commit()
+    log(db, "quiz_options", "info", me, target=f"كويز {qid}", request=request)
     return {"ok": True}
 
 
@@ -138,10 +139,12 @@ def quiz_action(qid: int, action: str, request: Request, db: Session = Depends(g
 
 
 @router.delete("/api/admin/quizzes/{qid}")
-def del_quiz(qid: int, db: Session = Depends(get_db), _=Depends(admin_only)):
-    db.query(Attempt).filter_by(quiz_id=qid).delete()
-    db.query(Quiz).filter_by(id=qid).delete()
+def del_quiz(qid: int, request: Request, db: Session = Depends(get_db), me=Depends(admin_only)):
+    na = db.query(Attempt).filter_by(quiz_id=qid).delete()
+    nq = db.query(Quiz).filter_by(id=qid).delete()
     db.commit()
+    if nq:
+        log(db, "quiz_delete", "high", me, target=f"كويز {qid}", detail=f"حُذفت {na} محاولة", request=request)
     return {"ok": True}
 
 

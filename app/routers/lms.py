@@ -44,22 +44,25 @@ class SubjectIn(BaseModel):
 
 
 @router.post("/api/subjects")
-def add_subject(b: SubjectIn, db: Session = Depends(get_db), me=UP):
+def add_subject(b: SubjectIn, request: Request, db: Session = Depends(get_db), me=UP):
     if not b.name.strip():
         raise HTTPException(422, "اسم المادة مطلوب")
     db.add(Subject(name=b.name.strip(), code=b.code.strip(), batch_id=b.batch_id or None,
                    description=b.description))
     db.commit()
+    log(db, "subject_add", "info", me, target=b.name.strip()[:100], request=request)
     return {"ok": True}
 
 
 @router.delete("/api/subjects/{sid}")
-def del_subject(sid: int, db: Session = Depends(get_db), me=UP):
+def del_subject(sid: int, request: Request, db: Session = Depends(get_db), me=UP):
     s = db.get(Subject, sid)
     if s:
+        nm = s.name
         db.query(Material).filter_by(subject_id=sid).update({"subject_id": None})
         db.delete(s)
         db.commit()
+        log(db, "subject_delete", "warn", me, target=nm[:100], request=request)
     return {"ok": True}
 
 
@@ -290,17 +293,20 @@ class LinkIn(BaseModel):
 
 
 @router.post("/api/links")
-def add_link(b: LinkIn, db: Session = Depends(get_db), _=UP):
+def add_link(b: LinkIn, request: Request, db: Session = Depends(get_db), me=UP):
     if not _HTTP.match(b.url.strip()) or not b.title.strip():
         raise HTTPException(422, "العنوان والرابط (يبدأ بـ http) مطلوبان")
     db.add(Link(platform=b.platform, title=b.title.strip(), url=b.url.strip(),
                 subject_id=b.subject_id or None, batch_id=b.batch_id or None))
     db.commit()
+    log(db, "link_add", "info", me, target=b.title.strip()[:100], detail=b.url.strip()[:300], request=request)
     return {"ok": True}
 
 
 @router.delete("/api/links/{lid}")
-def del_link(lid: int, db: Session = Depends(get_db), _=UP):
-    db.query(Link).filter_by(id=lid).delete()
+def del_link(lid: int, request: Request, db: Session = Depends(get_db), me=UP):
+    n = db.query(Link).filter_by(id=lid).delete()
     db.commit()
+    if n:
+        log(db, "link_delete", "warn", me, target=f"رابط {lid}", request=request)
     return {"ok": True}

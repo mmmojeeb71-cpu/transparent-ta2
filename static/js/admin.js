@@ -107,7 +107,7 @@ VIEWS.students = async () => {
      <div class="row mt-2"><select id="abatch" class="grow" aria-label="الدفعة"></select><input type="file" id="csvf" accept=".csv,.txt" class="grow" aria-label="ملف CSV"><button class="btn pri" data-a="addst">إضافة</button></div></div>
    <div class="card"><h2>بيانات الدخول</h2><p class="muted">تُوضع الرسائل في طابور البريد وتُرسل تلقائياً عند توفر الإنترنت. كلمات السر تُمسح بعد وضعها في الطابور.</p>
      <div class="row mt-3"><button class="btn amber" data-a="sendcred">إرسال بيانات الحسابات</button><button class="btn" data-a="showcred">عرض الجديدة ونسخها</button><button class="btn" data-a="csvcred">تنزيل CSV</button></div></div></div>
-  <div class="card mt-4"><div class="row"><select id="fb" class="sm-in" aria-label="تصفية بالدفعة"></select><select id="fs" class="sm-in" aria-label="تصفية بالحالة"></select><input id="fq" class="grow" placeholder="بحث بالاسم أو المستخدم أو الإيميل" type="search"></div>
+  <div class="card mt-4"><div class="row"><select id="fb" class="sm-in" aria-label="تصفية بالدفعة"></select><select id="fs" class="sm-in" aria-label="تصفية بالحالة"></select><select id="fa" class="sm-in" aria-label="تصفية بالنشاط"></select><select id="fd" class="sm-in" aria-label="مدة اعتبار الطالب نشطاً" title="الطالب نشط إن ظهر خلال"></select><input id="fq" class="grow" placeholder="بحث بالاسم أو المستخدم أو الإيميل" type="search"></div>
    <div class="row my-2"><select id="bulk" class="sm-in" aria-label="إجراء جماعي"><option value="">إجراء جماعي…</option><option value="suspend">إيقاف</option><option value="activate">تفعيل</option><option value="set_batch">نقل لدفعة</option>${ME.role === 'admin' ? '<option value="delete">حذف نهائي</option>' : ''}</select>
    <select id="bbatch" class="sm-in" aria-label="الدفعة المستهدفة"></select><button class="btn sm" data-a="bulk">تطبيق على المحدد</button><button class="btn sm" data-a="bkreissue">إصدار بيانات دخول جديدة للمحدد</button><span class="muted" id="cnt" role="status"></span></div>
    <div class="scroll" id="stt"></div></div>`);
@@ -116,20 +116,25 @@ VIEWS.students = async () => {
     $('#abatch').innerHTML = opts(BATCHES, '', 'بدون دفعة'); $('#bbatch').innerHTML = opts(BATCHES, '', 'الدفعة المستهدفة');
     const v = $('#fb').value; $('#fb').innerHTML = opts(BATCHES, v, 'كل الدفعات');
     $('#fs').innerHTML = opts([['active', 'نشط'], ['suspended', 'موقوف']], $('#fs').value, 'كل الحالات');
+    $('#fa').innerHTML = opts([['active', 'نشطون'], ['inactive', 'غير نشطين'], ['never', 'لم يدخلوا بعد'], ['disabled', 'معطّلون (موقوفون)']], $('#fa').value, 'كل مستويات النشاط');
+    if (!$('#fd').options.length) $('#fd').innerHTML = [3, 7, 14, 30, 60].map(d => `<option value="${d}">نشط = ظهر خلال ${d} يوم</option>`).join('');
   };
   const load = async () => {
-    ROWS = await api('/api/admin/students?' + qs({ batch_id: $('#fb').value, status: $('#fs').value, q: $('#fq').value }));
-    $('#cnt').textContent = `${ROWS.length} طالب`;
-    $('#stt').innerHTML = tableHtml(['#sel', 'الاسم', 'المستخدم', 'الإيميل', 'الدفعة', 'الحالة', 'الجهاز', 'آخر دخول', 'حضور', ''], ROWS.map(s => [
-      `<input type="checkbox" class="ck" value="${s.id}" aria-label="تحديد ${esc(s.name || s.username)}">`, esc(s.name), ltr(s.username), ltr(s.email), esc(s.batch),
+    ROWS = await api('/api/admin/students?' + qs({ batch_id: $('#fb').value, status: $('#fs').value, act: $('#fa').value, q: $('#fq').value }));
+    if (ROWS.length && !$('#fd').dataset.set) { $('#fd').value = String(ROWS[0].inactive_days); $('#fd').dataset.set = '1'; }
+    const AC = { active: 'نشط', inactive: 'غير نشط', never: 'لم يدخل بعد', disabled: 'معطّل' };
+    $('#cnt').textContent = `${ROWS.length} طالب` + (ROWS.length ? ` • ${ROWS.filter(s => s.online).length} متصل الآن` : '');
+    $('#stt').innerHTML = tableHtml(['#sel', 'الاسم', 'المستخدم', 'الإيميل', 'الدفعة', 'الحالة', 'الجهاز', 'آخر ظهور', 'حضور', ''], ROWS.map(s => [
+      `<input type="checkbox" class="ck" value="${s.id}" aria-label="تحديد ${esc(s.name || s.username)}">`, `${esc(s.name)} <small class="muted">${s.online ? '🟢 متصل' : AC[s.activity] || ''}</small>`, ltr(s.username), ltr(s.email), esc(s.batch),
       cell(s.status === 'active' ? 'نشط' : 'موقوف'), (s.bound ? cell('مربوط') : '<span class="badge">غير مربوط</span>') + (s.pending ? ' <span class="badge warn">لم تُرسل بياناته</span>' : ''),
-      `<span class="muted">${esc(s.last_login)} ${ltr(s.last_ip)}</span>`, s.present,
+      `<span class="badge ${s.activity === 'active' ? '' : 'warn'}">${s.online ? '🟢 متصل الآن' : AC[s.activity] || ''}</span> <span class="muted">${esc(s.last_seen || 'لم يدخل')} ${ltr(s.last_ip)}</span>`, s.present,
       `<div class="row"><button class="btn sm" data-a="stedit" data-id="${s.id}">تعديل</button><button class="btn sm" data-a="stpw" data-id="${s.id}">كلمة سر</button><button class="btn sm" data-a="stdev" data-id="${s.id}">إعادة الجهاز</button><a class="btn sm" href="/report?name=student_full&user_id=${s.id}" target="_blank" rel="noopener">ملف</a></div>`]), true);
     a11y(V());
   };
   window.reloadStudents = async () => { BATCHES = (await api('/api/batches')).map(b => [b.id, b.name]); fillBatches(); await load(); };
   fillBatches(); await load();
-  ['fb', 'fs'].forEach(i => $('#' + i).onchange = load); let tm; $('#fq').oninput = () => { clearTimeout(tm); tm = setTimeout(load, 300); };
+  ['fb', 'fs', 'fa'].forEach(i => $('#' + i).onchange = load);
+  $('#fd').onchange = async () => { if (await act(() => api('/api/admin/settings', { method: 'PUT', body: { inactive_days: $('#fd').value } }), 'تم الحفظ')) load(); }; let tm; $('#fq').oninput = () => { clearTimeout(tm); tm = setTimeout(load, 300); };
   V().onchange = e => { if (e.target.id === 'all') $$('.ck').forEach(c => (c.checked = e.target.checked)); };
   $('#csvf').onchange = async e => { const f = e.target.files[0]; if (f) $('#emails').value += '\n' + await f.text(); };
 };

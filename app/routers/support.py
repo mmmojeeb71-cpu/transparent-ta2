@@ -113,7 +113,7 @@ def ticket(ref: str, u: User = Depends(current), db: Session = Depends(get_db)):
 
 
 @router.post("/api/support/tickets/{ref}/reply")
-def reply(ref: str, b: ReplyIn, u: User = Depends(current), db: Session = Depends(get_db)):
+def reply(ref: str, b: ReplyIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
     rate(f"tkreply:{u.id}", 20, 3600, "ردود كثيرة، حاول لاحقاً")
     t = _get_ticket(db, u, ref)
     if t.status == "closed":
@@ -129,11 +129,12 @@ def reply(ref: str, b: ReplyIn, u: User = Depends(current), db: Session = Depend
     elif t.status in ("waiting", "solved"):
         t.status = "open"
     db.commit()
+    log(db, "support_reply", "info", u, target=t.ref, detail="داخلي" if (staff and b.internal) else "", request=request)
     return {"ok": True}
 
 
 @router.put("/api/support/tickets/{ref}/status")
-def set_status(ref: str, b: StatusIn, u: User = Depends(current), db: Session = Depends(get_db)):
+def set_status(ref: str, b: StatusIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
     t = _get_ticket(db, u, ref)
     if b.status not in STATUSES:
         raise HTTPException(400, "حالة غير صالحة")
@@ -143,6 +144,7 @@ def set_status(ref: str, b: StatusIn, u: User = Depends(current), db: Session = 
     if u.role == "super":
         notify(db, t.user_id, f"تحديث حالة التذكرة {t.ref}", t.status, "support", dedupe=f"tk-st-{t.ref}-{t.status}")
     db.commit()
+    log(db, "support_status", "info", u, target=t.ref, detail=t.status, request=request)
     return _tdict(t)
 
 

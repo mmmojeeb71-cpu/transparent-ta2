@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from .. import config as C
 from ..core import (PERMS, STAFF, admin_only, csv_safe, current, enqueue, get_db, log, lt, need, setting, username_taken)
 from ..emailtpl import render
-from ..database import Attempt, Attendance, Batch, Comment, Grant, User, now
+from ..database import Attempt, Attendance, Batch, Comment, Grant, User, UserSeen, now
+from ..activity import activity
 from ..security import gen_password, hash_pw
 
 router = APIRouter()
@@ -26,26 +27,31 @@ class NameIn(BaseModel):
 
 
 @router.post("/api/admin/batches")
-def add_batch(b: NameIn, db: Session = Depends(get_db), _=S):
+def add_batch(b: NameIn, request: Request, db: Session = Depends(get_db), me=S):
     n = b.name.strip()
     if not n or db.query(Batch).filter_by(name=n).first():
         raise HTTPException(422, "اسم الدفعة فارغ أو مكرر")
     db.add(Batch(name=n))
     db.commit()
+    log(db, "batch_add", "info", me, target=n[:100], request=request)
     return {"ok": True}
 
 
 @router.delete("/api/admin/batches/{bid}")
-def del_batch(bid: int, db: Session = Depends(get_db), _=S):
-    db.query(User).filter_by(batch_id=bid).update({"batch_id": None})
+def del_batch(bid: int, request: Request, db: Session = Depends(get_db), me=S):
+    b = db.get(Batch, bid)
+    nm = b.name if b else ""
+    nu = db.query(User).filter_by(batch_id=bid).update({"batch_id": None})
     db.query(Batch).filter_by(id=bid).delete()
     db.commit()
+    if b:
+        log(db, "batch_delete", "warn", me, target=nm[:100], detail=f"أُزيلت الدفعة عن {nu} طالب", request=request)
     return {"ok": True}
 
 
 # ── الطلاب
 @router.get("/api/admin/students")
-def students(batch_id: int = 0, status: str = "", q: str = "", db: Session = Depends(get_db), _=S):
+def students(batch_id: int = 0, status: str = "", q: str = "", act: str = "", db: Session = Depends(get_db), _=S):
     query = db.query(User).filter_by(role="student")
     if batch_id:
         query = query.filter(User.batch_id == batch_id)
@@ -58,10 +64,23 @@ def students(batch_id: int = 0, status: str = "", q: str = "", db: Session = Dep
     cnt = {}
     for a in db.query(Attendance).filter(Attendance.status.in_(["present", "late"])):
         cnt[a.user_id] = cnt.get(a.user_id, 0) + 1
-    return [{"id": u.id, "username": u.username, "email": u.email, "name": u.name, "batch_id": u.batch_id,
-             "batch": bn.get(u.batch_id, ""), "status": u.status, "bound": bool(u.device_id), "pending": bool(u.temp_pw),
-             "last_login": lt(u.last_login), "last_ip": u.last_ip, "present": cnt.get(u.id, 0)}
-            for u in query.order_by(User.id)]
+    seen = {r.user_id: r.at for r in db.query(UserSeen).all()}
+    try:
+        days = max(1, min(365, int(setting(db, "inactive_days") or 14)))
+    except ValueError:
+        days = 14
+    t = now(); out = []
+    for u in query.order_by(User.id):
+        ls = max([x for x in (seen.get(u.id), u.last_login) if x], default=None)        # آخر ظهور = الأحدث بين النشاط وآخر دخول
+        a = activity(u.status, ls, days, t)
+        if act and a != act:
+            continue
+        out.append({"id": u.id, "username": u.username, "email": u.email, "name": u.name, "batch_id": u.batch_id,
+                    "batch": bn.get(u.batch_id, ""), "status": u.status, "bound": bool(u.device_id), "pending": bool(u.temp_pw),
+                    "last_login": lt(u.last_login), "last_ip": u.last_ip, "present": cnt.get(u.id, 0),
+                    "last_seen": lt(ls), "activity": a, "online": bool(ls and (t - ls).total_seconds() < 300), "inactive_days": days})
+    return out
+
 
 
 class EmailsIn(BaseModel):
@@ -220,6 +239,7 @@ def send_credentials(request: Request, db: Session = Depends(get_db), me=S):
             u.temp_pw = ""
             n += 1
     db.commit()
+    log(db, "credentials_send", "info", me, target=f"{n} طالب", request=request)
     return {"queued": n}
 
 

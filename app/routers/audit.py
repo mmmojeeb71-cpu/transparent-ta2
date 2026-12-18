@@ -1,9 +1,12 @@
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from .. import config as C
 from .. import storage
-from ..core import (DEFAULTS, KIND_AR, SEV, TENANT_KEYS, admin_only, get_db, log, lt, primary_only, set_setting, setting)
+from ..core import (DEFAULTS, KIND_AR, SEV, TENANT_KEYS, _TZ, admin_only, get_db, log, lt, primary_only, set_setting, setting)
 from ..database import Event, Outbox, User
 from ..emailtpl import render
 from ..mailer import MailError, mail_configured, provider, send_mail
@@ -17,8 +20,20 @@ P = Depends(primary_only)
 
 @router.get("/api/admin/events")
 def events(min: str = "info", unread: int = 0, kind: str = "", severity: str = "", user_id: int = 0,
-           limit: int = 100, offset: int = 0, db: Session = Depends(get_db), _=A):
-    q = db.query(Event).order_by(Event.id.desc())
+           limit: int = 100, offset: int = 0, since: str = "", until: str = "", q: str = "",
+           db: Session = Depends(get_db), _=A):
+    qry_text, q = q.strip()[:60], db.query(Event).order_by(Event.id.desc())
+    tz = timedelta(hours=_TZ["v"])
+    for val, op in ((since, "ge"), (until, "lt")):               # تاريخ بتوقيت المعيد YYYY-MM-DD؛ until شامل لذلك اليوم
+        if val:
+            try:
+                d = datetime.strptime(val[:10], "%Y-%m-%d") + (timedelta(days=1) if op == "lt" else timedelta(0)) - tz
+            except ValueError:
+                raise HTTPException(422, "صيغة التاريخ YYYY-MM-DD")
+            q = q.filter(Event.at >= d) if op == "ge" else q.filter(Event.at < d)
+    if qry_text:
+        like = "%" + qry_text.replace("%", "").replace("_", "") + "%"
+        q = q.filter(or_(Event.actor_name.ilike(like), Event.target.ilike(like), Event.detail.ilike(like), Event.ip.ilike(like)))
     if min in SEV and SEV[min] > 0:
         q = q.filter(Event.severity.in_([k for k, v in SEV.items() if v >= SEV[min]]))
     if unread:
@@ -140,10 +155,11 @@ def mail_test(b: MailTestIn, request: Request, db: Session = Depends(get_db), me
 
 
 @router.post("/api/admin/mail/retry")
-def mail_retry(db: Session = Depends(get_db), _=P):
+def mail_retry(request: Request, db: Session = Depends(get_db), me=P):
     db.query(Outbox).filter(Outbox.sent_at == None).update({"tries": 0, "last_error": ""})     # noqa: E711
     db.commit()
     sent, failed = process_outbox(50)
+    log(db, "mail_retry", "info", me, detail=f"أُرسل {sent} وفشل {failed}", request=request)
     return {"sent": sent, "failed": failed}
 
 

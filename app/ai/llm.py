@@ -37,10 +37,48 @@ def mask(s: str) -> str:
     return _KEYRE.sub("[مفتاح محجوب]", s or "")[:300]
 
 
+COOL: dict = {}                                            # نموذج ← وقت انتهاء الاستراحة بعد 429/تعطل (ثوانٍ epoch)
+COOL_SEC = 60
+
+
+def _split(v: str) -> list:
+    """AI_MODEL قد يحوي عدة نماذج مفصولة بفاصلة أو فاصلة منقوطة أو سطر جديد: الأول أساسي والبقية احتياطية بالترتيب."""
+    out = []
+    for x in re.split(r"[,;\n|]+", v or ""):
+        x = x.strip()
+        if x and x not in out:
+            out.append(x)
+    return out
+
+
+def models(vision: bool = False) -> list:
+    """قائمة النماذج بترتيب التجربة. الصور: AI_VISION_MODEL إن وُجد (قد يكون قائمة) وإلا AI_MODEL."""
+    if vision:
+        v = _split(os.environ.get("AI_VISION_MODEL", ""))
+        if v:
+            return v
+    d = "claude-haiku-5-5" if provider() == "anthropic" else "gpt-4o-mini"
+    return _split(os.environ.get("AI_MODEL", "")) or [d]
+
+
 def model(vision: bool = False) -> str:
-    if vision and os.environ.get("AI_VISION_MODEL", "").strip():
-        return os.environ["AI_VISION_MODEL"].strip()
-    return os.environ.get("AI_MODEL", "claude-haiku-5-5" if provider() == "anthropic" else "gpt-4o-mini")
+    return models(vision)[0]
+
+
+def _order(vision: bool = False) -> list:
+    """النماذج الجاهزة أولاً؛ ما في استراحة يُؤجَّل إلى آخر القائمة (لا يُستبعد نهائياً: قد يكون الوحيد)."""
+    t = time.time(); ms = models(vision)
+    return [m for m in ms if COOL.get(m, 0) <= t] + [m for m in ms if COOL.get(m, 0) > t]
+
+
+def _fallbackable(err: str) -> bool:
+    """أخطاء النموذج/الحصة/الخادم تستحق تجربة النموذج التالي؛ المفتاح الخاطئ (401/403) أو الطلب السيئ لا."""
+    e = (err or "").lower()
+    if "http 401" in e or "http 403" in e:
+        return False
+    if "http 404" in e or "http 429" in e or "http 5" in e or "timeout" in e or "urlerror" in e or "timed out" in e:
+        return True
+    return "http 400" in e and ("model" in e or "not support" in e or "decommission" in e)
 
 
 def vision_ok() -> bool:
@@ -56,7 +94,7 @@ def vision_ok() -> bool:
 def status() -> dict:
     p = provider()
     host = re.sub(r"^https?://", "", os.environ.get("AI_BASE_URL", "")).split("/")[0] if p == "openai" else ("api.anthropic.com" if p == "anthropic" else "")
-    return {"provider": p, "model": model() if p != "none" else "", "configured": p != "none", "vision": vision_ok(), "host": host,
+    return {"provider": p, "model": model() if p != "none" else "", "models": models() if p != "none" else [], "configured": p != "none", "vision": vision_ok(), "host": host,
             "vision_model": os.environ.get("AI_VISION_MODEL", "").strip(), "last": dict(LAST)}
 
 
@@ -126,25 +164,42 @@ def _post(url: str, headers: dict, payload: dict) -> dict:
 
 
 def complete(system: str, messages: list, image=None, max_tokens: int = 900) -> str:
-    """messages: [{role:'user'|'assistant', content:str}] ; image: {media_type, b64} للرسالة الأخيرة (في الذاكرة فقط، لا تُخزَّن)."""
+    """messages: [{role:'user'|'assistant', content:str}] ; image: {media_type, b64} للرسالة الأخيرة (في الذاكرة فقط، لا تُخزَّن).
+    عدة نماذج في AI_MODEL: يجرّب بالترتيب؛ عند 429/404/5xx/انتهاء المهلة ينتقل للتالي ويضع الفاشل في استراحة دقيقة."""
     p = provider()
     if p == "none":
         raise LLMError("no provider")
     imgs = [image] if isinstance(image, dict) else list(image or [])           # صورة واحدة أو عدة صور
+    last_err = None
+    order = _order(bool(imgs))
+    for i, mdl in enumerate(order):
+        try:
+            out = _complete_with(p, mdl, system, messages, imgs, max_tokens)
+            LAST.update(model=mdl, fallback=i > 0)
+            return out
+        except LLMError as e:
+            last_err = e
+            if i + 1 < len(order) and _fallbackable(str(e)):
+                COOL[mdl] = time.time() + COOL_SEC
+                continue
+            raise
+    raise last_err or LLMError("failed")
+
+
+def _complete_with(p: str, mdl: str, system: str, messages: list, imgs: list, max_tokens: int) -> str:
     if p == "anthropic":
         msgs = [dict(m) for m in messages]
         if imgs and msgs and msgs[-1]["role"] == "user":
             msgs[-1]["content"] = [{"type": "image", "source": {"type": "base64", "media_type": i["media_type"], "data": i["b64"]}} for i in imgs] + \
                                   [{"type": "text", "text": msgs[-1]["content"]}]
         r = _post("https://api.anthropic.com/v1/messages", {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
-                  {"model": model(), "max_tokens": max_tokens, "system": system, "messages": msgs})
+                  {"model": mdl, "max_tokens": max_tokens, "system": system, "messages": msgs})
         return "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text").strip()
     base = os.environ.get("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
     msgs = [{"role": "system", "content": system}] + [dict(m) for m in messages]
     if imgs and msgs[-1]["role"] == "user":
         msgs[-1]["content"] = [{"type": "text", "text": msgs[-1]["content"]}] + \
                               [{"type": "image_url", "image_url": {"url": f"data:{i['media_type']};base64,{i['b64']}"}} for i in imgs]
-    mdl = model(bool(imgs))
     payload = {"model": mdl, "max_tokens": _cap(base, max_tokens), "messages": msgs, **_extra(base, mdl)}
     hdr = {"authorization": "Bearer " + os.environ.get("AI_API_KEY", "")}
     try:
@@ -204,7 +259,7 @@ def _hint(err: str) -> str:
     if "http 400" in e and "model" in e:
         return "اسم النموذج غير مقبول عند المزوّد: انسخه حرفياً من صفحة النماذج لديه."
     if "http 429" in e:
-        return "تجاوزت حد الطلبات/الرموز عند المزوّد (الخطة المجانية على Groq محدودة جداً): انتظر دقيقة أو ارفع الخطة."
+        return "تجاوزت حد الطلبات/الرموز عند المزوّد (الخطة المجانية على Groq محدودة جداً): انتظر دقيقة أو ارفع الخطة، أو ضع أكثر من نموذج في AI_MODEL مفصولة بفاصلة (يُجرَّب التالي تلقائياً)."
     if "timeout" in e or "urlerror" in e or "name or service" in e:
         return "تعذّر الوصول للمزوّد من الخادم: تحقق من AI_BASE_URL ومن أن الخدمة تعمل."
     if "no provider" in e:

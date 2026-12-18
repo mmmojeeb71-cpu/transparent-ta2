@@ -109,7 +109,7 @@ class MinIn(BaseModel):
 
 
 @router.post("/api/admin/sessions/{sid}/attendance/extend")
-def extend_att(sid: int, b: MinIn, db: Session = Depends(get_db), _=A):
+def extend_att(sid: int, b: MinIn, request: Request, db: Session = Depends(get_db), me=A):
     s = db.get(LabSession, sid)
     if not s or not s.att_mode:
         raise HTTPException(404, "غير موجود")
@@ -117,6 +117,7 @@ def extend_att(sid: int, b: MinIn, db: Session = Depends(get_db), _=A):
     s.att_until = base + timedelta(minutes=b.minutes)
     s.att_total = max(s.att_total, secs(s.att_until))
     db.commit()
+    log(db, "attendance_extend", "info", me, target=f"جلسة {sid}", detail=f"+{b.minutes} دقيقة", request=request)
     _quiet_push(db)
     return {"ok": True}
 

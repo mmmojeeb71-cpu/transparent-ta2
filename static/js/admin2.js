@@ -89,14 +89,15 @@ VIEWS.sec = async () => {
   XOFF = 0;
   html(`<div class="page-head"><h1>الأمان والتدقيق</h1></div><div class="card"><h2>سجل الأمان والتدقيق</h2><div class="row"><select id="xs" class="sm-in" aria-label="الخطورة">${opts([['high', 'خطير'], ['warn', 'تحذير'], ['info', 'معلومة']], '', 'كل الخطورة')}</select>
    <select id="xk" class="sm-in" aria-label="نوع الحدث">${opts(Object.entries(META.kinds), '', 'كل الأحداث')}</select><label class="check"><input type="checkbox" id="xu">غير المقروء فقط</label>
+   <input type="date" id="xsn" class="sm-in" aria-label="من تاريخ"><input type="date" id="xun" class="sm-in" aria-label="إلى تاريخ"><input type="search" id="xq" class="sm-in" placeholder="بحث: اسم/هدف/تفصيل/IP" aria-label="بحث في السجل">
    <button class="btn" data-a="xr">تحديث</button><button class="btn" data-a="xall">تعليم الكل كمقروء</button><button class="btn" data-a="xcsv">CSV</button><button class="btn amber" data-a="xpdf">PDF</button></div></div>
    <div class="card mt-4"><div id="xl" class="minh-lg" aria-live="polite"></div><div class="row center mt-3"><button class="btn sm" id="xp" data-a="xp">السابق</button><span class="muted" id="xi"></span><button class="btn sm" id="xn" data-a="xn">التالي</button></div></div>`);
-  ['xs', 'xk', 'xu'].forEach(i => ($('#' + i).onchange = () => { XOFF = 0; loadSec(); }));
+  ['xs', 'xk', 'xu', 'xsn', 'xun'].forEach(i => ($('#' + i).onchange = () => { XOFF = 0; loadSec(); })); let xt; $('#xq').oninput = () => { clearTimeout(xt); xt = setTimeout(() => { XOFF = 0; loadSec(); }, 350); };
   await loadSec(); mine(loadSec, 15000);
 };
 async function loadSec() {
   if (!$('#xl')) return;
-  const d = await act(() => api('/api/admin/events?' + qs({ severity: $('#xs').value, kind: $('#xk').value, unread: $('#xu').checked ? 1 : 0, limit: 50, offset: XOFF }))); if (!d || !$('#xl')) return;
+  const d = await act(() => api('/api/admin/events?' + qs({ severity: $('#xs').value, kind: $('#xk').value, unread: $('#xu').checked ? 1 : 0, since: $('#xsn').value, until: $('#xun').value, q: $('#xq').value.trim(), limit: 50, offset: XOFF }))); if (!d || !$('#xl')) return;
   $('#xl').innerHTML = d.rows.map(e => `<div class="ev ${e.severity}${e.read ? ' dim' : ''}"><b>${esc(e.label)}</b> — ${esc(e.actor || '—')} ${e.target ? '← ' + esc(e.target) : ''}<br><span class="muted">${esc(e.detail)}</span><br><span class="muted">${esc(e.at)} • ${ltr(e.ip)} • ${esc(e.ua)} • ${e.node === 'cloud' ? 'سحابة' : 'لابتوب'}</span></div>`).join('') || '<p class="muted">لا توجد أحداث</p>';
   $('#xi').textContent = `${XOFF + 1}–${Math.min(XOFF + 50, d.total)} من ${d.total}`;
   $('#xp').disabled = XOFF === 0; $('#xn').disabled = XOFF + 50 >= d.total;

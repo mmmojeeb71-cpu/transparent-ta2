@@ -1178,3 +1178,19 @@ class SocAttach(HasOwner, Base):
     mime = Column(String(40))
     size = Column(Integer, default=0)
     dur = Column(Integer, default=0)                          # ثوانٍ للصوت
+
+
+class UserSeen(HasOwner, Base):                               # آخر ظهور للمستخدم (يُحدَّث كل ≥5 دقائق لتخفيف الكتابة)
+    __tablename__ = "user_seen"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    at = Column(DateTime, default=now, index=True)
+
+
+class UsernameChange(HasOwner, Base):                         # سجل تغييرات اسم المستخدم (للحد: مرتان بفاصل 14 يوماً)
+    __tablename__ = "username_changes"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    old = Column(String(64))
+    new = Column(String(64))
+    at = Column(DateTime, default=now)

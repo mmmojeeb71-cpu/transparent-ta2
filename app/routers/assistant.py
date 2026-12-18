@@ -466,15 +466,19 @@ class PrevIn(BaseModel):
 
 
 @router.post("/api/assistant/admin/llm-test")
-def a_llm_test(u: User = Depends(super_only), db: Session = Depends(get_db)):
+def a_llm_test(request: Request, u: User = Depends(super_only), db: Session = Depends(get_db)):
     rate(f"ailt:{u.id}", 10, 300, "اختبارات كثيرة")
-    return llm.ping()
+    r = llm.ping()
+    log(db, "ai_test", "info", u, detail="نجح" if r.get("ok") else "فشل", request=request)
+    return r
 
 
 @router.post("/api/assistant/admin/llm-test-vision")
-def a_llm_test_vision(u: User = Depends(super_only), db: Session = Depends(get_db)):
+def a_llm_test_vision(request: Request, u: User = Depends(super_only), db: Session = Depends(get_db)):
     rate(f"ailv:{u.id}", 6, 300, "اختبارات كثيرة")
-    return llm.ping_vision()
+    r = llm.ping_vision()
+    log(db, "ai_test_vision", "info", u, detail="نجح" if r.get("ok") else "فشل", request=request)
+    return r
 
 
 @router.post("/api/assistant/admin/preview")

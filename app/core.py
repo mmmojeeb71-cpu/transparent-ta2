@@ -7,7 +7,7 @@ from datetime import timedelta
 from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 from . import config as C
-from .database import Event, Grant, Outbox, SessionLocal, Setting, User, now
+from .database import Event, Grant, Outbox, SessionLocal, Setting, User, UserSeen, now
 
 STAFF = ("admin", "teacher")          # admin = المعيد الأصل (لابتوب + سحابة) ، teacher = معيد/دكتور سحابي
 PERMS = {
@@ -23,6 +23,11 @@ PERMS = {
 }
 STATUS_AR = {"present": "حاضر", "late": "متأخر", "absent": "غائب", "excused": "معتذر"}
 KIND_AR = {
+    "attendance_extend": "تمديد وقت التحضير", "subject_add": "إضافة مادة", "subject_delete": "حذف مادة", "link_add": "إضافة رابط", "link_delete": "حذف رابط",
+    "quiz_options": "تعديل خيارات كويز", "quiz_delete": "حذف كويز", "batch_add": "إضافة دفعة", "batch_delete": "حذف دفعة", "credentials_send": "إرسال بيانات الدخول",
+    "mail_retry": "إعادة إرسال البريد", "support_reply": "رد على تذكرة", "support_status": "تغيير حالة تذكرة", "profile_update": "تعديل الملف الشخصي", "avatar_delete": "حذف صورة الملف",
+    "ai_test": "اختبار الذكاء الاصطناعي", "ai_test_vision": "اختبار تحليل الصور", "username_change": "تغيير اسم المستخدم", "username_change_denied": "محاولة تغيير اسم مستخدم مرفوضة",
+    "social_gender_set": "تحديد جنس الطلاب", "social_group_bulk_add": "إضافة جماعية لمجموعة",
     "backup_create": "إنشاء نسخة احتياطية", "backup_restore": "استعادة نسخة احتياطية", "backup_restore_start": "بدء استعادة نسخة", "backup_delete": "حذف نسخة احتياطية",
     "system_restore": "استعادة كاملة للنظام", "system_restore_start": "بدء استعادة كاملة للنظام", "backup_download": "تنزيل نسخة احتياطية",
     "org_unit": "تعديل هيكل المؤسسة", "org_user": "إدارة مستخدمي المؤسسة", "org_grant": "تفويض صلاحية",
@@ -52,14 +57,14 @@ KIND_AR = {
 }
 # إعدادات على مستوى كل معيد (باقي الإعدادات عامة للمنصة). المعيد يرى ويعدّل هذه فقط.
 TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled", "multi_device", "profiles_visible",
-               "social_enabled", "social_dm", "social_group_create", "social_max_groups", "social_group_members", "social_msg_per_min", "social_req_per_hour",
+               "inactive_days", "social_enabled", "social_dm", "social_group_create", "social_max_groups", "social_group_members", "social_msg_per_min", "social_req_per_hour",
                "social_msg_max", "social_community", "social_community_post", "social_teacher_chat", "social_teacher_hours",
                "social_gender_mode", "gender_theme", "social_images", "social_voice", "social_voice_sec", "social_media_kb")
 DEFAULTS = {
     "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high",
     "max_login_fails": "5", "lockout_minutes": "10", "block_shared_device": "1", "same_ip_check": "1", "auto_sync": "1",
     "comments_enabled": "1", "multi_device": "0", "profiles_visible": "0",
-    "social_enabled": "0", "social_dm": "1", "social_group_create": "teachers", "social_max_groups": "3", "social_group_members": "40", "social_msg_per_min": "20",
+    "inactive_days": "14", "social_enabled": "0", "social_dm": "1", "social_group_create": "teachers", "social_max_groups": "3", "social_group_members": "40", "social_msg_per_min": "20",
     "social_req_per_hour": "15", "social_msg_max": "1000", "social_community": "0", "social_community_post": "1", "social_teacher_chat": "closed", "social_teacher_hours": "",
     "social_gender_mode": "all", "gender_theme": "1", "social_images": "1", "social_voice": "1", "social_voice_sec": "120", "social_media_kb": "2500", "tz_offset": "3",
     "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
@@ -268,7 +273,34 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
         raise HTTPException(403, "المؤسسة موقوفة. تواصل مع إدارة المنصة")
     db.tenant = tenant_of(u)                                 # حساب الإشراف لا يرى أي بيانات مستأجر عبر المسارات العامة
     # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
+    touch_seen(db, u)
     return u
+
+
+_SEEN: dict = {}
+SEEN_EVERY = 300                                              # ثوانٍ بين تحديثين لآخر ظهور نفس المستخدم (الذاكرة لكل عملية)
+
+
+def touch_seen(db: Session, u: User) -> None:
+    """يسجّل «آخر ظهور». لا يُفشل الطلب أبداً: أي خطأ في الكتابة يُتجاهل (الميزة وصفية فقط)."""
+    t = time.time()
+    if t - _SEEN.get(u.id, 0) < SEEN_EVERY:
+        return
+    if len(_SEEN) > 50000:
+        _SEEN.clear()
+    _SEEN[u.id] = t
+    try:
+        r = db.query(UserSeen).filter(UserSeen.user_id == u.id).first()
+        if r:
+            r.at = now()
+        else:
+            db.add(UserSeen(user_id=u.id, at=now()))
+        db.commit()
+    except Exception:                                         # noqa: BLE001
+        try:
+            db.rollback()
+        except Exception:                                     # noqa: BLE001
+            pass
 
 
 def need(perm: str):

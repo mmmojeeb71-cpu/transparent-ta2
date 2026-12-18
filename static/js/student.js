@@ -15,6 +15,7 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
   if (ME.institution_id) items.splice(1, 0, { id: 'ins', t: 'مؤسستي', i: 'book' });
   const manage = ME.perms.some(p => p.endsWith('.manage') || p === 'materials.upload' || p.startsWith('reports'));
   if (manage) items.push({ id: 'adm', t: 'لوحة الإدارة', i: 'gear', href: '/admin', sec: 1 });
+  items.push({ id: 'un', t: 'اسم المستخدم', i: 'user', sec: 1 });
   items.push({ id: 'pw', t: 'كلمة السر', i: 'lock', sec: 1 });
   shell({ items, who: `<b>${esc(ME.name)}</b>${esc(ME.batch || '')}`, status: true });
   setStatus('mode', MODE === 'cloud' ? 'سحابي' : 'محلي', 'ok');
@@ -26,7 +27,14 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
 })();
 
 /* عناصر التنقل: كلمة السر نافذة، والبقية تبويبات */
-ACT.nav = d => { if (d.id === 'pw') return pwBox(); go(d.id, true); };
+ACT.nav = d => { if (d.id === 'pw') return pwBox(); if (d.id === 'un') return unBox(); go(d.id, true); };
+async function unBox() {
+  let s; try { s = await api('/api/profile/username'); } catch (e) { return toast(e.message, true); }
+  const can = s.left > 0 && !s.next_at;
+  const m = modal(`<p>اسم المستخدم الحالي: <b dir="ltr">${esc(s.username)}</b></p><p class="muted">يمكن التغيير ${s.max} مرتين كحد أقصى، وبين التغييرين ${s.gap_days} يوماً. المتبقي: <b>${s.left}</b>${s.next_at ? ' • التغيير القادم بعد ' + esc(s.next_at) : ''}</p>${can ? `<label for="un">اسم المستخدم الجديد</label><input id="un" dir="ltr" maxlength="32" autocomplete="off" autocapitalize="none"><label for="unp">كلمة السر للتأكيد</label><input id="unp" type="password" dir="ltr" autocomplete="current-password">` : ''}
+   <div class="row mt-4">${can ? '<button class="btn pri" id="unsv">تغيير</button>' : ''}<button class="btn" data-a="mclose">إغلاق</button></div>`, { title: 'تغيير اسم المستخدم' });
+  const b = $('#unsv', m); if (b) b.onclick = async () => { if (await act(() => api('/api/profile/username', { method: 'POST', body: { username: $('#un', m).value, password: $('#unp', m).value } }), 'تم تغيير اسم المستخدم')) { m.close(); location.reload(); } };
+}
 function pwBox() {
   const m = modal(`<label for="po">كلمة السر الحالية</label><input id="po" type="password" autocomplete="current-password" dir="ltr"><label for="pn">الجديدة (6 أحرف على الأقل)</label><input id="pn" type="password" autocomplete="new-password" dir="ltr">
    <div class="row mt-4"><button class="btn pri" id="psv">تغيير</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'تغيير كلمة السر' });
