@@ -35,7 +35,9 @@ async function socThread(id, name) {
   };
   box.innerHTML = `<h2>${esc(name || 'الطالب')}</h2><div class="row"><label for="socst" class="muted">الحالة</label><select id="socst">${Object.entries(SOC_ST).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><button class="btn sm" data-a="socarch" data-id="${id}">${SOC.filter === 'arch' ? 'إلغاء الأرشفة' : 'أرشفة'}</button></div>
   <div id="socmsgs" class="sc-msgs" style="max-height:340px;min-height:160px" role="log"></div>
+  <div class="row"><button class="btn sm" type="button" id="socfull">🎤 فتح بشاشة كاملة (ردّ بالصوت والصورة)</button></div>
   <form id="socf" class="sc-comp" style="border:0;padding:8px 0"><textarea id="soct" rows="2" maxlength="1000" aria-label="ردّ على الطالب" placeholder="اكتب ردك…"></textarea><button class="btn pri" type="submit">إرسال</button></form>`;
+  $('#socfull').onclick = () => window.TTA_SOCIAL ? window.TTA_SOCIAL.open('chats', String(id)) : toast('تعذّر فتح نافذة التواصل، أعد تحميل الصفحة', true);
   const r = await draw(0); $('#socst').value = r.chat.status || 'new';
   api(`/api/social/chats/${id}/read`, { method: 'POST', body: { upto: +$('#socmsgs').dataset.last || 0 } }).catch(() => {});
   $('#socst').onchange = e => act(() => api(`/api/social/teacher/${id}/status`, { method: 'POST', body: { status: e.target.value } }), 'تم تحديث الحالة');

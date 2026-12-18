@@ -106,7 +106,7 @@ def run():
             check(f"عنصر التواصل بالقائمة ({w})", pg.locator("[data-sc]").count() == 1)
             check(f"عدّاد غير المقروء بالقائمة ({w})", pg.locator("[data-sc] .sc-n").inner_text().strip() == "4", pg.locator("[data-sc] .sc-n").inner_text())
             pg.locator("[data-sc]").click(); pg.wait_for_timeout(700)
-            check(f"النافذة تفتح بتبويباتها ({w})", pg.locator(".sc-d").is_visible() and pg.locator(".sc-tabs button").count() == 5, pg.locator(".sc-tabs button").count())
+            check(f"النافذة تفتح بتبويباتها ({w})", pg.locator(".sc-d").is_visible() and pg.locator(".sc-tabs button").count() == 6, pg.locator(".sc-tabs button").count())
             check(f"قائمة المحادثات: خاصة ومجموعة + شارة غير مقروء ({w})", pg.locator(".sc-row").count() == 2 and pg.locator(".sc-badge").inner_text().strip() == "2")
             if w == 390: pg.screenshot(path=f"{OUT}/chats-390.png")
             pg.locator(".sc-row").first.click(); pg.wait_for_timeout(900)
@@ -150,7 +150,7 @@ def run():
             pg.close(); c.close()
         # 3) محادثة المعيد مغلقة: لا تبويب
         reset(teacher="closed", community=False); c = mk(1366, 800, "student"); pg = c.new_page(); pg.goto(base + "/student"); pg.wait_for_timeout(1800); openm(pg)
-        check("المعيد مغلق والمجتمع معطّل: لا تبويباهما", pg.locator(".sc-tabs button[data-t=teacher]").count() == 0 and pg.locator(".sc-tabs button[data-t=comm]").count() == 0 and pg.locator(".sc-tabs button").count() == 3)
+        check("المعيد مغلق والمجتمع معطّل: لا تبويباهما", pg.locator(".sc-tabs button[data-t=teacher]").count() == 0 and pg.locator(".sc-tabs button[data-t=comm]").count() == 0 and pg.locator(".sc-tabs button").count() == 4)
         pg.close(); c.close()
         # 4) المعيد
         for w, h, mob in ((1366, 800, False), (390, 800, True)):

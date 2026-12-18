@@ -11,7 +11,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..core import STAFF, current, get_db, log, rate, setting
-from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocChat, SocChatMeta, SocLog, SocMember, SocMsg, SocPref, SocReport, User, UserBlock, now)
+from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocChat, SocChatMeta, SocChatStyle, SocLog, SocMember, SocMsg, SocPref, SocReport, SocSaved, User, UserBlock, now)
 from ..notify import notify_many
 from .. import filetype, push, storage
 from ..gender import gender_of, gmap, sep_on
@@ -577,11 +577,16 @@ def messages(cid: int, after: int = 0, before: int = 0, limit: int = 40, db: Ses
     elif c.kind == "teacher":
         peer_read = c.staff_read_id if me.role == "student" else (db.query(SocMember.last_read_id).filter(SocMember.chat_id == c.id).scalar() or 0)
     info = {"id": c.id, "kind": c.kind, "status": c.status if c.kind == "teacher" else "", "disabled": bool(c.disabled), "title": c.title,
-            "gender": _meta_g(db, c.id) if c.kind in ("group", "community") else ""}
+            "gender": _meta_g(db, c.id) if c.kind in ("group", "community") else "",
+            "descr": c.descr if c.kind == "group" else "", "bg": _bg(db, c.id) if c.kind == "group" else ""}
     if c.kind == "community":
         info["title"] = "المجتمع"
     at = _atts(db, rows)
-    return {"items": [_msg(r, users, me.id, at.get(r.id)) for r in rows], "more": more, "peer_read": peer_read, "chat": info, "role": m.role if m else ""}
+    items = [_msg(r, users, me.id, at.get(r.id)) for r in rows]
+    sv = {x for (x,) in db.query(SocSaved.msg_id).filter(SocSaved.user_id == me.id, SocSaved.msg_id.in_([r.id for r in rows] or [0])).all()}
+    for it in items:
+        it["saved"] = it["id"] in sv
+    return {"items": items, "more": more, "peer_read": peer_read, "chat": info, "role": m.role if m else ""}
 
 
 def _post_message(db, me, c, m, body: str, cl: str, att=None):
@@ -939,7 +944,7 @@ def group_info(gid: int, db: Session = Depends(get_db), me: User = Depends(curre
     mgr = R.can_manage(m.role)
     members = sorted([_card(users[x.user_id], ps.get(x.user_id), {"role": x.role}) for x in ms if x.role != "pending" and x.user_id in users], key=lambda d: ({"owner": 0, "mod": 1}.get(d["role"], 2), d["name"]))
     pin = db.get(SocMsg, c.pinned_id) if c.pinned_id else None
-    return {"id": c.id, "gender": _meta_g(db, c.id), "title": c.title, "descr": c.descr, "privacy": c.privacy, "send_perm": c.send_perm, "allow_links": bool(c.allow_links), "role": m.role, "muted": bool(m.muted),
+    return {"id": c.id, "gender": _meta_g(db, c.id), "title": c.title, "descr": c.descr, "bg": _bg(db, c.id), "privacy": c.privacy, "send_perm": c.send_perm, "allow_links": bool(c.allow_links), "role": m.role, "muted": bool(m.muted),
             "members": members, "pending": [_card(users[x.user_id], ps.get(x.user_id)) for x in ms if x.role == "pending" and x.user_id in users] if mgr else [],
             "pinned": ({"id": pin.id, "body": pin.body} if pin and not pin.deleted else None), "max_members": _int(db, "social_group_members", 2, 500, 40)}
 
@@ -1376,3 +1381,196 @@ def group_bulk_add(gid: int, b: BulkIn, request: Request, db: Session = Depends(
     if added:
         _ping(db, me, added, "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{int(time.time() // 3600)}")
     return {"ok": True, "added": len(added), "skipped": skipped, "full": n >= cap}
+
+
+
+# ───────── خلفية المجموعة + قائمة المرشّحين للإضافة (v10.6) ─────────
+BG_OK = ("", "mint", "sky", "sand", "rose", "dusk", "night", "dots", "waves")
+
+
+def _bg(db, chat_id: int) -> str:
+    r = db.query(SocChatStyle).filter(SocChatStyle.chat_id == chat_id).first()
+    return r.bg if r and r.bg in BG_OK else ""
+
+
+class StyleIn(BaseModel):
+    bg: str = ""
+
+
+@router.put("/api/social/groups/{gid}/style")
+def group_style(gid: int, b: StyleIn, request: Request, db: Session = Depends(get_db), me: User = Depends(current)):
+    _gate(db, me)
+    c, m = _group(db, me, gid, manage=True)
+    if b.bg not in BG_OK:
+        raise HTTPException(422, "خلفية غير معروفة")
+    r = db.query(SocChatStyle).filter(SocChatStyle.chat_id == c.id).first()
+    if r:
+        r.bg = b.bg
+    else:
+        db.add(SocChatStyle(chat_id=c.id, bg=b.bg))
+    _glog(db, c, me, "style", detail=b.bg)
+    db.commit()
+    return {"ok": True, "bg": b.bg}
+
+
+@router.get("/api/social/groups/{gid}/candidates")
+def group_candidates(gid: int, q: str = "", db: Session = Depends(get_db), me: User = Depends(current)):
+    """من يمكن إضافته: المعيد = طلاب مؤسسته • الطالب = أصدقاؤه فقط؛ مع احترام نوع المجموعة، وعلامة لمن هو عضو."""
+    _gate(db, me)
+    c, m = _group(db, me, gid, manage=True)
+    gg = _meta_g(db, c.id)
+    q = (q or "").strip()[:40]
+    if me.role in STAFF:
+        qq = db.query(User).filter(User.role == "student", User.status == "active")
+        if q:
+            like = f"%{q}%"
+            qq = qq.filter(or_(User.name.ilike(like), User.username.ilike(like)))
+        us = qq.order_by(User.name).limit(400).all()
+        ids = [u.id for u in us]
+    else:
+        _student_only(me)
+        rows = db.query(Friendship).filter(or_(Friendship.a_id == me.id, Friendship.b_id == me.id), Friendship.status == "accepted").all()
+        ids = [f.b_id if f.a_id == me.id else f.a_id for f in rows]
+        us = [u for u in db.query(User).filter(User.id.in_(ids or [0]), User.status == "active", User.role == "student").all() if not _blocked(db, me.id, u.id)]
+        if q:
+            ql = q.lower()
+            us = [u for u in us if ql in (u.name or "").lower() or ql in (u.username or "").lower()]
+        ids = [u.id for u in us]
+    ps = {p.user_id: p for p in db.query(Profile).filter(Profile.user_id.in_(ids or [0])).all()}
+    gm = gmap(db, ids)
+    st = {x.user_id: x for x in db.query(SocMember).filter(SocMember.chat_id == c.id, SocMember.user_id.in_(ids or [0])).all()}
+    out = []
+    for u in us:
+        g = gm.get(u.id, "")
+        if not R.group_gender_ok(gg, g):
+            continue
+        x = st.get(u.id)
+        out.append(_card(u, ps.get(u.id), {"g": g or "x", "member": bool(x and x.role != "pending" and not x.banned), "banned": bool(x and x.banned)}))
+    out.sort(key=lambda d: d["name"])
+    return {"items": out[:300], "gender": gg}
+
+
+class ManyIn(BaseModel):
+    user_ids: list[int] = Field(default_factory=list, max_length=100)
+
+
+@router.post("/api/social/groups/{gid}/members/many")
+def group_add_many(gid: int, b: ManyIn, request: Request, db: Session = Depends(get_db), me: User = Depends(current)):
+    _gate(db, me)
+    rate(f"sgm:{me.id}", 20, 3600, "تجاوزت الحد المسموح لعمليات الإضافة، حاول لاحقاً")
+    c, m = _group(db, me, gid, manage=True)
+    gg = _meta_g(db, c.id)
+    ids = list({int(i) for i in b.user_ids})[:100]
+    if not ids:
+        raise HTTPException(422, "لم تحدد أحداً")
+    us = {u.id: u for u in db.query(User).filter(User.id.in_(ids), User.role == "student", User.status == "active").all()}
+    friends_ok = set()
+    if me.role not in STAFF:
+        _student_only(me)
+        fr = db.query(Friendship).filter(or_(Friendship.a_id == me.id, Friendship.b_id == me.id), Friendship.status == "accepted").all()
+        friends_ok = {f.b_id if f.a_id == me.id else f.a_id for f in fr}
+    gm = gmap(db, list(us))
+    ex = {x.user_id: x for x in db.query(SocMember).filter(SocMember.chat_id == c.id).all()}
+    cap = _int(db, "social_group_members", 2, 500, 40)
+    n = db.query(func.count(SocMember.id)).filter(SocMember.chat_id == c.id, SocMember.role != "pending", SocMember.banned == 0).scalar() or 0
+    added, skipped = [], {}
+    for uid in ids:
+        u, x = us.get(uid), ex.get(uid)
+        why = ""
+        if not u or _blocked(db, me.id, uid):
+            why = "غير موجود"
+        elif me.role not in STAFF and uid not in friends_ok:
+            why = "ليس صديقاً"
+        elif not R.group_gender_ok(gg, gm.get(uid, "")):
+            why = "نوع المجموعة"
+        elif x and x.banned:
+            why = "محظور"
+        elif x and x.role != "pending":
+            why = "عضو بالفعل"
+        elif n >= cap:
+            why = "اكتملت السعة"
+        if why:
+            skipped[why] = skipped.get(why, 0) + 1
+            continue
+        if x:
+            x.role = "member"
+        else:
+            db.add(SocMember(chat_id=c.id, user_id=uid, role="member"))
+        added.append(uid)
+        n += 1
+    _glog(db, c, me, "add_many", detail=f"{len(added)}")
+    db.commit()
+    log(db, "social_group_bulk_add", "info", me, target=c.title, detail=f"أُضيف {len(added)} وتُخطّي {sum(skipped.values())}", request=request)
+    if added:
+        _ping(db, me, added, "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{int(time.time() // 3600)}")
+    return {"ok": True, "added": len(added), "skipped": skipped}
+
+
+
+# ───────── المحفوظات والمنشن (v10.6) ─────────
+import re as _re
+
+
+def _my_chat_ids(db, me):
+    ms = db.query(SocMember.chat_id).filter(SocMember.user_id == me.id, SocMember.banned == 0, SocMember.role != "pending").all()
+    hid = _hidden_chats(db, me)
+    return [c for (c,) in ms if c not in hid]
+
+
+def _row_out(db, me, msgs):
+    cs = {c.id: c for c in db.query(SocChat).filter(SocChat.id.in_(list({m.chat_id for m in msgs}) or [0]), SocChat.disabled == 0).all()}
+    users, _ = _users(db, [m.sender_id for m in msgs])
+    out = []
+    for m in msgs:
+        c = cs.get(m.chat_id)
+        if not c or m.deleted:
+            continue
+        t = "المجتمع" if c.kind == "community" else ("المعيد" if c.kind == "teacher" else ("محادثة خاصة" if c.kind == "dm" else c.title))
+        out.append({"id": m.id, "chat_id": c.id, "kind": c.kind, "title": t, "name": _nm(users.get(m.sender_id)), "body": R.preview(m.body, 140) if m.body else "📎 مرفق", "at": _iso(m.created_at)})
+    return out
+
+
+@router.post("/api/social/saved/{mid}")
+def saved_toggle(mid: int, db: Session = Depends(get_db), me: User = Depends(current)):
+    _gate(db, me)
+    rate(f"ssv:{me.id}", 60, 60)
+    msg = db.get(SocMsg, mid)
+    if not msg or msg.deleted:
+        raise HTTPException(404, "الرسالة غير موجودة")
+    _chat_for(db, me, msg.chat_id)                              # 404 إن لم يكن له حق الوصول لمحادثتها
+    ex = db.query(SocSaved).filter(SocSaved.user_id == me.id, SocSaved.msg_id == mid).first()
+    if ex:
+        db.delete(ex)
+        db.commit()
+        return {"ok": True, "saved": False}
+    if (db.query(func.count(SocSaved.id)).filter(SocSaved.user_id == me.id).scalar() or 0) >= 500:
+        raise HTTPException(409, "وصلت إلى الحد الأقصى للمحفوظات (500)")
+    db.add(SocSaved(user_id=me.id, msg_id=mid))
+    db.commit()
+    return {"ok": True, "saved": True}
+
+
+@router.get("/api/social/saved")
+def saved_list(db: Session = Depends(get_db), me: User = Depends(current)):
+    _gate(db, me)
+    mine = set(_my_chat_ids(db, me)) if me.role == "student" else None
+    ids = [x for (x,) in db.query(SocSaved.msg_id).filter(SocSaved.user_id == me.id).order_by(SocSaved.id.desc()).limit(200).all()]
+    msgs = db.query(SocMsg).filter(SocMsg.id.in_(ids or [0])).all() if ids else []
+    msgs = [m for m in msgs if mine is None or m.chat_id in mine]    # يختفي المحفوظ إذا غادر المحادثة
+    msgs.sort(key=lambda m: ids.index(m.id))
+    return {"items": _row_out(db, me, msgs)}
+
+
+@router.get("/api/social/mentions")
+def mentions(db: Session = Depends(get_db), me: User = Depends(current)):
+    """الرسائل التي ذُكر فيها @اسم_المستخدم في محادثات أنا عضو فيها (آخر 30 يوماً)."""
+    _gate(db, me)
+    _student_only(me)
+    ids = _my_chat_ids(db, me)
+    if not ids or not me.username:
+        return {"items": []}
+    since = now() - timedelta(days=30)
+    cand = db.query(SocMsg).filter(SocMsg.chat_id.in_(ids), SocMsg.deleted == 0, SocMsg.sender_id != me.id, SocMsg.created_at >= since,
+                                   SocMsg.body.ilike(f"%@{me.username}%")).order_by(SocMsg.id.desc()).limit(150).all()
+    pat = _re.compile(r"(?<![\w.])@" + _re.escape(me.username) + r"(?!\w)(?!\.\w)", _re.I)
+    return {"items": _row_out(db, me, [m for m in cand if pat.search(m.body or "")][:50])}

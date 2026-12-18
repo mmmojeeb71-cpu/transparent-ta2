@@ -1168,6 +1168,22 @@ class SocChatMeta(HasOwner, Base):
     gender = Column(String(1), default="x")                   # m مجموعة شباب | f مجموعة بنات | x مختلطة
 
 
+class SocChatStyle(HasOwner, Base):
+    __tablename__ = "soc_chat_style"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, unique=True, index=True)
+    bg = Column(String(16), default="")                       # اسم خلفية جاهزة من قائمة ثابتة (لا رفع ملفات)
+
+
+class SocSaved(HasOwner, Base):
+    __tablename__ = "soc_saved"
+    __table_args__ = (UniqueConstraint("user_id", "msg_id", name="uq_soc_saved"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    msg_id = Column(Integer, index=True)
+    created_at = Column(DateTime, default=now)
+
+
 class SocAttach(HasOwner, Base):
     __tablename__ = "soc_attach"
     id = Column(Integer, primary_key=True)

@@ -60,3 +60,55 @@
 .sc-wave { letter-spacing: 1px; opacity: .7; } .sc-dur { font-variant-numeric: tabular-nums; font-size: .8rem; } .sc-up { font-size: .85rem; opacity: .85; }
 .sc-rec { flex: 1; display: flex; align-items: center; gap: 10px; } .sc-rt-t { flex: 1; font-weight: 800; color: #c4161c; font-variant-numeric: tabular-nums; }
 .sc-a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; direction: ltr; unicode-bidi: plaintext; }
+
+/* ───── v10.6: شاشة كاملة بأسلوب واتساب (كل الأحجام) ───── */
+.pf-ov:has(> .sc-d) { padding: 0; }
+.sc-d { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+.sc-b:not(.sc-thread-b) { padding-inline: max(12px, calc((100% - 760px) / 2)); }
+.sc-thread-b .sc-top, .sc-thread-b .sc-pin, .sc-thread-b .sc-note { padding-inline: max(12px, calc((100% - 940px) / 2)); }
+.sc-thread-b .sc-comp { padding-inline: max(10px, calc((100% - 940px) / 2)); }
+.sc-thread-b .sc-msgs { padding-inline: max(10px, calc((100% - 940px) / 2)); }
+.sc-top { background: var(--surface); position: relative; z-index: 1; box-shadow: 0 1px 0 var(--line), 0 2px 8px rgba(20, 16, 40, .05); }
+.sc-sub { flex-basis: 100%; order: 5; color: var(--tx-mute); font-size: .78rem; line-height: 1.5; overflow-wrap: anywhere; margin-top: -4px; padding-inline-start: 52px; }
+/* خلفية المحادثة (واتساب): نقش خفيف جداً لا يؤثر على التباين */
+.sc-msgs { background-color: var(--wall, #f3f0fb); background-image: radial-gradient(circle at 20% 20%, rgba(120, 100, 200, .07) 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, rgba(120, 100, 200, .06) 0 2px, transparent 3px); background-size: 46px 46px, 62px 62px; }
+html[data-g="f"] .sc-msgs { --wall: #fdf1f6; }
+html .sc-msgs[data-bg="mint"] { --wall: #e8f6ef; } html .sc-msgs[data-bg="sky"] { --wall: #e6f1fb; } html .sc-msgs[data-bg="sand"] { --wall: #f6efe2; }
+html .sc-msgs[data-bg="rose"] { --wall: #fbe9f0; } html .sc-msgs[data-bg="dusk"] { --wall: #e9e3f7; background-image: linear-gradient(180deg, #e9e3f7, #f9e9ef); }
+html .sc-msgs[data-bg="night"] { --wall: #1d2233; background-image: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .05) 0 2px, transparent 3px); }
+html .sc-msgs[data-bg="dots"] { background-image: radial-gradient(rgba(90, 70, 170, .16) 1.5px, transparent 2px); background-size: 22px 22px; }
+html .sc-msgs[data-bg="waves"] { background-image: repeating-radial-gradient(circle at 50% 120%, rgba(90, 70, 170, .08) 0 2px, transparent 2px 18px); }
+html .sc-msgs[data-bg="night"] .sc-empty { color: #cfd5e8; }
+.sc-m { box-shadow: 0 1px 1px rgba(20, 16, 40, .08); border: 0; max-width: min(78%, 620px); position: relative; }
+.sc-m:not(.mine) { background: var(--surface, #fff); }
+.sc-m.mine { border-radius: 14px 14px 4px 14px; }
+.sc-m:not(.mine) { border-radius: 14px 14px 14px 4px; }
+.sc-comp { align-items: center; background: transparent; border-top: 0; padding-block: 8px 10px; gap: 6px; background: var(--wall-bar, var(--surface)); }
+.sc-comp textarea { border-radius: 22px; padding: 11px 16px; min-height: 46px; }
+.sc-comp .sc-send { border-radius: 22px; min-width: 70px; }
+.sc-tool { min-width: 44px; min-height: 44px; border-radius: 50%; border: 0; background: transparent; font-size: 1.25rem; cursor: pointer; }
+.sc-tool:hover { background: var(--brand-soft); }
+@media (max-width: 600px) { .sc-m { max-width: 88%; } .sc-sub { padding-inline-start: 0; } }
+/* منتقي الإضافة المصنّف بالجنس */
+.sc-pick { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.sc-pg { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.sc-pg > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding-inline: 14px; font-weight: 800; background: var(--brand-soft); }
+.sc-pk { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 52px; border-top: 1px solid var(--line); cursor: pointer; }
+.sc-pk input { width: 22px; height: 22px; flex: none; } .sc-pk.is-in { opacity: .75; cursor: default; }
+.sc-pkn { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; } .sc-pkn small { color: var(--tx-mute); }
+.sc-in { font-style: normal; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 10px; background: #dff5e6; color: #14532d; }
+.sc-pickgo { position: sticky; bottom: 8px; width: 100%; min-height: 48px; }
+.sc-bgp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .sc-bgl { font-weight: 700; font-size: .86rem; flex-basis: 100%; }
+.sc-bgs { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--tx); cursor: pointer; }
+.sc-bgs[aria-pressed="true"] { border-color: var(--brand); font-weight: 800; }
+.sc-d .btn.sc-pickgo { min-height: 48px; }
+
+/* ───── مركز التواصل (أقسام + مرشّحات) ───── */
+.sc-secs, .sc-fil { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-block: 4px; flex: none; }
+.sc-secs::-webkit-scrollbar, .sc-fil::-webkit-scrollbar { display: none; }
+.sc-chip { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--tx); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.sc-chip i { font-style: normal; background: #e5484d; color: #fff; border-radius: 10px; min-width: 20px; height: 20px; display: inline-grid; place-items: center; font-size: .72rem; padding: 0 5px; }
+.sc-sec[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.sc-fil .sc-chip { min-height: 40px; font-weight: 600; font-size: .86rem; } .sc-fil .sc-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-tx, var(--brand)); font-weight: 800; }
+.sc-hl { display: flex; flex-direction: column; gap: 8px; }
+#tb-sc { margin-inline-end: 6px; } #tb-sc .sc-pn { position: absolute; top: -4px; inset-inline-end: -4px; margin: 0; min-width: 18px; height: 18px; font-size: .65rem; }
