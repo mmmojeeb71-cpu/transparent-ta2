@@ -22,6 +22,7 @@ C = [
  (fix_name("n", "نص عربي".encode()), "n.txt"),
  (fix_name("v.mov", b"\x00\x00\x00\x18ftypqt  "), "v.mov"),
  (fix_name("x.bin", b"\x01\x02\x03"), "x.bin"),
+ (sniff(b"\x1aE\xdf\xa3" + b"\x01" * 40), "webm"),
  (mime_of("a.pdf"), "application/pdf"),
  (mime_of("n.txt"), "text/plain; charset=utf-8"),
 ]

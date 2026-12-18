@@ -302,3 +302,32 @@ tr.moved { animation: v10flash 0.9s ease; }
 .bnr { margin: 0 0 var(--s-4, 16px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(40, 20, 120, .16); background: var(--surface); line-height: 0; }
 .bnr img { width: 100%; height: auto; max-height: 340px; object-fit: cover; display: block; } .bnr a { display: block; } .bnr a:focus-visible { outline: 3px solid var(--focus, #8d6cf2); outline-offset: -3px; }
 @media (max-width: 600px) { .bnr { border-radius: 14px; } .bnr img { max-height: 200px; } }
+
+/* ═════ لون حساب الطالبات: وردي (data-g="f" يضعه الخادم عبر /api/me حين يفعّل المعيد gender_theme) ═════
+   التباين: النصوص البيضاء فوق #be185d = 6.0:1 (AA)، النص الوردي الداكن #9d174d فوق الأبيض/الوردي الفاتح ≥ 7:1.
+   لا لون وردي فاتح خلف نص أبيض (يفشل AA)؛ الأسطح الفاتحة وردية والأزرار/الترويسات وردية أعمق. */
+html[data-g="f"][data-theme] {
+  --brand: #be185d; --brand-hi: #db2777; --brand-tx: #9d174d; --brand-soft: #fde7f1;
+  --brand-glow: rgba(219, 39, 119, 0.22); --focus: #be185d;
+  --v10-grad: linear-gradient(135deg, #cc2a74, #ab1555);
+  --v10-ban: linear-gradient(120deg, #be185d 0%, #a21450 55%, #831143 100%);
+  --v10-ring: 0 0 0 1px rgba(190, 24, 93, 0.1);
+  --v10-light-bg: radial-gradient(900px 420px at 85% -10%, rgba(219, 39, 119, 0.08), transparent 60%);
+  --k1: #e0559a; --k2: #ab1555; --gi1: #e0559a; --gi2: #ab1555;
+}
+html[data-g="f"][data-theme="dark"] {
+  --brand: #c2306f; --brand-hi: #e0559a; --brand-tx: #f9b4d4; --brand-soft: rgba(219, 39, 119, 0.2);
+  --brand-glow: rgba(224, 85, 154, 0.25); --focus: #f9b4d4;
+  --v10-ban: linear-gradient(120deg, #9d174d 0%, #6b1040 55%, #3b0a24 100%);
+  --v10-light-bg: radial-gradient(1000px 520px at 90% -12%, rgba(224, 85, 154, 0.2), transparent 62%), radial-gradient(800px 480px at -8% 108%, rgba(244, 114, 182, 0.08), transparent 60%);
+}
+html[data-g="f"][data-theme] .btn.pri:hover { background: linear-gradient(135deg, #db2777, #be185d); }
+html[data-g="f"][data-theme="dark"] .btn.pri { background: linear-gradient(135deg, #d63a80, #b3205f); }
+html[data-g="f"][data-theme] .btn.pri { box-shadow: 0 8px 20px -10px rgba(190, 24, 93, 0.7); }
+html[data-g="f"][data-theme] .kpi:nth-child(4n+1)::before { background: linear-gradient(90deg, #e0559a, #ab1555); }
+html[data-g="f"][data-theme] .kpi:nth-child(4n+1)::after { background-color: #be185d; }
+html[data-g="f"][data-theme] .gi-v, html[data-g="f"][data-theme] .kc-v { --gi1: #e0559a; --gi2: #ab1555; }
+html[data-g="f"][data-theme] .banner, html[data-g="f"][data-theme] .page-head.hero { box-shadow: 0 18px 40px -22px rgba(131, 17, 67, 0.7); }
+/* الشعارات والرسوم (بنفسجية الأصل) تُدار بإزاحة اللون إلى الوردي — تقريب بصري */
+html[data-g="f"] img.brand-logo, html[data-g="f"] .brand img, html[data-g="f"] .bn-art, html[data-g="f"] .auth-art img { filter: hue-rotate(62deg) saturate(1.05); }
+html[data-g="f"] .bn-art { filter: hue-rotate(62deg) saturate(1.05) drop-shadow(0 18px 24px rgba(60, 5, 30, 0.45)); }

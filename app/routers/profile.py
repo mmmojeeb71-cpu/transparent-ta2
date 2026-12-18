@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from .. import storage
 from ..core import STAFF, current, get_db, log, rate, setting
-from ..database import Batch, Friendship, Profile, User, now
+from ..database import Batch, Friendship, GenderRec, Profile, User, now
+from ..gender import gender_of, sep_on
+from ..social_rules import side_ok
 from ..profile_rules import check_avatar, clean_bio, match_query
 
 router = APIRouter()
@@ -101,6 +103,8 @@ def _can_view(db, me, target, p) -> bool:
         return False
     if target.role in STAFF:                                   # صورة معيدي (ضمن نطاقي فقط، فـ db.get مقيّد بالمستأجر)
         return setting(db, "social_enabled") == "1" or _open(db, me)
+    if me.role == "student" and target.role == "student" and not side_ok(sep_on(db), gender_of(db, me.id), gender_of(db, target.id)):
+        return False                                           # الفصل بالجنس: لا يُرى ملف الجنس الآخر
     fr = db.query(Friendship.id).filter(Friendship.pair == f"{min(me.id, target.id)}-{max(me.id, target.id)}", Friendship.status == "accepted").first()
     if fr:                                                     # الأصدقاء يرون صور بعضهم حتى لو أخفى أحدهم ملفه من البحث
         return True
@@ -118,8 +122,12 @@ def search(q: str = "", db: Session = Depends(get_db), me: User = Depends(curren
     if len(q) < 2:
         return {"items": [], "hint": "اكتب حرفين على الأقل من الاسم أو اسم المستخدم"}
     like = "%" + q.replace("%", "").replace("_", "") + "%"
-    rows = (db.query(User).filter(User.id != me.id, User.status == "active", or_(User.name.ilike(like), User.username.ilike(like)))
-            .order_by(User.name).limit(40).all())                  # الاستعلام مقيّد تلقائياً بمستأجر المعيد
+    qry = db.query(User).filter(User.id != me.id, User.status == "active", or_(User.name.ilike(like), User.username.ilike(like)))
+    if me.role == "student" and sep_on(db):                    # فصل تام: الطلاب من نفس الجنس فقط (المعيدون يبقون ظاهرين)
+        mg = gender_of(db, me.id)
+        same = db.query(GenderRec.user_id).filter(GenderRec.gender == (mg or "-"))
+        qry = qry.filter(or_(User.role != "student", User.id.in_(same)))
+    rows = qry.order_by(User.name).limit(40).all()                  # الاستعلام مقيّد تلقائياً بمستأجر المعيد
     hid = {p.user_id for p in db.query(Profile).filter(Profile.hidden == 1).all()} if me.role not in STAFF else set()
     ps = {p.user_id: p for p in db.query(Profile).filter(Profile.user_id.in_([r.id for r in rows] or [0])).all()}
     bs = {b.id: b.name for b in db.query(Batch).all()}

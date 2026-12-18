@@ -37,3 +37,26 @@
 .sca-th.unread { border-color: var(--brand); background: var(--brand-soft); } .sca-fil { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 @media (max-width: 600px) { .pf-ov { padding: 0; } .sc-d { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; } .sc-m { max-width: 90%; } }
 @media (prefers-reduced-motion: reduce) { .sc-d * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+/* ═════ الجنس: ألوان المجموعات (وردي للبنات، بنفسجي للشباب، عادي للمختلطة) — AA: أبيض على #be185d = 6.0، على #5b2fc9 = 7.3 ═════ */
+.sc-gb { display: inline-block; font-size: .72rem; font-weight: 800; padding: 1px 8px; border-radius: 10px; vertical-align: middle; }
+.sc-gb.sc-g-f { background: #fde7f1; color: #9d174d; } .sc-gb.sc-g-m { background: #efeafc; color: #4c1fa8; } .sc-gb.sc-g-x { background: var(--brand-soft, #eee); color: var(--tx); border: 1px solid var(--line); }
+:root[data-theme="dark"] .sc-gb.sc-g-f { background: rgba(219, 39, 119, .25); color: #f9b4d4; } :root[data-theme="dark"] .sc-gb.sc-g-m { background: rgba(123, 85, 232, .25); color: #cbbcf6; }
+.sc-pr.sc-g-f, .sc-row.sc-g-f { border-inline-start: 4px solid #be185d; } .sc-pr.sc-g-m, .sc-row.sc-g-m { border-inline-start: 4px solid #5b2fc9; }
+.sc-b[data-gk="f"] .sc-m.mine { background: #be185d; } .sc-b[data-gk="f"] .sc-m:not(.mine) { background: #fde7f1; color: #3b0a24; border-color: #f9b4d4; }
+.sc-b[data-gk="m"] .sc-m.mine { background: #5b2fc9; } .sc-b[data-gk="m"] .sc-m:not(.mine) { background: #efeafc; color: #1c1240; border-color: #cbbcf6; }
+:root[data-theme="dark"] .sc-b[data-gk="f"] .sc-m:not(.mine) { background: rgba(219, 39, 119, .2); color: inherit; } :root[data-theme="dark"] .sc-b[data-gk="m"] .sc-m:not(.mine) { background: rgba(123, 85, 232, .22); color: inherit; }
+.sc-b[data-gk="f"] .sc-top, .sc-form[data-gk="f"] .sc-h { border-bottom: 3px solid #be185d; } .sc-b[data-gk="m"] .sc-top { border-bottom: 3px solid #5b2fc9; }
+.sc-gtypes { display: flex; gap: 8px; flex-wrap: wrap; } .sc-gt { min-height: 44px; }
+.sc-gt.sc-g-f, .sc-gt.sc-g-f.btn { background: #be185d; color: #fff; border-color: transparent; } .sc-gt.sc-g-m { background: #5b2fc9; color: #fff; border-color: transparent; }
+.sc-form[data-gk="f"] .btn.pri { background: #be185d; } .sc-form[data-gk="m"] .btn.pri { background: #5b2fc9; }
+/* المرفقات والتسجيل والروابط */
+.sc-comp [hidden] { display: none !important; }
+.sc-tool { min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--tx); font-size: 1.1rem; cursor: pointer; }
+.sc-img { display: block; border: 0; padding: 0; background: transparent; cursor: zoom-in; border-radius: 10px; overflow: hidden; max-width: 240px; min-height: 44px; color: inherit; }
+.sc-img img { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; }
+.sc-view { z-index: 20; position: fixed; cursor: zoom-out; } .sc-view img { max-width: 96vw; max-height: 92vh; border-radius: 10px; }
+.sc-au { display: flex; align-items: center; gap: 8px; min-width: 190px; } .sc-play { min-width: 44px; min-height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .25); color: inherit; font-size: 1rem; cursor: pointer; border: 1px solid currentColor; }
+.sc-wave { letter-spacing: 1px; opacity: .7; } .sc-dur { font-variant-numeric: tabular-nums; font-size: .8rem; } .sc-up { font-size: .85rem; opacity: .85; }
+.sc-rec { flex: 1; display: flex; align-items: center; gap: 10px; } .sc-rt-t { flex: 1; font-weight: 800; color: #c4161c; font-variant-numeric: tabular-nums; }
+.sc-a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; direction: ltr; unicode-bidi: plaintext; }

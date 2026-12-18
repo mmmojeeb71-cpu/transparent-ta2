@@ -9,6 +9,7 @@ from .. import config as C
 from ..core import (KIND_AR, PERMS, STATUS_AR, client, current, enqueue, get_db, log, lt, mail_html,
                     perms_of, rate, secs, setting, tenant_of, token_hash, ua_short)
 from ..database import Batch, Setting, User, now
+from ..gender import gender_of
 from ..security import burn, hash_pw, needs_rehash, verify_pw
 from .quizzes import DEFAULT_OPTS
 
@@ -134,7 +135,9 @@ def me(u: User = Depends(current), db: Session = Depends(get_db)):
             "batch": b.name if b else "", "perms": perms_of(db, u), "mode": C.MODE, "kind": u.kind,
             "email": u.email,
             "init_pw": (u.temp_pw or "") if u.role == "teacher" else "",      # كلمة سر مولَّدة لحساب أُنشئ عبر مزوّد خارجي (تُعرض له ليغيّرها)
-            "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u), "must_change": bool(u.must_change)}
+            "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u), "must_change": bool(u.must_change),
+            "gender": gender_of(db, u.id) if u.role == "student" else "",
+            "g": gender_of(db, u.id) if (u.role == "student" and setting(db, "gender_theme") == "1") else ""}
 
 
 @router.get("/api/meta")

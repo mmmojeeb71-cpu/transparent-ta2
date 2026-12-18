@@ -171,3 +171,74 @@ def delete_msg_ok(is_sender: bool, role: str, kind: str, is_staff: bool) -> bool
 def preview(s: str, n: int = 60) -> str:
     s = re.sub(r"\s+", " ", s or "").strip()
     return s if len(s) <= n else s[:n - 1] + "…"
+
+
+# ───────── الجنس وفصل الرؤية (v10.4.1)
+GENDERS = ("m", "f")
+GROUP_GENDERS = ("m", "f", "x")                           # x = مختلطة
+GENDER_AR = {"m": "ذكر", "f": "أنثى"}
+GROUP_GENDER_AR = {"m": "مجموعة شباب", "f": "مجموعة بنات", "x": "مجموعة مختلطة"}
+SEP_MODES = ("all", "separate")
+
+
+def norm_gender(v) -> str:
+    return v if v in GENDERS else ""
+
+
+def side_ok(sep: bool, ga: str, gb: str) -> bool:
+    """هل يحق لطالبين التواصل/الرؤية المتبادلة؟ بلا فصل: نعم. مع الفصل: جنسان محددان ومتطابقان فقط (غير المحدد معزول)."""
+    if not sep:
+        return True
+    return ga in GENDERS and ga == gb
+
+
+def group_gender_ok(gg: str, ug: str) -> bool:
+    """مجموعة الشباب للذكور فقط، والبنات للإناث فقط (دائماً، بصرف النظر عن وضع الفصل)؛ المختلطة للجميع."""
+    return gg not in GENDERS or ug == gg
+
+
+def group_type_for_student(sep: bool, want: str, my_g: str):
+    """نوع المجموعة التي يُنشئها طالب: (النوع، سبب المنع). مع الفصل: من جنسه فقط. بدونه: مختلطة أو من جنسه."""
+    want = want if want in GROUP_GENDERS else ""
+    if sep:
+        if my_g not in GENDERS:
+            return None, "لم يحدد معيدك جنسك بعد"
+        if want and want != my_g:
+            return None, "في وضع الفصل تنشئ مجموعات من جنسك فقط"
+        return my_g, ""
+    if not want or want == "x":
+        return "x", ""
+    if my_g != want:
+        return None, "لا يمكنك إنشاء مجموعة لجنس غير جنسك"
+    return want, ""
+
+
+def community_gender(sep: bool, my_g: str):
+    """أي مجتمع يدخله الطالب: مشترك (x) بلا فصل، وإلا مجتمع جنسه؛ None = لا مجتمع له (جنسه غير محدد)."""
+    if not sep:
+        return "x"
+    return my_g if my_g in GENDERS else None
+
+
+def mixed_hidden(sep: bool, creator_is_staff: bool, gg: str) -> bool:
+    """مع الفصل لا تُعرض للطلاب مجموعة مختلطة إلا من أنشأها المعيد عمداً."""
+    return sep and gg not in GENDERS and not creator_is_staff
+
+
+# ───────── المرفقات (صور/صوت)
+IMG_EXTS = ("jpg", "png", "webp")
+AUDIO_EXTS = ("webm", "ogg", "mp4", "mp3", "wav")
+MIME_OF = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "webm": "audio/webm", "ogg": "audio/ogg", "mp4": "audio/mp4", "mp3": "audio/mpeg", "wav": "audio/wav"}
+
+
+def attach_kind(sniffed_ext: str, claimed: str):
+    """نوع المرفق من الفحص الحقيقي للملف لا من ادّعاء العميل: (kind، mime) أو (None، None) إن لم يطابق الادّعاء أو لم يكن مسموحاً."""
+    if claimed == "image" and sniffed_ext in IMG_EXTS:
+        return "image", MIME_OF[sniffed_ext]
+    if claimed == "audio" and sniffed_ext in AUDIO_EXTS:
+        return "audio", MIME_OF[sniffed_ext]
+    return None, None
+
+
+def clamp_dur(v, max_sec: int) -> int:
+    return clamp(v, 0, max(1, max_sec), 0)

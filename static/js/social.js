@@ -6,7 +6,8 @@
   if (!localStorage.getItem('tta_token') || typeof api !== 'function') return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var el = function (t, c, h) { var x = document.createElement(t); if (c) x.className = c; if (h != null) x.innerHTML = h; return x; };
-  var CFG = null, MD = null, BODY = null, TABS = null, TAB = 'chats', TH = null, POLL = null, URLS = {};
+  var STAFFM = false, REC = null, CFG = null, MD = null, BODY = null, TABS = null, TAB = 'chats', TH = null, POLL = null, URLS = {};
+  var STAFF_TABS = [['groups', 'المجموعات'], ['chats', 'محادثاتي'], ['comm', 'المجتمع']];
   var TAB_LIST = [['chats', 'المحادثات'], ['friends', 'الأصدقاء'], ['groups', 'المجموعات'], ['comm', 'المجتمع'], ['teacher', 'المعيد']];
 
   function ago(iso) {
@@ -27,6 +28,49 @@
   function btn(txt, cls, fn) { var b = el('button', (cls || '').indexOf('sc-lnk') >= 0 ? cls : 'btn sm ' + (cls || ''), txt); b.type = 'button'; if (fn) b.onclick = function () { if (b.disabled) return; b.disabled = true; Promise.resolve(fn(b)).catch(function (e) { toast(e.message || 'تعذّر التنفيذ', true); }).then(function () { b.disabled = false; }); }; return b; }
   function empty(t) { return el('p', 'sc-empty', esc(t)); }
   function post(p, body, m) { return api(p, { method: m || 'POST', body: body || {} }); }
+  var GI = { f: { t: 'بنات', ic: '🩷', c: 'sc-g-f' }, m: { t: 'شباب', ic: '💜', c: 'sc-g-m' }, x: { t: 'مختلطة', ic: '💬', c: 'sc-g-x' } };
+  function gbadge(g) { var i = GI[g] || GI.x; return '<span class="sc-gb ' + i.c + '">' + i.ic + ' ' + i.t + '</span>'; }
+  /* الروابط: نص آمن بعقد DOM (لا innerHTML)، وhttp/https فقط، وrel يمنع تسريب المصدر */
+  var URL_RE = /https?:\/\/[^\s<>"'\u200f\u200e]+/gi;
+  function linkify(node, text) {
+    var last = 0, m; URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text))) {
+      var raw = m[0], u = raw, tr = (u.match(/[.,;:!?)\]\u060c\u061b\u061f]+$/) || [''])[0]; if (tr) u = u.slice(0, u.length - tr.length);
+      if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var ok = false; try { var pu = new URL(u); ok = pu.protocol === 'http:' || pu.protocol === 'https:'; } catch (e) { ok = false; }
+      if (ok) { var a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; a.className = 'sc-a'; a.textContent = u; node.appendChild(a); } else node.appendChild(document.createTextNode(u));
+      if (tr) node.appendChild(document.createTextNode(tr));
+      last = m.index + raw.length;
+    }
+    if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
+  }
+  /* الوسائط: تُجلب بالتوكن كـ blob (لا رابط عام) وتُخزَّن مؤقتاً في الصفحة */
+  var MEDIA = {};
+  function mediaUrl(id) {
+    if (MEDIA[id]) return MEDIA[id];
+    return (MEDIA[id] = fetch(`/api/social/media/${id}`, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } })
+      .then(function (r) { if (!r.ok) throw new Error('media'); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete MEDIA[id]; throw e; }));
+  }
+  function fmtT(n) { n = Math.max(0, n | 0); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
+  function attNode(a) {
+    if (a.kind === 'audio') {
+      var w = el('div', 'sc-au'), b = el('button', 'sc-play', '▶'), t = el('span', 'sc-dur', fmtT(a.dur)), au = null; b.type = 'button'; b.setAttribute('aria-label', 'تشغيل الرسالة الصوتية');
+      b.onclick = function () {
+        if (au) { if (au.paused) au.play().catch(function () {}); else au.pause(); return; }
+        b.disabled = true;
+        mediaUrl(a.id).then(function (u) {
+          au = new Audio(u); au.onplay = function () { b.textContent = '⏸'; b.setAttribute('aria-label', 'إيقاف مؤقت'); }; au.onpause = function () { b.textContent = '▶'; b.setAttribute('aria-label', 'تشغيل الرسالة الصوتية'); };
+          au.onended = function () { b.textContent = '▶'; t.textContent = fmtT(a.dur); }; au.ontimeupdate = function () { t.textContent = fmtT(au.currentTime); };
+          b.disabled = false; return au.play();
+        }).catch(function () { b.disabled = false; toast('تعذّر تشغيل الصوت', true); });
+      };
+      w.appendChild(b); w.appendChild(el('span', 'sc-wave', '▁▃▅▇▅▃▁▃▅▃▁')); w.appendChild(t); return w;
+    }
+    var bt = el('button', 'sc-img', ''); bt.type = 'button'; bt.setAttribute('aria-label', 'عرض الصورة'); var im = document.createElement('img'); im.alt = 'صورة مرسلة'; im.loading = 'lazy'; bt.appendChild(im);
+    mediaUrl(a.id).then(function (u) { im.src = u; }).catch(function () { bt.textContent = '🖼 تعذّر تحميل الصورة'; });
+    bt.onclick = function () { if (!im.src) return; var ov = el('div', 'sc-ov sc-view'), x = document.createElement('img'); x.alt = 'صورة مكبّرة'; x.src = im.src; ov.appendChild(x); ov.onclick = function () { ov.remove(); }; (MD || document.body).appendChild(ov); };
+    return bt;
+  }
   function confirmBox(msg, danger) { return typeof ask === 'function' ? ask(msg, { danger: !!danger }) : Promise.resolve(window.confirm(msg)); }
 
   /* ───── النقطة الحمراء + الاستطلاع الخفيف */
@@ -37,20 +81,20 @@
     DOT.hidden = !n; var m = document.querySelector('[data-sc]'); if (m) { var b = m.querySelector('.sc-n'); if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; } }
   }
   function tick() {
-    if (document.hidden) return;
+    if (document.hidden || STAFFM) return;
     api('/api/social/unread').then(function (r) { dot((r.n || 0) + (r.requests || 0)); }).catch(function () {});
   }
 
   /* ───── الإطار */
-  function close() { stopPoll(); TH = null; if (MD) { MD.remove(); MD = null; document.removeEventListener('keydown', onKey); } tick(); }
+  function close() { stopPoll(); recCancel(); TH = null; if (MD) { MD.remove(); MD = null; document.removeEventListener('keydown', onKey); } tick(); }
   function onKey(e) { if (e.key === 'Escape') { if (TH) { back(); } else close(); } }
   function open(tab, deep) {
     close(); MD = el('div', 'pf-ov'); MD.onclick = function (e) { if (e.target === MD) close(); };
     var d = el('div', 'pf-d sc-d'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'التواصل');
     var hd = el('div', 'pf-h', '<b>التواصل</b>'), x = el('button', 'pf-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = close; hd.appendChild(x);
     TABS = el('div', 'pf-tabs sc-tabs'); TABS.setAttribute('role', 'tablist');
-    TAB_LIST.forEach(function (t) {
-      if (t[0] === 'comm' && !CFG.community) return; if (t[0] === 'teacher' && CFG.teacher.mode === 'closed') return;
+    (STAFFM ? STAFF_TABS : TAB_LIST).forEach(function (t) {
+      if (!STAFFM && t[0] === 'comm' && !CFG.community) return; if (!STAFFM && t[0] === 'teacher' && CFG.teacher.mode === 'closed') return;
       var b = el('button', '', t[1]); b.type = 'button'; b.dataset.t = t[0]; b.setAttribute('role', 'tab'); b.onclick = function () { stopPoll(); TH = null; show(t[0]); }; TABS.appendChild(b);
     });
     BODY = el('div', 'pf-b sc-b'); d.appendChild(hd); d.appendChild(TABS); d.appendChild(BODY); MD.appendChild(d); document.body.appendChild(MD); document.addEventListener('keydown', onKey); x.focus();
@@ -59,9 +103,13 @@
   function show(t) {
     TAB = t; TABS.hidden = false; [].forEach.call(TABS.children, function (b) { var on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     BODY.innerHTML = ''; BODY.classList.remove('sc-thread-b'); BODY.appendChild(empty('جارٍ التحميل…'));
-    ({ chats: vChats, friends: vFriends, groups: vGroups, comm: vComm, teacher: vTeacher }[t] || vChats)().catch(function (e) { BODY.innerHTML = ''; BODY.appendChild(el('p', 'note warn', esc(e.message || 'تعذّر التحميل'))); });
+    ({ chats: vChats, friends: vFriends, groups: STAFFM ? vStaffGroups : vGroups, comm: vComm, teacher: vTeacher }[t] || vChats)().then(gnote).catch(function (e) { BODY.innerHTML = ''; BODY.appendChild(el('p', 'note warn', esc(e.message || 'تعذّر التحميل'))); });
   }
-  function back() { stopPoll(); TH = null; show(TAB === 'comm' || TAB === 'teacher' ? 'chats' : TAB); }
+  function gnote() {                                                  // في وضع الفصل: تنبيه الطالب الذي لم يُحدَّد جنسه
+    if (STAFFM || !CFG.sep || CFG.gender || !BODY || TAB === 'chats' || TAB === 'teacher') return;
+    BODY.insertBefore(el('p', 'note warn', 'لم يحدد المعيد جنسك بعد، لذلك لا تظهر لك أسماء الزملاء ولا المجموعات الآن. سيظهر كل شيء بعد تحديده.'), BODY.firstChild);
+  }
+  function back() { stopPoll(); recCancel(); TH = null; BODY.removeAttribute('data-gk'); show(TAB === 'comm' || TAB === 'teacher' ? 'chats' : TAB); }
 
   /* ───── المحادثات */
   function vChats() {
@@ -71,7 +119,7 @@
       r.items.forEach(function (c) {
         var row = el('button', 'pf-row sc-row'); row.type = 'button';
         row.appendChild(c.peer ? av(c.peer) : av({ name: c.kind === 'teacher' ? 'م' : c.title }));
-        var t = el('div', 'pf-rt', '<b>' + esc(c.title) + (c.kind === 'group' ? ' <small>مجموعة</small>' : '') + (c.kind === 'teacher' ? ' <small>' + esc({ new: 'جديدة', replying: 'قيد الرد', answered: 'تم الرد', closed: 'مغلقة' }[c.status] || '') + '</small>' : '') + '</b><span>' + esc(c.last ? (c.last.mine ? 'أنت: ' : '') + c.last.body : 'لا رسائل') + '</span>');
+        var t = el('div', 'pf-rt', '<b>' + esc(c.title) + (c.kind === 'group' ? ' ' + gbadge(c.gender) : '') + (c.kind === 'teacher' ? ' <small>' + esc({ new: 'جديدة', replying: 'قيد الرد', answered: 'تم الرد', closed: 'مغلقة' }[c.status] || '') + '</small>' : '') + '</b><span>' + esc(c.last ? (c.last.mine ? 'أنت: ' : '') + c.last.body : 'لا رسائل') + '</span>');
         row.appendChild(t);
         if (c.unread) row.appendChild(el('span', 'sc-badge', c.unread > 99 ? '99+' : c.unread));
         row.onclick = function () { openChat(c.id); }; BODY.appendChild(row);
@@ -90,7 +138,15 @@
     var more = btn('رسائل أقدم', 'sc-more', function () { return load(true); }); more.hidden = true;
     var pin = el('div', 'sc-pin'); pin.hidden = true;
     var comp = el('form', 'sc-comp'), ta = el('textarea'); ta.rows = 1; ta.maxLength = CFG.max_msg; ta.placeholder = 'اكتب رسالة…'; ta.setAttribute('aria-label', 'نص الرسالة');
-    var sb = el('button', 'btn pri sc-send', 'إرسال'); sb.type = 'submit'; comp.appendChild(ta); comp.appendChild(sb);
+    var sb = el('button', 'btn pri sc-send', 'إرسال'); sb.type = 'submit';
+    if (CFG.images) {
+      var pk = el('button', 'sc-tool', '📎'); pk.type = 'button'; pk.setAttribute('aria-label', 'إرفاق صورة'); var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/jpeg,image/png,image/webp'; fi.hidden = true;
+      pk.onclick = function () { fi.click(); }; fi.onchange = function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) pickImage(f, ta); }; comp.appendChild(pk); comp.appendChild(fi);
+    }
+    if (CFG.voice && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      var mc = el('button', 'sc-tool', '🎤'); mc.type = 'button'; mc.setAttribute('aria-label', 'تسجيل رسالة صوتية'); mc.onclick = function () { recStart(comp); }; comp.appendChild(mc);
+    }
+    comp.appendChild(ta); comp.appendChild(sb);
     var note = el('div', 'sc-note'); note.hidden = true;
     BODY.appendChild(top); BODY.appendChild(pin); BODY.appendChild(more); BODY.appendChild(list); BODY.appendChild(note); BODY.appendChild(comp);
     TH.ui = { list: list, ttl: ttl, act: act, more: more, ta: ta, sb: sb, note: note, comp: comp, pin: pin };
@@ -102,7 +158,8 @@
   function bubble(m) {
     var b = el('div', 'sc-m' + (m.mine ? ' mine' : '') + (m.deleted ? ' del' : '')); b.dataset.id = m.id;
     if (!m.mine && (TH.kind === 'group' || TH.kind === 'community')) b.appendChild(el('small', 'sc-from', esc(m.name)));
-    var t = el('div', 'sc-t'); t.textContent = m.deleted ? 'تم حذف هذه الرسالة' : m.body; b.appendChild(t);
+    if (m.att && !m.deleted) b.appendChild(m.att.local ? el('div', 'sc-up', m.att.local) : attNode(m.att));
+    var t = el('div', 'sc-t'); if (m.deleted) t.textContent = 'تم حذف هذه الرسالة'; else linkify(t, m.body || ''); if (!m.deleted && !m.body && m.att) t.hidden = true; b.appendChild(t);
     var f = el('div', 'sc-f'), tm = el('span', '', esc(ago(m.at))); f.appendChild(tm);
     if (m.mine && (TH.kind === 'dm' || TH.kind === 'teacher')) f.appendChild(el('span', 'sc-tk', m.id <= TH.peerRead ? '✓✓' : '✓'));
     if (!m.deleted && m.id) {
@@ -140,9 +197,10 @@
     if (TH.opts.title) u.ttl.textContent = TH.opts.title;
     u.act.innerHTML = '';
     if (c.kind === 'group') u.act.appendChild(btn('المجموعة', '', function () { return groupInfo(TH.id); }));
-    u.act.appendChild(btn('كتم', '', function (b) { var m = !TH.muted; return post(`/api/social/chats/${TH.id}/mute`, { muted: m }).then(function () { TH.muted = m; b.textContent = m ? 'إلغاء الكتم' : 'كتم'; toast(m ? 'تم الكتم' : 'أُلغي الكتم'); }); }));
+    if (c.kind === 'group') { var gk = (r.chat.gender || 'x'); BODY.setAttribute('data-gk', gk); u.ttl.insertAdjacentHTML('beforeend', ' ' + gbadge(gk)); } else BODY.removeAttribute('data-gk');
+    if (!(STAFFM && c.kind !== 'group')) u.act.appendChild(btn('كتم', '', function (b) { var m = !TH.muted; return post(`/api/social/chats/${TH.id}/mute`, { muted: m }).then(function () { TH.muted = m; b.textContent = m ? 'إلغاء الكتم' : 'كتم'; toast(m ? 'تم الكتم' : 'أُلغي الكتم'); }); }));
     if (c.kind === 'teacher' && c.status) u.act.appendChild(el('span', 'sc-st', esc({ new: 'جديدة', replying: 'قيد الرد', answered: 'تم الرد', closed: 'مغلقة' }[c.status] || '')));
-    var dis = c.disabled || (c.kind === 'community' && !CFG.community_post);
+    var dis = c.disabled || (c.kind === 'community' && !CFG.community_post && !STAFFM);
     if (dis) { u.comp.hidden = true; u.note.hidden = false; u.note.textContent = c.disabled ? 'هذه المحادثة معطّلة من الإدارة' : 'النشر في المجتمع للمعيد فقط حالياً'; }
     if (c.kind === 'teacher' && !CFG.teacher.open_now) { u.note.hidden = false; u.note.textContent = CFG.teacher.reason || 'التواصل مغلق الآن'; }
     if (c.kind === 'group') refreshInfo();
@@ -164,6 +222,65 @@
     }).catch(function (e) {
       tmp.classList.remove('pending'); tmp.classList.add('fail'); var f = tmp.querySelector('.sc-f'); if (f && !f.querySelector('.sc-rt')) { var rb = btn('فشل — إعادة', 'sc-lnk sc-rt', function () { return sendMsg(text, client, tmp); }); f.appendChild(rb); }
       toast(e.message || 'تعذّر الإرسال', true);
+    });
+  }
+  /* ───── إرسال صورة/صوت: رفع multipart، تحقق النوع والحجم في الخادم، وإعادة محاولة عند الفشل */
+  function sendAttach(blob, kind, dur, caption, cid, node) {
+    var id = TH.id, client = cid || uid(), name = kind === 'audio' ? 'voice' : 'image';
+    var tmp = node || bubble({ id: 0, mine: true, body: caption || '', at: new Date().toISOString(), name: '', deleted: false, att: { local: kind === 'audio' ? '🎤 جارٍ رفع الرسالة الصوتية…' : '🖼 جارٍ رفع الصورة…' } });
+    if (!node) { TH.ui.list.appendChild(tmp); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; }
+    tmp.classList.add('pending'); tmp.classList.remove('fail');
+    var fd = new FormData(); fd.append('file', blob, name + (blob.type.indexOf('png') >= 0 ? '.png' : blob.type.indexOf('webp') >= 0 ? '.webp' : kind === 'audio' ? '.webm' : '.jpg')); fd.append('kind', kind); fd.append('dur', String(dur || 0)); fd.append('caption', caption || ''); fd.append('client_id', client);
+    return api(`/api/social/chats/${id}/attach`, { method: 'POST', form: fd }).then(function (r) {
+      if (!TH || TH.id !== id) return; var real = bubble(r.message); tmp.replaceWith(real); TH.last = Math.max(TH.last, r.message.id); TH.ui.list.scrollTop = TH.ui.list.scrollHeight;
+    }).catch(function (e) {
+      tmp.classList.remove('pending'); tmp.classList.add('fail'); var f = tmp.querySelector('.sc-f'); if (f && !f.querySelector('.sc-rt')) { f.appendChild(btn('فشل — إعادة', 'sc-lnk sc-rt', function () { return sendAttach(blob, kind, dur, caption, client, tmp); })); }
+      toast(e.message || 'تعذّر الإرسال', true);
+    });
+  }
+  /* تصغير الصورة في المتصفح (≤1600px، JPEG) قبل الرفع لتوفير البيانات؛ الخادم يفحص النوع والحجم مرة أخرى */
+  function shrink(file, maxKb) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(u); no(new Error('تعذّرت قراءة الصورة')); };
+      im.onload = function () {
+        URL.revokeObjectURL(u); var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), q = 0.85, cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+        (function go() { cv.toBlob(function (b) { if (!b) return no(new Error('تعذّر تجهيز الصورة')); if (b.size > maxKb * 1024 && q > 0.4) { q -= 0.15; return go(); } if (b.size > maxKb * 1024) return no(new Error('الصورة كبيرة جداً')); ok(b); }, 'image/jpeg', q); })();
+      };
+      im.src = u;
+    });
+  }
+  function pickImage(file, ta) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('الصور المسموحة: jpg أو png أو webp', true); return; }
+    shrink(file, CFG.media_kb).then(function (b) { var cap = ta.value.trim(); ta.value = ''; ta.style.height = 'auto'; return sendAttach(b, 'image', 0, cap); }).catch(function (e) { toast(e.message || 'تعذّر إرسال الصورة', true); });
+  }
+  function recCancel() { if (!REC) return; var r = REC; REC = null; r.dead = true; clearInterval(r.tm); try { if (r.mr && r.mr.state !== 'inactive') r.mr.stop(); } catch (e) { /* لا يهم */ } try { r.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* لا يهم */ } if (r.bar) r.bar.remove(); if (r.comp) [].forEach.call(r.comp.children, function (c) { c.hidden = c.dataset.keep === 'h'; }); }
+  function recStart(comp) {
+    if (REC || !TH) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (!TH) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
+      var mr; try { mr = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); toast('هذا المتصفح لا يدعم التسجيل الصوتي', true); return; }
+      var r = REC = { mr: mr, stream: stream, chunks: [], t0: Date.now(), comp: comp, limit: CFG.voice_sec || 120 };
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) r.chunks.push(e.data); };
+      var bar = r.bar = el('div', 'sc-rec'), tm = el('span', 'sc-rt-t', '● 0:00'), cx = btn('🗑', 'sc-tool', function () { recCancel(); }), go = el('button', 'btn pri sc-send', 'إرسال'); go.type = 'button'; cx.setAttribute('aria-label', 'إلغاء التسجيل'); cx.classList.add('sc-tool');
+      bar.appendChild(cx); bar.appendChild(tm); bar.appendChild(go); [].forEach.call(comp.children, function (c) { c.dataset.keep = c.hidden ? 'h' : ''; c.hidden = true; }); comp.appendChild(bar);
+      var fin = function (send) {
+        if (REC !== r) return; var dur = Math.round((Date.now() - r.t0) / 1000);
+        mr.onstop = function () {
+          var chunks = r.chunks, mime = mr.mimeType || type || 'audio/webm'; stream.getTracks().forEach(function (t) { t.stop(); });
+          if (r.dead) return; REC = null; clearInterval(r.tm); bar.remove(); [].forEach.call(comp.children, function (c) { c.hidden = c.dataset.keep === 'h'; });
+          if (!send) return; if (dur < 1 || !chunks.length) { toast('التسجيل قصير جداً', true); return; }
+          sendAttach(new Blob(chunks, { type: mime }), 'audio', dur, '');
+        };
+        try { mr.stop(); } catch (e) { recCancel(); }
+      };
+      go.onclick = function () { fin(true); };
+      r.tm = setInterval(function () { var s = Math.floor((Date.now() - r.t0) / 1000); tm.textContent = '● ' + fmtT(s) + ' / ' + fmtT(r.limit); if (s >= r.limit) { toast('وصلت للحد الأقصى للتسجيل'); fin(true); } }, 250);
+      mr.start(); go.focus();
+    }).catch(function (e) {
+      var n = e && e.name; toast(n === 'NotAllowedError' || n === 'SecurityError' ? 'لم تسمح للمتصفح باستخدام الميكروفون. فعّل الإذن من إعدادات الموقع.' : n === 'NotFoundError' ? 'لا يوجد ميكروفون في هذا الجهاز' : 'تعذّر بدء التسجيل', true);
     });
   }
   function reportDlg(kind, ref) {
@@ -227,7 +344,7 @@
       function paint(items) {
         box.innerHTML = ''; if (!items.length) { box.appendChild(empty('لا مجموعات متاحة للانضمام الآن')); return; }
         items.forEach(function (g) {
-          var row = el('div', 'sc-pr'); row.appendChild(av({ name: g.title })); row.appendChild(el('div', 'pf-rt', '<b>' + esc(g.title) + '</b><span>' + g.members + ' عضو • ' + (g.privacy === 'invite' ? 'بطلب انضمام' : 'عامة') + '</span>' + (g.descr ? '<span class="sc-bio">' + esc(g.descr) + '</span>' : '')));
+          var row = el('div', 'sc-pr ' + (GI[g.gender] || GI.x).c); row.appendChild(av({ name: g.title })); row.appendChild(el('div', 'pf-rt', '<b>' + esc(g.title) + '</b> ' + gbadge(g.gender) + '<span>' + g.members + ' عضو • ' + (g.privacy === 'invite' ? 'بطلب انضمام' : 'عامة') + '</span>' + (g.descr ? '<span class="sc-bio">' + esc(g.descr) + '</span>' : '')));
           var a = el('div', 'sc-pa');
           a.appendChild(g.state === 'member' ? btn('فتح', 'pri', function () { return openChat(g.id); }) : g.state === 'pending' ? (function () { var b = btn('بانتظار الموافقة', ''); b.disabled = true; return b; })() :
             btn(g.privacy === 'invite' ? 'طلب انضمام' : 'انضمام', 'pri', function () { return post(`/api/social/groups/${g.id}/join`).then(function (x) { toast(x.state === 'pending' ? 'أُرسل طلب الانضمام' : 'انضممت للمجموعة'); show('groups'); }); }));
@@ -238,21 +355,26 @@
       BODY.appendChild(el('p', 'pf-n', 'مجموعاتك التي انضممت إليها تظهر في «المحادثات».'));
     });
   }
-  function groupForm(g) {
+  function groupForm(g, pre) {
     BODY.innerHTML = ''; TABS.hidden = true;
     var f = el('form', 'sc-form'); f.innerHTML = '<h3 class="sc-h">' + (g ? 'إعدادات المجموعة' : 'مجموعة جديدة') + '</h3><label>الاسم<input name="name" maxlength="40" required></label><label>الوصف<textarea name="descr" maxlength="300" rows="2"></textarea></label>' +
-      '<label>الخصوصية<select name="privacy"><option value="public">عامة — انضمام مباشر</option><option value="invite">بالدعوة — ظاهرة وبطلب موافقة</option><option value="private">خاصة — مخفية وبإضافة المشرف فقط</option></select></label>' +
+      '<label>نوع المجموعة<select name="gender"></select></label><label>الخصوصية<select name="privacy"><option value="public">عامة — انضمام مباشر</option><option value="invite">بالدعوة — ظاهرة وبطلب موافقة</option><option value="private">خاصة — مخفية وبإضافة المشرف فقط</option></select></label>' +
       '<label>من يكتب<select name="send_perm"><option value="all">كل الأعضاء</option><option value="mods">المشرفون فقط</option></select></label><label class="pf-ck"><input type="checkbox" name="links" checked> السماح بالروابط</label>';
+    var gs = f.gender, opts = STAFFM ? ['x', 'f', 'm'] : (CFG.sep ? [CFG.gender].filter(Boolean) : (CFG.gender ? ['x', CFG.gender] : ['x']));
+    opts.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = GI[k].ic + ' ' + (k === 'x' ? 'مختلطة (الشكل العادي)' : k === 'f' ? 'مجموعة بنات (وردية)' : 'مجموعة شباب (بنفسجية)'); gs.appendChild(o); });
+    if (g) { gs.value = g.gender || 'x'; gs.disabled = true; gs.title = 'نوع المجموعة لا يتغير بعد إنشائها'; } else if (!opts.length) { gs.disabled = true; }
+    if (!g && pre && opts.indexOf(pre) >= 0) gs.value = pre;
+    var gsw = function () { f.setAttribute('data-gk', gs.value); }; gs.onchange = gsw; gsw();
     if (g) { f.name.value = g.title; f.descr.value = g.descr; f.privacy.value = g.privacy; f.send_perm.value = g.send_perm; f.links.checked = g.allow_links; }
     var go = el('button', 'btn pri', 'حفظ'); go.type = 'submit'; var cx = btn('إلغاء', '', function () { if (g) return openChat(g.id); show('groups'); }); f.appendChild(go); f.appendChild(cx);
-    f.onsubmit = function (e) { e.preventDefault(); go.disabled = true; var b = { name: f.name.value, descr: f.descr.value, privacy: f.privacy.value, send_perm: f.send_perm.value, allow_links: f.links.checked };
+    f.onsubmit = function (e) { e.preventDefault(); go.disabled = true; var b = { name: f.name.value, descr: f.descr.value, privacy: f.privacy.value, send_perm: f.send_perm.value, allow_links: f.links.checked }; if (!g) b.gender = gs.value;
       (g ? post(`/api/social/groups/${g.id}`, b, 'PUT') : post('/api/social/groups', b)).then(function (r) { toast('تم الحفظ'); return openChat(g ? g.id : r.id); }).catch(function (x) { toast(x.message, true); go.disabled = false; }); };
     BODY.appendChild(f); f.name.focus();
   }
   function groupInfo(gid) {
     return api(`/api/social/groups/${gid}`).then(function (g) {
       stopPoll(); TH = null; BODY.innerHTML = ''; BODY.classList.remove('sc-thread-b'); TABS.hidden = true;
-      var top = el('div', 'sc-top'); top.appendChild(btn('→', 'sc-back', function () { return openChat(gid); })); top.appendChild(el('b', 'sc-ttl', esc(g.title))); BODY.appendChild(top);
+      var top = el('div', 'sc-top'); top.appendChild(btn('→', 'sc-back', function () { return openChat(gid); })); top.appendChild(el('b', 'sc-ttl', esc(g.title) + ' ' + gbadge(g.gender))); BODY.appendChild(top); BODY.setAttribute('data-gk', g.gender || 'x');
       if (g.descr) BODY.appendChild(el('p', 'sc-bio', esc(g.descr)));
       var mgr = g.role === 'owner' || g.role === 'mod', bar = el('div', 'sc-act');
       if (mgr) { bar.appendChild(btn('إعدادات', '', function () { return groupForm(g); })); bar.appendChild(btn('سجل الإشراف', '', function () { return groupLog(g); })); }
@@ -268,7 +390,7 @@
         }
         var r = pRow(p, acts); r.querySelector('.pf-rt b').insertAdjacentHTML('beforeend', p.role === 'owner' ? ' <small>مالك</small>' : p.role === 'mod' ? ' <small>مشرف</small>' : ''); BODY.appendChild(r);
       });
-      if (mgr) { BODY.appendChild(btn('+ إضافة صديق للمجموعة', 'pri', function () { return addFriend(gid); })); }
+      if (mgr) { BODY.appendChild(btn(STAFFM ? '+ إضافة طلاب' : '+ إضافة صديق للمجموعة', 'pri', function () { return STAFFM ? addStudents(g) : addFriend(gid); })); }
     });
   }
   function addFriend(gid) {
@@ -285,8 +407,53 @@
     });
   }
 
+  /* ───── وضع المعيد: مجموعاتي، إضافة الطلاب (دفعة/جنس/بحث)، مجتمع كل جنس */
+  function vStaffGroups() {
+    return api('/api/social/chats').then(function (r) {
+      BODY.innerHTML = ''; BODY.removeAttribute('data-gk');
+      var bar = el('div', 'sc-gtypes');
+      [['f', '🩷 مجموعة بنات'], ['m', '💜 مجموعة شباب'], ['x', '💬 مجموعة مختلطة']].forEach(function (k) { bar.appendChild(btn(k[1], 'pri sc-gt ' + GI[k[0]].c, function () { return groupForm(null, k[0]); })); });
+      BODY.appendChild(bar);
+      var gs = r.items.filter(function (c) { return c.kind === 'group'; });
+      if (!gs.length) { BODY.appendChild(empty('لم تُنشئ مجموعات بعد. اختر نوع المجموعة من الأزرار أعلاه.')); return; }
+      gs.forEach(function (c) {
+        var row = el('button', 'pf-row sc-row ' + (GI[c.gender] || GI.x).c); row.type = 'button'; row.appendChild(av({ name: c.title }));
+        row.appendChild(el('div', 'pf-rt', '<b>' + esc(c.title) + '</b> ' + gbadge(c.gender) + '<span>' + esc(c.last ? c.last.body : 'لا رسائل') + '</span>')); row.onclick = function () { openChat(c.id); }; BODY.appendChild(row);
+      });
+    });
+  }
+  function addStudents(g) {
+    return Promise.all([api('/api/batches').catch(function () { return []; }), api('/api/social/groups/' + g.id)]).then(function (x) {
+      var bs = Array.isArray(x[0]) ? x[0] : (x[0].items || x[0].rows || []), gi = x[1];
+      BODY.innerHTML = ''; BODY.setAttribute('data-gk', gi.gender || 'x');
+      var top = el('div', 'sc-top'); top.appendChild(btn('→', 'sc-back', function () { return groupInfo(g.id); })); top.appendChild(el('b', 'sc-ttl', 'إضافة طلاب إلى ' + esc(gi.title) + ' ' + gbadge(gi.gender))); BODY.appendChild(top);
+      var f = el('form', 'sc-form'), sel = el('select'); sel.setAttribute('aria-label', 'الدفعة'); bs.forEach(function (b) { var o = document.createElement('option'); o.value = b.id; o.textContent = b.name; sel.appendChild(o); });
+      f.appendChild(el('p', 'sc-bio', gi.gender === 'x' ? 'مجموعة مختلطة: يُضاف الجميع بحسب اختيارك.' : 'هذه مجموعة ' + (GI[gi.gender].t) + ': لا يُضاف إليها إلا من جنسه مطابق (ومن لم يحدَّد جنسه يُتخطّى).'));
+      var l = el('label', '', 'الدفعة'); l.appendChild(sel); f.appendChild(l);
+      var gl = el('label', '', 'الجنس'), gsel = el('select'); [['', 'الكل'], ['f', 'البنات فقط'], ['m', 'الشباب فقط']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; gsel.appendChild(op); });
+      if (gi.gender !== 'x') { gsel.value = gi.gender; gsel.disabled = true; } gl.appendChild(gsel); f.appendChild(gl);
+      var go = el('button', 'btn pri', 'إضافة كل الدفعة'); go.type = 'submit'; f.appendChild(go);
+      f.onsubmit = function (e) { e.preventDefault(); if (!sel.value) { toast('اختر الدفعة', true); return; } go.disabled = true;
+        post('/api/social/groups/' + g.id + '/members/bulk', { batch_id: +sel.value, gender: gsel.value }).then(function (r) { toast('أُضيف ' + r.added + (r.skipped ? ' وتُخطّي ' + r.skipped : '') + (r.full ? ' — المجموعة امتلأت' : '')); go.disabled = false; }).catch(function (er) { toast(er.message, true); go.disabled = false; }); };
+      BODY.appendChild(f);
+      BODY.appendChild(el('h3', 'sc-h', 'أو أضف طالباً بعينه'));
+      var inp = el('input'); inp.type = 'search'; inp.placeholder = 'ابحث بالاسم أو اسم المستخدم'; inp.setAttribute('aria-label', 'بحث عن طالب'); var sw = el('div', 'sc-search'); sw.appendChild(inp); BODY.appendChild(sw); var res = el('div', 'pf-res'); BODY.appendChild(res); var tm;
+      inp.oninput = function () { clearTimeout(tm); var q = inp.value.trim(); if (q.length < 2) { res.innerHTML = ''; return; } tm = setTimeout(function () {
+        api('/api/social/admin/gender?q=' + encodeURIComponent(q)).then(function (r) { res.innerHTML = ''; if (!r.items.length) { res.appendChild(empty('لا نتائج')); return; }
+          r.items.slice(0, 20).forEach(function (u) { var ok = gi.gender === 'x' || u.gender === gi.gender; res.appendChild(pRow({ id: u.id, name: u.name, username: u.username }, [ok ? btn('إضافة', 'pri', function () { return post('/api/social/groups/' + g.id + '/members', { user_id: u.id }).then(function () { toast('تمت الإضافة'); }); }) : (function () { var b = btn('جنسه لا يطابق', ''); b.disabled = true; return b; })()])); });
+        }).catch(function (e) { res.innerHTML = ''; res.appendChild(el('p', 'note warn', esc(e.message))); }); }, 350); };
+    });
+  }
+
   /* ───── المجتمع ومحادثة المعيد */
-  function vComm() { return post('/api/social/community/open').then(function (r) { return openChat(r.chat_id, { title: 'المجتمع' }); }); }
+  function vComm() {
+    if (STAFFM) {
+      BODY.innerHTML = ''; BODY.removeAttribute('data-gk'); BODY.appendChild(el('p', 'sc-bio', 'المجتمع المشترك للجميع عند إيقاف الفصل، ومجتمع منفصل لكل جنس عند تفعيل الفصل. اختر المجتمع الذي تريد المشاركة فيه:'));
+      [['x', '💬 المجتمع العام'], ['f', '🩷 مجتمع البنات'], ['m', '💜 مجتمع الشباب']].forEach(function (k) { BODY.appendChild(btn(k[1], 'pri sc-gt ' + GI[k[0]].c, function () { return post('/api/social/community/open', { g: k[0] }).then(function (r) { return openChat(r.chat_id, { title: 'المجتمع' }); }); })); });
+      return Promise.resolve();
+    }
+    return post('/api/social/community/open').then(function (r) { return openChat(r.chat_id, { title: 'المجتمع' }); });
+  }
   function vTeacher() {
     return post('/api/social/teacher/open').then(function (r) { return openChat(r.chat_id, { title: 'المعيد' }); }).catch(function (e) {
       BODY.innerHTML = ''; BODY.appendChild(el('p', 'note warn', esc(e.message || 'التواصل مع المعيد غير متاح الآن')));
@@ -301,7 +468,8 @@
   }
   function init() {
     api('/api/social/config').then(function (c) {
-      if (!c || c.role !== 'student' || !c.enabled) return; CFG = c;
+      if (!c || !c.role || (c.role === 'student' && !c.enabled)) return; CFG = c;
+      if (c.role === 'staff') { STAFFM = true; window.TTA_SOCIAL = { open: open }; return; }
       var tries = 0, iv = setInterval(function () { if (addMenu() || ++tries > 20) clearInterval(iv); }, 300);
       tick(); setInterval(tick, 30000); document.addEventListener('visibilitychange', tick);
       var q = new URLSearchParams(location.search).get('soc');
@@ -309,5 +477,6 @@
       window.TTA_SOCIAL = { open: open };
     }).catch(function () {});
   }
+  window.TTA_SC = { linkify: linkify, attNode: attNode };           // يستعملها تبويب المعيد لعرض الروابط والمرفقات بنفس الأمان
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 }());

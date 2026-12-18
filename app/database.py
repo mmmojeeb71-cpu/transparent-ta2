@@ -1149,3 +1149,32 @@ class SocLog(HasOwner, Base):                                 # سجل تغيي�
     target_id = Column(Integer, nullable=True)
     detail = Column(String(200), default="")
     at = Column(DateTime, default=now)
+
+
+# ───────── الجنس والمرفقات (v10.4.1) — جداول جديدة بدل أعمدة (create_all لا يضيف أعمدة لجداول قائمة) ─────────
+class GenderRec(HasOwner, Base):
+    __tablename__ = "user_gender"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    gender = Column(String(1))                                # m (ذكر) | f (أنثى)؛ لا سجل = غير محدد
+    set_by = Column(Integer, nullable=True)                   # المعيد الذي حدّده (الطالب لا يغيّر جنسه بنفسه)
+    updated_at = Column(DateTime, default=now)
+
+
+class SocChatMeta(HasOwner, Base):
+    __tablename__ = "soc_chat_meta"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, unique=True, index=True)
+    gender = Column(String(1), default="x")                   # m مجموعة شباب | f مجموعة بنات | x مختلطة
+
+
+class SocAttach(HasOwner, Base):
+    __tablename__ = "soc_attach"
+    id = Column(Integer, primary_key=True)
+    msg_id = Column(Integer, unique=True, index=True)
+    chat_id = Column(Integer, index=True)
+    kind = Column(String(6))                                  # image | audio
+    name = Column(String(120))                                # مفتاح التخزين (لا يُكشف للعميل)
+    mime = Column(String(40))
+    size = Column(Integer, default=0)
+    dur = Column(Integer, default=0)                          # ثوانٍ للصوت

@@ -180,4 +180,6 @@ def run():
     srv.shutdown(); n = sum(res); print(f"\n{n}/{len(res)} passed"); sys.exit(0 if n == len(res) else 1)
 
 
-run()
+
+if __name__ == "__main__":
+    run()

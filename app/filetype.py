@@ -51,6 +51,8 @@ def sniff(data: bytes) -> str:
         return "mp3"
     if h.startswith(b"OggS"):
         return "ogg"
+    if h.startswith(b"\x1aE\xdf\xa3"):
+        return "webm"                                        # EBML: تسجيلات الصوت من MediaRecorder في كروم/فايرفوكس
     if h.startswith(b"{\\rtf"):
         return "rtf"
     return ""

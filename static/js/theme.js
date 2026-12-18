@@ -13,6 +13,7 @@
     document.documentElement.setAttribute('data-theme-lock', '1');
   }
   document.documentElement.setAttribute('data-theme', t);
+  try { if (localStorage.getItem('tta_g') === 'f' && localStorage.getItem('tta_token')) document.documentElement.setAttribute('data-g', 'f'); } catch (e) {}
   window.setTheme = function (v) {
     if (mode !== 'both') return;
     document.documentElement.setAttribute('data-theme', v);

@@ -6,9 +6,9 @@ VIEWS.soc = async () => {
   if (SOC.poll) { clearInterval(SOC.poll); SOC.poll = null; }
   const st = await api('/api/social/admin/stats').catch(() => ({ friends: 0, groups: 0, messages_7d: 0, open_reports: 0 }));
   html(`<div class="page-head"><h1>تواصل الطلاب</h1><span class="muted">${st.friends} صداقة • ${st.groups} مجموعة • ${st.messages_7d} رسالة آخر 7 أيام</span></div>
-  <div class="sca-fil" role="tablist">${[['inbox', 'محادثات الطلاب معي'], ['reports', `البلاغات${st.open_reports ? ' (' + st.open_reports + ')' : ''}`], ['groups', 'المجموعات'], ['set', 'الإعدادات']].map(t => `<button class="btn sm ${SOC.tab === t[0] ? 'pri' : ''}" role="tab" aria-selected="${SOC.tab === t[0]}" data-a="soctab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <div class="sca-fil" role="tablist">${[['inbox', 'محادثات الطلاب معي'], ['reports', `البلاغات${st.open_reports ? ' (' + st.open_reports + ')' : ''}`], ['groups', 'المجموعات'], ['gender', 'الجنس والفصل'], ['set', 'الإعدادات']].map(t => `<button class="btn sm ${SOC.tab === t[0] ? 'pri' : ''}" role="tab" aria-selected="${SOC.tab === t[0]}" data-a="soctab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
   <div id="socb" aria-live="polite">جارٍ التحميل…</div>`);
-  await ({ inbox: socInbox, reports: socReports, groups: socGroups, set: socSettings }[SOC.tab])();
+  await ({ inbox: socInbox, reports: socReports, groups: socGroups, gender: socGender, set: socSettings }[SOC.tab])();
 };
 ACT.soctab = d => { SOC.tab = d.t; SOC.open = 0; go('soc'); };
 
@@ -28,7 +28,7 @@ async function socThread(id, name) {
     const list = $('#socmsgs');
     if (!list) return r;
     r.items.forEach(m => { if (list.querySelector(`[data-id="${m.id}"]`)) return; const b = document.createElement('div'); b.className = 'sc-m' + (m.mine || m.name === ME.name ? ' mine' : ''); b.dataset.id = m.id; b.style.maxWidth = '92%'; b.style.marginBlock = '6px'; if (m.mine) b.style.marginInlineStart = 'auto';
-      const t = document.createElement('div'); t.className = 'sc-t'; t.textContent = m.deleted ? 'تم حذف هذه الرسالة' : m.body; b.appendChild(t);
+      if (m.att && !m.deleted && window.TTA_SC) b.appendChild(window.TTA_SC.attNode(m.att)); const t = document.createElement('div'); t.className = 'sc-t'; if (m.deleted) t.textContent = 'تم حذف هذه الرسالة'; else if (window.TTA_SC) window.TTA_SC.linkify(t, m.body || ''); else t.textContent = m.body || ''; if (!m.deleted && !m.body && m.att) t.hidden = true; b.appendChild(t);
       const f = document.createElement('div'); f.className = 'sc-f'; f.textContent = socAt(m.at); if (!m.deleted) { const x = document.createElement('button'); x.className = 'sc-lnk'; x.type = 'button'; x.textContent = 'حذف'; x.onclick = async () => { if (await ask('حذف هذه الرسالة؟', { danger: true })) { await act(() => api(`/api/social/messages/${m.id}`, { method: 'DELETE' }), 'تم الحذف'); b.querySelector('.sc-t').textContent = 'تم حذف هذه الرسالة'; x.remove(); } }; f.appendChild(x); } b.appendChild(f); list.appendChild(b); list.dataset.last = Math.max(+list.dataset.last || 0, m.id); });
     if (!after || r.items.length) list.scrollTop = list.scrollHeight;
     return r;
@@ -55,9 +55,36 @@ ACT.socrep = async d => { if (d.x !== 'dismiss' && d.x !== 'resolve' && !(await 
 
 async function socGroups() {
   const r = await api('/api/social/admin/groups');
-  $('#socb').innerHTML = `<p class="muted">قائمة وصفية للمجموعات (الاسم والعدد والمالك). لا تُعرض رسائلها؛ تُفتح فقط عبر بلاغ.</p>` + (r.items.length ? `<div class="scroll">${tableHtml(['المجموعة', 'الخصوصية', 'الأعضاء', 'المالك', 'الحالة', ''], r.items.map(g => [esc(g.title), { public: 'عامة', invite: 'بالدعوة', private: 'خاصة' }[g.privacy], g.members, esc(g.owner), g.disabled ? 'معطّلة' : 'نشطة', `<button class="btn sm ${g.disabled ? '' : 'danger'}" data-a="socgd" data-id="${g.id}" data-d="${g.disabled ? 0 : 1}">${g.disabled ? 'تفعيل' : 'تعطيل'}</button>`]), true)}</div>` : '<p class="muted">لا مجموعات.</p>');
+  $('#socb').innerHTML = `<div class="row"><button class="btn pri" data-a="socmine">إنشاء وإدارة مجموعاتي (بنات / شباب / مختلطة)</button><button class="btn" data-a="soccomm">المجتمع</button></div><p class="muted">قائمة وصفية للمجموعات (الاسم والنوع والعدد والمالك). لا تُعرض رسائلها؛ تُفتح فقط عبر بلاغ.</p>` + (r.items.length ? `<div class="scroll">${tableHtml(['المجموعة', 'النوع', 'الخصوصية', 'الأعضاء', 'المالك', 'الحالة', ''], r.items.map(g => [esc(g.title), { f: '🩷 بنات', m: '💜 شباب' }[g.gender] || '💬 مختلطة', { public: 'عامة', invite: 'بالدعوة', private: 'خاصة' }[g.privacy], g.members, esc(g.owner), g.disabled ? 'معطّلة' : 'نشطة', `<button class="btn sm ${g.disabled ? '' : 'danger'}" data-a="socgd" data-id="${g.id}" data-d="${g.disabled ? 0 : 1}">${g.disabled ? 'تفعيل' : 'تعطيل'}</button>`]), true)}</div>` : '<p class="muted">لا مجموعات.</p>');
 }
+ACT.socmine = () => window.TTA_SOCIAL ? window.TTA_SOCIAL.open('groups') : toast('تعذّر فتح نافذة التواصل، أعد تحميل الصفحة', true);
+ACT.soccomm = () => window.TTA_SOCIAL ? window.TTA_SOCIAL.open('comm') : toast('تعذّر فتح نافذة التواصل، أعد تحميل الصفحة', true);
 ACT.socgd = async d => { if (await act(() => api(`/api/social/admin/groups/${d.id}/disable`, { method: 'POST', body: { disabled: d.d === '1' } }), 'تم')) go('soc'); };
+
+/* الجنس والفصل: تحديد جنس الطلاب (فردي/جماعي) — المعيد وحده يحدده، والفصل يُطبَّق في الخادم */
+const SOCG = { q: '', b: 0, g: 'unset', page: 1, sel: new Set() };
+async function socGender() {
+  const [bs, r] = await Promise.all([api('/api/batches').catch(() => []), api(`/api/social/admin/gender?q=${encodeURIComponent(SOCG.q)}&batch_id=${SOCG.b}&g=${SOCG.g}&page=${SOCG.page}`)]);
+  const B = Array.isArray(bs) ? bs : (bs.items || bs.rows || []), c = r.counts, pages = Math.max(1, Math.ceil(r.total / 100));
+  $('#socb').innerHTML = `<p class="muted">حدّد جنس كل طالب ليعمل الفصل واللون: الذكور بالبنفسجي والإناث بالوردي. من لم يُحدَّد جنسه لا يظهر لأحد في «وضع الفصل».</p>
+  <p><b>${c.m}</b> ذكور • <b>${c.f}</b> إناث • <b>${c.unset}</b> غير محدد من ${c.all}</p>
+  <div class="sca-fil"><input id="sg_q" type="search" placeholder="بحث بالاسم" aria-label="بحث" value="${esc(SOCG.q)}"><select id="sg_b" aria-label="الدفعة"><option value="0">كل الدفعات</option>${B.map(b => `<option value="${b.id}" ${SOCG.b == b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+  <select id="sg_g" aria-label="التصفية">${[['unset', 'غير المحدد'], ['', 'الكل'], ['m', 'ذكور'], ['f', 'إناث']].map(o => `<option value="${o[0]}" ${SOCG.g === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select><button class="btn sm" data-a="sgfind">بحث</button></div>
+  <div class="sca-fil"><button class="btn sm pri" data-a="sgset" data-g="m">تحديد المختارين: ذكور 💜</button><button class="btn sm pri" data-a="sgset" data-g="f">تحديد المختارين: إناث 🩷</button><button class="btn sm" data-a="sgset" data-g="">إزالة الجنس</button><button class="btn sm" data-a="sgall">تحديد كل الصفحة</button></div>
+  ${r.items.length ? `<div class="scroll">${tableHtml(['#sel', 'الطالب', 'المستخدم', 'الدفعة', 'الجنس'], r.items.map(u => [`<input type="checkbox" class="sg_ck" data-id="${u.id}" aria-label="اختيار ${esc(u.name)}" ${SOCG.sel.has(u.id) ? 'checked' : ''}>`, `${esc(u.name)} <small>${{ m: '💜 ذكر', f: '🩷 أنثى' }[u.gender] || '— غير محدد'}</small>`, `<span dir="ltr">${esc(u.username)}</span>`, esc(u.batch), { m: '💜 ذكر', f: '🩷 أنثى' }[u.gender] || '— غير محدد']), true)}</div>` : '<p class="muted">لا طلاب مطابقين.</p>'}
+  <div class="sca-fil"><button class="btn sm" data-a="sgpg" data-p="${r.page - 1}" ${r.page <= 1 ? 'disabled' : ''}>السابق</button><span class="muted">صفحة ${r.page} من ${pages} • ${r.total} طالب</span><button class="btn sm" data-a="sgpg" data-p="${r.page + 1}" ${r.page >= pages ? 'disabled' : ''}>التالي</button></div>`;
+  $('#socb').onchange = e => { if (e.target.id === 'all') { document.querySelectorAll('.sg_ck').forEach(c => { c.checked = e.target.checked; e.target.checked ? SOCG.sel.add(+c.dataset.id) : SOCG.sel.delete(+c.dataset.id); }); return; } if (e.target.classList.contains('sg_ck')) { const id = +e.target.dataset.id; e.target.checked ? SOCG.sel.add(id) : SOCG.sel.delete(id); } };
+}
+ACT.sgfind = () => { SOCG.q = $('#sg_q').value.trim(); SOCG.b = +$('#sg_b').value; SOCG.g = $('#sg_g').value; SOCG.page = 1; go('soc'); };
+ACT.sgpg = d => { SOCG.page = Math.max(1, +d.p); go('soc'); };
+ACT.sgall = () => { document.querySelectorAll('.sg_ck').forEach(c => { c.checked = true; SOCG.sel.add(+c.dataset.id); }); };
+ACT.sgset = async d => {
+  const ids = [...SOCG.sel]; if (!ids.length) return toast('اختر طالباً واحداً على الأقل', true);
+  if (!(await ask(`${d.g ? 'تحديد الجنس' : 'إزالة الجنس'} لـ ${ids.length} طالب؟`, { danger: !d.g }))) return;
+  const out = []; for (let i = 0; i < ids.length; i += 500) out.push(ids.slice(i, i + 500));
+  let ok = true; for (const part of out) { if (!(await act(() => api('/api/social/admin/gender', { method: 'PUT', body: { user_ids: part, gender: d.g } })))) { ok = false; break; } }
+  if (ok) { toast('تم الحفظ'); SOCG.sel.clear(); go('soc'); }
+};
 
 async function socSettings() {
   const s = await api('/api/admin/settings'), ck = (k, t) => `<label class="pf-ck"><input type="checkbox" id="s_${k}" ${s[k] === '1' ? 'checked' : ''}> ${t}</label>`, nm = (k, t, lo, hi) => `<label for="s_${k}">${t}</label><input id="s_${k}" type="number" min="${lo}" max="${hi}" value="${esc(s[k])}">`,
@@ -66,12 +93,14 @@ async function socSettings() {
     ${nm('social_req_per_hour', 'حد طلبات الصداقة لكل طالب في الساعة', 1, 200)}${nm('social_msg_per_min', 'حد الرسائل لكل طالب في الدقيقة', 1, 120)}${nm('social_msg_max', 'أقصى طول للرسالة (حرف)', 100, 4000)}</section>
   <section class="card"><h2>المجموعات والمجتمع</h2>${sel('social_group_create', 'من يستطيع إنشاء مجموعة', [['none', 'المعيد فقط (الطلاب لا ينشئون)'], ['teachers', 'المعيد فقط'], ['students', 'الطلاب أيضاً']])}${nm('social_max_groups', 'أقصى عدد مجموعات ينشئها الطالب', 1, 50)}${nm('social_group_members', 'أقصى عدد أعضاء للمجموعة', 2, 500)}
     ${ck('social_community', 'تفعيل «المجتمع» المفتوح لكل طلابي')}${ck('social_community_post', 'السماح للطلاب بالنشر في المجتمع (إن أُلغي: القراءة فقط)')}</section>
+  <section class="card"><h2>الجنس والفصل</h2>${sel('social_gender_mode', 'من يرى من؟', [['all', 'الجميع يرون بعضهم (بلا فصل)'], ['separate', 'فصل تام: الطالبات مع الطالبات والطلاب مع الطلاب']])}${ck('gender_theme', 'لون حساب الطالبات وردي (الطلاب بنفسجي)')}<p class="muted">في الفصل التام لا يظهر الجنس الآخر في البحث ولا الأصدقاء ولا المحادثات ولا الملفات ولا المجتمع، ومن لم يُحدَّد جنسه يُعزل حتى تحدده.</p></section>
+  <section class="card"><h2>الصور والتسجيل الصوتي</h2>${ck('social_images', 'السماح بإرسال الصور')}${ck('social_voice', 'السماح بالتسجيل الصوتي')}${nm('social_voice_sec', 'أقصى مدة للتسجيل (ثانية)', 10, 600)}${nm('social_media_kb', 'أقصى حجم للملف (ك.ب)', 200, 10000)}</section>
   <section class="card"><h2>التواصل الخاص معي</h2>${sel('social_teacher_chat', 'مراسلة الطلاب لي', [['closed', 'مغلقة'], ['open', 'مفتوحة دائماً'], ['hours', 'في أوقات محددة']])}
     <label for="s_social_teacher_hours">الأوقات (مثال: 09:00-12:00,16:00-20:00)</label><input id="s_social_teacher_hours" dir="ltr" value="${esc(s.social_teacher_hours)}" placeholder="09:00-17:00"><p class="muted">التوقيت حسب فرق التوقيت في «الإعدادات».</p></section></div>
   <button class="btn pri mt-3" data-a="socsave">حفظ الإعدادات</button>`;
 }
 ACT.socsave = async () => {
-  const b = {}; ['social_enabled', 'social_dm', 'social_community', 'social_community_post'].forEach(k => { b[k] = $('#s_' + k).checked ? '1' : '0'; });
-  ['social_req_per_hour', 'social_msg_per_min', 'social_msg_max', 'social_group_create', 'social_max_groups', 'social_group_members', 'social_teacher_chat', 'social_teacher_hours'].forEach(k => { b[k] = $('#s_' + k).value; });
+  const b = {}; ['social_enabled', 'social_dm', 'social_community', 'social_community_post', 'gender_theme', 'social_images', 'social_voice'].forEach(k => { b[k] = $('#s_' + k).checked ? '1' : '0'; });
+  ['social_req_per_hour', 'social_msg_per_min', 'social_msg_max', 'social_group_create', 'social_max_groups', 'social_group_members', 'social_teacher_chat', 'social_teacher_hours', 'social_gender_mode', 'social_voice_sec', 'social_media_kb'].forEach(k => { b[k] = $('#s_' + k).value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };

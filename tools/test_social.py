@@ -49,4 +49,18 @@ ok("حذف الرسالة: المرسل دائماً؛ المحادثة الخا
 ok("حذف الرسالة: مشرف المجموعة والمعيد في المجتمع/محادثته", R.delete_msg_ok(False, "mod", "group", False) and R.delete_msg_ok(False, "", "community", True) and R.delete_msg_ok(False, "", "teacher", True) and not R.delete_msg_ok(False, "", "community", False))
 ok("preview يقصّ", R.preview("x" * 200, 20).endswith("…") and len(R.preview("x" * 200, 20)) == 20)
 
+# الجنس والفصل والمرفقات
+ok("side_ok: بلا فصل الجميع", R.side_ok(False, "", "") and R.side_ok(False, "m", "f"))
+ok("side_ok: فصل = نفس الجنس فقط", R.side_ok(True, "f", "f") and R.side_ok(True, "m", "m") and not R.side_ok(True, "f", "m") and not R.side_ok(True, "m", "f"))
+ok("side_ok: غير المحدد معزول (حتى مع مثله)", not R.side_ok(True, "", "") and not R.side_ok(True, "f", "") and not R.side_ok(True, "", "m"))
+ok("group_gender_ok: بنات/شباب دائماً بجنسها، المختلطة للجميع", R.group_gender_ok("f", "f") and not R.group_gender_ok("f", "m") and not R.group_gender_ok("f", "") and not R.group_gender_ok("m", "f") and R.group_gender_ok("x", "") and R.group_gender_ok("x", "f"))
+ok("group_type_for_student: فصل", R.group_type_for_student(True, "", "f") == ("f", "") and R.group_type_for_student(True, "m", "f")[0] is None and R.group_type_for_student(True, "x", "")[0] is None)
+ok("group_type_for_student: بلا فصل", R.group_type_for_student(False, "", "")[0] == "x" and R.group_type_for_student(False, "f", "f")[0] == "f" and R.group_type_for_student(False, "f", "m")[0] is None and R.group_type_for_student(False, "f", "")[0] is None)
+ok("community_gender", R.community_gender(False, "") == "x" and R.community_gender(True, "f") == "f" and R.community_gender(True, "") is None)
+ok("mixed_hidden: المختلطة تُخفى في الفصل إلا من المعيد", R.mixed_hidden(True, False, "x") and not R.mixed_hidden(True, True, "x") and not R.mixed_hidden(False, False, "x") and not R.mixed_hidden(True, False, "f"))
+ok("attach_kind: من المحتوى الفعلي لا الادّعاء", R.attach_kind("jpg", "image")[0] == "image" and R.attach_kind("webm", "audio")[0] == "audio" and R.attach_kind("pdf", "image")[0] is None and R.attach_kind("jpg", "audio")[0] is None and R.attach_kind("webm", "image")[0] is None and R.attach_kind("", "image")[0] is None)
+ok("attach_kind: mime صحيح", R.attach_kind("png", "image")[1] == "image/png" and R.attach_kind("mp4", "audio")[1] == "audio/mp4")
+ok("clamp_dur", R.clamp_dur(500, 120) == 120 and R.clamp_dur(-5, 120) == 0 and R.clamp_dur("x", 120) == 0 and R.clamp_dur(30, 120) == 30)
+ok("norm_gender", R.norm_gender("M") in ("m", "") and R.norm_gender("z") == "")
+
 n = sum(F); print(f"\n{n}/{len(F)} passed"); sys.exit(0 if n == len(F) else 1)

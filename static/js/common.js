@@ -63,7 +63,7 @@ function toast(msg, err) {
 
 function logout(skipCall) {
   if (!skipCall) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } }).catch(() => {});
-  localStorage.removeItem('tta_token'); location.href = '/';
+  localStorage.removeItem('tta_token'); try { localStorage.removeItem('tta_g'); } catch (e) { } location.href = '/';
 }
 
 const NETERR = 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة (قد يكون الخادم يعيد التشغيل أو الملف كبيراً).';
@@ -94,6 +94,12 @@ function xhrUpload(path, method, headers, form) {
 function reportProblem(path, status, message, method) {      // يُبلغ المساعد (إن وُجد) بمشكلة ظهرت للمستخدم؛ لا يفعل شيئاً بدونه
   try { if (!/^\/api\/(assistant|notifications|profile\/\d)/.test(path)) window.dispatchEvent(new CustomEvent('tta:problem', { detail: { path, status, message, method } })); } catch (e) { }
 }
+/* لون الحساب حسب الجنس (ورديّ للبنات) — الخادم هو المصدر؛ نخزّن للتطبيق المبكر في theme.js فقط */
+function applyGender(g) {
+  g = g === 'f' ? 'f' : '';
+  try { if (g) localStorage.setItem('tta_g', g); else localStorage.removeItem('tta_g'); } catch (e) { }
+  if (g) document.documentElement.setAttribute('data-g', g); else document.documentElement.removeAttribute('data-g');
+}
 async function api(path, { method = 'GET', body, form, signal } = {}) {
   const h = {}, t = localStorage.getItem('tta_token');
   if (t) h.Authorization = 'Bearer ' + t;
@@ -109,6 +115,7 @@ async function api(path, { method = 'GET', body, form, signal } = {}) {
   if (r.status === 401 && !path.includes('/login')) { logout(true); return new Promise(() => {}); }
   try { d = await r.json(); } catch (e) {}
   if (!r.ok) { const e = new Error(typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع'); e.status = r.status; reportProblem(path, r.status, e.message, method); throw e; }
+  if (path === '/api/me' && d && typeof d === 'object') applyGender(d.g);
   return d;
 }
 async function act(fn, ok) { try { const r = await fn(); if (ok) toast(ok); return r === undefined ? true : r; } catch (e) { toast(e.message, true); } }
