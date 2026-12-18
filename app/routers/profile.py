@@ -149,30 +149,6 @@ def _target(db, me, uid):
     return t, p
 
 
-@router.get("/api/profile/{uid}")
-def view(uid: int, db: Session = Depends(get_db), me: User = Depends(current)):
-    t, p = _target(db, me, uid)
-    return _card(db, t, p, {b.id: b.name for b in db.query(Batch).all()})
-
-
-@router.get("/api/profile/{uid}/avatar")
-def avatar(uid: int, db: Session = Depends(get_db), me: User = Depends(current)):
-    t, p = _target(db, me, uid)
-    if not p or not p.avatar:
-        raise HTTPException(404, "لا توجد صورة")
-    data = storage.read(p.avatar)
-    if data is None:
-        raise HTTPException(404, "لا توجد صورة")
-    ext = p.avatar.rsplit(".", 1)[-1]
-    return Response(data, media_type=MIME.get(ext, "image/jpeg"), headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
-
-
-# ───────────────────────── تغيير اسم المستخدم (مرتان، بينهما 14 يوماً)
-def _uc_state(db, uid):
-    rows = db.query(UsernameChange).filter(UsernameChange.user_id == uid).order_by(UsernameChange.at.desc()).all()
-    return len(rows), (rows[0].at if rows else None)
-
-
 @router.get("/api/profile/username")
 def username_status(db: Session = Depends(get_db), me: User = Depends(current)):
     n, last = _uc_state(db, me.id)
@@ -212,3 +188,27 @@ def username_change(b: UsernameIn, request: Request, db: Session = Depends(get_d
     log(db, "username_change", "info", me, target=new, detail=f"من {old} إلى {new}", request=request)
     s = UR.status(n + 1, now(), now())
     return {"ok": True, "username": new, "left": s["left"]}
+
+
+@router.get("/api/profile/{uid}")
+def view(uid: int, db: Session = Depends(get_db), me: User = Depends(current)):
+    t, p = _target(db, me, uid)
+    return _card(db, t, p, {b.id: b.name for b in db.query(Batch).all()})
+
+
+@router.get("/api/profile/{uid}/avatar")
+def avatar(uid: int, db: Session = Depends(get_db), me: User = Depends(current)):
+    t, p = _target(db, me, uid)
+    if not p or not p.avatar:
+        raise HTTPException(404, "لا توجد صورة")
+    data = storage.read(p.avatar)
+    if data is None:
+        raise HTTPException(404, "لا توجد صورة")
+    ext = p.avatar.rsplit(".", 1)[-1]
+    return Response(data, media_type=MIME.get(ext, "image/jpeg"), headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+
+
+# ───────────────────────── تغيير اسم المستخدم (مرتان، بينهما 14 يوماً)
+def _uc_state(db, uid):
+    rows = db.query(UsernameChange).filter(UsernameChange.user_id == uid).order_by(UsernameChange.at.desc()).all()
+    return len(rows), (rows[0].at if rows else None)

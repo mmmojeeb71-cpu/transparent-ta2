@@ -11,3 +11,4 @@ python3 tools/test_instcheck.py && python3 tools/test_filetype.py && python3 too
 python3 tools/test_llm_fallback.py && python3 tools/test_activity.py && python3 tools/test_username.py || exit 1
   python3 tools/test_bulk.py && python3 tools/test_reorder.py && python3 tools/test_assistant.py && node tools/test_icons.js && python3 tools/test_chatfiles.py && python3 tools/test_storage.py && python3 tools/test_syncplan.py && python3 tools/test_syncsim.py && python3 tools/test_isolation.py && python3 tools/test_billing.py && python3 tools/test_backup.py && python3 tools/test_school.py && python3 tools/test_sync.py
 echo "كل الفحوص نجحت"
+python3 tools/check_shadow.py
