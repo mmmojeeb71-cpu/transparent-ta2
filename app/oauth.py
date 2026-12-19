@@ -215,6 +215,16 @@ def _finish(db, request, p, ident, form_user=None):
     link = db.query(OAuthIdentity).filter_by(provider=p, sub=ident["sub"]).first()
     u = db.get(User, link.user_id) if link else None
     created = False
+    if not u and ident["email"]:
+        from .database import StudentEmail
+        se = db.query(StudentEmail).filter(StudentEmail.vemail == ident["email"]).first()
+        if se:                                                   # بريد موثّق لحساب طالب: لا إنشاء حساب جديد ولا حساب معيد أبداً
+            su = db.get(User, se.user_id)
+            if p != "google" or not ident["verified"] or not su or su.role != "student":
+                return _err("unverified" if p == "google" else "role")
+            u = su
+            db.add(OAuthIdentity(provider=p, sub=ident["sub"], user_id=u.id, email=ident["email"]))
+            db.commit()
     if not u:
         if not ident["email"]:
             return _err("noemail")
@@ -241,7 +251,7 @@ def _finish(db, request, p, ident, form_user=None):
             created = True
         db.add(OAuthIdentity(provider=p, sub=ident["sub"], user_id=u.id, email=ident["email"]))
         db.commit()
-    if u.role != "teacher":
+    if u.role not in ("teacher", "student") or (u.role == "student" and p != "google"):
         return _err("role")
     if u.status != "active":
         return _err("suspended")
@@ -297,6 +307,8 @@ def cb_apple(request: Request, code: str = Form(""), state: str = Form(""), erro
 # ─────────────────────────── استبدال الرمز بجلسة المنصة
 class ExIn(BaseModel):
     code: str = Field(max_length=100)
+    device_id: str = Field(default="", max_length=128)
+    fp: str = Field(default="", max_length=128)
 
 
 @router.post("/api/oauth/exchange")
@@ -308,8 +320,19 @@ def exchange(b: ExIn, request: Request, db: Session = Depends(get_db)):
     if not d:
         raise HTTPException(400, "انتهت صلاحية الدخول، أعد المحاولة")
     u = db.get(User, d["uid"])
-    if not u or u.role != "teacher" or u.status != "active":
+    if not u or u.role not in ("teacher", "student") or u.status != "active":
         raise HTTPException(403, "الحساب غير متاح")
+    if u.role == "student":                                      # نفس سياسة أجهزة الطالب في الدخول العادي (لا التفاف عليها بـ Google)
+        from .core import setting as _st, tenant_of as _to
+        db.tenant = _to(u)
+        if not b.device_id:
+            raise HTTPException(400, "تعذّر تعريف الجهاز")
+        other = db.query(User).filter(User.device_id == b.device_id, User.id != u.id, User.role == "student").first()
+        if other and _st(db, "block_shared_device") == "1":
+            raise HTTPException(403, "هذا المتصفح/الجهاز رُبط سابقاً بحساب طالب آخر")
+        if u.device_id and u.device_id != b.device_id and _st(db, "multi_device") != "1":
+            raise HTTPException(403, "هذا الحساب مقيّد بجهاز آخر. اطلب من المعيد إعادة ضبط الجهاز.")
+        u.device_id = u.device_id or b.device_id
     raw = secrets.token_urlsafe(32)
     u.token = token_hash(raw)
     u.fail_count, u.locked_until, u.last_login, u.last_ip, u.last_ua = 0, None, now(), ip, ua_short(ua)

@@ -1,4 +1,5 @@
-import re, uuid
+import re, time, uuid
+from urllib.parse import urlparse
 from pathlib import Path
 from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 from .. import config as C
 from .. import storage
 from ..core import STAFF, current, get_db, has_perm, log, lt, need, rate, setting
-from ..database import Batch, Comment, Link, Material, Subject, User
+from ..database import Batch, Comment, Link, Material, MaterialLike, Subject, User
 
 router = APIRouter()
 UP = Depends(need("materials.upload"))
@@ -120,6 +121,12 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
     cc = {}
     for c in db.query(Comment):
         cc[c.material_id] = cc.get(c.material_id, 0) + 1
+    lk, mine_lk = {}, set()
+    for l in db.query(MaterialLike):
+        lk[l.material_id] = lk.get(l.material_id, 0) + 1
+        if l.user_id == u.id:
+            mine_lk.add(l.material_id)
+    likes_on = setting(db, "likes_enabled") == "1"
     out = []
     for m in _ordered(db):
         s = subs.get(m.subject_id)
@@ -132,8 +139,92 @@ def materials(subject_id: int = 0, u: User = Depends(current), db: Session = Dep
                     "filename": (m.filename or "") if m.kind == "file" else "",
                     "can_download": can_download(db, u, m), "downloads": m.downloads, "uploader": up.get(m.uploader_id, ""),
                     "comments": cc.get(m.id, 0), "date": lt(m.created_at, "%Y-%m-%d"),
-                    "mine": m.uploader_id == u.id or u.role in STAFF})
+                    "mine": m.uploader_id == u.id or u.role in STAFF,
+                    "ext": _ext(m), "domain": _domain(m), "yt": _ytid(m), "likes_on": likes_on,
+                    "likes": lk.get(m.id, 0) if likes_on else 0, "liked": m.id in mine_lk})
     return out
+
+
+def _ext(m):
+    if m.kind != "file":
+        return ""
+    e = Path(m.filename or "").suffix.lower().lstrip(".")
+    return e[:6].upper()
+
+
+def _domain(m):
+    if m.kind != "link":
+        return ""
+    try:
+        return (urlparse(m.url).hostname or "").replace("www.", "")[:80]
+    except ValueError:
+        return ""
+
+
+def _ytid(m):
+    if m.kind != "youtube":
+        return ""
+    x = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})", m.url or "")
+    return x.group(1) if x else ""
+
+
+def _visible(db, u, mid):
+    """المادة مرئية للمستخدم؟ (نفس قاعدة /api/materials: دفعة المادة أو صلاحية الرفع)"""
+    m = db.get(Material, mid)
+    if not m:
+        raise HTTPException(404, "غير موجود")
+    s = db.get(Subject, m.subject_id) if m.subject_id else None
+    if s and s.batch_id and s.batch_id != u.batch_id and not _all(db, u):
+        raise HTTPException(404, "غير موجود")
+    return m
+
+
+_EV = {}
+
+
+class EvIn(BaseModel):
+    ev: str
+
+
+@router.post("/api/materials/{mid}/event")
+def material_event(mid: int, b: EvIn, request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+    """يسجّل نقر رابط خارجي أو فتح فيديو فقط (لا ندّعي معرفة ما بعد المغادرة). النطاق فقط دون الرابط الكامل. تُهمل التكرارات خلال 30 ثانية."""
+    if b.ev not in ("link_click", "video_open"):
+        raise HTTPException(422, "حدث غير معروف")
+    rate(f"mev:{u.id}", 60, 60)
+    m = _visible(db, u, mid)
+    if (b.ev == "link_click") != (m.kind == "link") and not (b.ev == "video_open" and m.kind == "youtube"):
+        raise HTTPException(422, "حدث لا يناسب نوع المادة")
+    k, t = (u.id, mid, b.ev), time.time()
+    if t - _EV.get(k, 0) < 30:
+        return {"ok": True, "dup": True}
+    _EV[k] = t
+    if len(_EV) > 5000:
+        _EV.clear()
+    log(db, b.ev, "info", u, target=m.title, detail=_domain(m) or "youtube", request=request)
+    return {"ok": True}
+
+
+@router.post("/api/materials/{mid}/like")
+def material_like(mid: int, u: User = Depends(current), db: Session = Depends(get_db)):
+    if setting(db, "likes_enabled") != "1":
+        raise HTTPException(403, "الإعجابات متوقفة حالياً")
+    rate(f"mlk:{u.id}", 40, 60, "عمليات كثيرة، انتظر قليلاً")
+    _visible(db, u, mid)
+    ex = db.query(MaterialLike).filter_by(user_id=u.id, material_id=mid).first()
+    if ex:
+        db.delete(ex)
+        liked = False
+    else:
+        db.add(MaterialLike(user_id=u.id, material_id=mid))
+        liked = True
+    try:
+        db.commit()
+    except Exception:                                          # سباق نقرتين: القيد الفريد يمنع التكرار
+        db.rollback()
+        liked = bool(db.query(MaterialLike).filter_by(user_id=u.id, material_id=mid).first())
+    n = db.query(MaterialLike).filter_by(material_id=mid).count()
+    return {"ok": True, "liked": liked, "likes": n}
 
 
 def _announce_material(db, m, me):

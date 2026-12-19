@@ -128,10 +128,11 @@ VIEWS.set = async () => {
     <label for="k_alert_recipient">بريد استقبال التنبيهات (اتركه فارغاً لاستخدام بريد المعيد)</label><input id="k_alert_recipient" dir="ltr" value="${esc(s.alert_recipient)}" placeholder="name@example.com">
     <label for="k_login_alerts_mode">إيميل عند تسجيل الدخول</label><select id="k_login_alerts_mode">${opts([['always', 'عند كل دخول'], ['new_context', 'عند جهاز أو موقع جديد فقط'], ['off', 'متوقف']], s.login_alerts_mode)}</select>
     ${ck('alert_email_enabled', 'إرسال التنبيهات الأمنية المهمة إلى بريد المعيد')}
+    <label for="k_email_verify_mode">طريقة توثيق بريد الطالب</label><select id="k_email_verify_mode">${opts([['code', 'رمز من 4 أرقام'], ['link', 'رابط تحقق آمن'], ['both', 'الرمز والرابط معاً']], s.email_verify_mode || 'code')}</select>
     <label for="k_alert_min_severity">أقل درجة خطورة تُرسل بالإيميل</label><select id="k_alert_min_severity">${opts([['high', 'خطير فقط'], ['warn', 'تحذير وأعلى'], ['info', 'كل الأحداث']], s.alert_min_severity)}</select>
     ${ed('block_shared_device') ? ck('block_shared_device', 'منع دخول جهاز مرتبط بحساب طالب آخر') + ck('same_ip_check', 'كشف التحضير من نفس IP لطالب آخر (المحلي)') : ''}
     ${ed('max_login_fails') ? `<div class="two"><div><label for="k_max_login_fails">محاولات الدخول الفاشلة قبل القفل</label><input id="k_max_login_fails" type="number" min="3" value="${esc(s.max_login_fails)}"></div><div><label for="k_lockout_minutes">مدة القفل (دقائق)</label><input id="k_lockout_minutes" type="number" min="1" value="${esc(s.lockout_minutes)}"></div></div>` : ''}</div>
-   <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ck('profiles_visible', 'السماح لطلابي بالاطلاع على الملفات الشخصية لبعضهم (بحث بالاسم أو اسم المستخدم)')}${ck('multi_device', 'السماح لطلابي بالتسجيل من أكثر من جهاز (إن أُلغي: جهاز واحد لكل طالب)')}${ed('auto_sync') ? ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات') + `<label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">` : ''}
+   <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ck('likes_enabled', 'تفعيل زر «أعجبني» على المواد')}${ck('profiles_visible', 'السماح لطلابي بالاطلاع على الملفات الشخصية لبعضهم (بحث بالاسم أو اسم المستخدم)')}${ck('multi_device', 'السماح لطلابي بالتسجيل من أكثر من جهاز (إن أُلغي: جهاز واحد لكل طالب)')}${ed('auto_sync') ? ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات') + `<label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">` : ''}
     <button class="btn pri mt-3" data-a="ksave">حفظ الإعدادات</button></div>
    ${prim ? `<div class="card span-all"><h2>المزامنة مع السحابة</h2>${sy.mode === 'cloud' ? '<p class="muted">هذه النسخة السحابية، والمزامنة تُشغَّل من اللابتوب.</p>' : `
      <p>الرابط: ${ltr(sy.cloud_url || 'غير مضبوط')} ${sy.url_problem ? `<span class="badge bad">${esc(sy.url_problem)}</span>` : ''}</p>
@@ -143,8 +144,8 @@ VIEWS.set = async () => {
 };
 ACT.ksave = async () => {
   const b = { admin_email: $('#k_admin_email').value, alert_recipient: $('#k_alert_recipient').value };
-  ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'multi_device', 'profiles_visible', 'auto_sync'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.checked ? '1' : '0'; });
-  ['login_alerts_mode', 'alert_min_severity', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.value; });
+  ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'likes_enabled', 'multi_device', 'profiles_visible', 'auto_sync'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.checked ? '1' : '0'; });
+  ['login_alerts_mode', 'email_verify_mode', 'alert_min_severity', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };
 ACT.mtest = async (d, b) => { b.disabled = true; const r = await act(() => api('/api/admin/mail/test', { method: 'POST', body: { to: $('#mto').value } })); b.disabled = false; if (r) toast('وصلت رسالة الاختبار ✓ (تحقق من البريد وصندوق السبام)'); go('set'); };

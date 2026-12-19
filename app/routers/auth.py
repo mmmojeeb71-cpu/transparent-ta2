@@ -2,7 +2,7 @@ import hashlib
 import re
 import secrets
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from .. import config as C
@@ -21,6 +21,7 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=256)
     device_id: str = Field(default="", max_length=128)
     fp: str = Field(default="", max_length=128)
+    remember: bool = False
 
 
 def home_of(u: User) -> str:
@@ -40,10 +41,14 @@ def config(db: Session = Depends(get_db)):
 
 
 @router.post("/api/login")
-def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
+def login(b: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     ip, ua = client(request)
     rate(f"login:{ip}", 40, 300, "محاولات دخول كثيرة من نفس الشبكة، انتظر دقائق")
     uname = b.username.strip().lower()
+    if "@" in uname:                                       # دخول الطالب ببريده الموثّق (يبقى الدخول باسم المستخدم كما هو)
+        from .accounts import student_by_vemail
+        su = student_by_vemail(db, uname[:190])
+        uname = su.username if su else uname
     rate(f"loginu:{uname}", 30, 600, "محاولات دخول كثيرة لهذا الحساب، انتظر دقائق")      # حد لكل اسم مستخدم مهما تعدّدت العناوين
     u = db.query(User).filter_by(username=uname).first()
     if u and u.locked_until and u.locked_until > now():
@@ -117,13 +122,25 @@ def login(b: LoginIn, request: Request, db: Session = Depends(get_db)):
                     ("الوقت", lt(now(), "%Y-%m-%d %H:%M:%S")), ("عنوان IP", ip or "—"),
                     ("المتصفح / الجهاز", ua_short(ua)), ("النسخة", "محلية (داخل المعمل)" if C.MODE == "local" else "سحابية (الموقع)")],
                     "إن لم تكن أنت من سجّل الدخول فأبلغ المعيد فوراً.", level="verify"))
-    return {"token": raw_token, "role": u.role, "name": u.name or u.username, "home": home_of(u)}
+    rem = False
+    if b.remember and u.role == "student":
+        from .accounts import issue_remember
+        rem = issue_remember(db, request, response, u, b.device_id)
+    return {"token": raw_token, "role": u.role, "name": u.name or u.username, "home": home_of(u), "remember": rem}
 
 
 @router.post("/api/logout")
-def logout(request: Request, u: User = Depends(current), db: Session = Depends(get_db)):
+def logout(request: Request, response: Response, forget: int = 0, u: User = Depends(current), db: Session = Depends(get_db)):
     u.token = ""
     db.commit()
+    if forget and u.role == "student":                       # بحسب اختيار الطالب: انسَ هذا الجهاز أيضاً
+        from .accounts import COOKIE, AR
+        raw = request.cookies.get(COOKIE, "")
+        if raw:
+            from ..database import RememberToken
+            db.query(RememberToken).filter(RememberToken.user_id == u.id, RememberToken.token_hash == AR.tok_hash(raw)).update({"revoked": 1})
+            db.commit()
+        response.delete_cookie(COOKIE, path="/api")
     log(db, "logout", "info", u, request=request)
     return {"ok": True}
 
@@ -137,6 +154,7 @@ def me(u: User = Depends(current), db: Session = Depends(get_db)):
             "init_pw": (u.temp_pw or "") if u.role == "teacher" else "",      # كلمة سر مولَّدة لحساب أُنشئ عبر مزوّد خارجي (تُعرض له ليغيّرها)
             "institution_id": u.institution_id, "inst_role": u.inst_role, "home": home_of(u), "must_change": bool(u.must_change),
             "gender": gender_of(db, u.id) if u.role == "student" else "",
+            "multi_device": u.role == "student" and setting(db, "multi_device") == "1",
             "g": gender_of(db, u.id) if (u.role == "student" and setting(db, "gender_theme") == "1") else ""}
 
 
@@ -161,6 +179,8 @@ def change_pw(b: PwIn, request: Request, u: User = Depends(current), db: Session
         raise HTTPException(422, "كلمة السر الجديدة قصيرة (8 أحرف على الأقل)")
     u.pw_hash, u.temp_pw, u.must_change = hash_pw(b.new), "", 0
     db.commit()
+    from .accounts import revoke_all
+    revoke_all(db, u.id)                                     # تغيير كلمة السر يُبطل كل الأجهزة المتذكَّرة
     log(db, "password_change", "info", u, request=request)
     return {"ok": True}
 
@@ -267,6 +287,9 @@ def register(b: RegIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(409, "اسم المستخدم مستخدم، اختر غيره")
     if not old and db.query(User).filter(User.email == email, User.role.in_(("teacher", "admin"))).first():
         raise HTTPException(409, "هذا البريد مسجّل مسبقاً")
+    from .accounts import email_taken
+    if not old and email_taken(db, email, 0) and not db.query(User).filter(User.email == email, User.role.in_(("teacher", "admin"))).first():
+        raise HTTPException(409, "هذا البريد مسجّل مسبقاً")      # بريد طالب موثّق لا يُنشئ حساب معيد/دكتور (§13/§14)
     if old:                                                # طلب سابق لم يُؤكَّد: نحدّثه ونعيد إرسال الرسالة
         old.name, old.kind, old.institution, old.pw_hash = name, kind, b.institution.strip()[:160], hash_pw(b.password)
         u = old
@@ -310,6 +333,10 @@ def verify(b: VerifyIn, request: Request, db: Session = Depends(get_db)):
     tk = b.token.strip()
     h = _vhash(tk)
     u = db.query(User).filter(User.verify_hash == h).first() if 20 < len(tk) <= 128 else None
+    if not u:
+        from .accounts import verify_link
+        if verify_link(db, tk, request):                     # رابط توثيق بريد طالب
+            return {"ok": True, "username": ""}
     if not u or not u.verify_exp or u.verify_exp < now():
         raise HTTPException(400, "الرابط غير صالح أو انتهت صلاحيته. اطلب رسالة تفعيل جديدة.")
     if u.status != "pending":                              # الرابط لتفعيل حساب معلّق فقط؛ لا يعيد تفعيل حساب موقوف
@@ -337,6 +364,10 @@ def forgot(b: ForgotIn, request: Request, db: Session = Depends(get_db)):
     rate(f"fgtm:{email}", 3, 3600, "طُلبت استعادة كثيرة لهذا البريد، حاول بعد ساعة")
     if MAIL_RE.match(email):
         u = db.query(User).filter(User.email == email, User.role == "teacher", User.status == "active").first()
+        if not u:
+            from .accounts import student_by_vemail
+            su = student_by_vemail(db, email)                # طالب لديه بريد موثّق فقط؛ الاسم وحده ليس إثبات ملكية
+            u = su if su and su.status == "active" else None
         if u:
             tok = secrets.token_urlsafe(32)
             u.reset_hash, u.reset_exp = _vhash(tok), now() + timedelta(hours=1)
@@ -361,16 +392,18 @@ def reset_pw(b: ResetIn, request: Request, db: Session = Depends(get_db)):
     rate(f"rst:{ip}", 15, 600)
     tk = b.token.strip()
     u = db.query(User).filter(User.reset_hash == _vhash(tk)).first() if 20 < len(tk) <= 128 else None
-    if not u or not u.reset_exp or u.reset_exp < now() or u.role != "teacher" or u.status != "active":
+    if not u or not u.reset_exp or u.reset_exp < now() or u.role not in ("teacher", "student") or u.status != "active":
         raise HTTPException(400, "الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.")
     if len(b.password) < 8:
         raise HTTPException(422, "كلمة السر 8 أحرف على الأقل")
     if b.password.lower() == u.username:
         raise HTTPException(422, "كلمة السر لا يجب أن تطابق اسم المستخدم")
     u.pw_hash, u.temp_pw, u.reset_hash, u.reset_exp = hash_pw(b.password), "", "", None
-    u.token, u.fail_count, u.locked_until = "", 0, None      # تُنهى كل الجلسات القائمة
+    u.token, u.fail_count, u.locked_until, u.must_change = "", 0, None, 0      # تُنهى كل الجلسات القائمة
     db.commit()
-    log(db, "password_reset_self", "warn", u, target=u.username, request=request)
+    from .accounts import revoke_all
+    revoke_all(db, u.id)                                     # وكل الأجهزة المتذكَّرة
+    log(db, "password_reset_student" if u.role == "student" else "password_reset_self", "warn", u, target=u.username, request=request)
     if u.email:
         enqueue(db, u.email, f"تم تغيير كلمة سر حسابك — {C.SITE_NAME}",
                 mail_html("تم تغيير كلمة السر", [("اسم المستخدم", u.username, True)],

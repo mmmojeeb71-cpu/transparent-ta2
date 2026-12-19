@@ -16,6 +16,8 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
   const manage = ME.perms.some(p => p.endsWith('.manage') || p === 'materials.upload' || p.startsWith('reports'));
   if (manage) items.push({ id: 'adm', t: 'لوحة الإدارة', i: 'gear', href: '/admin', sec: 1 });
   items.push({ id: 'un', t: 'اسم المستخدم', i: 'user', sec: 1 });
+  items.push({ id: 'em', t: 'البريد الإلكتروني', i: 'user', sec: 1 });
+  if (ME.multi_device) items.push({ id: 'dv', t: 'أجهزتي المتذكَّرة', i: 'lock', sec: 1 });
   items.push({ id: 'pw', t: 'كلمة السر', i: 'lock', sec: 1 });
   shell({ items, who: `<b>${esc(ME.name)}</b>${esc(ME.batch || '')}`, status: true });
   setStatus('mode', MODE === 'cloud' ? 'سحابي' : 'محلي', 'ok');
@@ -27,13 +29,33 @@ const TITLES = { lab: 'التحضير والكويز', mat: 'المواد الت
 })();
 
 /* عناصر التنقل: كلمة السر نافذة، والبقية تبويبات */
-ACT.nav = d => { if (d.id === 'pw') return pwBox(); if (d.id === 'un') return unBox(); go(d.id, true); };
+ACT.nav = d => { if (d.id === 'pw') return pwBox(); if (d.id === 'un') return unBox(); if (d.id === 'em') return emBox(); if (d.id === 'dv') return dvBox(); go(d.id, true); };
 async function unBox() {
   let s; try { s = await api('/api/profile/username'); } catch (e) { return toast(e.message, true); }
   const can = s.left > 0 && !s.next_at;
   const m = modal(`<p>اسم المستخدم الحالي: <b dir="ltr">${esc(s.username)}</b></p><p class="muted">يمكن التغيير ${s.max} مرتين كحد أقصى، وبين التغييرين ${s.gap_days} يوماً. المتبقي: <b>${s.left}</b>${s.next_at ? ' • التغيير القادم بعد ' + esc(s.next_at) : ''}</p>${can ? `<label for="un">اسم المستخدم الجديد</label><input id="un" dir="ltr" maxlength="32" autocomplete="off" autocapitalize="none"><label for="unp">كلمة السر للتأكيد</label><input id="unp" type="password" dir="ltr" autocomplete="current-password">` : ''}
    <div class="row mt-4">${can ? '<button class="btn pri" id="unsv">تغيير</button>' : ''}<button class="btn" data-a="mclose">إغلاق</button></div>`, { title: 'تغيير اسم المستخدم' });
   const b = $('#unsv', m); if (b) b.onclick = async () => { if (await act(() => api('/api/profile/username', { method: 'POST', body: { username: $('#un', m).value, password: $('#unp', m).value } }), 'تم تغيير اسم المستخدم')) { m.close(); location.reload(); } };
+}
+const EM_ST = { none: 'غير مضاف', pending: 'بانتظار التحقق', verified: 'موثّق', needs_update: 'يحتاج إلى توثيق' };
+async function emBox() {
+  let s; try { s = await api('/api/student/email'); } catch (e) { return toast(e.message, true); }
+  const m = modal(`<p>الحالة: <b>${EM_ST[s.status] || ''}</b>${s.email ? ` — <span dir="ltr">${esc(s.email)}</span>` : ''}${s.pending ? ` <span class="muted">(قيد التحقق: <span dir="ltr">${esc(s.pending)}</span>)</span>` : ''}</p>
+   <p class="muted">لا يُعتمد البريد إلا بعد إثبات ملكيته. بعد التوثيق تدخل به أو بحساب Google المطابق وتستعيد كلمة سرك عبره.</p>
+   <label for="emi">البريد الإلكتروني</label><input id="emi" type="email" dir="ltr" autocomplete="email" autocapitalize="off">
+   <div class="row mt-3"><button class="btn pri" id="ems">إرسال ${s.mode === 'link' ? 'رابط التحقق' : s.mode === 'both' ? 'الرمز والرابط' : 'رمز التحقق'}</button></div>
+   <div id="emv" class="mt-4 ${s.pending ? '' : 'hide'}"><label for="emc">رمز التحقق (4 أرقام)</label><input id="emc" inputmode="numeric" maxlength="4" pattern="[0-9]*" dir="ltr" autocomplete="one-time-code"><div class="row mt-3"><button class="btn pri" id="emok">تأكيد</button></div>${s.mode === 'link' ? '<p class="muted">افتح الرابط المرسل إلى بريدك لإتمام التوثيق.</p>' : ''}</div>
+   <div class="row mt-4"><button class="btn" data-a="mclose">إغلاق</button></div>`, { title: 'بريدي الإلكتروني' });
+  $('#ems', m).onclick = async () => { const r = await act(() => api('/api/student/email', { method: 'POST', body: { email: $('#emi', m).value } }), 'إن كان البريد صالحاً فقد أُرسلت إليه رسالة التحقق'); if (r) { $('#emv', m).classList.remove('hide'); $('#emc', m).focus(); } };
+  $('#emok', m).onclick = async () => { if (await act(() => api('/api/student/email/verify', { method: 'POST', body: { code: $('#emc', m).value } }), 'تم توثيق بريدك')) { m.close(); emBox(); } };
+}
+async function dvBox() {
+  let s; try { s = await api('/api/account/devices'); } catch (e) { return toast(e.message, true); }
+  const m = modal(`<p class="muted">الأجهزة التي حُفظ حسابك عليها للدخول بنقرة واحدة. ألغِ أي جهاز لا تعرفه.</p>
+   ${s.items.map(x => `<div class="ev row between"><span><b>${esc(x.label)}</b>${x.current ? ' <span class="badge">هذا الجهاز</span>' : ''}<br><small class="muted">أُضيف ${esc(x.created)}${x.last_used ? ' • آخر استعمال ' + esc(x.last_used) : ''}</small></span><button class="btn sm danger" data-id="${x.id}">إلغاء</button></div>`).join('') || '<p class="muted">لا أجهزة متذكَّرة.</p>'}
+   <div class="row mt-4">${s.items.length ? '<button class="btn danger" id="dvall">إلغاء الكل</button>' : ''}<button class="btn" data-a="mclose">إغلاق</button></div>`, { title: 'أجهزتي المتذكَّرة' });
+  m.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => { if (await act(() => api('/api/account/devices/' + b.dataset.id, { method: 'DELETE' }), 'أُلغي الجهاز')) { m.close(); dvBox(); } });
+  const al = $('#dvall', m); if (al) al.onclick = async () => { if (await act(() => api('/api/account/devices', { method: 'DELETE' }), 'أُلغيت كل الأجهزة')) m.close(); };
 }
 function pwBox() {
   const m = modal(`<label for="po">كلمة السر الحالية</label><input id="po" type="password" autocomplete="current-password" dir="ltr"><label for="pn">الجديدة (6 أحرف على الأقل)</label><input id="pn" type="password" autocomplete="new-password" dir="ltr">
@@ -174,25 +196,54 @@ const ytId = u => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || 
 VIEW.mat = async () => {
   const subs = await api('/api/subjects');
   html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="mt-4" id="mgrid" aria-live="polite"></div>`);
+  const kb = n => !n ? '' : n < 1024 ? n + ' ب' : n < 1048576 ? (n / 1024).toFixed(0) + ' ك.ب' : (n / 1048576).toFixed(1) + ' م.ب';
+  const likeBtn = m => m.likes_on ? `<button class="btn sm like${m.liked ? ' on' : ''}" data-a="mlike" data-id="${m.id}" aria-pressed="${m.liked}" aria-label="أعجبني">${m.liked ? '♥' : '♡'} <span>${m.likes}</span></button>` : '';
+  const cmBtn = m => `<button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">${ic('chat')} التعليقات (${m.comments})</button>`;
+  const dlBtn = m => m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">${ic('dl')} تنزيل</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>';
+  const wide = m => `<div id="pl${m.id}" class="mc-wide"></div><div id="cm${m.id}" class="mc-wide"></div>`;
+  const ytBtns = m => `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">${ic('play')} تشغيل هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener" data-m="${m.id}">يوتيوب</a>`;
+  const lnBtns = m => `<button class="btn sm pri" data-a="olink" data-m="${m.id}" data-u="${esc(m.url)}" data-t="${esc(m.filename || m.title)}">${ic('link')} فتح هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" data-m="${m.id}">خارجياً</a>`;
   const card = m => {
     const k = m.kind === 'youtube' ? ['b', 'play', 'فيديو'] : m.kind === 'link' ? ['g', 'link', 'رابط'] : ['v', 'file', 'ملف'];
-    const acts = m.kind === 'youtube' ? `<button class="btn sm pri" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}">${ic('play')} تشغيل هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">يوتيوب</a>` :
-      m.kind === 'link' ? `<button class="btn sm pri" data-a="olink" data-u="${esc(m.url)}" data-t="${esc(m.filename || m.title)}">${ic('link')} فتح هنا</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">خارجياً</a>` :
-      m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">${ic('dl')} تنزيل</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>';
+    const acts = m.kind === 'youtube' ? ytBtns(m) : m.kind === 'link' ? lnBtns(m) : dlBtn(m);
     return `<article class="mcard"><span class="gi gi-${k[0]}">${ic(k[1])}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
       <div class="mc-meta"><span class="badge">${k[2]}</span><span class="muted">${esc(m.date)}</span></div></div>
-      <div class="mc-act">${acts}<button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">${ic('chat')} التعليقات (${m.comments})</button></div>
-      <div id="pl${m.id}" class="mc-wide"></div><div id="cm${m.id}" class="mc-wide"></div></article>`;
+      <div class="mc-act">${acts}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
   };
-  const load = async () => {
-    const d = await api('/api/materials?' + qs({ subject_id: $('#sf').value }));
-    // تجميع حسب المادة مع حفظ ترتيب المعيد داخل كل مجموعة وترتيب ظهور المجموعات
-    const groups = new Map(); d.forEach(m => { const g = m.subject || 'مواد عامة'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); });
-    $('#mgrid').innerHTML = [...groups].map(([g, list]) => `<section class="mgroup"><h2 class="mg-h">${esc(g)} <span class="badge">${list.length}</span></h2><div class="mlist">${list.map(card).join('')}</div></section>`).join('') || '<p class="muted">لا توجد مواد بعد</p>';
+  const fileCard = m => `<article class="mcard mfile"><span class="ext-b" aria-label="نوع الملف ${esc(m.ext || 'ملف')}">${esc(m.ext || 'FILE')}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
+      <div class="mc-meta"><span class="muted" dir="ltr">${esc(m.filename)}</span>${m.size ? `<span class="muted">${kb(m.size)}</span>` : ''}<span class="muted">${esc(m.date)}</span></div></div>
+      <div class="mc-act">${dlBtn(m)}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+  const vidCard = m => `<article class="mcard mvid"><button type="button" class="vthumb" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}" aria-label="تشغيل ${esc(m.title)}">
+      ${m.yt ? `<img src="https://i.ytimg.com/vi/${esc(m.yt)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360">` : '<span class="vph" aria-hidden="true"></span>'}<span class="vplay" aria-hidden="true">▶</span></button>
+      <div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3><div class="mc-meta"><span class="muted">${esc(m.subject || '')}</span><span class="muted">${esc(m.date)}</span></div></div>
+      <div class="mc-act">${ytBtns(m)}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+  const lnkCard = m => `<article class="mcard"><span class="gi gi-g">${ic('link')}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
+      <div class="mc-meta"><span class="badge" dir="ltr">${esc(m.domain || 'رابط')}</span><span class="muted">${esc(m.date)}</span></div><p class="muted mc-warn">سيُفتح موقع خارجي لا تديره المنصة؛ لا تُدخل كلمات سرّ أو بيانات حساسة فيه.</p></div>
+      <div class="mc-act">${lnBtns(m)}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+  const TABS = [['all', 'الجميع', null, card], ['file', 'الملفات', 'file', fileCard], ['youtube', 'الفيديوهات', 'youtube', vidCard], ['link', 'الروابط', 'link', lnkCard]];
+  const EMPTY = { all: 'لا توجد مواد في هذه المادة', file: 'لا ملفات في هذه المادة', youtube: 'لا فيديوهات في هذه المادة', link: 'لا روابط في هذه المادة' };
+  const tabState = {};
+  let DATA = [];
+  const paint = () => {
+    const groups = new Map(); DATA.forEach(m => { const g = m.subject || 'مواد عامة'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); });
+    $('#mgrid').innerHTML = [...groups].map(([g, list], gi) => {
+      const cur = tabState[g] || 'all';
+      const tabs = TABS.map(t => { const n = t[2] ? list.filter(m => m.kind === t[2]).length : list.length; return `<button type="button" role="tab" class="mtab" id="mt${gi}${t[0]}" aria-selected="${cur === t[0]}" tabindex="${cur === t[0] ? 0 : -1}" data-a="mtab" data-g="${esc(g)}" data-t="${t[0]}">${t[1]} <i>${n}</i></button>`; }).join('');
+      const def = TABS.find(t => t[0] === cur), items = def[2] ? list.filter(m => m.kind === def[2]) : list;
+      return `<section class="mgroup"><h2 class="mg-h">${esc(g)}</h2><div class="mtabs" role="tablist" aria-label="أقسام ${esc(g)}">${tabs}</div>
+        <div class="mlist${def[2] === 'youtube' ? ' mvgrid' : ''}" role="tabpanel">${items.map(def[3]).join('') || `<p class="muted">${EMPTY[cur]}</p>`}</div></section>`;
+    }).join('') || '<p class="muted">لا توجد مواد بعد</p>';
   };
+  ACT.mtab = d => { tabState[d.g] = d.t; paint(); const b = document.querySelector(`.mtab[data-t="${d.t}"][aria-selected="true"]`); if (b) b.focus(); };
+  const load = async () => { DATA = await api('/api/materials?' + qs({ subject_id: $('#sf').value })); paint(); };
+  const grid = $('#mgrid');
+  grid.addEventListener('click', e => { const a = e.target.closest('a[data-m]'); if (a) api(`/api/materials/${a.dataset.m}/event`, { method: 'POST', body: { ev: a.textContent.includes('يوتيوب') ? 'video_open' : 'link_click' } }).catch(() => {}); });
+  grid.addEventListener('keydown', e => { const t = e.target.closest('.mtab'); if (!t || !/Arrow(Left|Right)/.test(e.key)) return; const all = [...t.parentNode.children]; const n = all[(all.indexOf(t) + (e.key === 'ArrowLeft' ? 1 : -1) + all.length) % all.length]; n.click(); });
   $('#sf').onchange = load; await load();
 };
-ACT.playin = d => { $('#pl' + d.id).innerHTML = d.v ? `<iframe class="yt" title="مشغّل الفيديو" src="https://www.youtube.com/embed/${esc(d.v)}" allowfullscreen loading="lazy"></iframe>` : '<p class="muted">رابط غير صالح</p>'; };
+ACT.mlike = async (d, btn) => { const r = await act(() => api(`/api/materials/${d.id}/like`, { method: 'POST' })); if (!r) return; btn.classList.toggle('on', r.liked); btn.setAttribute('aria-pressed', String(r.liked)); btn.innerHTML = (r.liked ? '♥' : '♡') + ' <span>' + r.likes + '</span>'; };
+const _olink = ACT.olink; ACT.olink = (d, b) => { if (d.m) api(`/api/materials/${d.m}/event`, { method: 'POST', body: { ev: 'link_click' } }).catch(() => {}); return _olink(d, b); };
+ACT.playin = d => { api(`/api/materials/${d.id}/event`, { method: 'POST', body: { ev: 'video_open' } }).catch(() => {}); $('#pl' + d.id).innerHTML = d.v ? `<iframe class="yt" title="مشغّل الفيديو" src="https://www.youtube.com/embed/${esc(d.v)}" allowfullscreen loading="lazy"></iframe>` : '<p class="muted">رابط غير صالح</p>'; };
 ACT.dl = d => download('/api/files/' + d.id, d.t);
 ACT.cm = async (d, btn) => {
   const box = $('#cm' + d.id); if (box.innerHTML) { box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); return; }
@@ -241,3 +292,13 @@ async function banner() {
     box.innerHTML = `<figure class="bnr">${ok ? `<a href="${esc(b.link)}" ${/^https?:/.test(b.link) ? 'target="_blank" rel="noopener noreferrer"' : ''}>${img}</a>` : img}</figure>`;
   } catch (e) { /* لا شيء يظهر عند الفشل */ }
 }
+
+/* تسجيل الخروج: إن كان الجهاز متذكَّراً نسأل: الخروج فقط أم نسيان الجهاز أيضاً (بحسب اختيار الطالب) */
+ACT.logout = async () => {
+  let has = false;
+  if (ME && ME.multi_device) { try { const r = await api('/api/account/devices'); has = r.items.some(x => x.current); } catch (e) { } }
+  if (!has) return logout();
+  const m = modal(`<p>هذا الجهاز محفوظ للدخول بنقرة واحدة. هل تريد نسيانه عند الخروج؟</p><div class="row mt-4"><button class="btn pri" id="lo1">خروج فقط</button><button class="btn danger" id="lo2">خروج ونسيان هذا الجهاز</button><button class="btn" data-a="mclose">إلغاء</button></div>`, { title: 'تسجيل الخروج' });
+  $('#lo1', m).onclick = () => logout();
+  $('#lo2', m).onclick = async () => { try { await fetch('/api/logout?forget=1', { method: 'POST', headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } }); } catch (e) { } logout(true); };
+};

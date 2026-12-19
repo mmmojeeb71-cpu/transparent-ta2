@@ -228,6 +228,46 @@ class Material(HasOwner, Base):
     created_at = Column(DateTime, default=now)
 
 
+class MaterialLike(HasOwner, Base):
+    __tablename__ = "material_likes"
+    __table_args__ = (UniqueConstraint("user_id", "material_id", name="uq_material_like"),)
+    id = Column(Integer, primary_key=True)
+    material_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    created_at = Column(DateTime, default=now)
+
+
+class StudentEmail(HasOwner, Base):
+    """بريد الطالب وحالة توثيقه. لا يُنقل إلى users.email إلا بعد نجاح التحقق. vemail فريد (NULL لغير الموثّق)."""
+    __tablename__ = "student_emails"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    email = Column(String(190), default="")                 # البريد المرشّح قيد التحقق
+    vemail = Column(String(190), unique=True, nullable=True)  # البريد الموثّق (فريد عبر المنصة)
+    code_hash = Column(String(64), default="")
+    link_hash = Column(String(64), default="", index=True)
+    exp = Column(DateTime, nullable=True)
+    attempts = Column(Integer, default=0)
+    sent_at = Column(DateTime, nullable=True)
+    verified_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=now)
+
+
+class RememberToken(HasOwner, Base):
+    """رمز «تذكّر الجهاز»: نخزّن تجزئته فقط؛ الرمز الخام في Cookie HttpOnly. قابل للإبطال."""
+    __tablename__ = "remember_tokens"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    token_hash = Column(String(64), unique=True, index=True)
+    device_id = Column(String(64), default="")
+    label = Column(String(120), default="")
+    last_ip = Column(String(60), default="")
+    created_at = Column(DateTime, default=now)
+    last_used = Column(DateTime, nullable=True)
+    expires_at = Column(DateTime, nullable=True)
+    revoked = Column(Integer, default=0)
+
+
 class Comment(HasOwner, Base):
     __tablename__ = "comments"
     id = Column(Integer, primary_key=True)
