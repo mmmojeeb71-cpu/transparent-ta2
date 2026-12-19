@@ -175,7 +175,7 @@ async function bk() {
     <div class="row"><div class="grow">${fld(`pk_${k}`, 'عدد النسخ اليدوية المحفوظة', p.keep, 'type="number" min="1" max="30"')}</div><div class="grow">${fld(`pm_${k}`, 'أقصى حجم ملفات (MB)', p.max_mb, 'type="number" min="5" max="2000"')}</div></div>`;
   const ov = po.overrides.map(o => [o.kind === 'user' ? 'معيد/دكتور' : 'مؤسسة', `${esc(o.name)} <small class="ltr">#${o.id}</small>`, esc(Object.entries(o.policy).map(([k, v]) => k + '=' + v).join(' · ')), `<button class="btn sm danger" data-a="ovrm" data-k="${esc(o.kind)}" data-id="${o.id}">إزالة</button>`]);
   const top = po.top.map(t => [esc(t.name) + ` <small class="ltr">#${t.owner}</small>`, String(t.count), mb(t.size)]);
-  view().innerHTML = `<div class="page-head"><h1>البنية والنسخ الاحتياطي</h1><button class="btn pri" data-a="bkrun"${b.running ? ' disabled' : ''}>${b.running ? 'جارٍ النسخ…' : 'نسخة احتياطية الآن'}</button></div>
+  view().innerHTML = `<div class="page-head"><h1>البنية والنسخ الاحتياطي</h1><span><button class="btn" data-a="bkrsfile">استعادة من ملف / قسرية</button> <button class="btn pri" data-a="bkrun"${b.running ? ' disabled' : ''}>${b.running ? 'جارٍ النسخ…' : 'نسخة احتياطية الآن'}</button></span></div>
   <div class="grid"><div class="card stat"><b>${esc(sy.db)}</b><span>قاعدة البيانات</span></div><div class="card stat"><b>${esc(sy.cache)}</b><span>الكاش وحدود المعدل</span></div>
   <div class="card stat"><b>${b.destinations.length}</b><span>وجهات النسخ</span></div><div class="card stat"><b>${b.last_verified ? 'نعم' : 'لا'}</b><span>اختُبرت استعادة نسخة</span></div></div>
   <div class="card mt-4"><h2>جدولة النسخ الكامل (تحكّم الإدارة العامة)</h2>${ckb('k_en', 'تفعيل النسخ التلقائي', c.bk_enabled === '1')}
@@ -205,12 +205,60 @@ ACT.ovadd = () => {
   m.querySelector('#osv').onclick = async () => { const r = await act(() => api('/api/super/backups/policy', { method: 'POST', body: { kind: $('#ok_').value, ident: +$('#oi_').value, policy: { create: $('#oc_').checked, restore: $('#or_').checked, auto: $('#oa_').checked, files: $('#of_').checked, keep: +$('#ok2').value, max_mb: +$('#om_').value } } }), 'تم'); if (r) { m.close(); bk(); } };
 };
 ACT.bkdl = d => download('/api/super/backups/download/' + encodeURIComponent(d.n), d.n);
-ACT.bkrs = d => {
+ACT.bkrs_classic = d => {
   const m = modal(`<p class="tx-danger"><b>تحذير:</b> سيُستبدل كل ما في المنصة (حسابات، مؤسسات، فواتير…) بمحتوى النسخة <span class="ltr">${esc(d.n)}</span>. تؤخذ نسخة أمان أولاً، وإن فشل أي إدخال تُلغى العملية بلا تغيير. قد يُنهى تسجيل دخول المستخدمين.</p>
   <label for="sp">كلمة مرورك</label><input id="sp" type="password" autocomplete="current-password"><label for="sc">اكتب: استعادة كاملة</label><input id="sc" autocomplete="off">
   ${ckb('su', 'استعادة الملفات المرفوعة أيضاً (إن وُجدت)', true)}<p class="mt-3"><button class="btn danger solid" id="ssv">استعادة كاملة</button></p>`, { title: 'استعادة كاملة للنظام' });
   m.querySelector('#ssv').onclick = async () => { const r = await act(() => api('/api/super/backups/restore', { method: 'POST', body: { name: d.n, password: $('#sp').value, confirm: $('#sc').value, uploads: $('#su').checked } })); if (r) { m.close(); toast('تمت الاستعادة: ' + (r.detail || '') + ' — أعد تسجيل الدخول'); setTimeout(() => location.href = '/login', 2500); } };
 };
+/* ───── الاستعادة القسرية (v10.8.1): تعمل في الخلفية؛ تُتابَع برمز المهمة؛ تقبل نسخة مسجّلة أو ملفاً بأي اسم ───── */
+function forceModal(name) {
+  const m = modal(`<p class="tx-danger"><b>تحذير:</b> سيُستبدل ما في المنصة بمحتوى ${name ? 'النسخة <span class="ltr">' + esc(name) + '</span>' : 'الملف الذي ترفعه'}.
+  تعمل الاستعادة في الخلفية (لا تنتهي مهلة الطلب)، وتتخطّى الصفوف التالفة وتبلّغ عنها، وإن انقطع الاتصال في منتصفها تُلغى كلها وتبقى البيانات كما كانت.</p>
+  ${name ? '' : '<label for="ff">ملف النسخة (أي اسم: .ttabak أو tar.gz أو zip أو جدول jsonl.gz)</label><input id="ff" type="file">'}
+  <label for="sp">كلمة مرورك الحالية</label><input id="sp" type="password" autocomplete="current-password">
+  <label for="sc">اكتب: استعادة كاملة</label><input id="sc" autocomplete="off">
+  <label for="sph">عبارة سر النسخة القديمة (اختياري — إن فشل فك التشفير)</label><input id="sph" type="password" autocomplete="off" dir="ltr">
+  ${ckb('su', 'استعادة الملفات المرفوعة أيضاً (إن وُجدت)', true)}${ckb('sk', 'تخطّي نسخة الأمان (أسرع؛ استخدمه إن كانت قاعدتك الجديدة فارغة)', false)}${ckb('sw', 'تفريغ الجداول الموجودة في النسخة قبل الإدخال', true)}
+  <p class="mt-3"><button class="btn danger solid" id="ssv">ابدأ الاستعادة</button></p><div id="spg" aria-live="polite"></div>`, { title: 'استعادة قسرية' });
+  const box = m.querySelector('#spg'), btn = m.querySelector('#ssv');
+  const paint = j => {
+    box.innerHTML = '';
+    const bar = document.createElement('progress'); bar.max = 100; bar.value = j.progress || 0; bar.style.width = '100%'; box.appendChild(bar);
+    const p = document.createElement('p'); p.textContent = j.msg || ''; p.className = j.state === 'failed' ? 'tx-danger' : ''; p.setAttribute('role', j.state === 'failed' ? 'alert' : 'status'); box.appendChild(p);
+    const pre = document.createElement('pre'); pre.className = 'ltr'; pre.style.cssText = 'max-height:180px;overflow:auto;font-size:12px'; pre.textContent = (j.log || []).join('\n'); box.appendChild(pre);
+    if (j.state === 'done') { const sk = Object.entries(j.tables || {}).filter(([, v]) => v.skipped); if (sk.length) { const d = document.createElement('pre'); d.style.cssText = 'font-size:12px'; d.className = 'ltr'; d.textContent = 'صفوف متخطّاة:\n' + sk.map(([k, v]) => k + ': ' + v.skipped + ' — ' + (v.errors || [])[0]).join('\n'); box.appendChild(d); } }
+  };
+  const poll = async tok => {
+    let fails = 0;
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1500));
+      try {
+        const r = await fetch('/api/super/backups/restore/status?job=' + encodeURIComponent(tok), { cache: 'no-store' });
+        const j = await r.json(); fails = 0;
+        if (j.state === 'none') { box.textContent = 'انتهت المتابعة (أُعيد تشغيل الخادم أو انتهت المهمة). سجّل الدخول وتحقق من البيانات.'; return; }
+        paint(j);
+        if (j.state === 'done') { toast('اكتملت الاستعادة — سجّل الدخول من جديد بحساب النسخة'); btn.textContent = 'تسجيل الدخول من جديد'; btn.disabled = false; btn.onclick = () => { try { localStorage.removeItem('tta_token'); } catch (e) { } location.href = '/login'; }; return; }
+        if (j.state === 'failed') { btn.disabled = false; btn.textContent = 'إعادة المحاولة'; return; }
+      } catch (e) { if (++fails > 40) { box.textContent = 'انقطع الاتصال بالخادم. قد تكون الاستعادة ما زالت تعمل؛ حدّث الصفحة بعد دقيقة.'; return; } }
+    }
+  };
+  btn.onclick = async () => {
+    const pw = $('#sp').value, cf = $('#sc').value;
+    if (!pw || !cf) { toast('أدخل كلمة المرور واكتب «استعادة كاملة»', true); return; }
+    const f = name ? null : $('#ff').files[0];
+    if (!name && !f) { toast('اختر ملف النسخة', true); return; }
+    btn.disabled = true; btn.textContent = 'جارٍ البدء…';
+    try {
+      let r;
+      if (name) r = await api('/api/super/backups/restore/force', { method: 'POST', body: { name, password: pw, confirm: cf, passphrase: $('#sph').value, uploads: $('#su').checked, skip_safety: $('#sk').checked, wipe: $('#sw').checked } });
+      else { const fd = new FormData(); fd.append('file', f); fd.append('password', pw); fd.append('confirm', cf); fd.append('passphrase', $('#sph').value); fd.append('uploads', $('#su').checked ? '1' : '0'); fd.append('skip_safety', $('#sk').checked ? '1' : '0'); fd.append('wipe', $('#sw').checked ? '1' : '0'); r = await api('/api/super/backups/restore/upload', { method: 'POST', form: fd }); }
+      btn.textContent = 'قيد التنفيذ…'; paint({ progress: 2, msg: 'بدأت المهمة في الخلفية', log: [] }); poll(r.token);
+    } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'ابدأ الاستعادة'; }
+  };
+}
+ACT.bkrs = d => forceModal(d.n);
+ACT.bkrsfile = () => forceModal('');
 ACT.bkrun = async () => { const r = await act(() => api('/api/super/backups/run', { method: 'POST' }), 'بدأت النسخة؛ حدّث الصفحة بعد دقيقة'); if (r) setTimeout(bk, 4000); };
 
 async function pf() {

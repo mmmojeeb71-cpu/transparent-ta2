@@ -13,3 +13,5 @@ python3 tools/test_llm_fallback.py && python3 tools/test_activity.py && python3 
 echo "كل الفحوص نجحت"
 python3 tools/check_shadow.py
 python3 tools/test_accounts.py
+python3 tools/test_banner_rules.py
+python3 tools/test_restore_rules.py

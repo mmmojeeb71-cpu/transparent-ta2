@@ -1,6 +1,6 @@
 """لوحة مدير النظام (أنت): المعيدون والدكاترة، إعدادات المنصة، الاشتراكات بلا إعلانات."""
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -273,6 +273,77 @@ def backups_restore(b: BkRestore, request: Request, db: Session = Depends(get_db
     if not res.get("ok"):
         raise HTTPException(500, res.get("detail", "فشلت الاستعادة"))
     return res
+
+
+class BkForce(BaseModel):
+    name: str = ""
+    password: str
+    confirm: str
+    passphrase: str = ""
+    uploads: bool = True
+    skip_safety: bool = False
+    wipe: bool = True
+
+
+def _force_guard(me, password, confirm, request, db, what):
+    from ..security import verify_pw
+    from ..core import rate
+    rate(f"sysrestore:{me.id}", 6, 3600, "محاولات استعادة كثيرة")
+    if not verify_pw(password, me.pw_hash):
+        raise HTTPException(403, "كلمة المرور غير صحيحة")
+    if confirm.strip() != "استعادة كاملة":
+        raise HTTPException(400, "اكتب «استعادة كاملة» للتأكيد")
+    log(db, "system_restore_start", "high", me, what[:120], "بدء استعادة قسرية", request)
+
+
+@router.post("/backups/restore/force")
+def backups_restore_force(b: BkForce, request: Request, db: Session = Depends(get_db), me=S):
+    """استعادة قسرية لنسخة مسجّلة (أو بالاسم من أي وجهة): تعمل في الخلفية؛ الواجهة تتابع التقدّم برمز المهمة."""
+    name = (b.name or "").strip()
+    if not name or "/" in name or "\\" in name or ".." in name:
+        raise HTTPException(400, "اسم النسخة غير صالح")
+    _force_guard(me, b.password, b.confirm, request, db, name)
+    r = BK.restore_force_start(name=name, passphrase=b.passphrase.strip() or None, uploads=b.uploads, skip_safety=b.skip_safety, wipe=b.wipe)
+    if not r.get("ok"):
+        raise HTTPException(409, r.get("detail", "تعذّر البدء"))
+    return r
+
+
+@router.post("/backups/restore/upload")
+async def backups_restore_upload(request: Request, db: Session = Depends(get_db), me=S,
+                                 file: UploadFile = File(...), password: str = Form(...), confirm: str = Form(...),
+                                 passphrase: str = Form(""), uploads: str = Form("1"), skip_safety: str = Form("0"), wipe: str = Form("1")):
+    """استعادة قسرية من ملف يرفعه المدير (أي اسم، أي صيغة مدعومة). يُكتب على القرص بالتدفق ثم يُحذف بعد الانتهاء."""
+    _force_guard(me, password, confirm, request, db, "upload")
+    BK.UPLOAD_TMP.mkdir(parents=True, exist_ok=True)
+    dst = BK.UPLOAD_TMP / ("u_" + __import__("secrets").token_hex(8))
+    n, cap = 0, 1024 * 1024 * 1024
+    with open(dst, "wb") as o:
+        while True:
+            chunk = await file.read(1024 * 1024)
+            if not chunk:
+                break
+            n += len(chunk)
+            if n > cap:
+                o.close()
+                dst.unlink(missing_ok=True)
+                raise HTTPException(413, "الملف أكبر من 1 غيغابايت")
+            o.write(chunk)
+    if n == 0:
+        dst.unlink(missing_ok=True)
+        raise HTTPException(400, "الملف فارغ")
+    r = BK.restore_force_start(upload=dst, passphrase=passphrase.strip() or None, uploads=uploads == "1", skip_safety=skip_safety == "1", wipe=wipe == "1")
+    if not r.get("ok"):
+        dst.unlink(missing_ok=True)
+        raise HTTPException(409, r.get("detail", "تعذّر البدء"))
+    return r
+
+
+@router.get("/backups/restore/status")
+def backups_restore_status(job: str = ""):
+    """تقدّم الاستعادة. بلا تسجيل دخول عمداً: الاستعادة قد تستبدل جدول الحسابات فتُبطل جلسة المدير؛ الرمز عشوائي 128 بت
+    ولا تُرجَع إلا أسماء جداول وأعداد."""
+    return BK.job_public(job)
 
 
 @router.get("/backups/download/{name}")

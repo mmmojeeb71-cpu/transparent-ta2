@@ -492,3 +492,255 @@ def restore_full(name: str, restore_uploads: bool = True) -> dict:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         shutil.rmtree(src.parent, ignore_errors=True)
+
+
+# ───────────────────────── الاستعادة القسرية (خلفية + تقدّم) — v10.8.1
+# تقبل نسخة بالاسم من أي وجهة أو ملفاً مرفوعاً بأي اسم/صيغة، وتتسامح مع اختلاف المخطط:
+# معاملة واحدة بنقاط حفظ (SAVEPOINT) لكل جدول/صف، فصف تالف يُتخطّى ويُبلَّغ عنه ولا يوقف البقية،
+# وأي فشل جسيم (انقطاع الاتصال مثلاً) يُلغي المعاملة كلها فتبقى البيانات كما كانت.
+import secrets as _secrets
+from . import restore_rules as RR
+
+_job: dict = {"state": "idle"}
+_job_lock = threading.Lock()
+UPLOAD_TMP = C.BASE / "data" / "restore_tmp"
+
+
+def _kind_of(col) -> str:
+    try:
+        pt = col.type.python_type
+    except Exception:                                                # noqa: BLE001
+        return "other"
+    if pt is bool:
+        return "bool"
+    if pt is int:
+        return "int"
+    if pt is float or pt.__name__ == "Decimal":
+        return "float"
+    if pt is str:
+        return "str"
+    if pt is datetime:
+        return "dt"
+    if pt in (bytes, bytearray):
+        return "bytes"
+    return "other"
+
+
+def _cols_of(t) -> dict:
+    return {c.name: (_kind_of(c), bool(c.nullable), c.default is not None or c.server_default is not None, bool(c.primary_key)) for c in t.columns}
+
+
+def job_public(token: str | None = None) -> dict:
+    """حالة المهمة للواجهة (أسماء جداول وأعداد فقط؛ لا بيانات مستخدمين). تتطلب رمز المهمة."""
+    j = dict(_job)
+    if j.get("state") == "idle" or not token or not _secrets.compare_digest(str(j.get("token", "")), str(token)):
+        return {"state": "none"}
+    j.pop("token", None)
+    j["log"] = list(j.get("log", []))[-60:]
+    return j
+
+
+def _say(msg: str):
+    _job.setdefault("log", []).append(time.strftime("%H:%M:%S ") + msg)
+    _job["msg"] = msg
+
+
+def restore_force_start(*, name: str | None = None, upload: Path | None = None, passphrase: str | None = None,
+                        uploads: bool = True, skip_safety: bool = False, wipe: bool = True) -> dict:
+    """يبدأ الاستعادة في خيط خلفي ويرجع فوراً {ok, token}. المتابعة عبر job_public(token)."""
+    with _job_lock:
+        if _job.get("state") == "running":
+            return {"ok": False, "detail": "استعادة أخرى قيد التنفيذ"}
+        if not (name or upload):
+            return {"ok": False, "detail": "اختر نسخة أو ارفع ملفاً"}
+        tok = _secrets.token_hex(16)
+        _job.clear()
+        _job.update({"state": "running", "token": tok, "started": time.time(), "log": [], "tables": {}, "msg": "بدأت", "progress": 0})
+    threading.Thread(target=_restore_force_run, args=(name, upload, passphrase, uploads, skip_safety, wipe), daemon=True, name="tta-restore").start()
+    return {"ok": True, "token": tok}
+
+
+def _find_remote(name: str) -> Path:
+    """يجلب النسخة بالاسم؛ وإن لم يُطابَق تماماً يجرّب مطابقة غير حساسة لحالة الأحرف/جزء من الاسم في الوجهات."""
+    try:
+        return fetch(name)
+    except FileNotFoundError:
+        pass
+    want = name.lower().strip()
+    for d in destinations():
+        try:
+            names = []
+            if d["type"] == "dir" and Path(d["path"]).exists():
+                names = [p.name for p in Path(d["path"]).iterdir() if p.is_file()]
+            elif d["type"] == "s3":
+                cfg = d["cfg"]
+                pre = cfg.get("prefix", "tta/").rstrip("/") + "/"
+                r = _s3(cfg).list_objects_v2(Bucket=cfg["bucket"], Prefix=pre)
+                names = [o["Key"][len(pre):] for o in r.get("Contents", []) if o["Key"][len(pre):]]
+            for n in names:
+                if n.lower() == want or want in n.lower():
+                    return fetch(n, d["name"])
+        except Exception:                                            # noqa: BLE001
+            continue
+    raise FileNotFoundError(name)
+
+
+def _restore_force_run(name, upload, passphrase, restore_uploads, skip_safety, wipe):
+    tmp = Path(tempfile.mkdtemp(prefix="ttaforce_"))
+    srcdir = None
+    try:
+        if not cache.lock("backup", 3 * 3600):
+            raise RuntimeError("نسخة/استعادة أخرى قيد التنفيذ")
+        _state["running"] = True
+        try:
+            if upload:
+                src = Path(upload)
+                _say("استُلم الملف المرفوع (%d KB)" % (src.stat().st_size // 1024))
+            else:
+                _say("جلب النسخة من الوجهات…")
+                src = _find_remote(name)
+                srcdir = src.parent
+                _say("جُلبت النسخة (%d KB)" % (src.stat().st_size // 1024))
+            _job["progress"] = 8
+            info = RR.extract_any(src, tmp / "w", decrypt_file, RR.passphrases(passphrase, C.BACKUP_PASSPHRASE, C.APP_SECRET))
+            tabs = info["tables"]
+            _say("الصيغة: %s — %d جدولاً %s" % (info["format"], len(tabs), info["note"]))
+            _job["progress"] = 20
+            if not skip_safety:
+                try:
+                    _say("أخذ نسخة أمان من الحالة الحالية…")
+                    s = run_backup("safety")
+                    _say("نسخة الأمان: " + ("نجحت " + str(s.get("name")) if s.get("ok") else "فشلت (تُجوهلت في الوضع القسري): " + str(s.get("detail"))[:120]))
+                except Exception as e:                               # noqa: BLE001
+                    _say("نسخة الأمان فشلت (تُجوهلت): " + str(e)[:120])
+            else:
+                _say("تم تخطّي نسخة الأمان بطلبك")
+            _job["progress"] = 30
+            Base.metadata.create_all(engine)
+            targets = [t for t in Base.metadata.sorted_tables if t.name not in KEEP_TABLES]
+            unknown = sorted(set(tabs) - {t.name for t in Base.metadata.sorted_tables})
+            if unknown:
+                _say("جداول في النسخة غير موجودة في النظام الحالي (تُجوهلت): " + "، ".join(unknown[:8]))
+            total_rows = skipped_rows = 0
+            with engine.connect() as con:
+                tx = con.begin()
+                try:
+                    if engine.dialect.name == "postgresql":
+                        sp = None
+                        try:
+                            sp = con.begin_nested()
+                            con.execute(text("SET LOCAL session_replication_role = replica"))
+                            sp.commit()
+                            _say("عُطّلت قيود المفاتيح الأجنبية مؤقتاً")
+                        except Exception:                            # noqa: BLE001
+                            if sp is not None:
+                                sp.rollback()
+                            _say("تعذّر تعطيل قيود المفاتيح الأجنبية (الصلاحيات)؛ سيُتخطّى ما يخالفها")
+                    if wipe:
+                        for t in reversed(targets):
+                            if t.name not in tabs:
+                                continue                             # لا نمسح جدولاً ليس في النسخة
+                            sp = con.begin_nested()
+                            try:
+                                con.execute(t.delete())
+                                sp.commit()
+                            except Exception as e:                   # noqa: BLE001
+                                sp.rollback()
+                                _say("تعذّر تفريغ %s: %s" % (t.name, str(e)[:100]))
+                    done = 0
+                    todo = [t for t in targets if t.name in tabs]
+                    for t in todo:
+                        cols = _cols_of(t)
+                        ok_n = sk_n = fx_n = 0
+                        errs = []
+                        batch = []
+
+                        def flush_rows(rows):
+                            nonlocal ok_n, sk_n, errs
+                            if not rows:
+                                return
+                            sp = con.begin_nested()
+                            try:
+                                con.execute(t.insert(), rows)
+                                sp.commit()
+                                ok_n += len(rows)
+                                return
+                            except Exception:                        # noqa: BLE001
+                                sp.rollback()
+                            for r in rows:                           # الدفعة فشلت: صفاً صفاً
+                                sp2 = con.begin_nested()
+                                try:
+                                    con.execute(t.insert(), [r])
+                                    sp2.commit()
+                                    ok_n += 1
+                                except Exception as e:               # noqa: BLE001
+                                    sp2.rollback()
+                                    sk_n += 1
+                                    if len(errs) < RR.MAX_ERRS_PER_TABLE:
+                                        errs.append(str(e).splitlines()[0][:140])
+                        for raw in RR.read_rows(tabs[t.name]):
+                            if isinstance(raw, Exception):
+                                sk_n += 1
+                                if len(errs) < RR.MAX_ERRS_PER_TABLE:
+                                    errs.append("سطر غير مقروء")
+                                continue
+                            row, ch = RR.fix_row(raw, cols)
+                            if ch:
+                                fx_n += 1
+                            if batch and set(batch[0]) != set(row):      # executemany يتطلب مفاتيح موحّدة
+                                flush_rows(batch)
+                                batch = []
+                            batch.append(row)
+                            if len(batch) >= 500:
+                                flush_rows(batch)
+                                batch = []
+                        flush_rows(batch)
+                        total_rows += ok_n
+                        skipped_rows += sk_n
+                        _job["tables"][t.name] = {"ok": ok_n, "skipped": sk_n, "fixed": fx_n, "errors": errs}
+                        done += 1
+                        _job["progress"] = 30 + int(60 * done / max(1, len(todo)))
+                        _say("%s: %d صف%s" % (t.name, ok_n, (" — تخطّي %d" % sk_n) if sk_n else ""))
+                    if engine.dialect.name == "postgresql":
+                        for t in todo:
+                            pk = [c for c in t.primary_key.columns if _kind_of(c) == "int"]
+                            if len(pk) == 1:
+                                sp = con.begin_nested()
+                                try:
+                                    con.execute(text(f"SELECT setval(pg_get_serial_sequence('{t.name}','{pk[0].name}'), COALESCE((SELECT MAX({pk[0].name}) FROM {t.name}),1))"))
+                                    sp.commit()
+                                except Exception:                    # noqa: BLE001
+                                    sp.rollback()
+                    if total_rows == 0:
+                        raise RuntimeError("لم يُدخَل أي صف — أُلغيت العملية وبقيت البيانات كما كانت")
+                    tx.commit()
+                except Exception:
+                    tx.rollback()
+                    raise
+            up = False
+            if restore_uploads and info.get("uploads"):
+                try:
+                    shutil.copytree(info["uploads"], C.UPLOAD_DIR, dirs_exist_ok=True)
+                    up = True
+                    _say("استُعيدت الملفات المرفوعة")
+                except Exception as e:                               # noqa: BLE001
+                    _say("تعذّرت استعادة الملفات المرفوعة: " + str(e)[:100])
+        finally:
+            _state["running"] = False
+            cache.unlock("backup")
+        _job.update({"state": "done", "progress": 100, "rows": total_rows, "skipped": skipped_rows, "uploads": up,
+                     "msg": "اكتملت الاستعادة: %d صفاً%s" % (total_rows, (" وتُخطّي %d" % skipped_rows) if skipped_rows else "")})
+        _say(_job["msg"])
+    except Exception as e:                                           # noqa: BLE001
+        _job.update({"state": "failed", "msg": ("فشلت الاستعادة وبقيت البيانات كما كانت: " + str(e))[:400]})
+        _say(_job["msg"])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+        if srcdir:
+            shutil.rmtree(srcdir, ignore_errors=True)
+        if upload:
+            try:
+                Path(upload).unlink()
+            except OSError:
+                pass
+        _job["ended"] = time.time()
