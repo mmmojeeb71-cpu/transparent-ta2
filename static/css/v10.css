@@ -348,3 +348,33 @@ html[data-g="f"] .bn-art { filter: hue-rotate(62deg) saturate(1.05) drop-shadow(
 .vthumb:focus-visible { outline: 3px solid var(--brand, #5b3cc4); outline-offset: -3px; }
 .mc-warn { font-size: .8rem; margin: 4px 0 0; }
 .btn.like.on { background: #fde7ee; border-color: #d8366b; color: #9d1b48; font-weight: 800; }
+
+/* v10.9.0 — شريط البنرات المتعددة والفيديو الترويجي */
+.bcar { position: relative; margin: 0 0 var(--s-4, 16px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(40, 20, 120, .16); background: var(--surface, #fff); display: grid; }
+.bslide { grid-area: 1 / 1; margin: 0; position: relative; opacity: 0; visibility: hidden; transition: opacity .5s ease, transform .5s ease, visibility 0s .5s; }
+.bslide.on { opacity: 1; visibility: visible; transition: opacity .5s ease, transform .5s ease, visibility 0s; z-index: 1; }
+.bcar[data-anim="slide"] .bslide { transform: translateX(-24px); } .bcar[data-anim="slide"] .bslide.on { transform: none; }
+.bcar[data-anim="none"] .bslide, .bcar[data-anim="none"] .bslide.on { transition: none; }
+@media (prefers-reduced-motion: reduce) { .bslide, .bslide.on { transition: none !important; transform: none !important; } }
+.bslide img { width: 100%; height: auto; max-height: 340px; object-fit: cover; display: block; } .bslide a { display: block; }
+.bslide a:focus-visible, .bcar button:focus-visible { outline: 3px solid var(--focus, #7c5cff); outline-offset: -3px; }
+.bslide figcaption { position: absolute; inset-inline: 0; bottom: 0; padding: 28px 16px 14px; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.bslide figcaption b { font-size: 1.05rem; } .bslide figcaption span { font-size: .9rem; opacity: .95; }
+.bnav { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .5); color: #fff; font-size: 24px; cursor: pointer; }
+.bprev { inset-inline-start: 8px; } .bnext { inset-inline-end: 8px; }
+.bctl { position: absolute; z-index: 2; inset-inline: 0; top: 8px; display: flex; justify-content: center; align-items: center; gap: 10px; pointer-events: none; }
+.bctl > * { pointer-events: auto; }
+.bdots { display: flex; gap: 2px; background: rgba(0, 0, 0, .4); border-radius: 999px; padding: 0 4px; }
+.bdots button { width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; position: relative; padding: 0; }
+.bdots button::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+.bdots button[aria-current="true"]::after { background: #fff; inset: 5px; }
+.bpp { width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .5); color: #fff; cursor: pointer; }
+.promo { margin: 0 0 var(--s-4, 16px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #111; aspect-ratio: 16 / 9; max-height: 360px; }
+.ppost { width: 100%; height: 100%; border: 0; cursor: pointer; position: relative; color: #fff; background: linear-gradient(135deg, #3b2a8f, #1d1450) center / cover no-repeat; display: grid; place-items: center; }
+.ppost .vplay { width: 64px; height: 64px; font-size: 28px; } .ppost .ptitle { position: absolute; inset-inline: 12px; bottom: 10px; text-align: start; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.pvid { width: 100%; height: 100%; border: 0; background: #000; display: block; }
+@media (max-width: 600px) { .bslide img { max-height: 200px; } .bcar, .promo { border-radius: 14px; } }
+.bn-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; } .bn-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--brand, #6d4aff); }
+.tplsw { display: inline-flex; gap: 6px; } .tplsw .btn[aria-pressed="true"] { background: var(--brand, #6d4aff); color: #fff; }
+#mgrid[data-tpl="list"] .mlist { grid-template-columns: 1fr; gap: var(--s-2); } #mgrid[data-tpl="list"] .mcard { padding: var(--s-2) var(--s-3); border-radius: 12px; }

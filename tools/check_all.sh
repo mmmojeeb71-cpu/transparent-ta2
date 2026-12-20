@@ -15,3 +15,5 @@ python3 tools/check_shadow.py
 python3 tools/test_accounts.py
 python3 tools/test_banner_rules.py
 python3 tools/test_restore_rules.py
+python3 tools/test_banners_ui.py
+python3 tools/test_restore_ui.py

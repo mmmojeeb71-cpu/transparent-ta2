@@ -195,7 +195,7 @@ ACT.reload = () => location.reload();
 const ytId = u => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 VIEW.mat = async () => {
   const subs = await api('/api/subjects');
-  html(`<div class="page-head"><h1>المواد التعليمية</h1></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="mt-4" id="mgrid" aria-live="polite"></div>`);
+  html(`<div class="page-head"><h1>المواد التعليمية</h1><div class="tplsw" role="group" aria-label="قالب العرض"><button type="button" class="btn sm" data-a="mtpl" data-t="cards" aria-pressed="true">بطاقات</button><button type="button" class="btn sm" data-a="mtpl" data-t="list" aria-pressed="false">قائمة</button></div></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="mt-4" id="mgrid" aria-live="polite"></div>`);
   const kb = n => !n ? '' : n < 1024 ? n + ' ب' : n < 1048576 ? (n / 1024).toFixed(0) + ' ك.ب' : (n / 1048576).toFixed(1) + ' م.ب';
   const likeBtn = m => m.likes_on ? `<button class="btn sm like${m.liked ? ' on' : ''}" data-a="mlike" data-id="${m.id}" aria-pressed="${m.liked}" aria-label="أعجبني">${m.liked ? '♥' : '♡'} <span>${m.likes}</span></button>` : '';
   const cmBtn = m => `<button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">${ic('chat')} التعليقات (${m.comments})</button>`;
@@ -236,6 +236,9 @@ VIEW.mat = async () => {
   };
   ACT.mtab = d => { tabState[d.g] = d.t; paint(); const b = document.querySelector(`.mtab[data-t="${d.t}"][aria-selected="true"]`); if (b) b.focus(); };
   const load = async () => { DATA = await api('/api/materials?' + qs({ subject_id: $('#sf').value })); paint(); };
+  const setTpl = t => { $('#mgrid').dataset.tpl = t; document.querySelectorAll('[data-a="mtpl"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
+  ACT.mtpl = d => { setTpl(d.t); api('/api/account/prefs', { method: 'PUT', body: { mat_tpl: d.t } }).catch(() => toast('تعذّر حفظ التفضيل', true)); };
+  api('/api/account/prefs').then(r => setTpl(r.mat_tpl)).catch(() => setTpl('cards'));
   const grid = $('#mgrid');
   grid.addEventListener('click', e => { const a = e.target.closest('a[data-m]'); if (a) api(`/api/materials/${a.dataset.m}/event`, { method: 'POST', body: { ev: a.textContent.includes('يوتيوب') ? 'video_open' : 'link_click' } }).catch(() => {}); });
   grid.addEventListener('keydown', e => { const t = e.target.closest('.mtab'); if (!t || !/Arrow(Left|Right)/.test(e.key)) return; const all = [...t.parentNode.children]; const n = all[(all.indexOf(t) + (e.key === 'ArrowLeft' ? 1 : -1) + all.length) % all.length]; n.click(); });
@@ -280,8 +283,79 @@ VIEW.ins = async () => {
    <div class="card mt-4"><h2>تعاميم ودروس</h2><ul class="flags">${d.posts.map(p => `<li><b>${esc(p.title)}</b> <small>${PK[p.kind] || ''} · ${esc(p.unit)} · ${esc(p.at)}</small><br>${esc(p.body)}${p.url ? `<br><button class="btn sm" data-a="olink" data-u="${esc(p.url)}" data-t="${esc(p.title)}">فتح الرابط</button>` : ''}</li>`).join('') || '<li class="muted">لا إعلانات</li>'}</ul></div>`);
 };
 
-/* بانر المعيد: صورة بعرض كامل أعلى الرئيسية؛ لا يظهر شيء إن لم يرفع المعيد صورة */
+/* v10.9.0: عدة بنرات في شريط دوّار (مؤشرات/أسهم/إيقاف مؤقت/احترام تقليل الحركة) + فيديو ترويجي عند الطلب */
+const authFetch = u => fetch(u, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
+const linkOk = l => /^(https?:\/\/|\/(?!\/))/.test(l || '');
 async function banner() {
+  const box = $('#bnr'); if (!box) return;
+  try {
+    const d = await api('/api/banners');
+    const items = d.items || [];
+    if (items.length) {
+      const imgs = await Promise.all(items.map(async b => { try { const r = await authFetch(`/api/banners/${b.id}/image?v=${b.v}`); return r.ok ? URL.createObjectURL(await r.blob()) : ''; } catch (e) { return ''; } }));
+      const ok = items.map((b, i) => ({ b, u: imgs[i] })).filter(x => x.u);
+      if (ok.length && $('#bnr') === box) buildCarousel(box, ok, d);
+    }
+  } catch (e) { /* لا شيء يظهر عند الفشل */ }
+  promoBox(box);
+}
+function buildCarousel(box, list, d) {
+  const n = list.length, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sec = document.createElement('section'); sec.className = 'bcar'; sec.dataset.anim = reduce ? 'none' : (d.anim || 'fade');
+  sec.setAttribute('aria-roledescription', 'carousel'); sec.setAttribute('aria-label', 'إعلانات المعيد');
+  const slides = list.map(({ b, u }, i) => {
+    const f = document.createElement('figure'); f.className = 'bslide'; f.setAttribute('role', 'group'); f.setAttribute('aria-roledescription', 'slide'); f.setAttribute('aria-label', `${i + 1} من ${n}`);
+    const img = document.createElement('img'); img.src = u; img.alt = b.alt || b.title || 'إعلان من المعيد'; img.width = 1600; img.height = 500;
+    let el = img;
+    if (linkOk(b.link)) { const a = document.createElement('a'); a.href = b.link; if (/^https?:/.test(b.link)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } a.appendChild(img); el = a; }
+    f.appendChild(el);
+    if (b.title || b.descr) { const c = document.createElement('figcaption'); if (b.title) { const h = document.createElement('b'); h.textContent = b.title; c.appendChild(h); } if (b.descr) { const p = document.createElement('span'); p.textContent = b.descr; c.appendChild(p); } f.appendChild(c); }
+    sec.appendChild(f); return f;
+  });
+  let cur = 0, timer = null, paused = false, hold = false;
+  const dots = [];
+  const show = i => { cur = (i + n) % n; slides.forEach((f, k) => { const on = k === cur; f.classList.toggle('on', on); f.setAttribute('aria-hidden', on ? 'false' : 'true'); f.querySelectorAll('a').forEach(a => a.tabIndex = on ? 0 : -1); }); dots.forEach((b, k) => b.setAttribute('aria-current', k === cur ? 'true' : 'false')); };
+  const stop = () => { clearInterval(timer); timer = null; };
+  const run = () => { stop(); if (d.auto && !reduce && n > 1 && !paused && !hold) timer = setInterval(() => show(cur + 1), Math.max(2, d.secs || 6) * 1000); };
+  if (n > 1) {
+    const bar = document.createElement('div'); bar.className = 'bctl';
+    const mk = (t, lab, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', lab); b.addEventListener('click', fn); return b; };
+    const prev = mk('›', 'البانر السابق', () => { show(cur - 1); run(); }), next = mk('‹', 'البانر التالي', () => { show(cur + 1); run(); });
+    prev.className = 'bnav bprev'; next.className = 'bnav bnext';
+    const dw = document.createElement('div'); dw.className = 'bdots'; dw.setAttribute('role', 'group'); dw.setAttribute('aria-label', 'اختيار البانر');
+    for (let i = 0; i < n; i++) { const b = mk('', `الانتقال إلى البانر ${i + 1}`, () => { show(i); run(); }); dots.push(b); dw.appendChild(b); }
+    const pp = mk('⏸', 'إيقاف التبديل التلقائي مؤقتاً', () => { paused = !paused; pp.textContent = paused ? '▶' : '⏸'; pp.setAttribute('aria-label', paused ? 'تشغيل التبديل التلقائي' : 'إيقاف التبديل التلقائي مؤقتاً'); run(); });
+    pp.className = 'bpp'; if (!d.auto || reduce) pp.hidden = true;
+    bar.append(dw, pp); sec.append(prev, next, bar);
+    sec.addEventListener('mouseenter', () => { hold = true; stop(); }); sec.addEventListener('mouseleave', () => { hold = false; run(); });
+    sec.addEventListener('focusin', () => { hold = true; stop(); }); sec.addEventListener('focusout', () => { hold = false; run(); });
+    sec.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { show(cur + 1); run(); } else if (e.key === 'ArrowRight') { show(cur - 1); run(); } });
+    document.addEventListener('visibilitychange', () => { document.hidden ? stop() : run(); });
+  }
+  box.prepend(sec); show(0); run();
+}
+async function promoBox(box) {
+  try {
+    const d = await api('/api/promo'); if (!d.enabled || !d.item) return; const it = d.item;
+    const w = document.createElement('section'); w.className = 'promo'; w.setAttribute('aria-label', 'فيديو تعريفي من المعيد');
+    const poster = document.createElement('button'); poster.type = 'button'; poster.className = 'ppost'; poster.setAttribute('aria-label', 'تشغيل الفيديو: ' + (it.title || 'فيديو تعريفي'));
+    if (it.has_cover) { try { const r = await authFetch('/api/promo/cover?v=' + it.v); if (r.ok) poster.style.backgroundImage = `url(${URL.createObjectURL(await r.blob())})`; } catch (e) { } }
+    const pl = document.createElement('span'); pl.className = 'vplay'; pl.textContent = '▶'; poster.appendChild(pl);
+    if (it.title) { const t = document.createElement('span'); t.className = 'ptitle'; t.textContent = it.title; poster.appendChild(t); }
+    poster.addEventListener('click', async () => {
+      poster.disabled = true; pl.textContent = '…';
+      try {
+        let el;
+        if (it.kind === 'upload') { const r = await authFetch('/api/promo/file?v=' + it.v); if (!r.ok) throw 0; el = document.createElement('video'); el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.src = URL.createObjectURL(await r.blob()); }
+        else { el = document.createElement('iframe'); el.src = it.kind === 'youtube' ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.ref)}?autoplay=1&rel=0` : `https://player.vimeo.com/video/${encodeURIComponent(it.ref)}?autoplay=1`; el.allow = 'autoplay; fullscreen; picture-in-picture'; el.allowFullscreen = true; el.referrerPolicy = 'strict-origin-when-cross-origin'; el.title = it.title || 'فيديو تعريفي'; }
+        el.className = 'pvid'; poster.replaceWith(el); if (el.play) el.play().catch(() => { });
+      } catch (e) { poster.disabled = false; pl.textContent = '▶'; toast('تعذّر تشغيل الفيديو', true); }
+    });
+    w.appendChild(poster); if ($('#bnr') === box) box.appendChild(w);
+  } catch (e) { /* بلا فيديو */ }
+}
+/* بانر المعيد (النسخة القديمة، محفوظة): صورة بعرض كامل أعلى الرئيسية؛ لا يظهر شيء إن لم يرفع المعيد صورة */
+async function banner_legacy() {
   const box = $('#bnr'); if (!box) return;
   try {
     const b = await api('/api/banner'); if (!b.has) return;

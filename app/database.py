@@ -1250,3 +1250,47 @@ class UsernameChange(HasOwner, Base):                         # سجل تغيي�
     old = Column(String(64))
     new = Column(String(64))
     at = Column(DateTime, default=now)
+
+class Banner(HasOwner, Base):
+    """بانر ترويجي للمعيد (عدة بنرات). الصورة في التخزين باسم banner_{tenant}_*."""
+    __tablename__ = "banners"
+    id = Column(Integer, primary_key=True)
+    title = Column(String(120), default="")
+    descr = Column(String(300), default="")
+    image = Column(String(120), default="")
+    alt = Column(String(120), default="")
+    link = Column(String(600), default="")
+    start_at = Column(DateTime, nullable=True)
+    end_at = Column(DateTime, nullable=True)
+    status = Column(String(12), default="draft", index=True)          # published | paused | draft
+    sort_order = Column(Integer, default=0, index=True)
+    size = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now)
+    updated_at = Column(DateTime, default=now)
+
+
+class PromoVideo(HasOwner, Base):
+    """فيديو ترويجي واحد لكل معيد: ملف مرفوع (mp4/webm) أو رابط يوتيوب/فيميو."""
+    __tablename__ = "promo_videos"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(10), default="upload")                       # upload | youtube | vimeo
+    title = Column(String(120), default="")
+    url = Column(String(600), default="")
+    ref = Column(String(40), default="")                              # معرّف يوتيوب/فيميو
+    file = Column(String(120), default="")
+    cover = Column(String(120), default="")
+    ext = Column(String(5), default="")
+    size = Column(Integer, default=0)
+    dur = Column(Integer, default=0)                                  # ثوانٍ، يُبلِّغ بها المتصفح (لا يتحقق منها الخادم)
+    status = Column(String(12), default="published")
+    created_at = Column(DateTime, default=now)
+
+
+class UserPref(HasOwner, Base):
+    """تفضيلات العرض لكل حساب (قالب عرض المواد...)."""
+    __tablename__ = "user_prefs"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    mat_tpl = Column(String(10), default="cards")                     # cards (الحالي) | list
+    updated_at = Column(DateTime, default=now)
+

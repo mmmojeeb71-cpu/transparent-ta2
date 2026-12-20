@@ -152,7 +152,7 @@ def find_users(q: str = "", db: Session = Depends(get_db), _=S):
     return [{"id": u.id, "name": u.name, "username": u.username, "role": u.role, "email": u.email} for u in rows]
 
 
-PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device", "theme_mode", "theme_default") + BULK_KEYS
+PLATFORM = ("reg_open", "max_students", "max_upload_mb", "tz_offset", "max_login_fails", "lockout_minutes", "block_shared_device", "theme_mode", "theme_default", "banner_max", "banner_secs", "banner_auto", "banner_anim", "promo_enabled", "promo_max_mb", "promo_max_sec", "storage_quota_mb") + BULK_KEYS
 
 
 @router.get("/platform")
@@ -191,6 +191,19 @@ def put_platform(b: dict, request: Request, db: Session = Depends(get_db), me=S)
     if b.get("theme_mode") not in (None, "both", "light", "dark") or b.get("theme_default") not in (None, "light", "dark"):
         raise HTTPException(422, "قيم المظهر غير صالحة")
     _bulk_check(b)
+    for k, lo, hi in (("banner_max", 1, 20), ("banner_secs", 2, 30), ("promo_max_mb", 1, 500), ("promo_max_sec", 5, 600), ("storage_quota_mb", 10, 20000)):
+        if k in b:
+            try:
+                ok = lo <= int(b[k]) <= hi
+            except (TypeError, ValueError):
+                ok = False
+            if not ok:
+                raise HTTPException(422, f"قيمة غير صالحة: {k} ({lo}–{hi})")
+    if b.get("banner_anim") not in (None, "fade", "slide", "none"):
+        raise HTTPException(422, "حركة البنر غير صالحة")
+    for k in ("banner_auto", "promo_enabled"):
+        if k in b and str(b[k]) not in ("0", "1"):
+            raise HTTPException(422, f"قيمة غير صالحة: {k}")
     for k, v in b.items():
         if k in PLATFORM:
             set_setting(db, k, v, None)
