@@ -40,6 +40,70 @@ def mask(s: str) -> str:
 COOL: dict = {}                                            # نموذج ← وقت انتهاء الاستراحة بعد 429/تعطل (ثوانٍ epoch)
 COOL_SEC = 60
 
+# ── إدارة النماذج من لوحة المدير (v10.9.2): ترتيب/تفعيل/مهلة تُخزَّن في قاعدة البيانات وتتغلّب على AI_MODEL
+OVERRIDE = {"models": None, "vision": None, "timeout": None, "cool": None}     # None = استخدم البيئة
+LOADER = None                                              # callable() → dict من الإعدادات (يضبطه الراوتر)؛ يُستدعى كل ≤ 30 ثانية
+HOOK = None                                                # callable(event: dict) لتسجيل كل محاولة (بلا محتوى رسائل)
+STATS: dict = {}                                           # نموذج ← {ok, fail, last_kind, last_ms, last_at} (للعملية الحالية)
+_NEXT_LOAD = {"t": 0.0}
+ERR_KINDS = ("quota", "rate", "timeout", "server", "model", "auth", "other")
+
+
+def classify(err: str) -> str:
+    """نوع الخطأ: نفاد الحصة | تجاوز المعدل | مهلة | خطأ خادم | نموذج غير متاح | مصادقة | غير ذلك."""
+    e = (err or "").lower()
+    if "http 401" in e or "http 403" in e:
+        return "auth"
+    if "http 429" in e:
+        return "quota" if re.search(r"quota|exceeded your|billing|insufficient|per day|daily|tokens per day|tpd", e) else "rate"
+    if "timeout" in e or "timed out" in e:
+        return "timeout"
+    if "http 404" in e or ("http 400" in e and ("model" in e or "decommission" in e or "not support" in e)):
+        return "model"
+    if "http 5" in e or "urlerror" in e or "connection" in e:
+        return "server"
+    return "other"
+
+
+def set_override(d: dict) -> None:
+    """يطبّق إعدادات اللوحة: models/vision قوائم أسماء مفعّلة بالترتيب (أو None للبيئة)، timeout بالثواني، cool بالثواني."""
+    def lst(v):
+        return [x for x in (v or []) if isinstance(x, str) and x.strip()] if isinstance(v, list) else None
+    OVERRIDE["models"] = lst(d.get("models")) or None
+    OVERRIDE["vision"] = lst(d.get("vision")) or None
+    for k, lo, hi in (("timeout", 3, 90), ("cool", 5, 900)):
+        try:
+            v = float(d.get(k))
+            OVERRIDE[k] = v if lo <= v <= hi else None
+        except (TypeError, ValueError):
+            OVERRIDE[k] = None
+
+
+def _timeout() -> float:
+    return OVERRIDE["timeout"] or TIMEOUT
+
+
+def _reload() -> None:
+    if LOADER and time.time() >= _NEXT_LOAD["t"]:
+        _NEXT_LOAD["t"] = time.time() + 30
+        try:
+            d = LOADER()
+            if isinstance(d, dict):
+                set_override(d)
+        except Exception:                                  # noqa: BLE001
+            pass
+
+
+def _emit(ev: dict) -> None:
+    st = STATS.setdefault(ev.get("model", "?"), {"ok": 0, "fail": 0, "last_kind": "", "last_ms": 0, "last_at": 0})
+    st["ok" if ev.get("ok") else "fail"] += 1
+    st.update(last_kind=ev.get("kind", ""), last_ms=ev.get("ms", 0), last_at=int(time.time()))
+    if HOOK:
+        try:
+            HOOK(ev)
+        except Exception:                                  # noqa: BLE001
+            pass
+
 
 def _split(v: str) -> list:
     """AI_MODEL قد يحوي عدة نماذج مفصولة بفاصلة أو فاصلة منقوطة أو سطر جديد: الأول أساسي والبقية احتياطية بالترتيب."""
@@ -54,9 +118,13 @@ def _split(v: str) -> list:
 def models(vision: bool = False) -> list:
     """قائمة النماذج بترتيب التجربة. الصور: AI_VISION_MODEL إن وُجد (قد يكون قائمة) وإلا AI_MODEL."""
     if vision:
+        if OVERRIDE["vision"]:
+            return list(OVERRIDE["vision"])
         v = _split(os.environ.get("AI_VISION_MODEL", ""))
         if v:
             return v
+    elif OVERRIDE["models"]:
+        return list(OVERRIDE["models"])
     d = "claude-haiku-5-5" if provider() == "anthropic" else "gpt-4o-mini"
     return _split(os.environ.get("AI_MODEL", "")) or [d]
 
@@ -138,7 +206,7 @@ def _post(url: str, headers: dict, payload: dict) -> dict:
         req = urllib.request.Request(url, data=data, headers={"content-type": "application/json", "accept": "application/json", "user-agent": "TransparentTA/10 (+assistant)", **headers}, method="POST")
         t0 = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            with urllib.request.urlopen(req, timeout=_timeout()) as r:
                 out = json.loads(r.read().decode())
                 LAST.update(ok=True, at=int(time.time()), error="", ms=int((time.time() - t0) * 1000))
                 return out
@@ -169,21 +237,43 @@ def complete(system: str, messages: list, image=None, max_tokens: int = 900) -> 
     p = provider()
     if p == "none":
         raise LLMError("no provider")
+    _reload()
     imgs = [image] if isinstance(image, dict) else list(image or [])           # صورة واحدة أو عدة صور
     last_err = None
     order = _order(bool(imgs))
     for i, mdl in enumerate(order):
+        t0 = time.time()
         try:
             out = _complete_with(p, mdl, system, messages, imgs, max_tokens)
             LAST.update(model=mdl, fallback=i > 0)
+            _emit({"model": mdl, "ok": True, "ms": int((time.time() - t0) * 1000), "kind": "", "pos": i, "vision": bool(imgs)})
             return out
         except LLMError as e:
             last_err = e
+            kind = classify(str(e))
+            _emit({"model": mdl, "ok": False, "ms": int((time.time() - t0) * 1000), "kind": kind, "pos": i, "vision": bool(imgs)})
             if i + 1 < len(order) and _fallbackable(str(e)):
-                COOL[mdl] = time.time() + COOL_SEC
+                COOL[mdl] = time.time() + (OVERRIDE["cool"] or COOL_SEC)
                 continue
+            if i + 1 >= len(order) and _fallbackable(str(e)):
+                _emit({"model": "*", "ok": False, "all_failed": True, "ms": 0, "kind": kind, "pos": i, "vision": bool(imgs), "tried": len(order)})
             raise
     raise last_err or LLMError("failed")
+
+
+def test_model(name: str, vision: bool = False) -> dict:
+    """يختبر نموذجاً واحداً بعينه دون تحويل تلقائي ودون التأثير على الاستراحة (لمدير المنصة)."""
+    p = provider()
+    if p == "none":
+        return {"ok": False, "model": name, "error": "لا مزوّد مضبوط", "kind": "other", "ms": 0}
+    t0 = time.time()
+    try:
+        img = [{"media_type": "image/png", "b64": b64(_red_png())}] if vision else []
+        q = "ما لون هذه الصورة؟" if vision else "قل: جاهز"
+        txt = _complete_with(p, name, "أجب بكلمة واحدة.", [{"role": "user", "content": q}], img, 30)
+        return {"ok": True, "model": name, "ms": int((time.time() - t0) * 1000), "reply": mask(txt)[:60], "kind": ""}
+    except Exception as e:                                 # noqa: BLE001
+        return {"ok": False, "model": name, "ms": int((time.time() - t0) * 1000), "error": mask(str(e)), "kind": classify(str(e)), "hint": _hint(str(e))}
 
 
 def _complete_with(p: str, mdl: str, system: str, messages: list, imgs: list, max_tokens: int) -> str:

@@ -7,6 +7,9 @@ on:
       app_url:
         description: "عنوان الموقع الذي تفتحه التطبيقات"
         default: "https://transparent-ta2.onrender.com"
+      app_fallbacks:
+        description: "خوادم احتياطية مفصولة بفواصل (نفس قاعدة البيانات)"
+        default: "https://transparent-ta2-zl69.onrender.com"
   push:
     tags: ["v*"]
 
@@ -14,6 +17,7 @@ permissions:
   contents: write
 
 env:
+  APP_FALLBACKS: ${{ github.event.inputs.app_fallbacks || vars.APP_FALLBACKS || 'https://transparent-ta2-zl69.onrender.com' }}
   APP_URL: ${{ github.event.inputs.app_url || vars.APP_URL || 'https://transparent-ta2.onrender.com' }}
 
 jobs:
@@ -27,7 +31,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL
+      - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL --dart-define=APP_FALLBACKS=$APP_FALLBACKS
       - run: cp build/app/outputs/flutter-apk/app-release.apk TransparentTA.apk
       - uses: actions/upload-artifact@v4
         with: { name: android, path: apps/flutter/TransparentTA.apk }
@@ -36,7 +40,7 @@ jobs:
         env: { KS: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
         if: env.KS != ''
         run: |
-          flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL
+          flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=APP_URL=$APP_URL --dart-define=APP_FALLBACKS=$APP_FALLBACKS
           echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
           jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" -storepass "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" -keypass "${{ secrets.ANDROID_KEY_PASSWORD }}" build/app/outputs/bundle/release/app-release.aab "${{ secrets.ANDROID_KEY_ALIAS }}"
           cp build/app/outputs/bundle/release/app-release.aab TransparentTA.aab
@@ -53,7 +57,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - run: flutter build windows --release --dart-define=APP_URL=$APP_URL
+      - run: flutter build windows --release --dart-define=APP_URL=$APP_URL --dart-define=APP_FALLBACKS=$APP_FALLBACKS
       - run: choco install innosetup -y --no-progress
       - run: '"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" installer/windows.iss'
       - uses: actions/upload-artifact@v4
@@ -67,7 +71,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - run: flutter build macos --release --dart-define=APP_URL=$APP_URL
+      - run: flutter build macos --release --dart-define=APP_URL=$APP_URL --dart-define=APP_FALLBACKS=$APP_FALLBACKS
       - run: |
           APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
           hdiutil create -volname "Transparent TA" -srcfolder "$APP" -ov -format UDZO TransparentTA.dmg
@@ -84,7 +88,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.35.x", channel: stable, cache: true }
       - run: bash setup.sh
-      - run: flutter build ios --release --no-codesign --dart-define=APP_URL=$APP_URL
+      - run: flutter build ios --release --no-codesign --dart-define=APP_URL=$APP_URL --dart-define=APP_FALLBACKS=$APP_FALLBACKS
 
   # ينشر الملفات في Release ثابت، فيعمل رابط التحميل المباشر الدائم:
   # https://github.com/<user>/<repo>/releases/latest/download/TransparentTA.apk

@@ -1303,3 +1303,17 @@ class AppWaitlist(Base):
     user_id = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=now)
     notified_at = Column(DateTime, nullable=True)
+
+
+class AiRequestLog(Base):
+    """سجل محاولات النماذج (بلا أي محتوى رسائل أو هوية مستخدم): النموذج، النجاح، الزمن، نوع الخطأ، موضع التحويل."""
+    __tablename__ = "ai_request_log"
+    id = Column(Integer, primary_key=True)
+    at = Column(DateTime, default=now, index=True)
+    model = Column(String(100), index=True)
+    ok = Column(Integer, default=0)
+    ms = Column(Integer, default=0)
+    kind = Column(String(10), default="")
+    pos = Column(Integer, default=0)                                  # 0 = النموذج الأساسي، >0 = احتياطي
+    vision = Column(Integer, default=0)
+    all_failed = Column(Integer, default=0)

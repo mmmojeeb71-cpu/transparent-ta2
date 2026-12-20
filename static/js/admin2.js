@@ -90,14 +90,14 @@ VIEWS.sec = async () => {
   html(`<div class="page-head"><h1>الأمان والتدقيق</h1></div><div class="card"><h2>سجل الأمان والتدقيق</h2><div class="row"><select id="xs" class="sm-in" aria-label="الخطورة">${opts([['high', 'خطير'], ['warn', 'تحذير'], ['info', 'معلومة']], '', 'كل الخطورة')}</select>
    <select id="xk" class="sm-in" aria-label="نوع الحدث">${opts(Object.entries(META.kinds), '', 'كل الأحداث')}</select><label class="check"><input type="checkbox" id="xu">غير المقروء فقط</label>
    <input type="date" id="xsn" class="sm-in" aria-label="من تاريخ"><input type="date" id="xun" class="sm-in" aria-label="إلى تاريخ"><input type="search" id="xq" class="sm-in" placeholder="بحث: اسم/هدف/تفصيل/IP" aria-label="بحث في السجل">
-   <button class="btn" data-a="xr">تحديث</button><button class="btn" data-a="xall">تعليم الكل كمقروء</button><button class="btn" data-a="xcsv">CSV</button><button class="btn amber" data-a="xpdf">PDF</button></div></div>
+   <button class="btn" data-a="xr">تحديث</button><button class="btn" data-a="xall">تعليم الكل كمقروء</button><input type="search" id="xdv" class="sm-in" placeholder="الجهاز/المتصفح" aria-label="تصفية حسب الجهاز"><button class="btn" data-a="xcsv">CSV</button><button class="btn" data-a="xexp">تصدير مسجَّل (خادم)</button><button class="btn amber" data-a="xpdf">PDF</button></div></div>
    <div class="card mt-4"><div id="xl" class="minh-lg" aria-live="polite"></div><div class="row center mt-3"><button class="btn sm" id="xp" data-a="xp">السابق</button><span class="muted" id="xi"></span><button class="btn sm" id="xn" data-a="xn">التالي</button></div></div>`);
-  ['xs', 'xk', 'xu', 'xsn', 'xun'].forEach(i => ($('#' + i).onchange = () => { XOFF = 0; loadSec(); })); let xt; $('#xq').oninput = () => { clearTimeout(xt); xt = setTimeout(() => { XOFF = 0; loadSec(); }, 350); };
+  ['xs', 'xk', 'xu', 'xsn', 'xun'].forEach(i => ($('#' + i).onchange = () => { XOFF = 0; loadSec(); })); $('#xdv').oninput = () => { clearTimeout(window._xdt); window._xdt = setTimeout(() => { XOFF = 0; loadSec(); }, 350); }; let xt; $('#xq').oninput = () => { clearTimeout(xt); xt = setTimeout(() => { XOFF = 0; loadSec(); }, 350); };
   await loadSec(); mine(loadSec, 15000);
 };
 async function loadSec() {
   if (!$('#xl')) return;
-  const d = await act(() => api('/api/admin/events?' + qs({ severity: $('#xs').value, kind: $('#xk').value, unread: $('#xu').checked ? 1 : 0, since: $('#xsn').value, until: $('#xun').value, q: $('#xq').value.trim(), limit: 50, offset: XOFF }))); if (!d || !$('#xl')) return;
+  const d = await act(() => api('/api/admin/events?' + qs({ severity: $('#xs').value, kind: $('#xk').value, unread: $('#xu').checked ? 1 : 0, since: $('#xsn').value, until: $('#xun').value, q: $('#xq').value.trim(), device: ($('#xdv') || {}).value ? $('#xdv').value.trim() : '', limit: 50, offset: XOFF }))); if (!d || !$('#xl')) return;
   $('#xl').innerHTML = d.rows.map(e => `<div class="ev ${e.severity}${e.read ? ' dim' : ''}"><b>${esc(e.label)}</b> — ${esc(e.actor || '—')} ${e.target ? '← ' + esc(e.target) : ''}<br><span class="muted">${esc(e.detail)}</span><br><span class="muted">${esc(e.at)} • ${ltr(e.ip)} • ${esc(e.ua)} • ${e.node === 'cloud' ? 'سحابة' : 'لابتوب'}</span></div>`).join('') || '<p class="muted">لا توجد أحداث</p>';
   $('#xi').textContent = `${XOFF + 1}–${Math.min(XOFF + 50, d.total)} من ${d.total}`;
   $('#xp').disabled = XOFF === 0; $('#xn').disabled = XOFF + 50 >= d.total;
@@ -129,7 +129,7 @@ VIEWS.set = async () => {
     <label for="k_login_alerts_mode">إيميل عند تسجيل الدخول</label><select id="k_login_alerts_mode">${opts([['always', 'عند كل دخول'], ['new_context', 'عند جهاز أو موقع جديد فقط'], ['off', 'متوقف']], s.login_alerts_mode)}</select>
     ${ck('alert_email_enabled', 'إرسال التنبيهات الأمنية المهمة إلى بريد المعيد')}
     <label for="k_email_verify_mode">طريقة توثيق بريد الطالب</label><select id="k_email_verify_mode">${opts([['code', 'رمز من 4 أرقام'], ['link', 'رابط تحقق آمن'], ['both', 'الرمز والرابط معاً']], s.email_verify_mode || 'code')}</select>
-    <label for="k_alert_min_severity">أقل درجة خطورة تُرسل بالإيميل</label><select id="k_alert_min_severity">${opts([['high', 'خطير فقط'], ['warn', 'تحذير وأعلى'], ['info', 'كل الأحداث']], s.alert_min_severity)}</select>
+    <label for="k_event_retention_days">مدة الاحتفاظ بسجل الأحداث (أيام؛ 0 = بلا حذف، الأدنى 30). الأحداث الخطيرة لا تُحذف تلقائياً</label><input id="k_event_retention_days" type="number" min="0" max="3650" value="${esc(s.event_retention_days || 0)}"><label for="k_alert_min_severity">أقل درجة خطورة تُرسل بالإيميل</label><select id="k_alert_min_severity">${opts([['high', 'خطير فقط'], ['warn', 'تحذير وأعلى'], ['info', 'كل الأحداث']], s.alert_min_severity)}</select>
     ${ed('block_shared_device') ? ck('block_shared_device', 'منع دخول جهاز مرتبط بحساب طالب آخر') + ck('same_ip_check', 'كشف التحضير من نفس IP لطالب آخر (المحلي)') : ''}
     ${ed('max_login_fails') ? `<div class="two"><div><label for="k_max_login_fails">محاولات الدخول الفاشلة قبل القفل</label><input id="k_max_login_fails" type="number" min="3" value="${esc(s.max_login_fails)}"></div><div><label for="k_lockout_minutes">مدة القفل (دقائق)</label><input id="k_lockout_minutes" type="number" min="1" value="${esc(s.lockout_minutes)}"></div></div>` : ''}</div>
    <div class="card"><h2>النظام</h2>${ck('comments_enabled', 'السماح للطلاب بالتعليق على المواد')}${ck('likes_enabled', 'تفعيل زر «أعجبني» على المواد')}${ck('profiles_visible', 'السماح لطلابي بالاطلاع على الملفات الشخصية لبعضهم (بحث بالاسم أو اسم المستخدم)')}${ck('multi_device', 'السماح لطلابي بالتسجيل من أكثر من جهاز (إن أُلغي: جهاز واحد لكل طالب)')}${ed('auto_sync') ? ck('auto_sync', 'مزامنة تلقائية مع السحابة عند تغيّر البيانات') + `<label for="k_tz_offset">فرق التوقيت عن UTC (ساعات) — للعرض في التقارير والإيميلات</label><input id="k_tz_offset" type="number" step="0.5" value="${esc(s.tz_offset)}">` : ''}
@@ -145,7 +145,7 @@ VIEWS.set = async () => {
 ACT.ksave = async () => {
   const b = { admin_email: $('#k_admin_email').value, alert_recipient: $('#k_alert_recipient').value };
   ['alert_email_enabled', 'block_shared_device', 'same_ip_check', 'comments_enabled', 'likes_enabled', 'multi_device', 'profiles_visible', 'auto_sync'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.checked ? '1' : '0'; });
-  ['login_alerts_mode', 'email_verify_mode', 'alert_min_severity', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.value; });
+  ['login_alerts_mode', 'email_verify_mode', 'alert_min_severity', 'event_retention_days', 'max_login_fails', 'lockout_minutes', 'tz_offset'].forEach(k => { const e = $('#k_' + k); if (e) b[k] = e.value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };
 ACT.mtest = async (d, b) => { b.disabled = true; const r = await act(() => api('/api/admin/mail/test', { method: 'POST', body: { to: $('#mto').value } })); b.disabled = false; if (r) toast('وصلت رسالة الاختبار ✓ (تحقق من البريد وصندوق السبام)'); go('set'); };
@@ -193,3 +193,10 @@ function initMatOrder(m) {
   tb.addEventListener('pointerup', end); tb.addEventListener('pointercancel', end);
   tb.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.grab'); if (!g) return; const tr = g.closest('tr'), i = rows().indexOf(tr); if (e.key === 'ArrowUp') { e.preventDefault(); moveTo(tr, i); g.focus(); } else if (e.key === 'ArrowDown') { e.preventDefault(); moveTo(tr, i + 2); g.focus(); } });
 }
+
+ACT.xexp = async () => {
+  const p = qs({ severity: $('#xs').value, kind: $('#xk').value, since: $('#xsn').value, until: $('#xun').value, q: $('#xq').value.trim(), device: $('#xdv').value.trim() });
+  const r = await fetch('/api/admin/events/export?' + p, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
+  if (!r.ok) return toast('تعذّر التصدير', true);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'events.csv'; a.click(); toast('صُدّر السجل (والتصدير مُسجَّل في السجل)');
+};

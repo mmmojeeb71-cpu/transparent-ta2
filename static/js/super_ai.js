@@ -19,6 +19,7 @@ async function aiAdmin() {
   <div class="kpis kpis4 mt-4">${k('محادثات (30 يوماً)', o.convs)}${k('مستخدمون نشطون', o.users)}${k('إجابات', o.answers)}${k('بلا إجابة', o.unanswered, 'فجوات في المعرفة')}
   ${k('متوسط زمن الرد', o.avg_ms + ' ms')}${k('مفيدة / غير مفيدة', o.helpful + ' / ' + o.not_helpful, rs)}${k('أخطاء المزوّد', o.llm_failed)}${k('إجابات مُبلَّغ عنها', o.reported)}</div>
   <p class="muted">التكلفة: ${esc(o.cost_note)}</p>
+  <div class="card mt-4" id="aimod" aria-live="polite"><p class="muted">جارٍ تحميل النماذج…</p></div>
   <div class="card mt-4"><h2>التحكم</h2><div class="grid2">
   ${ckb('ai_en', 'تفعيل المساعد', cv['ai.enabled'] === '1')}${ckb('ai_mt', 'وضع الصيانة', cv['ai.maintenance'] === '1')}${ckb('ai_im', 'استقبال الصور (يتطلب مزوّد رؤية)', cv['ai.images'] === '1')}${ckb('ai_vi', 'السماح للزوّار', cv['ai.visitors'] === '1')}</div>
   <div class="mt-3"><b>الأدوار المفعّلة:</b> <span class="ai-checks">${['visitor', 'student', 'teacher', 'org', 'super'].map(r => `<label class="check"><input type="checkbox" data-r="${r}" ${cv['ai.roles'].split(',').includes(r) ? 'checked' : ''}> ${esc(AI_ROLES.find(x => x[0] === r)[1])}</label>`).join('')}</span></div>
@@ -75,6 +76,8 @@ ACT.aicfg = async () => {
   await act(() => api('/api/assistant/admin/settings', { method: 'PUT', body: { values } }), 'تم الحفظ');
 };
 window.aiAdmin = aiAdmin;
+const _aiAdmin0 = aiAdmin;
+window.aiAdmin = async () => { await _aiAdmin0(); aiModels(); };
 
 const aiTest = async vis => {
   const b = $('#ai_lt'); b.textContent = 'جارٍ الاختبار…';
@@ -86,3 +89,57 @@ const aiTest = async vis => {
 
 ACT.ailt = () => aiTest(false);
 ACT.ailv = () => aiTest(true);
+
+/* ───── النماذج (AI_MODEL): ترتيب/تفعيل/اختبار + إحصاءات وسجل (v10.9.2) ───── */
+const AIM = { models: [], vision: [], d: null };
+const KIND_AR = { quota: 'نفاد الحصة', rate: 'تجاوز المعدل', timeout: 'انتهاء المهلة', server: 'خطأ خادم', model: 'نموذج غير متاح', auth: 'مصادقة', other: 'أخرى' };
+async function aiModels() {
+  const box = $('#aimod'); if (!box) return;
+  let d; try { d = await api('/api/assistant/admin/models'); } catch (e) { box.textContent = 'تعذّر تحميل النماذج'; return; }
+  if (!d || !Array.isArray(d.models)) { box.textContent = 'تعذّر تحميل النماذج'; return; }
+  d.vision = d.vision || []; d.usage = d.usage || {}; d.fail_kinds = d.fail_kinds || {};
+  AIM.d = d; AIM.models = d.models.map(m => ({ name: m.name, on: m.on })); AIM.vision = d.vision.map(m => ({ name: m.name, on: m.on })); aiModelsPaint();
+}
+function aiRows(key) {
+  const L = AIM[key], info = Object.fromEntries((AIM.d.models || []).map(m => [m.name, m]));
+  return L.map((m, i) => { const st = key === 'models' ? info[m.name] || {} : {}, u = AIM.d.usage[m.name] || {};
+    return `<li class="aim-row"><label class="check"><input type="checkbox" data-aim="${key}:${i}" ${m.on ? 'checked' : ''} aria-label="تفعيل ${esc(m.name)}"> <b dir="ltr">${esc(m.name)}</b></label>
+    <span class="muted">${i === 0 && m.on ? 'أساسي' : 'احتياطي ' + (i + 1)}${st.cool_s ? ' • استراحة ' + st.cool_s + 'ث' : ''}${u.ok || u.fail ? ` • 30 يوماً: ${u.ok || 0} نجاح / ${u.fail || 0} فشل${u.avg_ms ? ' • ' + u.avg_ms + 'ms' : ''}` : ''}${st.last_kind ? ' • آخر خطأ: ' + esc(KIND_AR[st.last_kind] || st.last_kind) : ''}</span>
+    <span class="row"><button class="btn sm" data-a="aimv" data-k="${key}" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="تقديم">↑</button><button class="btn sm" data-a="aimv" data-k="${key}" data-i="${i}" data-d="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="تأخير">↓</button>
+    <button class="btn sm" data-a="aimt" data-k="${key}" data-i="${i}">اختبار</button><button class="btn sm danger" data-a="aimx" data-k="${key}" data-i="${i}" aria-label="إزالة">✕</button></span><span class="aim-res muted" id="aimr-${key}-${i}" role="status"></span></li>`; }).join('') || '<li class="muted">لا نماذج (تُستخدم قيمة AI_MODEL من البيئة)</li>';
+}
+function aiModelsPaint() {
+  const box = $('#aimod'), d = AIM.d, ks = Object.entries(d.fail_kinds || {}).map(([k, n]) => `${esc(KIND_AR[k] || k)}: ${n}`).join(' • ') || '—';
+  box.innerHTML = `<h2>نماذج الذكاء الاصطناعي</h2><p class="muted">تُجرَّب بالترتيب: الأول أساسي، وعند نفاد الحصة/تجاوز المعدل/المهلة/خطأ الخادم/نموذج غير متاح ينتقل للتالي. أخطاء المفتاح (401/403) لا تُحوِّل. المفاتيح لا تُعرض.</p>
+  <ul class="aim-list">${aiRows('models')}</ul>
+  <div class="row mt-2"><input id="aim_new" dir="ltr" placeholder="اسم نموذج جديد" aria-label="اسم نموذج جديد"><button class="btn" data-a="aimadd" data-k="models">＋ إضافة</button></div>
+  <details class="mt-3"><summary>نماذج تحليل الصور (اختياري)</summary><ul class="aim-list">${aiRows('vision')}</ul><div class="row mt-2"><input id="aimv_new" dir="ltr" placeholder="نموذج رؤية" aria-label="نموذج رؤية"><button class="btn" data-a="aimadd" data-k="vision">＋ إضافة</button></div></details>
+  <div class="grid2 mt-3">${fld('aim_to', 'مهلة كل طلب (ثانية)', d.timeout, 'type="number" min="3" max="90"')}${fld('aim_cd', 'استراحة النموذج الفاشل (ثانية)', d.cool, 'type="number" min="5" max="900"')}</div>
+  <p class="mt-2"><button class="btn pri" data-a="aimsave">حفظ النماذج</button> <button class="btn" data-a="ailog">آخر المحاولات</button></p>
+  <p class="muted">آخر 30 يوماً — أخطاء حسب النوع: ${ks} • مرات استُخدم احتياطي: ${d.fallbacks} • مرات فشلت كلها: <b>${d.all_failed}</b></p><div id="ailogbox"></div>`;
+  box.querySelectorAll('[data-aim]').forEach(c => c.addEventListener('change', () => { const [k, i] = c.dataset.aim.split(':'); AIM[k][+i].on = c.checked; }));
+}
+ACT.aimv = d => { const L = AIM[d.k], i = +d.i, j = i + +d.d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; aiModelsPaint(); };
+ACT.aimx = d => { AIM[d.k].splice(+d.i, 1); aiModelsPaint(); };
+ACT.aimadd = d => {
+  const inp = $(d.k === 'models' ? '#aim_new' : '#aimv_new'), n = inp.value.trim();
+  if (!/^[A-Za-z0-9_.:\/-]{1,100}$/.test(n)) return toast('اسم غير صالح (حروف لاتينية وأرقام و . _ : / -)', true);
+  if (AIM[d.k].some(m => m.name === n)) return toast('النموذج موجود', true);
+  AIM[d.k].push({ name: n, on: true }); aiModelsPaint();
+};
+ACT.aimt = async d => {
+  const m = AIM[d.k][+d.i], out = $(`#aimr-${d.k}-${d.i}`); out.textContent = 'جارٍ الاختبار…';
+  try { const r = await api('/api/assistant/admin/models/test', { method: 'POST', body: { name: m.name, vision: d.k === 'vision' } });
+    out.textContent = r.ok ? `✅ يعمل (${r.ms}ms) «${r.reply}»` : `❌ ${KIND_AR[r.kind] || r.kind}: ${r.error} — ${r.hint || ''}`; } catch (e) { out.textContent = e.message; }
+};
+ACT.aimsave = async () => {
+  const body = { models: AIM.models, vision: AIM.vision, timeout: +$('#aim_to').value || null, cool: +$('#aim_cd').value || null };
+  if (await act(() => api('/api/assistant/admin/models', { method: 'PUT', body }), 'تم حفظ النماذج')) aiModels();
+};
+ACT.ailog = async () => {
+  const r = await api('/api/assistant/admin/ai-log'), b = $('#ailogbox');
+  b.innerHTML = `<div class="scroll"><table class="rt"><thead><tr><th>الوقت</th><th>النموذج</th><th>النتيجة</th><th>الزمن</th><th>الموضع</th></tr></thead><tbody></tbody></table></div>`;
+  const tb = b.querySelector('tbody');
+  r.items.forEach(x => { const tr = document.createElement('tr'); [x.at, x.all_failed ? 'كل النماذج' : x.model + (x.vision ? ' 🖼' : ''), x.ok ? 'نجح' : 'فشل: ' + (KIND_AR[x.kind] || x.kind), x.ms + 'ms', x.pos ? 'احتياطي ' + (x.pos + 1) : 'أساسي'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); tb.appendChild(tr); });
+  if (!r.items.length) tb.innerHTML = '<tr><td colspan="5" class="muted">لا محاولات مسجلة بعد</td></tr>';
+};

@@ -379,3 +379,4 @@ html[data-g="f"] .bn-art { filter: hue-rotate(62deg) saturate(1.05) drop-shadow(
 .tplsw { display: inline-flex; gap: 6px; } .tplsw .btn[aria-pressed="true"] { background: var(--brand, #6d4aff); color: #fff; }
 #mgrid[data-tpl="list"] .mlist { grid-template-columns: 1fr; gap: var(--s-2); } #mgrid[data-tpl="list"] .mcard { padding: var(--s-2) var(--s-3); border-radius: 12px; }
 @media (max-width: 700px) { #tb-app { display: none; } } /* على الجوال يظهر «تنزيل التطبيق» في قائمة الحساب (الشريط مزدحم) */
+.aim-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; } .aim-row { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }

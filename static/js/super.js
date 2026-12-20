@@ -350,13 +350,30 @@ async function appCard() {
   <label for="ap_m">الحالة</label><select id="ap_m">${opts([['maintenance', 'تحت الصيانة'], ['ready', 'جاهز للتنزيل']], d.mode)}</select>
   <label for="ap_u" class="mt-2">رابط التنزيل (اختياري؛ بلا رابط يفتح صفحة /app الحالية)</label><input id="ap_u" dir="ltr" value="">
   <p class="mt-2"><button class="btn pri" data-a="apsave">حفظ</button></p>
+  <h3 class="mt-4">روابط الخوادم الاحتياطية للتطبيق والموقع</h3>
+  <p class="muted">رابط لكل سطر (https فقط، عنوان الموقع بلا مسار). الأول هو الأصلي. إن تعطّل الأول ينتقل التطبيق تلقائياً إلى أول رابط يعمل. <b>يجب أن تشير كل الخوادم إلى قاعدة البيانات نفسها.</b> على الرابط الجديد يلزم تسجيل الدخول مرة واحدة (الجلسة تُحفظ لكل نطاق).</p>
+  <label for="ap_mr">الروابط</label><textarea id="ap_mr" dir="ltr" rows="4" spellcheck="false"></textarea>
+  <p class="mt-2"><button class="btn pri" data-a="apmsave">حفظ الروابط</button> <button class="btn" data-a="apmtest">اختبار الروابط الآن</button></p><ul class="flags" id="ap_mt" aria-live="polite"></ul>
   <h3 class="mt-4">المنتظرون: ${d.total} (لم يُشعَروا: ${d.pending})</h3>
   <div class="row"><button class="btn" data-a="apnotify" ${d.pending ? '' : 'disabled'}>إشعار المنتظرين الآن</button><a class="btn" href="#" data-a="apexp">تنزيل القائمة CSV</a></div>
   <ul class="flags mt-2" id="apl"></ul>`;
-  $('#ap_u').value = d.url || '';
+  $('#ap_u').value = d.url || ''; $('#ap_mr').value = d.mirrors || '';
   const ul = $('#apl'); d.items.slice(0, 100).forEach(r => { const li = document.createElement('li'); li.textContent = `${r.email} — ${r.at}${r.notified ? ' ✓ أُشعر' : ''}`; ul.appendChild(li); });
   if (!d.items.length) ul.innerHTML = '<li class="muted">لا أحد بعد</li>';
 }
 ACT.apsave = async () => { if (await act(() => api('/api/super/app', { method: 'PUT', body: { mode: $('#ap_m').value, url: $('#ap_u').value } }), 'تم الحفظ')) appCard(); };
 ACT.apnotify = async () => { if (await ask('إرسال «التطبيق جاهز» لكل من لم يُشعَر بعد؟')) { const r = await act(() => api('/api/super/app/notify-all', { method: 'POST' }), 'أُرسلت الرسائل'); if (r !== false) appCard(); } };
 ACT.apexp = async (d, el, ev) => { if (ev && ev.preventDefault) ev.preventDefault(); const r = await fetch('/api/super/app/export', { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } }); if (!r.ok) return toast('تعذّر التنزيل', true); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'app_waitlist.csv'; a.click(); };
+
+ACT.apmsave = async () => { const r = await act(() => api('/api/super/app/mirrors', { method: 'PUT', body: { text: $('#ap_mr').value } }), 'حُفظت الروابط'); if (r) $('#ap_mr').value = r.mirrors.join('\n'); };
+ACT.apmtest = async () => {
+  const ul = $('#ap_mt'); ul.innerHTML = '';
+  const list = $('#ap_mr').value.split(/[\s,;]+/).map(x => x.trim().replace(/\/+$/, '')).filter(x => /^https:\/\//.test(x));
+  if (!list.length) { ul.innerHTML = '<li class="muted">لا روابط</li>'; return; }
+  for (const u of list) {
+    const li = document.createElement('li'); li.textContent = u + ' … جارٍ الفحص'; ul.appendChild(li);
+    const t0 = performance.now();
+    try { const c = new AbortController(), tm = setTimeout(() => c.abort(), 8000); const r = await fetch(u + '/api/app/health', { signal: c.signal, cache: 'no-store' }); clearTimeout(tm); const j = await r.json(); li.textContent = `${u} — ${r.ok && j.ok ? '✅ يعمل' : '❌ استجابة غير سليمة (' + r.status + ')'} (${Math.round(performance.now() - t0)}ms${j.v ? ' • الإصدار ' + j.v : ''})`; }
+    catch (e) { li.textContent = `${u} — ❌ لا يعمل أو لا يسمح بالفحص من المتصفح (قد يكون موقوفاً أو بإصدار أقدم بلا هذه الميزة)`; }
+  }
+};

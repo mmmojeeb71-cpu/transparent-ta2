@@ -15,8 +15,8 @@ from ..ai import actions as ACT
 from ..ai import engine, guard, llm
 from ..ai.kb_seed import ARTICLES, PAGES, SUGGEST
 from ..ai.retrieve import Index
-from ..core import client, current, get_db, lt, log, rate, super_only
-from ..database import AiAction, AiConv, AiMsg, AiSource, Setting, User, now
+from ..core import client, current, enqueue, get_db, lt, log, mail_html, rate, super_only
+from ..database import AiAction, AiConv, AiMsg, AiRequestLog, AiSource, SessionLocal, Setting, User, now
 
 router = APIRouter()
 DEF = {"ai.enabled": "1", "ai.images": "1", "ai.visitors": "1", "ai.maintenance": "0", "ai.daily_limit": "60", "ai.max_chars": "1500",
@@ -589,3 +589,153 @@ def problem(b: ProbIn, request: Request, u=Depends(opt_user), db: Session = Depe
         pass
     db.commit()
     return {"status": st, "title": title, "happened": msg, "steps": steps[:4], "sources": src, "actions": acts[:2], "logged_in": logged}
+
+
+
+# ───────── إدارة النماذج والسجل (v10.9.2): الترتيب/التفعيل/المهلة/الاستراحة تُحفظ في الإعدادات وتُطبَّق على طبقة llm
+MODELS_KEY = "ai.models_cfg"
+NAME_RE = re.compile(r"^[A-Za-z0-9_.:/\-]{1,100}$")
+_ALERT = {"t": 0.0}
+
+
+def _cfg_load() -> dict:
+    db = SessionLocal()
+    try:
+        r = db.get(Setting, MODELS_KEY)
+        d = json.loads(r.value) if r and r.value else {}
+    except ValueError:
+        d = {}
+    finally:
+        db.close()
+    on = lambda rows: [x["name"] for x in rows if x.get("on")]                   # noqa: E731
+    return {"models": on(d.get("models", [])), "vision": on(d.get("vision", [])), "timeout": d.get("timeout"), "cool": d.get("cool")}
+
+
+def _hook(ev: dict) -> None:
+    """يسجّل محاولة نموذج (بلا محتوى) وينبّه مدير المنصة إن فشلت كل النماذج (مرة كل 10 دقائق كحد أقصى)."""
+    db = SessionLocal()
+    try:
+        db.add(AiRequestLog(model=str(ev.get("model", ""))[:100], ok=1 if ev.get("ok") else 0, ms=int(ev.get("ms", 0)), kind=str(ev.get("kind", ""))[:10],
+                            pos=int(ev.get("pos", 0)), vision=1 if ev.get("vision") else 0, all_failed=1 if ev.get("all_failed") else 0))
+        db.commit()
+        if ev.get("all_failed") and time.time() - _ALERT["t"] > 600:
+            _ALERT["t"] = time.time()
+            log(db, "ai_all_failed", "high", None, detail=f"جُرّب {ev.get('tried', 0)} نموذجاً وفشلت كلها ({ev.get('kind', '')})", owner=None)
+            for a in db.query(User).filter(User.role == "super", User.email != "").limit(3).all():
+                enqueue(db, a.email, "[تنبيه] فشلت كل نماذج الذكاء الاصطناعي", mail_html("فشلت كل نماذج الذكاء الاصطناعي", [("عدد النماذج المجرَّبة", str(ev.get("tried", 0))), ("نوع الخطأ", str(ev.get("kind", "")))],
+                        "المساعد يعمل الآن بوضع «المعرفة المباشرة». راجع لوحة الذكاء الاصطناعي ← النماذج.", level="danger"), dedupe_s=600)
+        if ev.get("model") and ev.get("pos", 0) == 0 and ev.get("ok") and secrets.randbelow(200) == 0:              # تنظيف دوري: احتفاظ 90 يوماً
+            db.query(AiRequestLog).filter(AiRequestLog.at < now() - timedelta(days=90)).delete()
+            db.commit()
+    finally:
+        db.close()
+
+
+llm.LOADER = _cfg_load
+llm.HOOK = _hook
+
+
+class ModelRow(BaseModel):
+    name: str
+    on: bool = True
+
+
+class ModelsIn(BaseModel):
+    models: list[ModelRow] = Field(max_length=12)
+    vision: list[ModelRow] = Field(default=[], max_length=12)
+    timeout: float | None = None
+    cool: float | None = None
+
+
+def _rows(saved: list, env: list) -> list:
+    out = [{"name": x["name"], "on": bool(x.get("on", True))} for x in saved if NAME_RE.match(x.get("name", ""))]
+    have = {x["name"] for x in out}
+    return out + [{"name": n, "on": True} for n in env if n not in have]
+
+
+@router.get("/api/assistant/admin/models")
+def a_models(u: User = Depends(super_only), db: Session = Depends(get_db)):
+    r = db.get(Setting, MODELS_KEY)
+    try:
+        d = json.loads(r.value) if r and r.value else {}
+    except ValueError:
+        d = {}
+    env_m = llm._split(__import__("os").environ.get("AI_MODEL", "")) or ([llm.models()[0]] if llm.provider() != "none" else [])
+    env_v = llm._split(__import__("os").environ.get("AI_VISION_MODEL", ""))
+    t = time.time()
+    rows = []
+    for x in _rows(d.get("models", []), env_m):
+        st = llm.STATS.get(x["name"], {})
+        rows.append({**x, "cool_s": max(0, int(llm.COOL.get(x["name"], 0) - t)), "ok": st.get("ok", 0), "fail": st.get("fail", 0), "last_kind": st.get("last_kind", ""), "last_ms": st.get("last_ms", 0)})
+    since = now() - timedelta(days=30)
+    agg = {}
+    for m, ok, n, ms in db.query(AiRequestLog.model, AiRequestLog.ok, func_count(), func_avg(AiRequestLog.ms)).filter(AiRequestLog.at >= since, AiRequestLog.model != "*").group_by(AiRequestLog.model, AiRequestLog.ok).all():
+        a = agg.setdefault(m, {"ok": 0, "fail": 0, "avg_ms": 0})
+        a["ok" if ok else "fail"] = n
+        if ok:
+            a["avg_ms"] = int(ms or 0)
+    kinds = {k: n for k, n in db.query(AiRequestLog.kind, func_count()).filter(AiRequestLog.at >= since, AiRequestLog.ok == 0, AiRequestLog.model != "*").group_by(AiRequestLog.kind).all()}
+    fb = db.query(AiRequestLog).filter(AiRequestLog.at >= since, AiRequestLog.ok == 1, AiRequestLog.pos > 0).count()
+    allf = db.query(AiRequestLog).filter(AiRequestLog.at >= since, AiRequestLog.all_failed == 1).count()
+    return {"provider": llm.provider(), "models": rows, "vision": _rows(d.get("vision", []), env_v), "timeout": d.get("timeout") or llm.TIMEOUT, "cool": d.get("cool") or llm.COOL_SEC,
+            "usage": agg, "fail_kinds": kinds, "fallbacks": fb, "all_failed": allf, "env_note": "تُقرأ الأسماء الأولية من AI_MODEL؛ ما تحفظه هنا يتغلّب عليها. المفاتيح لا تُعرض أبداً."}
+
+
+def func_count():
+    from sqlalchemy import func
+    return func.count(AiRequestLog.id)
+
+
+def func_avg(c):
+    from sqlalchemy import func
+    return func.avg(c)
+
+
+@router.put("/api/assistant/admin/models")
+def a_models_set(b: ModelsIn, request: Request, u: User = Depends(super_only), db: Session = Depends(get_db)):
+    for lst in (b.models, b.vision):
+        names = [x.name.strip() for x in lst]
+        if any(not NAME_RE.match(n) for n in names) or len(set(names)) != len(names):
+            raise HTTPException(422, "اسم نموذج غير صالح أو مكرر (حروف لاتينية وأرقام و . _ : / - فقط)")
+    if b.models and not any(x.on for x in b.models):
+        raise HTTPException(422, "فعّل نموذجاً واحداً على الأقل")
+    if b.timeout is not None and not 3 <= b.timeout <= 90:
+        raise HTTPException(422, "المهلة بين 3 و90 ثانية")
+    if b.cool is not None and not 5 <= b.cool <= 900:
+        raise HTTPException(422, "مدة الاستراحة بين 5 و900 ثانية")
+    old = db.get(Setting, MODELS_KEY)
+    val = json.dumps({"models": [{"name": x.name.strip(), "on": x.on} for x in b.models], "vision": [{"name": x.name.strip(), "on": x.on} for x in b.vision], "timeout": b.timeout, "cool": b.cool}, ensure_ascii=False)
+    set_cfg(db, MODELS_KEY, val)
+    db.commit()
+    log(db, "ai_models_set", "warn", u, detail=("قبل: " + (_names(old.value) if old and old.value else "البيئة") + " | بعد: " + ", ".join(f"{x.name}{'' if x.on else '(معطّل)'}" for x in b.models))[:900], request=request, owner=None)
+    llm._NEXT_LOAD["t"] = 0
+    llm.set_override(_cfg_load())
+    return {"ok": True}
+
+
+def _names(v: str) -> str:
+    try:
+        return ", ".join(f"{x['name']}{'' if x.get('on') else '(معطّل)'}" for x in json.loads(v).get("models", []))
+    except (ValueError, AttributeError, KeyError, TypeError):
+        return "—"
+
+
+class TestIn(BaseModel):
+    name: str
+    vision: bool = False
+
+
+@router.post("/api/assistant/admin/models/test")
+def a_model_test(b: TestIn, request: Request, u: User = Depends(super_only), db: Session = Depends(get_db)):
+    rate(f"aimt:{u.id}", 20, 300, "اختبارات كثيرة")
+    if not NAME_RE.match(b.name.strip()):
+        raise HTTPException(422, "اسم نموذج غير صالح")
+    r = llm.test_model(b.name.strip(), b.vision)
+    log(db, "ai_model_test", "info", u, target=b.name[:100], detail="نجح" if r.get("ok") else "فشل: " + str(r.get("kind")), request=request, owner=None)
+    return r
+
+
+@router.get("/api/assistant/admin/ai-log")
+def a_ai_log(u: User = Depends(super_only), db: Session = Depends(get_db)):
+    rows = db.query(AiRequestLog).order_by(AiRequestLog.id.desc()).limit(60).all()
+    return {"items": [{"at": lt(r.at, "%m-%d %H:%M:%S"), "model": r.model, "ok": bool(r.ok), "ms": r.ms, "kind": r.kind, "pos": r.pos, "vision": bool(r.vision), "all_failed": bool(r.all_failed)} for r in rows]}

@@ -34,6 +34,10 @@ class IdsIn(BaseModel):
 @router.post("/api/notifications/read")
 def mark_read(b: IdsIn, u: User = Depends(current), db: Session = Depends(get_db)):
     q = db.query(Notification).filter(Notification.user_id == u.id, Notification.read_at == None)  # noqa: E711
+    if len(b.ids) == 1:                                    # فتح إشعار واحد (لا «تعليم الكل»): يُسجَّل نوعه فقط لا نصّه
+        n1 = db.get(Notification, b.ids[0])
+        if n1 and n1.user_id == u.id and n1.read_at is None:
+            log(db, "notif_open", "info", u, target=str(getattr(n1, "kind", "") or "")[:40], detail="")
     if b.ids:
         q = q.filter(Notification.id.in_(b.ids[:200]))
     q.update({"read_at": now()}, synchronize_session=False)

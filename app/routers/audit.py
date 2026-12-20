@@ -1,3 +1,4 @@
+import time
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -20,9 +21,12 @@ P = Depends(primary_only)
 
 @router.get("/api/admin/events")
 def events(min: str = "info", unread: int = 0, kind: str = "", severity: str = "", user_id: int = 0,
-           limit: int = 100, offset: int = 0, since: str = "", until: str = "", q: str = "",
+           limit: int = 100, offset: int = 0, since: str = "", until: str = "", q: str = "", device: str = "",
            db: Session = Depends(get_db), _=A):
+    purge_old(db)
     qry_text, q = q.strip()[:60], db.query(Event).order_by(Event.id.desc())
+    if device.strip():
+        q = q.filter(Event.ua.ilike("%" + device.strip()[:30].replace("%", "").replace("_", "") + "%"))
     tz = timedelta(hours=_TZ["v"])
     for val, op in ((since, "ge"), (until, "lt")):               # تاريخ بتوقيت المعيد YYYY-MM-DD؛ until شامل لذلك اليوم
         if val:
@@ -54,6 +58,49 @@ def events(min: str = "info", unread: int = 0, kind: str = "", severity: str = "
 
 def min_(a, b):
     return a if a < b else b
+
+
+_PURGED: dict = {}
+
+
+def purge_old(db, force=False) -> int:
+    """مدة الاحتفاظ (event_retention_days، 0 = بلا حذف): تُحذف أحداث info/warn الأقدم منها مرة كل ساعة كحد أقصى لكل معيد؛
+    الأحداث الخطيرة (high) لا تُحذف تلقائياً. العملية نفسها تُسجَّل في السجل."""
+    try:
+        days = int(setting(db, "event_retention_days") or 0)
+    except ValueError:
+        return 0
+    t = getattr(db, "tenant", None)
+    if days < 30 or t in (None, -1) or (not force and time.time() - _PURGED.get(t, 0) < 3600):
+        return 0
+    _PURGED[t] = time.time()
+    n = db.query(Event).filter(Event.at < datetime.utcnow() - timedelta(days=days), Event.severity.in_(["info", "warn"])).delete(synchronize_session=False)
+    db.commit()
+    if n:
+        log(db, "events_purge", "info", None, detail=f"حُذف {n} حدثاً أقدم من {days} يوماً", owner=t)
+    return n
+
+
+@router.get("/api/admin/events/export")
+def events_export(request: Request, since: str = "", until: str = "", kind: str = "", severity: str = "", device: str = "", q: str = "",
+                  db: Session = Depends(get_db), me=A):
+    """تصدير CSV للأحداث المصفّاة (حتى 5000 صف) — والتصدير نفسه يُسجَّل في السجل."""
+    import csv
+    import io
+    from fastapi.responses import Response
+    data = events(min="info", unread=0, kind=kind, severity=severity, user_id=0, limit=300, offset=0, since=since, until=until, q=q, device=device, db=db, _=me)
+    rows, off = list(data["rows"]), 300
+    while off < min(data["total"], 5000):
+        rows += events(min="info", unread=0, kind=kind, severity=severity, user_id=0, limit=300, offset=off, since=since, until=until, q=q, device=device, db=db, _=me)["rows"]
+        off += 300
+    o = io.StringIO()
+    w = csv.writer(o)
+    w.writerow(["id", "time", "severity", "kind", "actor", "target", "detail", "ip", "device"])
+    safe = lambda v: ("'" + str(v)) if str(v)[:1] in "=+-@" else v                       # noqa: E731 — يمنع حقن الصيغ في Excel
+    for r in rows:
+        w.writerow([r["id"], r["at"], r["severity"], r["label"], safe(r["actor"]), safe(r["target"]), safe(r["detail"]), r["ip"], safe(r["ua"])])
+    log(db, "events_export", "warn", me, detail=f"{len(rows)} صفاً", request=request)
+    return Response("\ufeff" + o.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="events.csv"'})
 
 
 @router.get("/api/admin/alerts/count")
@@ -97,15 +144,24 @@ def get_settings(db: Session = Depends(get_db), me=A):
 @router.put("/api/admin/settings")
 def put_settings(b: dict, request: Request, db: Session = Depends(get_db), me=A):
     changed = []
+    if "event_retention_days" in b:
+        try:
+            d = int(b["event_retention_days"])
+        except (TypeError, ValueError):
+            d = -1
+        if d != 0 and not 30 <= d <= 3650:
+            raise HTTPException(422, "مدة الاحتفاظ: 0 (بلا حذف) أو من 30 إلى 3650 يوماً")
     for k, v in b.items():
         if k == "admin_email":
+            changed.append(f"{k}: {me.email} ← {str(v).strip().lower()}")
             me.email = str(v).strip().lower()
             db.commit()
-            changed.append(k)
         elif k in _editable(me):
+            old = setting(db, k)
+            if str(old) != str(v):
+                changed.append(f"{k}: {old} ← {v}")
             set_setting(db, k, v)
-            changed.append(k)
-    log(db, "settings_change", "warn", me, detail=", ".join(changed), request=request)
+    log(db, "settings_change", "warn", me, detail="; ".join(changed)[:900] or "بلا تغيير", request=request)
     return {"ok": True}
 
 

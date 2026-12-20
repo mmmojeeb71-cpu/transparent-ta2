@@ -18,3 +18,7 @@ python3 tools/test_restore_rules.py
 python3 tools/test_banners_ui.py
 python3 tools/test_restore_ui.py
 python3 tools/test_appdl_ui.py
+python3 tools/test_ai_models.py
+python3 tools/test_ai_models_ui.py
+python3 tools/test_mirror_rules.py
+node tools/test_sw_failover.js

@@ -15,6 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const String kBase = String.fromEnvironment('APP_URL', defaultValue: 'https://transparent-ta2.onrender.com');
+// خوادم احتياطية تشير إلى قاعدة البيانات نفسها (مفصولة بفواصل): --dart-define=APP_FALLBACKS=https://a.onrender.com,https://b.onrender.com
+const String kFallbacks = String.fromEnvironment('APP_FALLBACKS', defaultValue: 'https://transparent-ta2-zl69.onrender.com');
 const Color kBrand = Color(0xFF6B21A8);
 const Color kBrand2 = Color(0xFF9333EA);
 const Color kBg = Color(0xFFFAF7FF);
@@ -23,14 +25,93 @@ const Color kInk = Color(0xFF2E1065);
 final bool kAr = Platform.localeName.toLowerCase().startsWith('ar');
 String tr(String ar, String en) => kAr ? ar : en;
 
-String get _root => kBase.replaceAll(RegExp(r'/+$'), '');
+/// اختيار الخادم: يفحص كل الروابط بالتوازي ويختار أول رابط سليم بحسب الترتيب (الأصلي أولاً دائماً إن عاد للعمل).
+/// القائمة = المضمّنة وقت البناء + ما يحدّثه الخادم عبر /api/app/mirrors (تُحفظ على الجهاز لتعمل حتى لو تعطّل الأول).
+class Mirrors {
+  static String base = _clean(kBase);
+  static List<String> all = [_clean(kBase)];
+  static String _clean(String u) => u.trim().replaceAll(RegExp(r'/+$'), '');
+  static bool _ok(String u) => u.startsWith('https://') && Uri.tryParse(u)?.host.isNotEmpty == true;
+  static List<String> _merge(Iterable<String> xs) {
+    final out = <String>[];
+    for (final x in xs.map(_clean)) {
+      if (_ok(x) && !out.contains(x)) out.add(x);
+    }
+    return out;
+  }
+
+  static List<String> get hosts => all.map((u) => Uri.parse(u).host).toList();
+
+  static Future<void> init() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      all = _merge([kBase, ...kFallbacks.split(','), ...(p.getStringList('tta_mirrors') ?? const <String>[])]);
+      final last = p.getString('tta_base');
+      base = (last != null && all.contains(last)) ? last : all.first;
+    } catch (_) {
+      all = _merge([kBase, ...kFallbacks.split(',')]);
+    }
+    if (all.isEmpty) all = [_clean(kBase)];
+  }
+
+  static Future<bool> healthy(String b) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final req = await c.getUrl(Uri.parse('$b/api/app/health'));
+      final res = await req.close().timeout(const Duration(seconds: 7));
+      final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 7));
+      return res.statusCode == 200 && body.contains('"ok"');
+    } catch (_) {
+      return false;
+    } finally {
+      c.close(force: true);
+    }
+  }
+
+  /// يختار أول خادم سليم (بالترتيب). skip: الخادم الذي فشل للتوّ. يرجع الخادم المختار (أو الحالي إن لم يعمل أي منها).
+  static Future<String> pick({String? skip}) async {
+    final cand = all.where((b) => b != skip).toList();
+    final res = await Future.wait(cand.map(healthy));
+    for (var i = 0; i < cand.length; i++) {
+      if (res[i]) {
+        base = cand[i];
+        try {
+          (await SharedPreferences.getInstance()).setString('tta_base', base);
+        } catch (_) {}
+        refresh();
+        return base;
+      }
+    }
+    return base;
+  }
+
+  /// يجلب قائمة الخوادم المحدّثة من الخادم الحالي (يضيفها المدير من لوحة المنصة) ويحفظها محلياً.
+  static Future<void> refresh() async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final req = await c.getUrl(Uri.parse('$base/api/app/mirrors'));
+      final res = await req.close().timeout(const Duration(seconds: 7));
+      if (res.statusCode != 200) return;
+      final j = jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
+      final srv = (j['mirrors'] as List? ?? const []).map((e) => e.toString());
+      all = _merge([kBase, ...kFallbacks.split(','), ...srv]);
+      (await SharedPreferences.getInstance()).setStringList('tta_mirrors', all);
+    } catch (_) {
+    } finally {
+      c.close(force: true);
+    }
+  }
+}
+
+String get _root => Mirrors.base;
 String get _start => '$_root/welcome?source=app';
-String get _host => Uri.parse(kBase).host;
+String get _host => Uri.parse(_root).host;
 bool get _mobile => Platform.isAndroid || Platform.isIOS;
 bool get _webviewSupported => Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isWindows;
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Mirrors.init();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
@@ -223,15 +304,37 @@ class _WebShellState extends State<WebShell> {
     } catch (_) {
       _ua = null;
     }
+    await Mirrors.pick();
     if (mounted) setState(() => _uaReady = true);
   }
 
-  void _load([String? path]) {
+  Future<void> _load([String? path]) async {
     setState(() => _failed = false);
+    await Mirrors.pick();                              // الأصلي أولاً إن عاد للعمل، وإلا أول احتياطي سليم
     _c?.loadUrl(urlRequest: URLRequest(url: WebUri(path == null ? _start : '$_root$path')));
   }
 
-  bool _internal(String h) => h == _host || h.endsWith('.$_host');
+  bool _switching = false;
+
+  /// عند فشل تحميل الصفحة الرئيسية (الخادم موقوف/لا يستجيب): يحوّل إلى أول خادم احتياطي سليم. يرجع true إن بدأ التحويل.
+  Future<bool> _failover() async {
+    if (_switching) return false;
+    _switching = true;
+    try {
+      final cur = Mirrors.base;
+      if (await Mirrors.healthy(cur)) return false;     // الخادم سليم والعطل في الصفحة/الشبكة: لا نحوّل
+      final nb = await Mirrors.pick(skip: cur);
+      if (nb == cur) return false;
+      if (mounted) setState(() => _failed = false);
+      _toast(tr('تعذّر الاتصال بالخادم الرئيسي، جارٍ التحويل إلى خادم بديل…', 'Main server unreachable, switching to a backup…'));
+      _c?.loadUrl(urlRequest: URLRequest(url: WebUri(_start)));
+      return true;
+    } finally {
+      Future.delayed(const Duration(seconds: 5), () => _switching = false);
+    }
+  }
+
+  bool _internal(String h) => Mirrors.hosts.any((x) => h == x || h.endsWith('.$x'));
 
   Future<void> _open(Uri u) async {
     try {
@@ -386,9 +489,15 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
                       if (!_ready && mounted) setState(() => _ready = true);
                       await _syncChrome();
                     },
-                    onReceivedError: (c, req, err) {
+                    onReceivedError: (c, req, err) async {
                       _ptr?.endRefreshing();
-                      if (req.isForMainFrame ?? true) setState(() { _failed = true; _ready = true; });
+                      if (req.isForMainFrame ?? true) {
+                        if (await _failover()) return;
+                        if (mounted) setState(() { _failed = true; _ready = true; });
+                      }
+                    },
+                    onReceivedHttpError: (c, req, resp) async {
+                      if ((req.isForMainFrame ?? false) && (resp.statusCode ?? 0) >= 500) await _failover();
                     },
                   )),
                 if (_failed) Positioned.fill(child: _Offline(onRetry: _load)),

@@ -47,7 +47,7 @@ KIND_AR = {
     "student_add": "إضافة طلاب", "student_edit": "تعديل طالب", "student_delete": "حذف طالب",
     "device_reset": "إعادة ضبط جهاز", "password_reset": "كلمة سر جديدة", "password_change": "تغيير كلمة السر",
     "grant_add": "منح صلاحية", "grant_revoke": "سحب صلاحية", "material_add": "إضافة مادة",
-    "material_delete": "حذف مادة", "student_email_sent": "إرسال رمز توثيق بريد", "student_email_verified": "توثيق بريد طالب", "student_email_fail": "رمز بريد خاطئ", "login_remembered": "دخول بنقرة واحدة", "remember_set": "حفظ جهاز", "remember_revoked": "إلغاء جهاز متذكَّر", "password_reset_student": "استعادة كلمة سر طالب", "link_click": "نقر رابط خارجي", "video_open": "فتح فيديو", "material_like": "إعجاب بمادة", "app_waitlist": "تسجيل بريد لإشعار التطبيق", "app_settings": "تعديل حالة تطبيق الجوال", "app_notify": "إشعار قائمة انتظار التطبيق", "material_download": "تنزيل ملف", "comment_add": "تعليق",
+    "material_delete": "حذف مادة", "student_email_sent": "إرسال رمز توثيق بريد", "student_email_verified": "توثيق بريد طالب", "student_email_fail": "رمز بريد خاطئ", "login_remembered": "دخول بنقرة واحدة", "remember_set": "حفظ جهاز", "remember_revoked": "إلغاء جهاز متذكَّر", "password_reset_student": "استعادة كلمة سر طالب", "link_click": "نقر رابط خارجي", "video_open": "فتح فيديو", "material_like": "إعجاب بمادة", "app_waitlist": "تسجيل بريد لإشعار التطبيق", "notif_open": "فتح إشعار", "app_mirrors_set": "تعديل روابط الخوادم الاحتياطية", "events_export": "تصدير سجل الأحداث", "events_purge": "حذف أحداث قديمة حسب مدة الاحتفاظ", "ai_all_failed": "فشل كل نماذج الذكاء الاصطناعي", "ai_models_set": "تعديل نماذج الذكاء الاصطناعي", "ai_model_test": "اختبار نموذج", "app_settings": "تعديل حالة تطبيق الجوال", "app_notify": "إشعار قائمة انتظار التطبيق", "material_download": "تنزيل ملف", "comment_add": "تعليق",
     "comment_delete": "حذف تعليق", "settings_change": "تغيير الإعدادات", "sync_ok": "مزامنة ناجحة",
     "sync_failed": "فشل المزامنة", "export": "تصدير تقرير", "email_failed": "فشل إرسال بريد",
     "session_create": "إنشاء محاضرة", "session_delete": "حذف محاضرة",
@@ -59,16 +59,16 @@ KIND_AR = {
 TENANT_KEYS = ("login_alerts_mode", "alert_email_enabled", "alert_recipient", "alert_min_severity", "comments_enabled", "likes_enabled", "email_verify_mode", "multi_device", "profiles_visible",
                "inactive_days", "social_enabled", "social_dm", "social_group_create", "social_max_groups", "social_group_members", "social_msg_per_min", "social_req_per_hour",
                "social_msg_max", "social_community", "social_community_post", "social_teacher_chat", "social_teacher_hours",
-               "social_gender_mode", "gender_theme", "social_images", "social_voice", "social_voice_sec", "social_media_kb")
+               "event_retention_days", "social_gender_mode", "gender_theme", "social_images", "social_voice", "social_voice_sec", "social_media_kb")
 DEFAULTS = {
-    "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high",
+    "event_retention_days": "0", "login_alerts_mode": "always", "alert_email_enabled": "1", "alert_recipient": "", "alert_min_severity": "high",
     "max_login_fails": "5", "lockout_minutes": "10", "block_shared_device": "1", "same_ip_check": "1", "auto_sync": "1",
     "comments_enabled": "1", "likes_enabled": "1", "email_verify_mode": "code", "multi_device": "0", "profiles_visible": "0",
     "inactive_days": "14", "social_enabled": "0", "social_dm": "1", "social_group_create": "teachers", "social_max_groups": "3", "social_group_members": "40", "social_msg_per_min": "20",
     "social_req_per_hour": "15", "social_msg_max": "1000", "social_community": "0", "social_community_post": "1", "social_teacher_chat": "closed", "social_teacher_hours": "",
     "social_gender_mode": "all", "gender_theme": "1", "social_images": "1", "social_voice": "1", "social_voice_sec": "120", "social_media_kb": "2500", "tz_offset": "3",
     "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
-    "app_mode": "maintenance", "app_url": "", "banner_max": "5", "banner_secs": "6", "banner_auto": "1", "banner_anim": "fade", "promo_enabled": "1", "promo_max_mb": "30", "promo_max_sec": "90", "storage_quota_mb": "500",
+    "app_mirrors": "https://transparent-ta2.onrender.com\nhttps://transparent-ta2-zl69.onrender.com", "app_mode": "maintenance", "app_url": "", "banner_max": "5", "banner_secs": "6", "banner_auto": "1", "banner_anim": "fade", "promo_enabled": "1", "promo_max_mb": "30", "promo_max_sec": "90", "storage_quota_mb": "500",
 }
 SEV = {"info": 0, "warn": 1, "high": 2}
 _ALERT_SEEN: dict = {}          # منع تكرار نفس التنبيه بالإيميل خلال 10 دقائق
