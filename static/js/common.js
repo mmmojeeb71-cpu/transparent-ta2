@@ -299,10 +299,10 @@ function buildTopbar(items, who) {
   const u = pageRoleLabel(who), ini = (u.name || '؟').trim().charAt(0);
   const h = document.createElement('header'); h.id = 'topbar'; h.className = 'topbar';
   h.innerHTML = `<div class="tb-title"><nav class="crumbs" aria-label="مسار التنقل"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><span id="tb-sec">${esc(document.title.split(' — ')[0] || '')}</span><span aria-hidden="true" class="tb-sep2" hidden>›</span><span id="tb-cur" hidden></span></nav><p id="tb-desc" class="tb-desc"></p></div>
-  <div class="tb-tools"><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
+  <div class="tb-tools"><button type="button" class="tb-btn" id="tb-app" data-a="getapp" aria-label="تنزيل التطبيق" data-tip="تنزيل التطبيق">${ic('dl')}</button><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
   <div class="nd" id="tb-nd" role="dialog" aria-label="الإشعارات" hidden></div></span>
   <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
-  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
+  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="getapp">${ic('dl')}تنزيل التطبيق</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
   main.insertBefore(h, main.firstChild);
   const um = h.querySelector('#tb-um'), mn = h.querySelector('#tb-menu');
   const close = () => { mn.hidden = true; um.setAttribute('aria-expanded', 'false'); };
@@ -492,3 +492,22 @@ function initBell(h, refresh) {
   document.addEventListener('click', e => { if (!nd.hidden && !e.target.closest('.tb-nw')) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !nd.hidden) { close(); bell.focus(); } });
 }
+
+
+/* زر «تنزيل التطبيق»: إن كان جاهزاً يفتح الرابط، وإلا يعرض «تحت الصيانة» مع تسجيل البريد للإشعار */
+ACT.getapp = async () => {
+  let inf = { ready: false };
+  try { inf = await api('/api/app/status'); } catch (e) { }
+  if (inf.ready && /^(https?:\/\/|\/(?!\/))/.test(inf.url || '')) { window.open(inf.url, '_blank', 'noopener,noreferrer'); return; }
+  const m = modal(`<p><b>التطبيق تحت الصيانة حالياً 🛠</b></p><p class="muted">اترك بريدك الإلكتروني وسنخبرك فور أن يعمل.</p>
+    <label for="apem">بريدك الإلكتروني</label><input id="apem" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com">
+    <p class="mt-3"><button type="button" class="btn pri" id="apgo">أخبروني عند الجاهزية</button></p><p class="muted" id="apmsg" role="status"></p>`, { title: 'تنزيل التطبيق' });
+  const go = m.querySelector('#apgo'), msg = m.querySelector('#apmsg');
+  go.onclick = async () => {
+    const em = m.querySelector('#apem').value.trim();
+    if (!em) { msg.textContent = 'اكتب بريدك أولاً'; return; }
+    go.disabled = true;
+    try { await api('/api/app/notify', { method: 'POST', body: { email: em } }); msg.textContent = 'تم تسجيل بريدك. سنراسلك عند جاهزية التطبيق ✅'; go.hidden = true; }
+    catch (e) { msg.textContent = e.message || 'تعذّر التسجيل'; go.disabled = false; }
+  };
+};

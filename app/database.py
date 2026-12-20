@@ -1294,3 +1294,12 @@ class UserPref(HasOwner, Base):
     mat_tpl = Column(String(10), default="cards")                     # cards (الحالي) | list
     updated_at = Column(DateTime, default=now)
 
+
+class AppWaitlist(Base):
+    """من طلب إشعاره عند جاهزية تطبيق الجوال. جدول عام (ليس لمعيد بعينه)؛ يراه مدير المنصة فقط."""
+    __tablename__ = "app_waitlist"
+    id = Column(Integer, primary_key=True)
+    email = Column(String(254), unique=True, index=True)
+    user_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=now)
+    notified_at = Column(DateTime, nullable=True)
