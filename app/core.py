@@ -68,7 +68,7 @@ DEFAULTS = {
     "social_req_per_hour": "15", "social_msg_max": "1000", "social_community": "0", "social_community_post": "1", "social_teacher_chat": "closed", "social_teacher_hours": "",
     "social_gender_mode": "all", "gender_theme": "1", "social_images": "1", "social_voice": "1", "social_voice_sec": "120", "social_media_kb": "2500", "tz_offset": "3",
     "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
-    "app_mirrors": "https://transparent-ta2.onrender.com\nhttps://transparent-ta2-zl69.onrender.com", "app_mode": "maintenance", "app_url": "", "banner_max": "5", "banner_secs": "6", "banner_auto": "1", "banner_anim": "fade", "promo_enabled": "1", "promo_max_mb": "30", "promo_max_sec": "90", "storage_quota_mb": "500",
+    "app_mirrors": "https://transparent-ta2.onrender.com\nhttps://transparent-ta2-zl69.onrender.com", "app_mode": "maintenance", "app_url": "", "banner_max": "5", "banner_secs": "6", "banner_auto": "1", "banner_anim": "fade", "promo_enabled": "1", "promo_max_mb": "30", "promo_max_sec": "90", "storage_quota_mb": "500", "idle_timeout_min": "0",
 }
 SEV = {"info": 0, "warn": 1, "high": 2}
 _ALERT_SEEN: dict = {}          # منع تكرار نفس التنبيه بالإيميل خلال 10 دقائق
@@ -265,6 +265,8 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
             u = db.query(User).filter(User.token == t).first()
     if u and u.last_login and C.SESSION_DAYS > 0 and u.last_login < now() - timedelta(days=C.SESSION_DAYS):
         u = None                                                  # انتهاء صلاحية الجلسة المطلقة
+    if u and _idle_expired(db, u):
+        u = None                                                  # خمول أطول من الحد الذي ضبطه مدير النظام (0 = معطّل)
     if not u:
         raise HTTPException(401, "انتهت الجلسة، سجّل الدخول من جديد")
     if u.status != "active" and u.role not in ("admin", "super"):
@@ -276,6 +278,26 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
     # من هنا فصاعداً: كل استعلام مقيّد ببيانات هذا المعيد (مدير النظام: بلا قيد)
     touch_seen(db, u)
     return u
+
+
+def _idle_expired(db: Session, u: User) -> bool:
+    """انتهاء الجلسة بالخمول. يُفحص فقط حين يحين تحديث «آخر ظهور» (كل SEEN_EVERY ثانية) فلا يضيف استعلاماً لكل طلب.
+    أي خطأ في القراءة يُعدّ «غير منتهية» كي لا يُطرد مستخدم بسبب عطل وصفي."""
+    try:
+        mins = int(setting(db, "idle_timeout_min", owner=None) or 0)
+    except (TypeError, ValueError):
+        return False
+    if mins < 10 or time.time() - _SEEN.get(u.id, 0) < SEEN_EVERY:
+        return False
+    try:
+        r = db.query(UserSeen).filter(UserSeen.user_id == u.id).first()
+        if r and r.at and r.at < now() - timedelta(minutes=mins):
+            u.token = ""                                          # تُنهى الجلسة فعلياً؛ الدخول من جديد يصدر رمزاً جديداً
+            db.commit()
+            return True
+    except Exception:
+        db.rollback()
+    return False
 
 
 _SEEN: dict = {}

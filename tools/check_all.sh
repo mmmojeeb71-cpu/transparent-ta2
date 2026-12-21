@@ -22,3 +22,4 @@ python3 tools/test_ai_models.py
 python3 tools/test_ai_models_ui.py
 python3 tools/test_mirror_rules.py
 node tools/test_sw_failover.js
+python3 tools/test_idle.py

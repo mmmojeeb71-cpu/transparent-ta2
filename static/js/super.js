@@ -277,6 +277,8 @@ async function pf() {
   ${ckb('p_bo', 'تبديل البنرات تلقائياً', p.banner_auto !== '0')}${ckb('p_pe', 'السماح بالفيديو الترويجي', p.promo_enabled !== '0')}
   ${fld('p_pm', 'أقصى حجم للفيديو الترويجي (MB)', p.promo_max_mb, 'type="number" min="1" max="500"')}${fld('p_ps', 'أقصى مدة للفيديو (ثانية، يبلّغ بها المتصفح)', p.promo_max_sec, 'type="number" min="5" max="600"')}
   ${fld('p_sq', 'حصة تخزين البنرات والفيديو لكل معيد (MB)', p.storage_quota_mb, 'type="number" min="10"')}
+  <h2 class="mt-4">أمان الجلسة</h2>
+  ${fld('p_idle', 'إنهاء الجلسة عند الخمول (دقائق، 0 = معطّل، الحد الأدنى 10)', p.idle_timeout_min || '0', 'type="number" min="0" max="43200"')}
   <h2 class="mt-4">المظهر (نهاري / ليلي)</h2>
   <label for="p_tm">المظاهر المتاحة للمستخدمين</label><select id="p_tm">${opts([['both', 'الاثنان معاً (يبدّل المستخدم بينهما)'], ['light', 'النهاري فقط'], ['dark', 'الليلي فقط']], p.theme_mode || 'both')}</select>
   <label for="p_td">المظهر الرئيسي (يظهر لمن لم يختر بنفسه)</label><select id="p_td">${opts([['light', 'النهاري'], ['dark', 'الليلي']], p.theme_default || 'light')}</select>
@@ -302,7 +304,7 @@ async function pf() {
 ACT.tgwh = () => act(() => api('/api/super/bulk/tg-webhook', { method: 'POST' }), 'تم تسجيل Webhook');
 const csvOf = c => $$('.' + c + ':checked').map(x => x.value).join(',');
 const bulkBody = () => { const g = id => $('#' + id); return { bulk_enabled: g('bk_en').checked ? '1' : '0', bulk_roles: csvOf('bk_roles'), bulk_max: g('bk_max').value, bulk_pw_len: g('bk_pw').value, bulk_force_change: g('bk_fc').checked ? '1' : '0', bulk_modes: csvOf('bk_modes'), bulk_formats: csvOf('bk_fmts'), bulk_ttl_min: g('bk_ttl').value, bulk_link_min: g('bk_lnk').value, bulk_daily_send: g('bk_ds').value, wa_enabled: g('bk_wa').checked ? '1' : '0', wa_tpl_link: g('bk_wtl').value.trim(), wa_tpl_cred: g('bk_wtc').value.trim(), wa_lang: g('bk_wl').value.trim() || 'ar', tg_enabled: g('bk_tg').checked ? '1' : '0' }; };
-ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', banner_max: g('p_bm').value, banner_secs: g('p_bs').value, banner_anim: g('p_ba').value, banner_auto: g('p_bo').checked ? '1' : '0', promo_enabled: g('p_pe').checked ? '1' : '0', promo_max_mb: g('p_pm').value, promo_max_sec: g('p_ps').value, storage_quota_mb: g('p_sq').value, theme_mode: g('p_tm').value, theme_default: g('p_td').value, ...bulkBody() } }), 'تم الحفظ'); };
+ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', banner_max: g('p_bm').value, banner_secs: g('p_bs').value, banner_anim: g('p_ba').value, banner_auto: g('p_bo').checked ? '1' : '0', promo_enabled: g('p_pe').checked ? '1' : '0', promo_max_mb: g('p_pm').value, promo_max_sec: g('p_ps').value, storage_quota_mb: g('p_sq').value, idle_timeout_min: g('p_idle').value, theme_mode: g('p_tm').value, theme_default: g('p_td').value, ...bulkBody() } }), 'تم الحفظ'); };
 
 async function ev() {
   const sv = $('#esv') ? $('#esv').value : '';
