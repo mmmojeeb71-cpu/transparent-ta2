@@ -14,6 +14,9 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'dl_rules.dart';
+import 'downloads.dart';
+
 const String kBase = String.fromEnvironment('APP_URL', defaultValue: 'https://transparent-ta2.onrender.com');
 // خوادم احتياطية تشير إلى قاعدة البيانات نفسها (مفصولة بفواصل): --dart-define=APP_FALLBACKS=https://a.onrender.com,https://b.onrender.com
 const String kFallbacks = String.fromEnvironment('APP_FALLBACKS', defaultValue: 'https://transparent-ta2-zl69.onrender.com');
@@ -112,6 +115,8 @@ bool get _webviewSupported => Platform.isAndroid || Platform.isIOS || Platform.i
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Mirrors.init();
+  await Downloads.i.load();
+  if (Platform.isAndroid || Platform.isIOS) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
@@ -347,25 +352,28 @@ class _WebShellState extends State<WebShell> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), behavior: SnackBarBehavior.floating));
   }
 
+  // ملف جاهز من الموقع (blob/data): يطلب الإذن ثم يحفظ ثم يفتح.
   Future<void> _save(List<dynamic> a) async {
     try {
-      final bytes = base64Decode(a[0] as String);
-      var name = (a[1] as String).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      if (name.isEmpty) name = 'download';
-      if (_mobile) {
-        final dir = await getTemporaryDirectory();
-        final f = File('${dir.path}/$name');
-        await f.writeAsBytes(bytes);
-        await Share.shareXFiles([XFile(f.path)]);
-      } else {
-        final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
-        final f = File('${dir.path}/$name');
-        await f.writeAsBytes(bytes);
-        _toast('${tr('تم حفظ الملف', 'Saved')}: ${f.path}');
-      }
+      final it = await Downloads.i.saveBytes(base64Decode(a[0] as String), (a[1] as String?) ?? 'download', (a.length > 2 ? a[2] as String? : null) ?? '');
+      _afterDownload(it);
     } catch (_) {
       _toast(tr('تعذّر حفظ الملف', 'Could not save the file'));
     }
+  }
+
+  void _afterDownload(DlItem it) {
+    if (!mounted) return;
+    if (it.state != DlState.done) {
+      _toast(tr('تعذّر حفظ الملف', 'Could not save the file'));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('${tr('تم التنزيل', 'Downloaded')}: ${it.name}'),
+      behavior: SnackBarBehavior.floating,
+      action: SnackBarAction(label: tr('فتح', 'Open'), onPressed: () => Downloads.i.open(it)),
+    ));
+    Downloads.i.open(it);
   }
 
   Future<void> _download(DownloadStartRequest r) async {
@@ -376,9 +384,25 @@ class _WebShellState extends State<WebShell> {
       await _c?.evaluateJavascript(source: '''
 (async()=>{try{const r=await fetch($url);const b=await r.blob();const fr=new FileReader();
 fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result).split(',')[1]||'',$name,b.type);fr.readAsDataURL(b);}catch(e){}})();''');
+    } else if ((u.scheme == 'http' || u.scheme == 'https') && _internal(u.host)) {
+      // رابط داخلي: يُرسَل رمز الدخول (إن وُجد) كترويسة Bearer، ولا يُرسَل أبداً لمضيف خارجي.
+      var h = <String, String>{};
+      try {
+        final tok = await _c?.evaluateJavascript(source: "localStorage.getItem('tta_token')");
+        if (tok is String && tok.isNotEmpty) h = {'Authorization': 'Bearer $tok'};
+      } catch (_) {}
+      _toast(tr('بدأ التنزيل…', 'Download started…'));
+      _afterDownload(await Downloads.i.fetch(Uri.parse(u.toString()), suggested: r.suggestedFilename, headers: h));
     } else {
       await _open(Uri.parse(u.toString()));
     }
+  }
+
+  bool _full = false;
+  void _toggleFull() {
+    if (!_mobile) return;
+    setState(() => _full = !_full);
+    SystemChrome.setEnabledSystemUIMode(_full ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
   }
 
   Future<void> _syncChrome() async {
@@ -419,6 +443,8 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
       case 'share': Share.share(_root);
       case 'browser': _open(Uri.parse(_root));
       case 'privacy': _load('/privacy');
+      case 'downloads': showDownloads(context, kAr);
+      case 'full': _toggleFull();
     }
   }
 
@@ -541,6 +567,7 @@ class _TopBar extends StatelessWidget {
                   ),
           ),
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800))),
+          DownloadsButton(ar: kAr),
           IconButton(onPressed: onReload, icon: const Icon(Icons.refresh_rounded, color: Colors.white), tooltip: tr('تحديث', 'Refresh')),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
@@ -551,6 +578,8 @@ class _TopBar extends StatelessWidget {
               _mi('blog', Icons.article_rounded, tr('المدونة', 'Blog')),
               _mi('share', Icons.share_rounded, tr('مشاركة التطبيق', 'Share the app')),
               _mi('browser', Icons.open_in_browser_rounded, tr('فتح في المتصفح', 'Open in browser')),
+              _mi('downloads', Icons.download_rounded, tr('التنزيلات', 'Downloads')),
+              if (Platform.isAndroid || Platform.isIOS) _mi('full', Icons.fullscreen_rounded, tr('ملء الشاشة', 'Full screen')),
               _mi('privacy', Icons.privacy_tip_rounded, tr('سياسة الخصوصية', 'Privacy policy')),
             ],
           ),

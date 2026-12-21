@@ -14,11 +14,18 @@ void main() {
     if (!s.contains('android.permission.INTERNET')) {
       s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application');
     }
+    if (!s.contains('READ_EXTERNAL_STORAGE')) {
+      s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application');
+      s = s.replaceFirst('<application', '<application android:requestLegacyExternalStorage="true"');
+    }
     return s.replaceAll(RegExp(r'android:label="[^"]*"'), 'android:label="Transparent TA"');
   });
   // iOS
   edit('ios/Runner/Info.plist', (s) {
     s = s.replaceAllMapped(RegExp(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)'), (m) => '${m[1]}Transparent TA${m[2]}');
+    if (!s.contains('UIFileSharingEnabled')) {
+      s = s.replaceFirst(RegExp(r'</dict>\s*</plist>'), '\t<key>UIFileSharingEnabled</key>\n\t<true/>\n\t<key>LSSupportsOpeningDocumentsInPlace</key>\n\t<true/>\n</dict>\n</plist>');
+    }
     if (!s.contains('NSCameraUsageDescription')) {
       s = s.replaceFirst(RegExp(r'</dict>\s*</plist>'), '\t<key>NSCameraUsageDescription</key>\n\t<string>لالتقاط الصور ورفع الملفات</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>لاختيار الملفات والصور للرفع</string>\n\t<key>NSMicrophoneUsageDescription</key>\n\t<string>للميزات التي تستخدم الميكروفون</string>\n</dict>\n</plist>');
     }
