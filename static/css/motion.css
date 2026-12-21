@@ -42,9 +42,9 @@
 @keyframes mx-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
 /* ───── الافتتاحية: حقل بطاقات مائلة تطفو ───── */
-.mx-hero { position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 860px); display: grid; align-items: center; padding-block: 120px 64px; background: var(--surface); border: 0; }
-.mx-hero::before { content: ""; position: absolute; inset: 0; z-index: -3; background: radial-gradient(900px 520px at 12% 10%, rgba(139, 63, 214, 0.16), transparent 60%), radial-gradient(800px 560px at 90% 100%, rgba(194, 55, 159, 0.12), transparent 60%), linear-gradient(180deg, var(--brand-soft), var(--surface) 80%); }
-.mx-field { position: absolute; inset: 0; z-index: -2; perspective: 1500px; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); }
+.mx-hero { position: relative; isolation: isolate; overflow: hidden; min-height:min(100vh, 860px);min-height:min(100svh, 860px); display: grid; align-items: center; padding-block: 120px 64px; background: var(--surface); border: 0; }
+.mx-hero::before { content: ""; position: absolute; top:0;right:0;bottom:0;left:0;inset:0; z-index: -3; background: radial-gradient(900px 520px at 12% 10%, rgba(139, 63, 214, 0.16), transparent 60%), radial-gradient(800px 560px at 90% 100%, rgba(194, 55, 159, 0.12), transparent 60%), linear-gradient(180deg, var(--brand-soft), var(--surface) 80%); }
+.mx-field { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; z-index: -2; perspective: 1500px; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); }
 .mx-plane { position: absolute; inset-block-start: -8%; inset-inline-start: -6%; width: 118%; transform: rotateX(52deg) rotateZ(-26deg) scale(1.05); transform-origin: 50% 40%; display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(14px, 2.4vw, 32px); transition: transform 600ms var(--ease); }
 [dir="rtl"] .mx-plane { transform: rotateX(52deg) rotateZ(26deg) scale(1.05); }
 .mx-tile { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255, 255, 255, 0.94); box-shadow: var(--mx-shadow); min-height: 138px; font-size: 0.78rem; color: var(--tx-mute); }
@@ -67,7 +67,7 @@
 .mx-spark i:nth-child(1) { height: 40%; } .mx-spark i:nth-child(2) { height: 70%; } .mx-spark i:nth-child(3) { height: 55%; } .mx-spark i:nth-child(4) { height: 90%; } .mx-spark i:nth-child(5) { height: 65%; }
 .mx-bubble { padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--mx-grad); color: #fff; font-weight: 500; }
 .mx-bubble.in { background: var(--canvas); color: var(--tx); border-radius: 14px 14px 14px 4px; }
-.mx-veil { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to left, var(--surface) 8%, rgba(255, 255, 255, 0.55) 38%, rgba(255, 255, 255, 0) 78%); pointer-events: none; }
+.mx-veil { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; z-index: -1; background: linear-gradient(to left, var(--surface) 8%, rgba(255, 255, 255, 0.55) 38%, rgba(255, 255, 255, 0) 78%); pointer-events: none; }
 :root[data-theme="dark"] .mx-veil { background: linear-gradient(to left, var(--surface) 8%, rgba(11, 16, 34, 0.7) 38%, rgba(11, 16, 34, 0) 78%); }
 [dir="ltr"] .mx-veil { background: linear-gradient(to right, var(--surface) 8%, rgba(255, 255, 255, 0.78) 38%, rgba(255, 255, 255, 0) 78%); }
 .mx-hero-copy { position: relative; max-width: 660px; }
@@ -102,12 +102,12 @@
 .mx-orbit-grid { display: grid; gap: var(--s-6); align-items: center; }
 @media (min-width: 960px) { .mx-orbit-grid { grid-template-columns: 1.05fr 0.95fr; } }
 .mx-orbit { position: relative; width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; container-type: inline-size; }
-.mx-ring { position: absolute; inset: 0; border-radius: 50%; }
-.mx-ring.r1 { inset: 18%; border: 1.5px dashed var(--line-strong); }
-.mx-ring.r2 { inset: 5%; border: 1.5px dashed var(--line); }
+.mx-ring { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; border-radius: 50%; }
+.mx-ring.r1 { top:18%;right:18%;bottom:18%;left:18%;inset:18%; border: 1.5px dashed var(--line-strong); }
+.mx-ring.r2 { top:5%;right:5%;bottom:5%;left:5%;inset:5%; border: 1.5px dashed var(--line); }
 .mx-core { position: absolute; top: 50%; left: 50%; width: 22%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--surface); display: grid; place-items: center; box-shadow: 0 0 0 10px var(--brand-soft), 0 0 0 22px rgba(139, 63, 214, 0.08), var(--mx-shadow); z-index: 2; }
 .mx-core img { width: 62%; height: auto; border-radius: 22%; }
-.mx-spin { position: absolute; inset: 0; z-index: 3; }
+.mx-spin { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; z-index: 3; }
 .mx-node { position: absolute; width: 0; height: 0; left: calc(50% + var(--R) * cos(calc(var(--a) * 1deg))); top: calc(50% + var(--R) * sin(calc(var(--a) * 1deg))); }
 .mx-spin.s1 { --R: 32%; } .mx-spin.s2 { --R: 45%; }
 .a0 { --a: 0; } .a45 { --a: 45; } .a90 { --a: 90; } .a135 { --a: 135; } .a180 { --a: 180; } .a225 { --a: 225; } .a270 { --a: 270; } .a315 { --a: 315; }
@@ -212,12 +212,12 @@
 .mx-hero > .hm-wrap { width: 100%; }
 .mx-hero h1 { font-size: clamp(2.1rem, 5.2vw, 3.9rem); }
 .mx-demo .tag { position: static; display: block; text-align: end; margin-block-end: 2px; }
-@media (max-width: 600px) { .mx-spin.s2 { --R: 40%; } .mx-spin.s1 { --R: 29%; } .mx-ring.r2 { inset: 10%; } .mx-ring.r1 { inset: 21%; } }
+@media (max-width: 600px) { .mx-spin.s2 { --R: 40%; } .mx-spin.s1 { --R: 29%; } .mx-ring.r2 { top:10%;right:10%;bottom:10%;left:10%;inset:10%; } .mx-ring.r1 { top:21%;right:21%;bottom:21%;left:21%;inset:21%; } }
 
 /* v7.3 — المدار يملأ الشاشة: القسم بارتفاع الشاشة والمدار بحجم يناسبها، والعناصر روابط للتسجيل */
-.mx-orbit-sec { min-height: min(100svh, 980px); display: grid; align-items: center; padding-block: clamp(72px, 9vh, 120px); }
+.mx-orbit-sec { min-height:min(100vh, 980px);min-height:min(100svh, 980px); display: grid; align-items: center; padding-block: clamp(72px, 9vh, 120px); }
 .mx-orbit-sec .hm-wrap { max-width: min(1560px, 100% - 2 * clamp(12px, 3vw, 40px)); width: 100%; }
-.mx-orbit { width: min(100%, 90svh, 820px); }
+.mx-orbit { width:min(100%, 90vh, 820px);width:min(100%, 90svh, 820px); }
 @media (min-width: 960px) { .mx-orbit-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 72px); } }
 .mx-pill { padding: 0.55em 0.95em; border-radius: 1.1em; transition: box-shadow var(--dur-2), border-color var(--dur-2), background var(--dur-2); }
 .mx-pill:hover, .mx-pill:focus-visible { border-color: var(--brand-hi); background: var(--brand-soft); box-shadow: 0 0 0 3px var(--brand-soft), var(--mx-shadow); }
@@ -243,8 +243,8 @@
    مواضع العقد مُحسوبة سلفاً، والزر مُوسَّط بـ flex داخل عقدة صفرية الحجم، والدوران بـ transform. الأحجام بوحدة vw مع سقف، والحلقتان تدوران معاً بنفس السرعة فلا تتصادم الأزرار. */
 .mx-orbit { --pw: clamp(11.5px, 3.1vw, 16px); }
 @media (min-width: 960px) { .mx-orbit { --pw: clamp(14px, 1.45vw, 20px); } }
-.mx-ring.r1 { inset: 23%; border-color: var(--line-strong); }
-.mx-ring.r2 { inset: 10%; border-color: var(--line-strong); opacity: 0.8; }
+.mx-ring.r1 { top:23%;right:23%;bottom:23%;left:23%;inset:23%; border-color: var(--line-strong); }
+.mx-ring.r2 { top:10%;right:10%;bottom:10%;left:10%;inset:10%; border-color: var(--line-strong); opacity: 0.8; }
 .mx-core { left: 40%; top: 40%; width: 20%; translate: none; transform: none; }
 .mx-node { display: flex; align-items: center; justify-content: center; }
 .mx-spin.s1 .a0 { left: 77%; top: 50%; } .mx-spin.s1 .a90 { left: 50%; top: 77%; } .mx-spin.s1 .a180 { left: 23%; top: 50%; } .mx-spin.s1 .a270 { left: 50%; top: 23%; }

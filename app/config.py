@@ -6,13 +6,13 @@ from .netutil import clean_secret, normalize_url, url_problem
 BASE = Path(__file__).resolve().parent.parent
 load_dotenv(BASE / ".env")
 
-VERSION = "10.9.7"
+VERSION = "10.9.8"
 BILLING_SECRETS = os.getenv("BILLING_WEBHOOK_SECRETS", "").strip()          # JSON: {"generic":"...","stripe":"whsec_..."} — لا تُخزَّن في القاعدة
 TENANT_STRICT = os.getenv("TENANT_STRICT", "1").strip() != "0"     # يمنع كتابة أي سجل يخص مستأجراً آخر من جلسة مستأجر (دفاع في العمق)
 SITE_NAME = "Transparent TA"
 MODE = os.getenv("APP_MODE", "local").strip().lower()          # local | cloud
 TRUSTED_PROXIES = int(os.getenv("TRUSTED_PROXIES", "1") or 0)  # عدد الوكلاء الموثوقين أمام التطبيق (Render/Cloudflare=1؛ 0 = تجاهل X-Forwarded-For)
-SESSION_DAYS = float(os.getenv("SESSION_DAYS", "7") or 0)      # عمر الجلسة المطلق بالأيام (0 = بلا انتهاء)
+SESSION_DAYS = float(os.getenv("SESSION_DAYS", "90") or 0)     # مدة الجلسة المنزلقة بالأيام من آخر ظهور (0 = بلا انتهاء)
 (BASE / "data").mkdir(exist_ok=True)
 UPLOAD_DIR = BASE / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)

@@ -163,7 +163,7 @@
 /* v7.3 — المركز التعليمي بنفس تصميم الرئيسية: شريط عائم، افتتاحية فسيفساء لقطات حقيقية، بطاقات bento */
 .sx-main { padding-block: 100px var(--s-7); }
 .sx-main.has-hero { padding-block-start: 0; }
-.mx-hero.sm { min-height: min(68svh, 600px); padding-block: 118px 52px; }
+.mx-hero.sm { min-height:min(68vh, 600px);min-height:min(68svh, 600px); padding-block: 118px 52px; }
 .mx-hero.sm h1 { font-size: clamp(2rem, 4.8vw, 3.4rem); }
 .mx-nav > a[aria-current="page"] { color: var(--brand-tx); background: var(--brand-soft); }
 .mx-acts .sx-lang summary { border-radius: 999px; }

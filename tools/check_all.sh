@@ -25,3 +25,6 @@ node tools/test_sw_failover.js
 python3 tools/test_idle.py
 python3 tools/test_telegram_rules.py
 python3 tools/test_lang_menu_ui.py
+python3 tools/compat_fallbacks.py --check
+python3 tools/test_resume_dl_ui.py
+python3 tools/test_devices.py

@@ -1,7 +1,7 @@
 .pf-av { width: 44px; height: 44px; border-radius: 50%; flex: none; overflow: hidden; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--v10-grad, var(--brand)); border: 2px solid var(--line); }
 .pf-av.big { width: 88px; height: 88px; font-size: 2rem; } .pf-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pf-ov { position: fixed; inset: 0; z-index: 1300; background: rgba(8, 6, 24, .55); display: grid; place-items: center; padding: 12px; }
-.pf-d { width: min(520px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--surface); color: var(--tx); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: hidden; }
+.pf-ov { position: fixed; top:0;right:0;bottom:0;left:0;inset:0; z-index: 1300; background: rgba(8, 6, 24, .55); display: grid; place-items: center; padding: 12px; }
+.pf-d { width: min(520px, 100%); max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--surface); color: var(--tx); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: hidden; }
 .pf-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--v10-grad, var(--brand)); color: #fff; }
 .pf-x { width: 44px; height: 44px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .16); color: #fff; font-size: 1rem; cursor: pointer; }
 .pf-tabs { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .pf-tabs button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--tx); font: inherit; font-weight: 700; cursor: pointer; }

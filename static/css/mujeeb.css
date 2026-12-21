@@ -322,7 +322,7 @@ tbody tr:hover { background: var(--hover); }
 .ring .rp { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset 0.9s linear; }
 .ringbox.warn .rp { stroke: var(--amber-fill); }
 .ringbox.ended .rp { stroke: var(--danger-fill); }
-.rc { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.rc { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; display: grid; place-content: center; text-align: center; }
 .rc b { font-size: 2.1rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .rc span { color: var(--tx-mute); font-size: 0.85rem; }
 
@@ -353,7 +353,7 @@ progress::-moz-progress-bar { background: var(--brand); border-radius: 8px; }
 .copy.copied .i-cp { opacity: 0; transform: scale(0.4); }
 .copy.copied .i-ok { opacity: 1; transform: none; }
 .copy.copied .i-ok path { animation: draw var(--dur-3) var(--ease) forwards; }
-.copy::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-hi); opacity: 0; transform: translate(-50%, -50%) scale(0); pointer-events: none; }
+.copy::after { content: ""; position: absolute; top:50%;right:auto;bottom:auto;left:50%;inset:50% auto auto 50%; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-hi); opacity: 0; transform: translate(-50%, -50%) scale(0); pointer-events: none; }
 .copy.rip::after { animation: ripple 480ms var(--ease); }
 @keyframes ripple { from { opacity: 0.55; transform: translate(-50%, -50%) scale(0); } to { opacity: 0; transform: translate(-50%, -50%) scale(9); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
@@ -373,11 +373,11 @@ progress::-moz-progress-bar { background: var(--brand); border-radius: 8px; }
 .choice:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* نوافذ حوارية (dialog أصلي: يحبس التركيز ويغلق بـ Esc) */
-dialog.modal { padding: 0; border: 0; background: transparent; color: var(--tx); width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: visible; }
+dialog.modal { padding: 0; border: 0; background: transparent; color: var(--tx); width: min(640px, calc(100vw - 24px)); max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px); overflow: visible; }
 dialog.modal::backdrop { background: rgba(11, 16, 34, 0.55); }
 dialog.modal[open] { animation: rise var(--dur-3) var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
-.mbox { max-height: calc(100dvh - 24px); overflow: auto; background: var(--surface); }
+.mbox { max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px); overflow: auto; background: var(--surface); }
 .mbox { border-radius: var(--r-3); box-shadow: var(--shadow-pop); }
 .mbox .card { box-shadow: none; }
 .mhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-block-end: var(--s-3); }
@@ -469,8 +469,8 @@ dialog.modal[open] { animation: rise var(--dur-3) var(--ease); }
   h1 { font-size: 1.5rem; }
   .card { padding: var(--s-4); border-radius: var(--r-3); }
   .ringbox { width: 156px; height: 156px; }
-  dialog.modal { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 88dvh; }
-  dialog.modal .mbox { border-radius: var(--r-4) var(--r-4) 0 0; max-height: 88dvh; }
+  dialog.modal { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height:88vh;max-height:88dvh; }
+  dialog.modal .mbox { border-radius: var(--r-4) var(--r-4) 0 0; max-height:88vh;max-height:88dvh; }
   .btn, .copy, .opt, .choice { min-height: 48px; }
   .btn.sm { min-height: 44px; }
 
@@ -806,7 +806,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .req { color: var(--danger-tx); font-weight: 800; }
 .auth-tools .btn.ghost { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 960px) {
-  .auth.auth-split { grid-template-columns: minmax(400px, 520px) minmax(0, 1fr); grid-template-rows: minmax(100dvh, auto); place-items: stretch; padding: 0; gap: 0; }
+  .auth.auth-split { grid-template-columns: minmax(400px, 520px) minmax(0, 1fr); grid-template-rows:minmax(100vh, auto);grid-template-rows:minmax(100dvh, auto); place-items: stretch; padding: 0; gap: 0; }
   .auth-split .auth-art { display: flex; flex-direction: column; gap: var(--s-4); justify-content: center; padding: var(--s-7) clamp(32px, 5vw, 80px); background: var(--navy-900); color: #fff; order: 2; position: relative; overflow: hidden; }
   .auth-split .card { order: 1; align-self: center; justify-self: center; width: min(440px, calc(100% - 48px)); margin-block: var(--s-6); }
   .auth-art h2 { font-size: clamp(1.6rem, 2.4vw, 2.2rem); line-height: 1.5; margin: 0; max-width: 20ch; }
@@ -865,7 +865,7 @@ input[aria-invalid="true"] { border-color: var(--danger-tx, #b91c1c) !important;
 .sso-b { --c: #4f46e5; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 8px 12px; min-height: 92px;
   border: 1.5px solid rgba(127, 127, 127, .38); border-radius: 16px; background: rgba(127, 127, 127, .09); color: inherit; text-decoration: none; font-weight: 700; font-size: .92rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, .06); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-.sso-b::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); opacity: .9; }
+.sso-b::before { content: ""; position: absolute; top:0;right:0;bottom:auto;left:0;inset:0 0 auto 0; height: 4px; background: var(--c); opacity: .9; }
 .sso-b:hover, .sso-b:focus-visible { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 10px 22px rgba(15, 23, 42, .14); }
 .sso-b:active { transform: translateY(0) scale(.985); }
 .sso-b i { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 800 1.2rem/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-style: normal; color: #fff; background: var(--c); box-shadow: 0 4px 10px rgba(15, 23, 42, .22); }

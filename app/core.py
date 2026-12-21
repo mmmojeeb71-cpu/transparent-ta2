@@ -265,7 +265,14 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
         if not u and len(t) < 40:                                # جلسات قديمة مخزّنة بنص صريح قبل التشفير (تنتهي عند أول دخول جديد)
             u = db.query(User).filter(User.token == t).first()
     if u and u.last_login and C.SESSION_DAYS > 0 and u.last_login < now() - timedelta(days=C.SESSION_DAYS):
-        u = None                                                  # انتهاء صلاحية الجلسة المطلقة
+        # جلسة منزلقة: لا تنتهي ما دام المستخدم يظهر خلال المدة نفسها (آخر ظهور) — كتطبيقات المراسلة؛ تنتهي بالخمول الطويل فقط
+        try:
+            _s = db.query(UserSeen.at).filter(UserSeen.user_id == u.id).first()
+            if not (_s and _s[0] and _s[0] >= now() - timedelta(days=C.SESSION_DAYS)):
+                u = None
+        except Exception:                                         # noqa: BLE001
+            db.rollback()
+            u = None
     if u and _idle_expired(db, u):
         u = None                                                  # خمول أطول من الحد الذي ضبطه مدير النظام (0 = معطّل)
     if not u:

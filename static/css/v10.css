@@ -286,7 +286,7 @@ tr.moved { animation: v10flash 0.9s ease; }
 
 /* قائمة الإشعارات المنسدلة */
 .tb-nw { position: relative; display: inline-flex; }
-.nd { position: absolute; inset-block-start: calc(100% + 10px); inset-inline-end: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70dvh, 520px); display: flex; flex-direction: column; background: var(--surface); color: var(--tx); border: 1px solid var(--line-strong, var(--line)); border-radius: 16px; box-shadow: 0 18px 48px rgba(30, 15, 100, .3); z-index: 1200; overflow: hidden; }
+.nd { position: absolute; inset-block-start: calc(100% + 10px); inset-inline-end: 0; width: min(380px, calc(100vw - 24px)); max-height:min(70vh, 520px);max-height:min(70dvh, 520px); display: flex; flex-direction: column; background: var(--surface); color: var(--tx); border: 1px solid var(--line-strong, var(--line)); border-radius: 16px; box-shadow: 0 18px 48px rgba(30, 15, 100, .3); z-index: 1200; overflow: hidden; }
 .nd[hidden] { display: none; }
 .nd-h, .nd-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; } .nd-h { border-block-end: 1px solid var(--line); } .nd-f { border-block-start: 1px solid var(--line); flex-wrap: wrap; }
 .nd-a, .nd-p, .nd-all { min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 10px; border: 0; background: transparent; color: var(--brand-tx, var(--brand)); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; text-decoration: none; }
@@ -343,8 +343,8 @@ html[data-g="f"] .bn-art { filter: hue-rotate(62deg) saturate(1.05) drop-shadow(
 .mvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-3); }
 .mcard.mvid { grid-template-columns: minmax(0, 1fr); padding: 0 0 var(--s-3); overflow: hidden; } .mcard.mvid > :not(.vthumb) { margin-inline: var(--s-3); }
 .vthumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; background: #1b1840; cursor: pointer; overflow: hidden; }
-.vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; } .vph { position: absolute; inset: 0; background: linear-gradient(135deg, #3b2a8f, #6a46d8); }
-.vplay { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; background: rgba(0, 0, 0, .62); color: #fff; display: grid; place-items: center; font-size: 1.4rem; padding-inline-start: 3px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85); }
+.vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; } .vph { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; background: linear-gradient(135deg, #3b2a8f, #6a46d8); }
+.vplay { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; margin: auto; width: 56px; height: 56px; border-radius: 50%; background: rgba(0, 0, 0, .62); color: #fff; display: grid; place-items: center; font-size: 1.4rem; padding-inline-start: 3px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85); }
 .vthumb:focus-visible { outline: 3px solid var(--brand, #5b3cc4); outline-offset: -3px; }
 .mc-warn { font-size: .8rem; margin: 4px 0 0; }
 .btn.like.on { background: #fde7ee; border-color: #d8366b; color: #9d1b48; font-weight: 800; }
@@ -366,8 +366,8 @@ html[data-g="f"] .bn-art { filter: hue-rotate(62deg) saturate(1.05) drop-shadow(
 .bctl > * { pointer-events: auto; }
 .bdots { display: flex; gap: 2px; background: rgba(0, 0, 0, .4); border-radius: 999px; padding: 0 4px; }
 .bdots button { width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; position: relative; padding: 0; }
-.bdots button::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: rgba(255, 255, 255, .55); }
-.bdots button[aria-current="true"]::after { background: #fff; inset: 5px; }
+.bdots button::after { content: ""; position: absolute; top:7px;right:7px;bottom:7px;left:7px;inset:7px; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+.bdots button[aria-current="true"]::after { background: #fff; top:5px;right:5px;bottom:5px;left:5px;inset:5px; }
 .bpp { width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .5); color: #fff; cursor: pointer; }
 .promo { margin: 0 0 var(--s-4, 16px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #111; aspect-ratio: 16 / 9; max-height: 360px; }
 .ppost { width: 100%; height: 100%; border: 0; cursor: pointer; position: relative; color: #fff; background: linear-gradient(135deg, #3b2a8f, #1d1450) center / cover no-repeat; display: grid; place-items: center; }

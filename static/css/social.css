@@ -1,5 +1,5 @@
 /* التواصل الاجتماعي: يبني على tokens الهوية (--brand, --surface, --line, --tx). RTL أولاً، وأهداف لمس ≥ 44px. */
-.sc-d { width: min(640px, 100%); height: min(760px, calc(100dvh - 24px)); }
+.sc-d { width: min(640px, 100%); height:min(760px, calc(100vh - 24px));height:min(760px, calc(100dvh - 24px)); }
 .sc-b { flex: 1; min-height: 0; }
 .sc-b.sc-thread-b { padding: 0; gap: 0; overflow: hidden; }
 .sc-tabs { overflow-x: auto; scrollbar-width: none; } .sc-tabs button { flex: 1 0 auto; padding-inline: 12px; white-space: nowrap; }
@@ -29,13 +29,13 @@
 .sc-comp { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); align-items: flex-end; background: var(--surface); }
 .sc-comp textarea { flex: 1; min-height: 44px; max-height: 120px; resize: none; border-radius: 12px; border: 1px solid var(--line-strong, var(--line)); background: var(--field, var(--surface)); color: var(--tx); font: inherit; padding: 10px; box-sizing: border-box; }
 .sc-send { min-height: 44px; } .sc-log { margin: 0; font-size: .84rem; color: var(--tx-mute); }
-.sc-ov { position: absolute; inset: 0; background: rgba(8, 6, 24, .5); display: grid; place-items: center; padding: 12px; z-index: 5; } .sc-bx { width: min(380px, 100%); background: var(--surface); color: var(--tx); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sc-ov { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; background: rgba(8, 6, 24, .5); display: grid; place-items: center; padding: 12px; z-index: 5; } .sc-bx { width: min(380px, 100%); background: var(--surface); color: var(--tx); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .pf-ov { position: fixed; } .sc-d { position: relative; }
 .sc-d button:focus-visible, .sc-d textarea:focus-visible, .sc-d input:focus-visible, .sc-d select:focus-visible { outline: 3px solid var(--focus, #8d6cf2); outline-offset: 2px; }
 /* لوحة المعيد */
 .sca-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } .sca-th { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; align-items: center; }
 .sca-th.unread { border-color: var(--brand); background: var(--brand-soft); } .sca-fil { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-@media (max-width: 600px) { .pf-ov { padding: 0; } .sc-d { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; } .sc-m { max-width: 90%; } }
+@media (max-width: 600px) { .pf-ov { padding: 0; } .sc-d { width: 100%; height:100vh;height:100dvh; max-height:100vh;max-height:100dvh; border-radius: 0; } .sc-m { max-width: 90%; } }
 @media (prefers-reduced-motion: reduce) { .sc-d * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
 /* ═════ الجنس: ألوان المجموعات (وردي للبنات، بنفسجي للشباب، عادي للمختلطة) — AA: أبيض على #be185d = 6.0، على #5b2fc9 = 7.3 ═════ */
@@ -63,7 +63,7 @@
 
 /* ───── v10.6: شاشة كاملة بأسلوب واتساب (كل الأحجام) ───── */
 .pf-ov:has(> .sc-d) { padding: 0; }
-.sc-d { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+.sc-d { width: 100%; height:100vh;height:100dvh; max-height:100vh;max-height:100dvh; border-radius: 0; border: 0; box-shadow: none; }
 .sc-b:not(.sc-thread-b) { padding-inline: max(12px, calc((100% - 760px) / 2)); }
 .sc-thread-b .sc-top, .sc-thread-b .sc-pin, .sc-thread-b .sc-note { padding-inline: max(12px, calc((100% - 940px) / 2)); }
 .sc-thread-b .sc-comp { padding-inline: max(10px, calc((100% - 940px) / 2)); }
@@ -112,3 +112,7 @@ html .sc-msgs[data-bg="night"] .sc-empty { color: #cfd5e8; }
 .sc-fil .sc-chip { min-height: 40px; font-weight: 600; font-size: .86rem; } .sc-fil .sc-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-tx, var(--brand)); font-weight: 800; }
 .sc-hl { display: flex; flex-direction: column; gap: 8px; }
 #tb-sc { margin-inline-end: 6px; } #tb-sc .sc-pn { position: absolute; top: -4px; inset-inline-end: -4px; margin: 0; min-width: 18px; height: 18px; font-size: .65rem; }
+
+/* v10.9.8: بديل :has() للمتصفحات القديمة — نافذة التواصل ملء الشاشة دائماً (كانت تظهر كقائمة منبثقة بحشوة 12px على WebView القديم) */
+.pf-ov.sc-full { padding: 0; display: block; }
+.pf-ov.sc-full > .sc-d { width: 100%; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }

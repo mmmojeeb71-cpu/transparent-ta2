@@ -486,6 +486,7 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
                     onWebViewCreated: (c) {
                       _c = c;
                       c.addJavaScriptHandler(handlerName: 'save', callback: (a) => _save(a));
+                      c.addJavaScriptHandler(handlerName: 'downloads', callback: (a) { if (mounted) showDownloads(context, kAr); return null; });
                     },
                     shouldOverrideUrlLoading: (c, a) async {
                       final u = a.request.url;

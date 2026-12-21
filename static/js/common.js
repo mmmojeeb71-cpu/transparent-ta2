@@ -13,6 +13,7 @@ const ICONS = {
   play: 'M8 5l11 7-11 7z',
   file: 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h6',
   dl: 'M12 3v12m0 0l-4-4m4 4l4-4M5 21h14',
+  app: 'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zM11 18h2',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   users: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
   check: 'M20 6L9 17l-5-5',
@@ -133,9 +134,31 @@ function dlName(cd, fallback, type) {
   }
   return n;
 }
+/* ───── سجل التنزيلات (المتصفح): اسم/حجم/وقت/حالة لكل تنزيل؛ الملف نفسه يحفظه المتصفح في مجلد التنزيلات. في التطبيق تُعرض قائمة التطبيق الأصلية ───── */
+const DLLOG = { k: 'tta_dl_log', run: 0 };
+function dlRead() { try { const a = JSON.parse(localStorage.getItem(DLLOG.k) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.n === 'string') : []; } catch (e) { return []; } }
+function dlWrite(a) { try { localStorage.setItem(DLLOG.k, JSON.stringify(a.slice(0, 50))); } catch (e) { } }
+function dlBadge() { const b = $('#tb-dl'); if (!b) return; let c = b.querySelector('.tb-badge'); if (!c) { c = document.createElement('span'); c.className = 'tb-badge hide'; b.appendChild(c); } c.textContent = String(DLLOG.run); c.classList.toggle('hide', !DLLOG.run); }
+function dlRec(id, patch) { const a = dlRead(), i = a.findIndex(x => x.id === id); if (i < 0) a.unshift({ id, n: '', at: Date.now(), st: 'run', sz: 0, ...patch }); else Object.assign(a[i], patch); dlWrite(a); }
+const inApp = () => !!(window.flutter_inappwebview && typeof window.flutter_inappwebview.callHandler === 'function' && /TTAApp/.test(navigator.userAgent));
+function dlOpen() {
+  if (inApp()) { window.flutter_inappwebview.callHandler('downloads'); return; }
+  const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  const rows = dlRead();
+  const m = modal(rows.length ? `<ul class="dl-list" style="list-style:none;padding:0;margin:0">${rows.map(x => `<li class="dl-i" style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#ddd)"><span aria-hidden="true">${x.st === 'done' ? '📄' : x.st === 'fail' ? '⚠️' : '⏳'}</span><span style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(x.n)}</b><small class="muted">${x.st === 'done' ? fmt(x.sz || 0) : x.st === 'fail' ? 'فشل التنزيل' : 'جارٍ التنزيل…'} · ${esc(new Date(x.at).toLocaleString('ar'))}</small></span></li>`).join('')}</ul>
+    <p class="muted mt-3">تُحفظ الملفات في مجلد «التنزيلات» على جهازك (يحدّده المتصفح). افتحها من هناك أو من قائمة تنزيلات المتصفح.</p><p class="mt-2"><button type="button" class="btn" id="dlclr">مسح السجل</button></p>`
+    : '<p class="muted">لا توجد تنزيلات بعد. عند تنزيل أي ملف من المنصة يظهر هنا.</p>', { title: 'التنزيلات' });
+  const c = m.querySelector('#dlclr'); if (c) c.onclick = () => { dlWrite([]); m.close(); toast('تم مسح السجل'); };
+}
 async function download(path, name) {
+  const id = 'd' + Date.now() + Math.random().toString(36).slice(2, 6); DLLOG.run++; dlBadge(); dlRec(id, { n: name || 'file' });
+  toast('بدأ التنزيل…');
+  const fin = (st, patch) => { DLLOG.run = Math.max(0, DLLOG.run - 1); dlBadge(); dlRec(id, { st, ...patch }); };
+  try { await download0(path, name, id, fin); } catch (e) { fin('fail', {}); throw e; }
+}
+async function download0(path, name, id, fin) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } });
-  if (!r.ok) return toast('تعذّر التنزيل', true);
+  if (!r.ok) { fin('fail', {}); return toast('تعذّر التنزيل', true); }
   let b = await r.blob(), nm = dlName(r.headers.get('Content-Disposition'), name, b.type || r.headers.get('Content-Type'));
   if (!/\.[A-Za-z0-9]{1,6}$/.test(nm)) {            // بلا امتداد: نتعرّف عليه من بايتات الملف نفسه
     const h = new Uint8Array(await b.slice(0, 12).arrayBuffer()), t = String.fromCharCode(...h);
@@ -145,6 +168,7 @@ async function download(path, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(b);
   a.download = nm; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  fin('done', { n: nm, sz: b.size });
 }
 
 function deviceId() {
@@ -300,11 +324,12 @@ function buildTopbar(items, who) {
   const u = pageRoleLabel(who), ini = (u.name || '؟').trim().charAt(0);
   const h = document.createElement('header'); h.id = 'topbar'; h.className = 'topbar';
   h.innerHTML = `<div class="tb-title"><nav class="crumbs" aria-label="مسار التنقل"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><span id="tb-sec">${esc(document.title.split(' — ')[0] || '')}</span><span aria-hidden="true" class="tb-sep2" hidden>›</span><span id="tb-cur" hidden></span></nav><p id="tb-desc" class="tb-desc"></p></div>
-  <div class="tb-tools"><button type="button" class="tb-btn" id="tb-app" data-a="getapp" aria-label="تنزيل التطبيق" data-tip="تنزيل التطبيق">${ic('dl')}</button><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
+  <div class="tb-tools"><button type="button" class="tb-btn" id="tb-dl" data-a="dls" aria-label="التنزيلات" data-tip="التنزيلات">${ic('dl')}</button><button type="button" class="tb-btn" id="tb-app" data-a="getapp" aria-label="تنزيل التطبيق" data-tip="تنزيل التطبيق">${ic('app')}</button><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
   <div class="nd" id="tb-nd" role="dialog" aria-label="الإشعارات" hidden></div></span>
   <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
-  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="getapp">${ic('dl')}تنزيل التطبيق</button><button role="menuitem" type="button" data-a="tg">${ic('send')}ربط تيليجرام</button><button role="menuitem" type="button" data-a="lang">${ic('globe')}اللغة</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
+  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="getapp">${ic('app')}تنزيل التطبيق</button><button role="menuitem" type="button" data-a="tg">${ic('send')}ربط تيليجرام</button><button role="menuitem" type="button" data-a="lang">${ic('globe')}اللغة</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
   main.insertBefore(h, main.firstChild);
+  if (inApp()) { const d = h.querySelector('#tb-dl'); if (d) d.style.display = 'none'; }      // في التطبيق زر التنزيلات الأصلي في شريط التطبيق نفسه
   const um = h.querySelector('#tb-um'), mn = h.querySelector('#tb-menu');
   const close = () => { mn.hidden = true; um.setAttribute('aria-expanded', 'false'); };
   um.onclick = e => { e.stopPropagation(); const o = mn.hidden; mn.hidden = !o; um.setAttribute('aria-expanded', String(o)); if (o) mn.querySelector('a,button').focus(); };
@@ -496,6 +521,7 @@ function initBell(h, refresh) {
 
 
 /* زر «تنزيل التطبيق»: إن كان جاهزاً يفتح الرابط، وإلا يعرض «تحت الصيانة» مع تسجيل البريد للإشعار */
+ACT.dls = dlOpen;
 ACT.lang = () => {
   const I = window.TTAI18n; if (!I || !I.LANGS) { toast('تبديل اللغة غير متاح'); return; }
   const cur = I.lang();

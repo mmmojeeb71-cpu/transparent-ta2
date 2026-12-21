@@ -45,7 +45,7 @@
 .pr-search input { flex: 1; border-radius: 999px; padding: 12px 18px; }
 .pr-empty { text-align: center; color: var(--tx-mute); margin: 18px 0; }
 .pr-fx { position: relative; transition: transform .25s ease, box-shadow .25s ease, border-color .25s; }
-.pr-fx::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), var(--brand-soft, rgba(91,47,201,.12)), transparent 70%); }
+.pr-fx::before { content: ""; position: absolute; top:0;right:0;bottom:0;left:0;inset:0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), var(--brand-soft, rgba(91,47,201,.12)), transparent 70%); }
 @media (hover: hover) { .pr-fx:hover { transform: translateY(-3px); border-color: var(--brand-hi, var(--brand)); } .pr-fx:hover::before { opacity: 1; } }
 .pr-top { position: fixed; inset-block-end: 18px; inset-inline-start: 18px; z-index: 40; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--tx); display: grid; place-items: center; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; box-shadow: var(--shadow-quantum-3d); }
 .pr-top.on { opacity: 1; pointer-events: auto; }

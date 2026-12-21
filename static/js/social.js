@@ -89,7 +89,7 @@
   function close() { stopPoll(); recCancel(); TH = null; if (MD) { MD.remove(); MD = null; document.removeEventListener('keydown', onKey); } tick(); }
   function onKey(e) { if (e.key === 'Escape') { if (TH) { back(); } else close(); } }
   function open(tab, deep) {
-    close(); MD = el('div', 'pf-ov'); MD.onclick = function (e) { if (e.target === MD) close(); };
+    close(); MD = el('div', 'pf-ov sc-full'); MD.onclick = function (e) { if (e.target === MD) close(); };
     var d = el('div', 'pf-d sc-d'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'التواصل');
     var hd = el('div', 'pf-h', '<b>التواصل</b>'), x = el('button', 'pf-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = close; hd.appendChild(x);
     TABS = el('div', 'pf-tabs sc-tabs'); TABS.setAttribute('role', 'tablist');
