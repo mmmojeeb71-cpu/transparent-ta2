@@ -64,3 +64,11 @@ String nameFrom({String? disposition, String? url, String? suggested}) {
   }
   return 'download';
 }
+
+/// تصنيف الملف للمرشّح: 'image' | 'video' | 'file' (بالامتداد ثم نوع MIME).
+String kindOf(String name, [String mime = '']) {
+  final n = name.toLowerCase(), m = mime.toLowerCase();
+  if (RegExp(r'\.(png|jpe?g|gif|webp|bmp|svg|heic)$').hasMatch(n) || m.startsWith('image/')) return 'image';
+  if (RegExp(r'\.(mp4|webm|mov|mkv|avi|m4v|3gp)$').hasMatch(n) || m.startsWith('video/')) return 'video';
+  return 'file';
+}

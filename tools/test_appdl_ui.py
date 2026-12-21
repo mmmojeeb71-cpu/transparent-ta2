@@ -36,11 +36,8 @@ def run():
                 c.route("https://down.example.com/api/app/health", lambda r: r.fulfill(status=503, content_type="text/plain", headers={"access-control-allow-origin": "*"}, body="This service has been suspended."))
                 pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.goto(base + path); pg.wait_for_timeout(1800)
                 t = f"({who},{w})"
-                def opener():
-                    if mob: pg.locator("#tb-um").click(); pg.wait_for_timeout(200); pg.locator('#tb-menu [data-a="getapp"]').click()
-                    else: pg.locator("#tb-app").click()
-                btn = pg.locator("#tb-app") if not mob else pg.locator('#tb-menu [data-a="getapp"]')
-                check("زر تنزيل التطبيق متاح (شريط أو قائمة الحساب) " + t, btn.count() == 1 and (mob or (btn.is_visible() and btn.bounding_box()["width"] >= 36 and btn.get_attribute("aria-label") == "تنزيل التطبيق")))
+                def opener(): pg.evaluate("ACT.getapp()")
+                check("لا زر «تنزيل التطبيق» في الشريط ولا القائمة؛ زر التنزيلات موجود " + t, pg.locator("#tb-app").count() == 0 and pg.locator('[data-a="getapp"]').count() == 0 and pg.locator("#tb-dl").count() == 1)
                 opener(); pg.wait_for_timeout(500)
                 check("رسالة تحت الصيانة وحقل البريد " + t, "تحت الصيانة" in pg.locator("dialog").inner_text() and pg.locator("#apem").count() == 1)
                 pg.fill("#apem", "bad"); pg.locator("#apgo").click(); pg.wait_for_timeout(400)

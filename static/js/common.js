@@ -139,16 +139,24 @@ const DLLOG = { k: 'tta_dl_log', run: 0 };
 function dlRead() { try { const a = JSON.parse(localStorage.getItem(DLLOG.k) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.n === 'string') : []; } catch (e) { return []; } }
 function dlWrite(a) { try { localStorage.setItem(DLLOG.k, JSON.stringify(a.slice(0, 50))); } catch (e) { } }
 function dlBadge() { const b = $('#tb-dl'); if (!b) return; let c = b.querySelector('.tb-badge'); if (!c) { c = document.createElement('span'); c.className = 'tb-badge hide'; b.appendChild(c); } c.textContent = String(DLLOG.run); c.classList.toggle('hide', !DLLOG.run); }
+const dlKind = n => /\.(png|jpe?g|gif|webp|bmp|svg|heic)$/i.test(n) ? 'img' : /\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(n) ? 'vid' : 'file';
 function dlRec(id, patch) { const a = dlRead(), i = a.findIndex(x => x.id === id); if (i < 0) a.unshift({ id, n: '', at: Date.now(), st: 'run', sz: 0, ...patch }); else Object.assign(a[i], patch); dlWrite(a); }
 const inApp = () => !!(window.flutter_inappwebview && typeof window.flutter_inappwebview.callHandler === 'function' && /TTAApp/.test(navigator.userAgent));
 function dlOpen() {
   if (inApp()) { window.flutter_inappwebview.callHandler('downloads'); return; }
   const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
-  const rows = dlRead();
-  const m = modal(rows.length ? `<ul class="dl-list" style="list-style:none;padding:0;margin:0">${rows.map(x => `<li class="dl-i" style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#ddd)"><span aria-hidden="true">${x.st === 'done' ? '📄' : x.st === 'fail' ? '⚠️' : '⏳'}</span><span style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(x.n)}</b><small class="muted">${x.st === 'done' ? fmt(x.sz || 0) : x.st === 'fail' ? 'فشل التنزيل' : 'جارٍ التنزيل…'} · ${esc(new Date(x.at).toLocaleString('ar'))}</small></span></li>`).join('')}</ul>
+  const all = dlRead(), F = [['all', 'الكل'], ['file', 'الملفات'], ['img', 'الصور'], ['vid', 'الفيديو']];
+  let cur = 'all';
+  const draw = () => {
+  const rows = cur === 'all' ? all : all.filter(x => dlKind(x.n) === cur);
+  const body = rows.length ? `<ul class="dl-list" style="list-style:none;padding:0;margin:0">${rows.map(x => `<li class="dl-i" style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#ddd)"><span aria-hidden="true">${x.st === 'done' ? { img: '🖼️', vid: '🎬', file: '📄' }[dlKind(x.n)] : x.st === 'fail' ? '⚠️' : '⏳'}</span><span style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(x.n)}</b><small class="muted">${x.st === 'done' ? fmt(x.sz || 0) : x.st === 'fail' ? 'فشل التنزيل' : 'جارٍ التنزيل…'} · ${esc(new Date(x.at).toLocaleString('ar'))}</small></span></li>`).join('')}</ul>
     <p class="muted mt-3">تُحفظ الملفات في مجلد «التنزيلات» على جهازك (يحدّده المتصفح). افتحها من هناك أو من قائمة تنزيلات المتصفح.</p><p class="mt-2"><button type="button" class="btn" id="dlclr">مسح السجل</button></p>`
-    : '<p class="muted">لا توجد تنزيلات بعد. عند تنزيل أي ملف من المنصة يظهر هنا.</p>', { title: 'التنزيلات' });
-  const c = m.querySelector('#dlclr'); if (c) c.onclick = () => { dlWrite([]); m.close(); toast('تم مسح السجل'); };
+    : '<p class="muted">لا توجد تنزيلات بعد. عند تنزيل أي ملف من المنصة يظهر هنا.</p>';
+  return body;
+  };
+  const m = modal('<div class="dl-f" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + F.map(f => `<button type="button" class="btn sm" role="tab" data-f="${f[0]}" aria-selected="${f[0] === 'all'}">${f[1]}</button>`).join('') + '</div><div id="dlbody"></div>', { title: 'التنزيلات' });
+  const put = () => { m.querySelector('#dlbody').innerHTML = draw(); m.querySelectorAll('[data-f]').forEach(b => { const on = b.dataset.f === cur; b.setAttribute('aria-selected', on); b.classList.toggle('pri', on); }); const c = m.querySelector('#dlclr'); if (c) c.onclick = () => { dlWrite([]); m.close(); toast('تم مسح السجل'); }; };
+  m.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { cur = b.dataset.f; put(); }; }); put();
 }
 async function download(path, name) {
   const id = 'd' + Date.now() + Math.random().toString(36).slice(2, 6); DLLOG.run++; dlBadge(); dlRec(id, { n: name || 'file' });
@@ -324,10 +332,10 @@ function buildTopbar(items, who) {
   const u = pageRoleLabel(who), ini = (u.name || '؟').trim().charAt(0);
   const h = document.createElement('header'); h.id = 'topbar'; h.className = 'topbar';
   h.innerHTML = `<div class="tb-title"><nav class="crumbs" aria-label="مسار التنقل"><a href="/">الرئيسية</a><span aria-hidden="true">›</span><span id="tb-sec">${esc(document.title.split(' — ')[0] || '')}</span><span aria-hidden="true" class="tb-sep2" hidden>›</span><span id="tb-cur" hidden></span></nav><p id="tb-desc" class="tb-desc"></p></div>
-  <div class="tb-tools"><button type="button" class="tb-btn" id="tb-dl" data-a="dls" aria-label="التنزيلات" data-tip="التنزيلات">${ic('dl')}</button><button type="button" class="tb-btn" id="tb-app" data-a="getapp" aria-label="تنزيل التطبيق" data-tip="تنزيل التطبيق">${ic('app')}</button><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
+  <div class="tb-tools"><button type="button" class="tb-btn" id="tb-dl" data-a="dls" aria-label="التنزيلات" data-tip="التنزيلات">${ic('dl')}</button><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
   <div class="nd" id="tb-nd" role="dialog" aria-label="الإشعارات" hidden></div></span>
   <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
-  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="getapp">${ic('app')}تنزيل التطبيق</button><button role="menuitem" type="button" data-a="tg">${ic('send')}ربط تيليجرام</button><button role="menuitem" type="button" data-a="lang">${ic('globe')}اللغة</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
+  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="dls">${ic('dl')}التنزيلات</button><button role="menuitem" type="button" data-a="tg">${ic('send')}ربط تيليجرام</button><button role="menuitem" type="button" data-a="lang">${ic('globe')}اللغة</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
   main.insertBefore(h, main.firstChild);
   if (inApp()) { const d = h.querySelector('#tb-dl'); if (d) d.style.display = 'none'; }      // في التطبيق زر التنزيلات الأصلي في شريط التطبيق نفسه
   const um = h.querySelector('#tb-um'), mn = h.querySelector('#tb-menu');

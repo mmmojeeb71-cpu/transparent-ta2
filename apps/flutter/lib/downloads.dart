@@ -207,6 +207,7 @@ class DownloadsButton extends StatelessWidget {
 
 void showDownloads(BuildContext context, bool ar) {
   String t(String a, String e) => ar ? a : e;
+  var filter = 'all';
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -215,16 +216,27 @@ void showDownloads(BuildContext context, bool ar) {
       textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
       child: DraggableScrollableSheet(
         expand: false, initialChildSize: .6, maxChildSize: .92, minChildSize: .3,
-        builder: (_, sc) => ListenableBuilder(
+        builder: (_, sc) => StatefulBuilder(builder: (_, setS) => ListenableBuilder(
           listenable: Downloads.i,
           builder: (_, __) {
-            final l = Downloads.i.items;
+            final all = Downloads.i.items;
+            final l = filter == 'all' ? all : all.where((e) => kindOf(e.name, e.mime) == filter).toList();
             return Column(children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Row(children: [
                   Expanded(child: Text(t('التنزيلات', 'Downloads'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
                   if (l.any((e) => e.state != DlState.running)) TextButton(onPressed: Downloads.i.clearFinished, child: Text(t('مسح السجل', 'Clear list'))),
+                ]),
+              ),
+              SizedBox(
+                height: 44,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+                  for (final f in [['all', t('الكل', 'All')], ['file', t('الملفات', 'Files')], ['image', t('الصور', 'Images')], ['video', t('الفيديو', 'Videos')]])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(label: Text(f[1]), selected: filter == f[0], onSelected: (_) => setS(() => filter = f[0])),
+                    ),
                 ]),
               ),
               Expanded(
@@ -238,7 +250,7 @@ void showDownloads(BuildContext context, bool ar) {
               ),
             ]);
           },
-        ),
+        )),
       ),
     ),
   );
@@ -251,7 +263,11 @@ Widget _row(BuildContext ctx, DlItem it, String Function(String, String) t) {
     DlState.failed => t('فشل التنزيل', 'Download failed'),
   };
   return ListTile(
-    leading: Icon(it.state == DlState.failed ? Icons.error_outline_rounded : it.state == DlState.done ? Icons.insert_drive_file_rounded : Icons.downloading_rounded,
+    leading: (it.state == DlState.done && kindOf(it.name, it.mime) == 'image' && File(it.path).existsSync())
+        ? ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.file(File(it.path), width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_rounded)))
+        : (it.state == DlState.done && kindOf(it.name, it.mime) == 'video')
+            ? const Icon(Icons.movie_rounded, color: Color(0xFF6B21A8))
+            : Icon(it.state == DlState.failed ? Icons.error_outline_rounded : it.state == DlState.done ? Icons.insert_drive_file_rounded : Icons.downloading_rounded,
         color: it.state == DlState.failed ? Colors.red.shade700 : const Color(0xFF6B21A8)),
     title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
     subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

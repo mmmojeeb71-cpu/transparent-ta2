@@ -32,4 +32,10 @@ void main() {
     expect(nameFrom(url: 'https://a.com/api/files/7/doc.pdf'), 'doc.pdf');
     expect(nameFrom(), 'download');
   });
+  test('kindOf', () {
+    expect(kindOf('a.PNG'), 'image');
+    expect(kindOf('x', 'video/mp4'), 'video');
+    expect(kindOf('clip.mp4'), 'video');
+    expect(kindOf('doc.pdf', 'application/pdf'), 'file');
+  });
 }
