@@ -1,0 +1,36 @@
+"""python3 tools/test_telegram_rules.py — منطق البوت الصرف."""
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import importlib.util
+sp = importlib.util.spec_from_file_location("tr", pathlib.Path(__file__).resolve().parents[1] / "app" / "telegram_rules.py")
+T = importlib.util.module_from_spec(sp); sp.loader.exec_module(T)
+res = []
+def ck(n, c): res.append(bool(c)); print("PASS" if c else "FAIL", n)
+
+t = T.new_token(); ck("token shape", T.valid_token_shape(t) and len(t) <= 64)
+ck("token shape rejects", not T.valid_token_shape("") and not T.valid_token_shape("x" * 30) and not T.valid_token_shape("L" + "!" * 25))
+ck("hash differs & stable", T.token_hash(t) == T.token_hash(t) and T.token_hash(t) != T.token_hash(t + "a") and t not in T.token_hash(t))
+ws = T.webhook_secret("", "123:abc", "appsecret"); ck("derived secret", len(ws) == 64 and ws == T.webhook_secret("", "123:abc", "appsecret") and ws != T.webhook_secret("", "123:abd", "appsecret"))
+ck("env secret used", T.webhook_secret("a" * 20, "t", "s") == "a" * 20 and T.webhook_secret("bad secret!", "t", "s") != "bad secret!")
+ck("secret_ok", T.secret_ok("abc", "abc") and not T.secret_ok("abc", "abd") and not T.secret_ok("", "") and not T.secret_ok("a", ""))
+P = {"message": {"chat": {"id": 5, "type": "private"}, "text": " مرحبا "}}
+ck("parse private", T.parse_update(P) == (5, "مرحبا"))
+ck("parse group ignored", T.parse_update({"message": {"chat": {"id": -5, "type": "group"}, "text": "x"}}) is None)
+ck("parse channel_post ignored", T.parse_update({"channel_post": {}}) is None and T.parse_update(None) is None and T.parse_update([]) is None)
+ck("parse non-text", T.parse_update({"message": {"chat": {"id": 7, "type": "private"}, "photo": []}}) == (7, ""))
+ck("parse bad id", T.parse_update({"message": {"chat": {"id": "7", "type": "private"}, "text": "x"}}) is None)
+ck("cmd free text", T.parse_command("كيف أرفع ملف") == ("ask", "كيف أرفع ملف"))
+ck("cmd start payload", T.parse_command("/start Lxyz") == ("start", "Lxyz"))
+ck("cmd with bot suffix", T.parse_command("/help@MyBot", "MyBot") == ("help", ""))
+ck("cmd other bot ignored", T.parse_command("/help@OtherBot", "MyBot") == ("ignore", ""))
+ck("cmd unknown", T.parse_command("/hack x") == ("unknown", ""))
+ck("cmd case", T.parse_command("/ASK سؤال") == ("ask", "سؤال"))
+ck("esc", T.esc("<b>&") == "&lt;b&gt;&amp;")
+ck("md_to_html safe", T.md_to_html("**x** <script>`c`") == "<b>x</b> &lt;script&gt;<code>c</code>")
+c = T.chunks("a\n" * 5000); ck("chunks limit", all(len(x) <= 4096 for x in c) and "".join(c).replace("\n", "") == "a" * 5000)
+ck("chunks nobreak", T.chunks("x" * 9000)[0] == "x" * 4096 and len(T.chunks("x" * 9000)) == 3 and T.chunks("") == [])
+ck("fmt materials empty", "لا توجد" in T.fmt_materials([], "https://a"))
+fm = T.fmt_materials([{"title": "<i>ملف", "kind": "file", "subject": "فيزياء"}], "https://a.com"); ck("fmt materials esc", "&lt;i&gt;ملف" in fm and "📄" in fm and "https://a.com" in fm)
+ck("fmt notif empty", "لا توجد" in T.fmt_notifications({"rows": []}))
+fn = T.fmt_notifications({"unread": 2, "rows": [{"title": "t<", "body": "b", "at": "2026"}]}); ck("fmt notif", "t&lt;" in fn and "(2)" in fn)
+print(f"{sum(res)}/{len(res)}"); sys.exit(0 if all(res) else 1)

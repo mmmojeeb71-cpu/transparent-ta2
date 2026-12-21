@@ -186,3 +186,9 @@ body[data-page="admin"] .lang-float, body[data-page="student"] .lang-float, body
   * { scrollbar-width: thin; scrollbar-color: var(--brand-hi) transparent; }
 }
 /* COMPAT:END */
+
+/* v10.9.7: مبدّل اللغة انتقل إلى قائمة الحساب (اللغة) في لوحتي الطالب والمعيد؛ يبقى زر المساعد وحده عائماً فوق الشريط السفلي كي لا يغطي زر الإشعارات */
+body[data-page="admin"] .lang-float .lang-slot, body[data-page="student"] .lang-float .lang-slot { display: none; }
+@media (max-width: 899.98px) {
+  body[data-page="admin"] .lang-float, body[data-page="student"] .lang-float { inset-block: auto calc(96px + env(safe-area-inset-bottom, 0px)); inset-inline: auto 12px; margin-inline: 0; width: auto; }
+}

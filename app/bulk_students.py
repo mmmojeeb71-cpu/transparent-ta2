@@ -926,6 +926,12 @@ async def tg_webhook(secret: str, request: Request):
         m = upd.get("message") or {}
         txt = (m.get("text") or "").strip()
         chat = (m.get("chat") or {}).get("id")
+        legacy = txt.startswith("/start ") and len(txt.split(" ", 1)[1].strip()) < 20       # رمز ربط إرسال الملفات القديم (قصير)؛ الرموز الأطول للبوت الذكي
+        if not legacy:
+            from starlette.concurrency import run_in_threadpool
+            from .routers import telegram as _tgbot
+            await run_in_threadpool(_tgbot.handle_update, request, upd)
+            return {"ok": True}
         if chat and txt.startswith("/start "):
             tok = txt.split(" ", 1)[1].strip()[:40]
             a = SessionLocal()

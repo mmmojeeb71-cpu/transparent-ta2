@@ -1317,3 +1317,22 @@ class AiRequestLog(Base):
     pos = Column(Integer, default=0)                                  # 0 = النموذج الأساسي، >0 = احتياطي
     vision = Column(Integer, default=0)
     all_failed = Column(Integer, default=0)
+
+
+class TelegramLink(Base):                                 # ربط حساب منصة بمحادثة تيليجرام خاصة (واحد لواحد)
+    __tablename__ = "telegram_links"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    chat_id = Column(String(24), unique=True, index=True)
+    conv_uid = Column(String(32), default="")             # محادثة المساعد الجارية (/reset تفرّغها)
+    created_at = Column(DateTime, default=now)
+    last_at = Column(DateTime, default=now)
+
+
+class TelegramLinkToken(Base):                            # رمز ربط لمرة واحدة؛ تُخزَّن تجزئته فقط
+    __tablename__ = "telegram_link_tokens"
+    id = Column(Integer, primary_key=True)
+    token_hash = Column(String(64), unique=True, index=True)
+    user_id = Column(Integer, index=True)
+    expires_at = Column(DateTime)
+    used_at = Column(DateTime, nullable=True)

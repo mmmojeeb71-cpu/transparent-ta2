@@ -263,7 +263,7 @@ ACT.bkrun = async () => { const r = await act(() => api('/api/super/backups/run'
 
 async function pf() {
   const p = await api('/api/super/platform'), bs = await soft('/api/super/bulk/status', {});
-  const BD = { bulk_enabled: '1', bulk_roles: 'admin,teacher', bulk_max: '300', bulk_formats: 'pdf,xlsx,csv,txt,docx', bulk_ttl_min: '60', bulk_link_min: '30', bulk_pw_len: '12', bulk_force_change: '1', bulk_modes: 'auto,name,prefix,manual', bulk_daily_send: '100', wa_enabled: '0', wa_tpl_link: '', wa_tpl_cred: '', wa_lang: 'ar', tg_enabled: '0' };
+  const BD = { telegram_enabled: '1', bulk_enabled: '1', bulk_roles: 'admin,teacher', bulk_max: '300', bulk_formats: 'pdf,xlsx,csv,txt,docx', bulk_ttl_min: '60', bulk_link_min: '30', bulk_pw_len: '12', bulk_force_change: '1', bulk_modes: 'auto,name,prefix,manual', bulk_daily_send: '100', wa_enabled: '0', wa_tpl_link: '', wa_tpl_cred: '', wa_lang: 'ar', tg_enabled: '0' };
   const bv = k => (p[k] === undefined || p[k] === null || p[k] === '' ? BD[k] : p[k]);
   const chk = (cls, all, cur) => all.map(([v, t]) => `<label class="check"><input type="checkbox" class="${cls}" value="${v}"${cur.split(',').includes(v) ? ' checked' : ''}> ${t}</label>`).join('');
   view().innerHTML = `<div class="page-head"><h1>إعدادات المنصة</h1></div><div class="card">
@@ -298,13 +298,15 @@ async function pf() {
   <h3 class="mt-3">بوت تيليجرام</h3>
   <p class="muted">المفاتيح (TG_BOT_TOKEN وTG_BOT_USERNAME) متغيرات بيئة. الحالة: <b>${bs.tg_env ? 'مضبوطة' : 'غير مضبوطة'}</b>. بعد ضبطها وتفعيل الخيار اضغط «تسجيل Webhook» مرة واحدة (يتطلب SITE_URL بـ https).</p>
   ${ckb('bk_tg', 'تفعيل إرسال الملفات عبر تيليجرام', bv('tg_enabled') === '1')}<p><button class="btn" data-a="tgwh">تسجيل Webhook للبوت</button></p>
+  <p class="muted">البوت الذكي (المساعد على تيليجرام) يستعمل البوت والـ Webhook نفسيهما. يربط الطالب/المعيد حسابه من قائمة الحساب ← «ربط تيليجرام».</p>
+  ${ckb('bk_tgai', 'تفعيل المساعد الذكي عبر تيليجرام', bv('telegram_enabled') !== '0')}
   <p class="mt-4"><button class="btn pri" data-a="pfsave">حفظ</button></p></div><div class="card mt-4" id="appdl" aria-live="polite"></div>`;
   appCard();
 }
 ACT.tgwh = () => act(() => api('/api/super/bulk/tg-webhook', { method: 'POST' }), 'تم تسجيل Webhook');
 const csvOf = c => $$('.' + c + ':checked').map(x => x.value).join(',');
 const bulkBody = () => { const g = id => $('#' + id); return { bulk_enabled: g('bk_en').checked ? '1' : '0', bulk_roles: csvOf('bk_roles'), bulk_max: g('bk_max').value, bulk_pw_len: g('bk_pw').value, bulk_force_change: g('bk_fc').checked ? '1' : '0', bulk_modes: csvOf('bk_modes'), bulk_formats: csvOf('bk_fmts'), bulk_ttl_min: g('bk_ttl').value, bulk_link_min: g('bk_lnk').value, bulk_daily_send: g('bk_ds').value, wa_enabled: g('bk_wa').checked ? '1' : '0', wa_tpl_link: g('bk_wtl').value.trim(), wa_tpl_cred: g('bk_wtc').value.trim(), wa_lang: g('bk_wl').value.trim() || 'ar', tg_enabled: g('bk_tg').checked ? '1' : '0' }; };
-ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', banner_max: g('p_bm').value, banner_secs: g('p_bs').value, banner_anim: g('p_ba').value, banner_auto: g('p_bo').checked ? '1' : '0', promo_enabled: g('p_pe').checked ? '1' : '0', promo_max_mb: g('p_pm').value, promo_max_sec: g('p_ps').value, storage_quota_mb: g('p_sq').value, idle_timeout_min: g('p_idle').value, theme_mode: g('p_tm').value, theme_default: g('p_td').value, ...bulkBody() } }), 'تم الحفظ'); };
+ACT.pfsave = () => { const g = id => $('#' + id); return act(() => api('/api/super/platform', { method: 'PUT', body: { reg_open: g('p_reg').checked ? '1' : '0', max_students: g('p_ms').value, max_upload_mb: g('p_mu').value, tz_offset: g('p_tz').value, max_login_fails: g('p_lf').value, lockout_minutes: g('p_lm').value, block_shared_device: g('p_bd').checked ? '1' : '0', banner_max: g('p_bm').value, banner_secs: g('p_bs').value, banner_anim: g('p_ba').value, banner_auto: g('p_bo').checked ? '1' : '0', promo_enabled: g('p_pe').checked ? '1' : '0', promo_max_mb: g('p_pm').value, promo_max_sec: g('p_ps').value, storage_quota_mb: g('p_sq').value, idle_timeout_min: g('p_idle').value, telegram_enabled: g('bk_tgai').checked ? '1' : '0', theme_mode: g('p_tm').value, theme_default: g('p_td').value, ...bulkBody() } }), 'تم الحفظ'); };
 
 async function ev() {
   const sv = $('#esv') ? $('#esv').value : '';

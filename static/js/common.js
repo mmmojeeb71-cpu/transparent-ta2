@@ -8,6 +8,7 @@ const ltr = s => `<span class="ltr">${esc(s)}</span>`;
 
 /* ───── أيقونات SVG (sprite) ───── */
 const ICONS = {
+  globe: 'M12 22a10 10 0 100-20 10 10 0 000 20zM2 12h20M12 2a15 15 0 010 20 15 15 0 010-20z',
   back: 'M9 6l6 6-6 6',
   play: 'M8 5l11 7-11 7z',
   file: 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h6',
@@ -302,7 +303,7 @@ function buildTopbar(items, who) {
   <div class="tb-tools"><button type="button" class="tb-btn" id="tb-app" data-a="getapp" aria-label="تنزيل التطبيق" data-tip="تنزيل التطبيق">${ic('dl')}</button><span class="tb-nw"><a class="tb-btn" href="/support" id="tb-bell" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tb-nd" aria-label="الإشعارات" data-tip="الإشعارات">${ic('bell')}<span class="tb-badge hide" id="tb-cnt" aria-live="polite">0</span></a>
   <div class="nd" id="tb-nd" role="dialog" aria-label="الإشعارات" hidden></div></span>
   <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
-  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="getapp">${ic('dl')}تنزيل التطبيق</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
+  <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="getapp">${ic('dl')}تنزيل التطبيق</button><button role="menuitem" type="button" data-a="tg">${ic('send')}ربط تيليجرام</button><button role="menuitem" type="button" data-a="lang">${ic('globe')}اللغة</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
   main.insertBefore(h, main.firstChild);
   const um = h.querySelector('#tb-um'), mn = h.querySelector('#tb-menu');
   const close = () => { mn.hidden = true; um.setAttribute('aria-expanded', 'false'); };
@@ -495,6 +496,34 @@ function initBell(h, refresh) {
 
 
 /* زر «تنزيل التطبيق»: إن كان جاهزاً يفتح الرابط، وإلا يعرض «تحت الصيانة» مع تسجيل البريد للإشعار */
+ACT.lang = () => {
+  const I = window.TTAI18n; if (!I || !I.LANGS) { toast('تبديل اللغة غير متاح'); return; }
+  const cur = I.lang();
+  const m = modal(`<div role="radiogroup" aria-label="اللغة" class="lang-list">${Object.keys(I.LANGS).map(k => `<button type="button" class="btn${k === cur ? ' pri' : ''} mt-2" role="radio" aria-checked="${k === cur}" data-l="${esc(k)}" lang="${esc(k)}" style="display:block;width:100%">${esc(I.LANGS[k][0])}</button>`).join('')}</div>`, { title: 'اللغة' });
+  m.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { m.close(); I.set(b.dataset.l); }; });
+};
+ACT.tg = async () => {
+  let st;
+  try { st = await api('/api/telegram/status'); } catch (e) { return; }
+  if (!st.available) { toast('بوت تيليجرام غير مفعّل حالياً من إدارة المنصة'); return; }
+  if (!st.linkable) { toast('ربط تيليجرام متاح للطالب والمعيد فقط'); return; }
+  const m = modal(`<p class="muted">اسأل المساعد واطّلع على موادك وإشعاراتك من تيليجرام. الرابط يعمل 10 دقائق ولمرة واحدة.</p>
+    <p id="tgst">${st.linked ? 'حسابك مرتبط بتيليجرام منذ ' + esc(st.since) + ' ✅' : 'غير مرتبط بعد.'}</p>
+    <p class="mt-3"><button type="button" class="btn pri" id="tggo">${st.linked ? 'إعادة الربط بمحادثة أخرى' : 'ربط الآن'}</button>
+    ${st.linked ? '<button type="button" class="btn" id="tgun">فك الربط</button>' : ''}</p><p class="mt-2" id="tgmsg" role="status"></p>`, { title: 'ربط تيليجرام' });
+  const msg = m.querySelector('#tgmsg');
+  m.querySelector('#tggo').onclick = async () => {
+    try {
+      const r = await api('/api/telegram/link', { method: 'POST' });
+      if (!/^https:\/\/t\.me\//.test(r.url || '')) throw new Error('رابط غير صالح');
+      msg.innerHTML = `افتح الرابط ثم اضغط «Start» في تيليجرام: <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">فتح تيليجرام</a>`;
+    } catch (e) { msg.textContent = e.message || 'تعذّر إنشاء الرابط'; }
+  };
+  const un = m.querySelector('#tgun');
+  if (un) un.onclick = async () => {
+    try { await api('/api/telegram/link', { method: 'DELETE' }); m.close(); toast('تم فك الربط'); } catch (e) { msg.textContent = e.message || 'تعذّر فك الربط'; }
+  };
+};
 ACT.getapp = async () => {
   let inf = { ready: false };
   try { inf = await api('/api/app/status'); } catch (e) { }

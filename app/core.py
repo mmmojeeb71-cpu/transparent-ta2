@@ -23,6 +23,7 @@ PERMS = {
 }
 STATUS_AR = {"present": "حاضر", "late": "متأخر", "absent": "غائب", "excused": "معتذر"}
 KIND_AR = {
+    "telegram_link": "ربط تيليجرام", "telegram_unlink": "فك ربط تيليجرام", "telegram_webhook": "ضبط webhook تيليجرام",
     "attendance_extend": "تمديد وقت التحضير", "subject_add": "إضافة مادة", "subject_delete": "حذف مادة", "link_add": "إضافة رابط", "link_delete": "حذف رابط",
     "quiz_options": "تعديل خيارات كويز", "quiz_delete": "حذف كويز", "batch_add": "إضافة دفعة", "batch_delete": "حذف دفعة", "credentials_send": "إرسال بيانات الدخول",
     "mail_retry": "إعادة إرسال البريد", "support_reply": "رد على تذكرة", "support_status": "تغيير حالة تذكرة", "profile_update": "تعديل الملف الشخصي", "avatar_delete": "حذف صورة الملف",
@@ -68,7 +69,7 @@ DEFAULTS = {
     "social_req_per_hour": "15", "social_msg_max": "1000", "social_community": "0", "social_community_post": "1", "social_teacher_chat": "closed", "social_teacher_hours": "",
     "social_gender_mode": "all", "gender_theme": "1", "social_images": "1", "social_voice": "1", "social_voice_sec": "120", "social_media_kb": "2500", "tz_offset": "3",
     "reg_open": "1", "max_students": "500", "max_upload_mb": "25",
-    "app_mirrors": "https://transparent-ta2.onrender.com\nhttps://transparent-ta2-zl69.onrender.com", "app_mode": "maintenance", "app_url": "", "banner_max": "5", "banner_secs": "6", "banner_auto": "1", "banner_anim": "fade", "promo_enabled": "1", "promo_max_mb": "30", "promo_max_sec": "90", "storage_quota_mb": "500", "idle_timeout_min": "0",
+    "app_mirrors": "https://transparent-ta2.onrender.com\nhttps://transparent-ta2-zl69.onrender.com", "app_mode": "maintenance", "app_url": "", "banner_max": "5", "banner_secs": "6", "banner_auto": "1", "banner_anim": "fade", "promo_enabled": "1", "promo_max_mb": "30", "promo_max_sec": "90", "storage_quota_mb": "500", "idle_timeout_min": "0", "telegram_enabled": "1",
 }
 SEV = {"info": 0, "warn": 1, "high": 2}
 _ALERT_SEEN: dict = {}          # منع تكرار نفس التنبيه بالإيميل خلال 10 دقائق
