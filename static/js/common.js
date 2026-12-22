@@ -337,7 +337,6 @@ function buildTopbar(items, who) {
   <div class="tb-user"><button type="button" class="tb-chip" id="tb-um" aria-haspopup="menu" aria-expanded="false"><span class="tb-av" aria-hidden="true">${esc(ini)}</span><span class="tb-who"><b>${esc(u.name)}</b><small>${esc(u.role)}</small></span></button>
   <div class="tb-menu" id="tb-menu" role="menu" hidden><a role="menuitem" href="/support">${ic('bell')}الدعم والإشعارات</a><button role="menuitem" type="button" data-a="dls">${ic('dl')}التنزيلات</button><button role="menuitem" type="button" data-a="tg">${ic('send')}ربط تيليجرام</button><button role="menuitem" type="button" data-a="lang">${ic('globe')}اللغة</button><button role="menuitem" type="button" data-a="theme">${ic('sun')}تبديل المظهر</button><button role="menuitem" type="button" data-a="logout">${ic('out')}تسجيل الخروج</button></div></div></div>`;
   main.insertBefore(h, main.firstChild);
-  if (inApp()) { const d = h.querySelector('#tb-dl'); if (d) d.style.display = 'none'; }      // في التطبيق زر التنزيلات الأصلي في شريط التطبيق نفسه
   const um = h.querySelector('#tb-um'), mn = h.querySelector('#tb-menu');
   const close = () => { mn.hidden = true; um.setAttribute('aria-expanded', 'false'); };
   um.onclick = e => { e.stopPropagation(); const o = mn.hidden; mn.hidden = !o; um.setAttribute('aria-expanded', String(o)); if (o) mn.querySelector('a,button').focus(); };
@@ -349,6 +348,7 @@ function buildTopbar(items, who) {
   const poll = () => { if (document.hidden) return; api('/api/notifications?limit=1').then(j => { const c = h.querySelector('#tb-cnt'); const n = (j && j.unread) || 0; c.textContent = n > 99 ? '99+' : n; c.classList.toggle('hide', !n); }).catch(() => {}); };
   poll(); setInterval(poll, 90000);
   initBell(h, poll);
+  setTimeout(notifPrompt, 2500);
 }
 function syncTopbar(id) {
   const t = (window.__tbTitles || {})[id]; if (!t) return;
@@ -502,6 +502,31 @@ async function pushToggle(on) {
   const s = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) });
   const j = s.toJSON(); await api('/api/push/subscribe', { method: 'POST', body: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth } });
 }
+/* ── نافذة «فعّل الإشعارات» بعد الدخول (مرة كل 3 أيام ما لم تُفعَّل أو تُحظر؛ لا تظهر إن كانت الميزة غير مفعّلة على الخادم) ── */
+async function notifPrompt() {
+  try {
+    if (window.__npd) return; window.__npd = 1;
+    const last = +(localStorage.getItem('tta_np') || 0); if (Date.now() - last < 3 * 864e5) return;
+    let ready = false, app = inApp();
+    if (app) { const r = await window.flutter_inappwebview.callHandler('notifState'); ready = r === 'off'; }
+    else { const st = await pushState(); if (st !== 'off') return; const k = await api('/api/push/key'); ready = !!(k && k.enabled); }
+    if (!ready) return;
+    const m = modal(`<p style="font-size:1.05em">فعّل الإشعارات ليصلك فوراً: <b>رسائل الدردشة، المواد الجديدة، إعلانات المعيد، وتحديثات المنصة</b>.</p>
+      <p class="muted">يمكنك إيقافها في أي وقت من زر الجرس.</p>
+      <p class="mt-3"><button type="button" class="btn pri" id="npgo">🔔 تفعيل الإشعارات</button> <button type="button" class="btn" id="nplater">لاحقاً</button></p>
+      <p class="mt-2" id="npmsg" role="status"></p>`, { title: 'لا يفوتك جديد' });
+    const mark = () => { try { localStorage.setItem('tta_np', String(Date.now())); } catch (e) { } };
+    m.querySelector('#nplater').onclick = () => { mark(); m.close(); };
+    m.querySelector('#npgo').onclick = async () => {
+      const msg = m.querySelector('#npmsg'); mark();
+      try {
+        if (app) { const r = await window.flutter_inappwebview.callHandler('enableNotifications'); if (r !== 'granted') throw new Error('لم تُمنح صلاحية الإشعارات. يمكنك السماح بها من إعدادات الجهاز ← التطبيقات ← الإشعارات'); }
+        else await pushToggle(true);
+        m.close(); toast('تم تفعيل الإشعارات ✅');
+      } catch (e) { msg.textContent = e.message || 'تعذّر التفعيل'; }
+    };
+  } catch (e) { }
+}
 function initBell(h, refresh) {
   const bell = h.querySelector('#tb-bell'), nd = h.querySelector('#tb-nd'); if (!bell || !nd) return;
   const close = () => { nd.hidden = true; bell.setAttribute('aria-expanded', 'false'); };
@@ -511,7 +536,8 @@ function initBell(h, refresh) {
       const j = await api('/api/notifications?limit=10'), l = nd.querySelector('#nd-l');
       l.innerHTML = j.rows.length ? j.rows.map(n => `<button type="button" class="nd-i${n.read ? '' : ' un'}" data-nd="open" data-id="${n.id}" data-u="${esc(n.url || '')}"><span class="nd-ic" aria-hidden="true">${ND_ICON[n.kind] || '🔔'}</span><span class="nd-t"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<time>${esc(n.at)}</time></span>${n.read ? '' : '<i class="nd-d" aria-label="غير مقروء"></i>'}</button>`).join('') : '<p class="nd-e">لا توجد إشعارات بعد</p>';
     } catch (e) { nd.querySelector('#nd-l').innerHTML = '<p class="nd-e">تعذّر تحميل الإشعارات</p>'; }
-    const pb = nd.querySelector('#nd-p'), st = await pushState();
+    const pb = nd.querySelector('#nd-p'); let st = await pushState();
+    if (st === 'unsupported' && inApp()) { try { const r = await window.flutter_inappwebview.callHandler('notifState'); st = r === 'on' ? 'on' : r === 'denied' ? 'denied' : 'off'; } catch (e) { } }
     if (st === 'unsupported') return;
     pb.hidden = false; pb.dataset.on = st === 'on' ? '1' : '0';
     pb.textContent = st === 'on' ? '🔕 إيقاف إشعارات الجوال' : st === 'denied' ? '🚫 الإشعارات محظورة من المتصفح' : '🔔 تفعيل إشعارات الجوال'; pb.disabled = st === 'denied';
@@ -519,7 +545,7 @@ function initBell(h, refresh) {
   bell.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const o = nd.hidden; if (!o) return close(); const mn = h.querySelector('#tb-menu'); if (mn) mn.hidden = true; nd.hidden = false; bell.setAttribute('aria-expanded', 'true'); draw(); });
   nd.addEventListener('click', async e => {
     e.stopPropagation(); const t = e.target.closest('[data-nd],#nd-p'); if (!t) return;
-    if (t.id === 'nd-p') { t.disabled = true; try { await pushToggle(t.dataset.on !== '1'); } catch (er) { toast(er.message || 'تعذّر', true); } return draw(); }
+    if (t.id === 'nd-p') { t.disabled = true; try { if (inApp() && !('PushManager' in window)) { const r = await window.flutter_inappwebview.callHandler(t.dataset.on === '1' ? 'disableNotifications' : 'enableNotifications'); if (t.dataset.on !== '1' && r !== 'granted') throw new Error('لم تُمنح صلاحية الإشعارات من إعدادات الجهاز'); } else await pushToggle(t.dataset.on !== '1'); } catch (er) { toast(er.message || 'تعذّر', true); } return draw(); }
     if (t.dataset.nd === 'all') { await api('/api/notifications/read', { method: 'POST', body: { ids: [] } }).catch(() => {}); refresh(); return draw(); }
     if (t.dataset.nd === 'open') { await api('/api/notifications/read', { method: 'POST', body: { ids: [+t.dataset.id] } }).catch(() => {}); refresh(); const u = t.dataset.u; close(); if (u && u.startsWith('/') && !u.startsWith('//')) { if (location.pathname === u.split('#')[0] && u.includes('#')) { location.hash = u.split('#')[1]; } else location.href = u; } else draw(); }
   });
@@ -530,6 +556,7 @@ function initBell(h, refresh) {
 
 /* زر «تنزيل التطبيق»: إن كان جاهزاً يفتح الرابط، وإلا يعرض «تحت الصيانة» مع تسجيل البريد للإشعار */
 ACT.dls = dlOpen;
+window.ttaDlBadge = n => { DLLOG.run = Math.max(0, n | 0); dlBadge(); };      // يستدعيها التطبيق الأصلي لعدد التنزيلات الجارية
 ACT.lang = () => {
   const I = window.TTAI18n; if (!I || !I.LANGS) { toast('تبديل اللغة غير متاح'); return; }
   const cur = I.lang();

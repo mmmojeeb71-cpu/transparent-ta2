@@ -169,6 +169,8 @@ def delete_msg_ok(is_sender: bool, role: str, kind: str, is_staff: bool) -> bool
 
 
 def preview(s: str, n: int = 60) -> str:
+    if (s or "").startswith("\u27e6mat:"):                 # مادة محوّلة: لا نعرض العلامة الداخلية
+        s = "📎 مادة محوّلة " + re.sub(r"^\u27e6mat:\d+\u27e7\s*", "", s)
     s = re.sub(r"\s+", " ", s or "").strip()
     return s if len(s) <= n else s[:n - 1] + "…"
 

@@ -209,10 +209,26 @@
     comp.onsubmit = function (e) { e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; ta.style.height = 'auto'; sendMsg(t); };
     return load(false).then(function () { POLL = setInterval(function () { if (!document.hidden && TH && TH.id === id) load(false, true); }, 4000); ta.focus(); });
   }
+  function matCard(id) {
+    var c = el('div', 'sc-mat'); c.style.cssText = 'border:1px solid var(--line,#ccd);border-radius:12px;padding:10px;margin-bottom:6px;background:rgba(127,127,127,.08)';
+    c.innerHTML = '<small class="muted">↪ مادة محوّلة</small><div class="sc-mt">…</div>';
+    api('/api/favorites/card/' + id).then(function (d) {
+      var k = d.kind === 'youtube' ? '🎬 فيديو' : d.kind === 'link' ? '🔗 رابط' : '📄 ملف' + (d.ext ? ' ' + esc(d.ext) : '');
+      var ok = /^https?:\/\//i.test(d.url || '');
+      c.innerHTML = '<small class="muted">↪ مادة محوّلة</small><b style="display:block;overflow-wrap:anywhere">' + esc(d.title) + '</b><small class="muted">' + k + (d.subject ? ' · ' + esc(d.subject) : '') + (d.date ? ' · ' + esc(d.date) : '') + '</small>';
+      var row = el('div', ''); row.style.marginTop = '6px';
+      if (ok) { var a = el('a', 'btn sm pri', d.kind === 'youtube' ? 'مشاهدة' : 'فتح الرابط'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; row.appendChild(a); }
+      row.appendChild(btn('فتح في المواد', 'sm', function () { close(); location.hash = '#mat'; }));
+      c.appendChild(row);
+    }).catch(function () { c.innerHTML = '<small class="muted">↪ مادة محوّلة — غير متاحة لك</small>'; });
+    return c;
+  }
   function bubble(m) {
     var b = el('div', 'sc-m' + (m.mine ? ' mine' : '') + (m.deleted ? ' del' : '')); b.dataset.id = m.id;
     if (!m.mine && (TH.kind === 'group' || TH.kind === 'community')) b.appendChild(el('small', 'sc-from', esc(m.name)));
     if (m.att && !m.deleted) b.appendChild(m.att.local ? el('div', 'sc-up', m.att.local) : attNode(m.att));
+    var fw = !m.deleted && /^\u27e6mat:(\d{1,9})\u27e7\n?([\s\S]*)$/.exec(m.body || '');
+    if (fw) { b.appendChild(matCard(+fw[1])); m = Object.assign({}, m, { body: fw[2] || '' }); }
     var t = el('div', 'sc-t'); if (m.deleted) t.textContent = 'تم حذف هذه الرسالة'; else linkify(t, m.body || ''); if (!m.deleted && !m.body && m.att) t.hidden = true; b.appendChild(t);
     var f = el('div', 'sc-f'), tm = el('span', '', esc(ago(m.at))); f.appendChild(tm);
     if (m.mine && (TH.kind === 'dm' || TH.kind === 'teacher')) f.appendChild(el('span', 'sc-tk', m.id <= TH.peerRead ? '✓✓' : '✓'));

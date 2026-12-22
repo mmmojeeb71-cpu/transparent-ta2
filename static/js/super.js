@@ -297,12 +297,27 @@ async function pf() {
   ${fld('bk_wtl', 'اسم قالب «رابط الملف» (متغيران: الاسم، الرابط)', bv('wa_tpl_link'), 'dir="ltr"')}${fld('bk_wtc', 'اسم قالب «بيانات الطالب» (3 متغيرات: الاسم، المستخدم، كلمة المرور)', bv('wa_tpl_cred'), 'dir="ltr"')}${fld('bk_wl', 'رمز لغة القالب (ar أو en_US)', bv('wa_lang'), 'dir="ltr"')}
   <h3 class="mt-3">بوت تيليجرام</h3>
   <p class="muted">المفاتيح (TG_BOT_TOKEN وTG_BOT_USERNAME) متغيرات بيئة. الحالة: <b>${bs.tg_env ? 'مضبوطة' : 'غير مضبوطة'}</b>. بعد ضبطها وتفعيل الخيار اضغط «تسجيل Webhook» مرة واحدة (يتطلب SITE_URL بـ https).</p>
-  ${ckb('bk_tg', 'تفعيل إرسال الملفات عبر تيليجرام', bv('tg_enabled') === '1')}<p><button class="btn" data-a="tgwh">تسجيل Webhook للبوت</button></p>
+  ${ckb('bk_tg', 'تفعيل إرسال الملفات عبر تيليجرام', bv('tg_enabled') === '1')}<p><button class="btn" data-a="tgwh">تسجيل Webhook للبوت</button> <button class="btn" data-a="tgchk">فحص البوت</button></p>
   <p class="muted">البوت الذكي (المساعد على تيليجرام) يستعمل البوت والـ Webhook نفسيهما. يربط الطالب/المعيد حسابه من قائمة الحساب ← «ربط تيليجرام».</p>
   ${ckb('bk_tgai', 'تفعيل المساعد الذكي عبر تيليجرام', bv('telegram_enabled') !== '0')}
   <p class="mt-4"><button class="btn pri" data-a="pfsave">حفظ</button></p></div><div class="card mt-4" id="appdl" aria-live="polite"></div>`;
   appCard();
 }
+ACT.tgchk = async () => {
+  let d; try { d = await api('/api/super/telegram'); } catch (e) { return; }
+  const w = d.webhook || {}, ok = d.configured && w.set && w.same_host;
+  const rows = [
+    ['رمز البوت (TG_BOT_TOKEN)', d.has_token ? '✅ مضبوط' : '❌ غير مضبوط في بيئة الاستضافة'],
+    ['اسم البوت', d.bot ? '✅ @' + esc(d.bot) : '❌ تعذّر معرفته'],
+    ['Webhook مسجَّل', w.error ? '⚠️ ' + esc(w.error) : w.set ? '✅ ' + esc(w.host || '') : '❌ غير مسجَّل'],
+    ['يشير إلى هذا الموقع', w.set ? (w.same_host ? '✅ نعم' : '❌ لا — يشير إلى موقع آخر (' + esc(w.host || '') + '). اضغط «تسجيل Webhook للبوت» من هذا الموقع') : '—'],
+    ['رسائل معلّقة لدى تيليجرام', esc(String(w.pending ?? '—'))],
+    ['آخر خطأ من تيليجرام', esc(w.last_error || 'لا يوجد')],
+    ['المساعد الذكي عبر البوت', d.enabled ? '✅ مفعّل' : '⏸️ معطّل'],
+    ['الحسابات المرتبطة', esc(String(d.links))]];
+  modal(`<table class="tbl"><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+    <p class="note ${ok ? '' : 'warn'} mt-3">${ok ? 'البوت جاهز: اربط حسابك من قائمة الحساب ← ربط تيليجرام ثم أرسل /start.' : 'تيليجرام يسمح بـ Webhook واحد فقط لكل بوت: سجّله من الموقع الذي تريده أن يستقبل الرسائل (الحالي: ' + esc(d.expected_host || '') + ').'}</p>`, { title: 'فحص بوت تيليجرام' });
+};
 ACT.tgwh = () => act(() => api('/api/super/bulk/tg-webhook', { method: 'POST' }), 'تم تسجيل Webhook');
 const csvOf = c => $$('.' + c + ':checked').map(x => x.value).join(',');
 const bulkBody = () => { const g = id => $('#' + id); return { bulk_enabled: g('bk_en').checked ? '1' : '0', bulk_roles: csvOf('bk_roles'), bulk_max: g('bk_max').value, bulk_pw_len: g('bk_pw').value, bulk_force_change: g('bk_fc').checked ? '1' : '0', bulk_modes: csvOf('bk_modes'), bulk_formats: csvOf('bk_fmts'), bulk_ttl_min: g('bk_ttl').value, bulk_link_min: g('bk_lnk').value, bulk_daily_send: g('bk_ds').value, wa_enabled: g('bk_wa').checked ? '1' : '0', wa_tpl_link: g('bk_wtl').value.trim(), wa_tpl_cred: g('bk_wtc').value.trim(), wa_lang: g('bk_wl').value.trim() || 'ar', tg_enabled: g('bk_tg').checked ? '1' : '0' }; };

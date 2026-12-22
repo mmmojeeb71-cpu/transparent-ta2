@@ -20,8 +20,23 @@ router = APIRouter()
 LINKABLE = ("student", "admin")                           # المعيد والطالب فقط؛ مدير النظام لا يُربط (حسابه الأعلى صلاحية)
 
 
+_UN: dict = {}                                            # اسم البوت المُجلَب من getMe (يُخزَّن في الذاكرة)
+
+
 def configured() -> bool:
-    return bool(C.TG_BOT_TOKEN and C.TG_BOT_USERNAME)
+    """يكفي TG_BOT_TOKEN؛ اسم المستخدم اختياري (يُجلب تلقائياً من getMe إن لم يُضبط TG_BOT_USERNAME)."""
+    return bool(C.TG_BOT_TOKEN)
+
+
+def bot_username() -> str:
+    if C.TG_BOT_USERNAME:
+        return C.TG_BOT_USERNAME
+    if not _UN.get("v") and C.TG_BOT_TOKEN:
+        try:
+            _UN["v"] = ((_api("getMe", {}, 8).get("result") or {}).get("username") or "").strip()
+        except Exception:                                                    # noqa: BLE001
+            return ""
+    return _UN.get("v", "")
 
 
 def _api(method: str, payload: dict, timeout: int = 12) -> dict:
@@ -48,7 +63,7 @@ def _enabled(db) -> bool:
 @router.get("/api/telegram/status")
 def status(u: User = Depends(current), db: Session = Depends(get_db)):
     ln = db.query(TelegramLink).filter(TelegramLink.user_id == u.id).first()
-    return {"available": _enabled(db), "linkable": u.role in LINKABLE, "bot": C.TG_BOT_USERNAME if configured() else "",
+    return {"available": _enabled(db), "linkable": u.role in LINKABLE, "bot": bot_username() if configured() else "",
             "linked": bool(ln), "since": ln.created_at.strftime("%Y-%m-%d") if ln else ""}
 
 
@@ -63,7 +78,10 @@ def link_start(request: Request, u: User = Depends(current), db: Session = Depen
     tok = T.new_token()
     db.add(TelegramLinkToken(token_hash=T.token_hash(tok), user_id=u.id, expires_at=now() + timedelta(minutes=T.LINK_TTL_MIN)))
     db.commit()
-    return {"url": f"https://t.me/{C.TG_BOT_USERNAME}?start={tok}", "minutes": T.LINK_TTL_MIN}
+    un = bot_username()
+    if not un:
+        raise HTTPException(503, "تعذّر معرفة اسم البوت من تيليجرام. تحقق من TG_BOT_TOKEN أو اضبط TG_BOT_USERNAME")
+    return {"url": f"https://t.me/{un}?start={tok}", "minutes": T.LINK_TTL_MIN}
 
 
 @router.delete("/api/telegram/link")
@@ -78,9 +96,19 @@ def link_remove(request: Request, u: User = Depends(current), db: Session = Depe
 
 # ───────── من جهة مدير النظام
 @router.get("/api/super/telegram")
-def super_info(db: Session = Depends(get_db), _=Depends(super_only)):
-    return {"configured": configured(), "enabled": setting(db, "telegram_enabled", None) != "0", "bot": C.TG_BOT_USERNAME,
-            "links": db.query(TelegramLink).count(), "has_token": bool(C.TG_BOT_TOKEN), "has_username": bool(C.TG_BOT_USERNAME)}
+def super_info(request: Request, db: Session = Depends(get_db), _=Depends(super_only)):
+    out = {"configured": configured(), "enabled": setting(db, "telegram_enabled", None) != "0", "bot": bot_username() if configured() else "",
+           "links": db.query(TelegramLink).count(), "has_token": bool(C.TG_BOT_TOKEN), "webhook": None,
+           "expected_host": site_base(request)}
+    if configured():
+        try:                                                 # تشخيص: هل الـ Webhook مسجَّل على هذا المضيف؟ وما آخر خطأ لدى تيليجرام؟
+            w = _api("getWebhookInfo", {}, 8).get("result") or {}
+            u = w.get("url") or ""
+            out["webhook"] = {"set": bool(u), "host": (u.split("/api/tg/webhook/")[0] if u else ""), "pending": w.get("pending_update_count", 0),
+                              "last_error": (w.get("last_error_message") or "")[:200], "same_host": bool(u) and u.startswith(site_base(request))}
+        except Exception:                                    # noqa: BLE001
+            out["webhook"] = {"error": "تعذّر سؤال تيليجرام"}
+    return out
 
 
 @router.put("/api/super/telegram")
@@ -108,7 +136,7 @@ def _user_ok(db, u) -> str:
 
 def _handle(db: Session, request: Request, chat_id: int, text: str) -> str:
     cid = str(chat_id)
-    cmd, arg = T.parse_command(text, C.TG_BOT_USERNAME)
+    cmd, arg = T.parse_command(text, C.TG_BOT_USERNAME or _UN.get('v', ''))
     if cmd == "ignore":
         return ""
     ln = db.query(TelegramLink).filter(TelegramLink.chat_id == cid).first()

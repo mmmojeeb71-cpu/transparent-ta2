@@ -193,11 +193,16 @@ ACT.reload = () => location.reload();
 
 /* ── المواد ── */
 const ytId = u => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+const FAVS = new Set();
 VIEW.mat = async () => {
   const subs = await api('/api/subjects');
-  html(`<div class="page-head"><h1>المواد التعليمية</h1><div class="tplsw" role="group" aria-label="قالب العرض"><button type="button" class="btn sm" data-a="mtpl" data-t="cards" aria-pressed="true">بطاقات</button><button type="button" class="btn sm" data-a="mtpl" data-t="list" aria-pressed="false">قائمة</button></div></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="mt-4" id="mgrid" aria-live="polite"></div>`);
+  FAVS.clear(); try { (await api('/api/favorites/ids')).ids.forEach(i => FAVS.add(i)); } catch (e) { }
+  let favOnly = false;
+  html(`<div class="page-head"><h1>المواد التعليمية</h1><button type="button" class="btn sm" data-a="mfavview" aria-pressed="false">★ المفضلة فقط</button><div class="tplsw" role="group" aria-label="قالب العرض"><button type="button" class="btn sm" data-a="mtpl" data-t="cards" aria-pressed="true">بطاقات</button><button type="button" class="btn sm" data-a="mtpl" data-t="list" aria-pressed="false">قائمة</button></div></div><div class="card"><label for="sf">المادة</label><select id="sf">${opts(subs.map(s => [s.id, `${s.name}${s.code ? ' (' + s.code + ')' : ''} — د. ${s.owner}`]), '', 'كل المواد')}</select></div><div class="mt-4" id="mgrid" aria-live="polite"></div>`);
   const kb = n => !n ? '' : n < 1024 ? n + ' ب' : n < 1048576 ? (n / 1024).toFixed(0) + ' ك.ب' : (n / 1048576).toFixed(1) + ' م.ب';
   const likeBtn = m => m.likes_on ? `<button class="btn sm like${m.liked ? ' on' : ''}" data-a="mlike" data-id="${m.id}" aria-pressed="${m.liked}" aria-label="أعجبني">${m.liked ? '♥' : '♡'} <span>${m.likes}</span></button>` : '';
+  const favBtn = m => `<button type="button" class="btn sm fav${FAVS.has(m.id) ? ' on' : ''}" data-a="mfav" data-id="${m.id}" aria-pressed="${FAVS.has(m.id)}" aria-label="المفضلة">${FAVS.has(m.id) ? '★' : '☆'} المفضلة</button>`;
+  const fwdBtn = m => `<button type="button" class="btn sm" data-a="mfwd" data-id="${m.id}" aria-label="إعادة توجيه لزميل">↪ توجيه</button>`;
   const cmBtn = m => `<button class="btn sm" data-a="cm" data-id="${m.id}" aria-expanded="false">${ic('chat')} التعليقات (${m.comments})</button>`;
   const dlBtn = m => m.can_download ? `<button class="btn sm pri" data-a="dl" data-id="${m.id}" data-t="${esc(m.title)}">${ic('dl')} تنزيل</button>` : '<span class="badge">التنزيل غير مسموح — اطلب الصلاحية من المعيد</span>';
   const wide = m => `<div id="pl${m.id}" class="mc-wide"></div><div id="cm${m.id}" class="mc-wide"></div>`;
@@ -208,24 +213,24 @@ VIEW.mat = async () => {
     const acts = m.kind === 'youtube' ? ytBtns(m) : m.kind === 'link' ? lnBtns(m) : dlBtn(m);
     return `<article class="mcard"><span class="gi gi-${k[0]}">${ic(k[1])}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
       <div class="mc-meta"><span class="badge">${k[2]}</span><span class="muted">${esc(m.date)}</span></div></div>
-      <div class="mc-act">${acts}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+      <div class="mc-act">${acts}${likeBtn(m)}${favBtn(m)}${fwdBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
   };
   const fileCard = m => `<article class="mcard mfile"><span class="ext-b" aria-label="نوع الملف ${esc(m.ext || 'ملف')}">${esc(m.ext || 'FILE')}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
       <div class="mc-meta"><span class="muted" dir="ltr">${esc(m.filename)}</span>${m.size ? `<span class="muted">${kb(m.size)}</span>` : ''}<span class="muted">${esc(m.date)}</span></div></div>
-      <div class="mc-act">${dlBtn(m)}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+      <div class="mc-act">${dlBtn(m)}${likeBtn(m)}${favBtn(m)}${fwdBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
   const vidCard = m => `<article class="mcard mvid"><button type="button" class="vthumb" data-a="playin" data-id="${m.id}" data-v="${esc(ytId(m.url) || '')}" aria-label="تشغيل ${esc(m.title)}">
       ${m.yt ? `<img src="https://i.ytimg.com/vi/${esc(m.yt)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360">` : '<span class="vph" aria-hidden="true"></span>'}<span class="vplay" aria-hidden="true">▶</span></button>
       <div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3><div class="mc-meta"><span class="muted">${esc(m.subject || '')}</span><span class="muted">${esc(m.date)}</span></div></div>
-      <div class="mc-act">${ytBtns(m)}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+      <div class="mc-act">${ytBtns(m)}${likeBtn(m)}${favBtn(m)}${fwdBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
   const lnkCard = m => `<article class="mcard"><span class="gi gi-g">${ic('link')}</span><div class="mc-b"><h3 class="mc-t">${esc(m.title)}</h3>
       <div class="mc-meta"><span class="badge" dir="ltr">${esc(m.domain || 'رابط')}</span><span class="muted">${esc(m.date)}</span></div><p class="muted mc-warn">سيُفتح موقع خارجي لا تديره المنصة؛ لا تُدخل كلمات سرّ أو بيانات حساسة فيه.</p></div>
-      <div class="mc-act">${lnBtns(m)}${likeBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
+      <div class="mc-act">${lnBtns(m)}${likeBtn(m)}${favBtn(m)}${fwdBtn(m)}${cmBtn(m)}</div>${wide(m)}</article>`;
   const TABS = [['all', 'الجميع', null, card], ['file', 'الملفات', 'file', fileCard], ['youtube', 'الفيديوهات', 'youtube', vidCard], ['link', 'الروابط', 'link', lnkCard]];
   const EMPTY = { all: 'لا توجد مواد في هذه المادة', file: 'لا ملفات في هذه المادة', youtube: 'لا فيديوهات في هذه المادة', link: 'لا روابط في هذه المادة' };
   const tabState = {};
   let DATA = [];
   const paint = () => {
-    const groups = new Map(); DATA.forEach(m => { const g = m.subject || 'مواد عامة'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); });
+    const groups = new Map(); DATA.filter(m => !favOnly || FAVS.has(m.id)).forEach(m => { const g = m.subject || 'مواد عامة'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); });
     $('#mgrid').innerHTML = [...groups].map(([g, list], gi) => {
       const cur = tabState[g] || 'all';
       const tabs = TABS.map(t => { const n = t[2] ? list.filter(m => m.kind === t[2]).length : list.length; return `<button type="button" role="tab" class="mtab" id="mt${gi}${t[0]}" aria-selected="${cur === t[0]}" tabindex="${cur === t[0] ? 0 : -1}" data-a="mtab" data-g="${esc(g)}" data-t="${t[0]}">${t[1]} <i>${n}</i></button>`; }).join('');
@@ -233,6 +238,25 @@ VIEW.mat = async () => {
       return `<section class="mgroup"><h2 class="mg-h">${esc(g)}</h2><div class="mtabs" role="tablist" aria-label="أقسام ${esc(g)}">${tabs}</div>
         <div class="mlist${def[2] === 'youtube' ? ' mvgrid' : ''}" role="tabpanel">${items.map(def[3]).join('') || `<p class="muted">${EMPTY[cur]}</p>`}</div></section>`;
     }).join('') || '<p class="muted">لا توجد مواد بعد</p>';
+  };
+  ACT.mfavview = (d, b) => { favOnly = !favOnly; b.setAttribute('aria-pressed', String(favOnly)); b.classList.toggle('pri', favOnly); paint(); };
+  ACT.mfav = async (d, b) => {
+    const id = +d.id, on = !FAVS.has(id);
+    const r = await act(() => api('/api/favorites/' + id, { method: on ? 'POST' : 'DELETE' })); if (!r) return;
+    if (on) FAVS.add(id); else FAVS.delete(id);
+    if (favOnly) return paint();
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = (on ? '★' : '☆') + ' المفضلة'; toast(on ? 'أُضيفت إلى المفضلة' : 'أُزيلت من المفضلة');
+  };
+  ACT.mfwd = async d => {
+    const r = await act(() => api('/api/favorites/targets')); if (!r) return;
+    if (!r.enabled) return toast('إعادة التوجيه غير مفعّلة من معيدك', true);
+    const m = DATA.find(x => x.id === +d.id);
+    if (!r.rows.length) return toast(r.why || 'لا يوجد زميل من نفس جنسك في قائمة أصدقائك. أضف أصدقاء أولاً', true);
+    const w = modal(`<p class="muted">اختر زميلاً من نفس جنسك ليصله «${esc(m ? m.title : '')}» في المحادثة الخاصة.</p>
+      <ul class="fw-l" style="list-style:none;padding:0;margin:0">${r.rows.map(c => `<li><button type="button" class="btn" data-u="${c.id}" style="display:block;width:100%;text-align:start;margin-top:6px">${esc(c.name)} <span class="muted" dir="ltr">@${esc(c.username)}</span></button></li>`).join('')}</ul>
+      <label class="fld mt-3"><span>ملاحظة (اختياري)</span><input id="fwn" maxlength="300"></label>`, { title: 'إعادة توجيه لزميل' });
+    w.querySelectorAll('[data-u]').forEach(b => { b.onclick = async () => {
+      const x = await act(() => api(`/api/favorites/${d.id}/forward`, { method: 'POST', body: { to: +b.dataset.u, note: w.querySelector('#fwn').value } }), 'تم الإرسال إلى زميلك'); if (x) w.close(); }; });
   };
   ACT.mtab = d => { tabState[d.g] = d.t; paint(); const b = document.querySelector(`.mtab[data-t="${d.t}"][aria-selected="true"]`); if (b) b.focus(); };
   const load = async () => { DATA = await api('/api/materials?' + qs({ subject_id: $('#sf').value })); paint(); };

@@ -18,7 +18,21 @@ void main() {
       s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application');
       s = s.replaceFirst('<application', '<application android:requestLegacyExternalStorage="true"');
     }
+    if (!s.contains('POST_NOTIFICATIONS')) {
+      s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application');
+    }
     return s.replaceAll(RegExp(r'android:label="[^"]*"'), 'android:label="Transparent TA"');
+  });
+  // Android: flutter_local_notifications يتطلب core library desugaring (Kotlin DSL أو Groovy)
+  edit('android/app/build.gradle.kts', (s) {
+    if (s.contains('isCoreLibraryDesugaringEnabled')) return s;
+    s = s.replaceFirst(RegExp(r'compileOptions\s*\{'), 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true');
+    return '$s\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")\n}\n';
+  });
+  edit('android/app/build.gradle', (s) {
+    if (s.contains('coreLibraryDesugaringEnabled')) return s;
+    s = s.replaceFirst(RegExp(r'compileOptions\s*\{'), 'compileOptions {\n        coreLibraryDesugaringEnabled true');
+    return '$s\ndependencies {\n    coreLibraryDesugaring \'com.android.tools:desugar_jdk_libs:2.0.4\'\n}\n';
   });
   // iOS
   edit('ios/Runner/Info.plist', (s) {

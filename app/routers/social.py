@@ -609,7 +609,7 @@ def _post_message(db, me, c, m, body: str, cl: str, att=None):
         c.staff_read_id = max(c.staff_read_id or 0, msg.id)
     db.commit()
     bucket = int(time.time() // 300)
-    prev = R.preview(body, 80) if body else ("🎤 رسالة صوتية" if att is not None and att.kind == "audio" else "🖼 صورة")
+    prev = "📎 مادة محوّلة إليك" if body.startswith("⟦mat:") else R.preview(body, 80) if body else ("🎤 رسالة صوتية" if att is not None and att.kind == "audio" else "🖼 صورة")
     if c.kind == "dm":
         peer = db.query(SocMember).filter(SocMember.chat_id == c.id, SocMember.user_id != me.id).first()
         if peer and not peer.muted:

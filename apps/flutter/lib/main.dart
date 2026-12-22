@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'dl_rules.dart';
 import 'downloads.dart';
+import 'notifier.dart';
 
 const String kBase = String.fromEnvironment('APP_URL', defaultValue: 'https://transparent-ta2.onrender.com');
 // خوادم احتياطية تشير إلى قاعدة البيانات نفسها (مفصولة بفواصل): --dart-define=APP_FALLBACKS=https://a.onrender.com,https://b.onrender.com
@@ -294,10 +295,24 @@ class _WebShellState extends State<WebShell> {
       if (online && _failed) _load();
     });
     _initUa();
+    Notifier.i.start(
+      token: () async {
+        final v = await _c?.evaluateJavascript(source: "localStorage.getItem('tta_token')");
+        return v is String ? v : null;
+      },
+      base: () => _root,
+      onTap: (p) => _load(p),
+    );
+    Downloads.i.addListener(_dlBadge);
+  }
+
+  void _dlBadge() {
+    _c?.evaluateJavascript(source: 'window.ttaDlBadge&&ttaDlBadge(${Downloads.i.active})');
   }
 
   @override
   void dispose() {
+    Downloads.i.removeListener(_dlBadge);
     _net?.cancel();
     super.dispose();
   }
@@ -486,6 +501,9 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
                     onWebViewCreated: (c) {
                       _c = c;
                       c.addJavaScriptHandler(handlerName: 'save', callback: (a) => _save(a));
+                      c.addJavaScriptHandler(handlerName: 'notifState', callback: (a) => Notifier.i.state());
+                      c.addJavaScriptHandler(handlerName: 'enableNotifications', callback: (a) => Notifier.i.enable());
+                      c.addJavaScriptHandler(handlerName: 'disableNotifications', callback: (a) => Notifier.i.disable());
                       c.addJavaScriptHandler(handlerName: 'downloads', callback: (a) { if (mounted) showDownloads(context, kAr); return null; });
                     },
                     shouldOverrideUrlLoading: (c, a) async {
@@ -568,7 +586,6 @@ class _TopBar extends StatelessWidget {
                   ),
           ),
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800))),
-          DownloadsButton(ar: kAr),
           IconButton(onPressed: onReload, icon: const Icon(Icons.refresh_rounded, color: Colors.white), tooltip: tr('تحديث', 'Refresh')),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded, color: Colors.white),

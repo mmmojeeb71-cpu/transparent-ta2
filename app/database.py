@@ -1336,3 +1336,12 @@ class TelegramLinkToken(Base):                            # رمز ربط لمر
     user_id = Column(Integer, index=True)
     expires_at = Column(DateTime)
     used_at = Column(DateTime, nullable=True)
+
+
+class MaterialFav(HasOwner, Base):                        # المفضلة: مادة (ملف/فيديو/رابط) يحفظها الطالب لنفسه
+    __tablename__ = "material_favs"
+    __table_args__ = (UniqueConstraint("user_id", "material_id", name="uq_material_fav"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    material_id = Column(Integer, index=True)
+    created_at = Column(DateTime, default=now)

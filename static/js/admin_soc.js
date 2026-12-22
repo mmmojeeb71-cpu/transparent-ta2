@@ -91,7 +91,7 @@ ACT.sgset = async d => {
 async function socSettings() {
   const s = await api('/api/admin/settings'), ck = (k, t) => `<label class="pf-ck"><input type="checkbox" id="s_${k}" ${s[k] === '1' ? 'checked' : ''}> ${t}</label>`, nm = (k, t, lo, hi) => `<label for="s_${k}">${t}</label><input id="s_${k}" type="number" min="${lo}" max="${hi}" value="${esc(s[k])}">`,
     sel = (k, t, o) => `<label for="s_${k}">${t}</label><select id="s_${k}">${o.map(x => `<option value="${x[0]}" ${s[k] === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>`;
-  $('#socb').innerHTML = `<div class="dual"><section class="card"><h2>التشغيل</h2>${ck('social_enabled', 'تفعيل التواصل لطلابي (بحث الزملاء، الصداقة، المحادثات، المجموعات)')}${ck('social_dm', 'السماح بالمحادثات الخاصة بين الأصدقاء')}
+  $('#socb').innerHTML = `<div class="dual"><section class="card"><h2>التشغيل</h2>${ck('social_enabled', 'تفعيل التواصل لطلابي (بحث الزملاء، الصداقة، المحادثات، المجموعات)')}${ck('social_dm', 'السماح بالمحادثات الخاصة بين الأصدقاء')}${ck('social_forward', 'السماح للطالب بإعادة توجيه مادة/فيديو/رابط من المفضلة لزميل من نفس جنسه (في المحادثة الخاصة)')}
     ${nm('social_req_per_hour', 'حد طلبات الصداقة لكل طالب في الساعة', 1, 200)}${nm('social_msg_per_min', 'حد الرسائل لكل طالب في الدقيقة', 1, 120)}${nm('social_msg_max', 'أقصى طول للرسالة (حرف)', 100, 4000)}</section>
   <section class="card"><h2>المجموعات والمجتمع</h2>${sel('social_group_create', 'من يستطيع إنشاء مجموعة', [['none', 'المعيد فقط (الطلاب لا ينشئون)'], ['teachers', 'المعيد فقط'], ['students', 'الطلاب أيضاً']])}${nm('social_max_groups', 'أقصى عدد مجموعات ينشئها الطالب', 1, 50)}${nm('social_group_members', 'أقصى عدد أعضاء للمجموعة', 2, 500)}
     ${ck('social_community', 'تفعيل «المجتمع» المفتوح لكل طلابي')}${ck('social_community_post', 'السماح للطلاب بالنشر في المجتمع (إن أُلغي: القراءة فقط)')}</section>
@@ -102,7 +102,7 @@ async function socSettings() {
   <button class="btn pri mt-3" data-a="socsave">حفظ الإعدادات</button>`;
 }
 ACT.socsave = async () => {
-  const b = {}; ['social_enabled', 'social_dm', 'social_community', 'social_community_post', 'gender_theme', 'social_images', 'social_voice'].forEach(k => { b[k] = $('#s_' + k).checked ? '1' : '0'; });
+  const b = {}; ['social_enabled', 'social_dm', 'social_forward', 'social_community', 'social_community_post', 'gender_theme', 'social_images', 'social_voice'].forEach(k => { b[k] = $('#s_' + k).checked ? '1' : '0'; });
   ['social_req_per_hour', 'social_msg_per_min', 'social_msg_max', 'social_group_create', 'social_max_groups', 'social_group_members', 'social_teacher_chat', 'social_teacher_hours', 'social_gender_mode', 'social_voice_sec', 'social_media_kb'].forEach(k => { b[k] = $('#s_' + k).value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };
