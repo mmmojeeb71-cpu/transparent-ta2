@@ -9,9 +9,9 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from .. import push, storage
+from .. import fcm, push, storage
 from ..core import admin_only, current, get_db, log, rate
-from ..database import PushSub, Setting, User
+from ..database import FcmToken, PushSub, Setting, User
 from ..engage_rules import internal_ok, link_ok
 from ..filetype import sniff
 from ..notify import notify_many
@@ -159,7 +159,7 @@ class SubIn(BaseModel):
 @router.get("/api/push/key")
 def push_key(u: User = Depends(current)):
     v = push.vapid()
-    return {"enabled": v["enabled"], "key": v["public"] if v["enabled"] else ""}
+    return {"enabled": v["enabled"], "key": v["public"] if v["enabled"] else "", "fcm": fcm.enabled()}
 
 
 @router.post("/api/push/subscribe")
@@ -189,5 +189,39 @@ class UnsubIn(BaseModel):
 @router.post("/api/push/unsubscribe")
 def unsubscribe(b: UnsubIn, db: Session = Depends(get_db), u: User = Depends(current)):
     db.query(PushSub).filter(PushSub.endpoint == b.endpoint, PushSub.user_id == u.id).delete(synchronize_session=False)
+    db.commit()
+    return {"ok": True}
+
+
+# ───────── رموز FCM (تطبيق الجوال)
+class FcmIn(BaseModel):
+    token: str = Field(min_length=20, max_length=400)
+    platform: str = Field(default="", max_length=16)
+
+
+@router.post("/api/fcm/register")
+def fcm_register(b: FcmIn, db: Session = Depends(get_db), u: User = Depends(current)):
+    """يربط رمز الجهاز بالمستخدم الحالي فقط (إعادة التسجيل بحساب آخر تنقل الرمز إليه)."""
+    if not fcm.enabled():
+        raise HTTPException(503, "إشعارات التطبيق (FCM) غير مفعّلة على الخادم")
+    if not re.fullmatch(r"[A-Za-z0-9:_\-\.]{20,400}", b.token):
+        raise HTTPException(422, "رمز جهاز غير صالح")
+    rate(f"fcm:{u.id}", 20, 600, "محاولات كثيرة")
+    t = db.query(FcmToken).filter(FcmToken.token == b.token).first()
+    if t:
+        t.user_id, t.platform, t.owner_id = u.id, b.platform[:16], getattr(db, "tenant", None)
+    else:
+        db.add(FcmToken(user_id=u.id, token=b.token, platform=b.platform[:16]))
+    db.flush()
+    mine = db.query(FcmToken).filter(FcmToken.user_id == u.id).order_by(FcmToken.id.desc()).all()
+    for old in mine[5:]:                                      # حد 5 أجهزة لكل مستخدم
+        db.delete(old)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/api/fcm/unregister")
+def fcm_unregister(b: FcmIn, db: Session = Depends(get_db), u: User = Depends(current)):
+    db.query(FcmToken).filter(FcmToken.token == b.token, FcmToken.user_id == u.id).delete(synchronize_session=False)
     db.commit()
     return {"ok": True}

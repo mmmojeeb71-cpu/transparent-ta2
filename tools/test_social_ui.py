@@ -106,8 +106,8 @@ def run():
             check(f"عنصر التواصل بالقائمة ({w})", pg.locator("[data-sc]").count() == 1)
             check(f"عدّاد غير المقروء بالقائمة ({w})", pg.locator("[data-sc] .sc-n").inner_text().strip() == "4", pg.locator("[data-sc] .sc-n").inner_text())
             pg.locator("[data-sc]").click(); pg.wait_for_timeout(700)
-            check(f"النافذة تفتح بتبويباتها ({w})", pg.locator(".sc-d").is_visible() and pg.locator(".sc-tabs button").count() == 6, pg.locator(".sc-tabs button").count())
-            check(f"قائمة المحادثات: خاصة ومجموعة + شارة غير مقروء ({w})", pg.locator(".sc-row").count() == 2 and pg.locator(".sc-badge").inner_text().strip() == "2")
+            check(f"النافذة تفتح بتبويباتها ({w})", pg.locator(".sc-d").is_visible() and pg.locator(".sc-nav .sc-sec").count() == 4 and not pg.locator(".sc-tabs").is_visible(), pg.locator(".sc-nav .sc-sec").count())
+            check(f"قائمة الخاص + شارة غير مقروء + شارة القسم ({w})", pg.locator(".sc-row").count() == 1 and pg.locator(".sc-row .sc-badge").inner_text().strip() == "2" and pg.locator(".sc-nb:visible").count() >= 1)
             if w == 390: pg.screenshot(path=f"{OUT}/chats-390.png")
             pg.locator(".sc-row").first.click(); pg.wait_for_timeout(900)
             check(f"المحادثة تفتح وتعرض الرسائل ({w})", pg.locator(".sc-m").count() == 2)
@@ -130,7 +130,7 @@ def run():
             if w == 1366: pg.screenshot(path=f"{OUT}/thread-1366.png")
             pg.locator(".sc-back").click(); pg.wait_for_timeout(500)
             # الأصدقاء والبحث
-            pg.locator(".sc-tabs button[data-t=friends]").click(); pg.wait_for_timeout(700)
+            pg.locator(".sc-kebab").click(); pg.locator(".sc-mi[data-t=friends]").click(); pg.wait_for_timeout(700)
             check(f"طلب وارد + صديق ظاهران ({w})", pg.locator(".sc-pr", has_text="منى").count() == 1 and pg.locator(".sc-pr", has_text="@ali22").count() == 1)
             LOG.clear(); pg.fill(".sc-search input", "ali"); pg.wait_for_timeout(900)
             check(f"البحث يعرض كل المطابقين مع اسم المستخدم للتمييز ({w})", pg.locator(".pf-res .sc-pr").count() == 2 and pg.locator(".pf-res .sc-pr", has_text="@ali23").count() == 1)
@@ -140,17 +140,17 @@ def run():
             LOG.clear(); pg.locator(".sc-pr", has_text="منى").locator("text=قبول").click(); pg.wait_for_timeout(600)
             check(f"قبول الطلب ({w})", ("fr-accept", 30) in LOG, f"{LOG}")
             # المجموعات
-            pg.locator(".sc-tabs button[data-t=groups]").click(); pg.wait_for_timeout(700)
+            pg.locator(".sc-kebab").click(); pg.locator(".sc-mi[data-t=groups]").click(); pg.wait_for_timeout(700)
             LOG.clear(); pg.locator(".sc-pr", has_text="مراجعة الاختبار").locator("text=انضمام").click(); pg.wait_for_timeout(500)
             check(f"الانضمام لمجموعة عامة ({w})", ("join", 11) in LOG)
-            pg.locator(".sc-tabs button[data-t=comm]").click(); pg.wait_for_timeout(800)
+            pg.locator(".sc-kebab").click(); pg.locator(".sc-mi[data-t=comm]").click(); pg.wait_for_timeout(800)
             check(f"المجتمع يفتح محادثة ({w})", pg.locator(".sc-comp").count() == 1 and pg.locator(".sc-ttl").inner_text().strip() == "المجتمع")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
             check(f"Esc يخرج من المحادثة ثم يغلق النافذة ({w})", pg.locator(".sc-d").count() == 0)
             pg.close(); c.close()
         # 3) محادثة المعيد مغلقة: لا تبويب
         reset(teacher="closed", community=False); c = mk(1366, 800, "student"); pg = c.new_page(); pg.goto(base + "/student"); pg.wait_for_timeout(1800); openm(pg)
-        check("المعيد مغلق والمجتمع معطّل: لا تبويباهما", pg.locator(".sc-tabs button[data-t=teacher]").count() == 0 and pg.locator(".sc-tabs button[data-t=comm]").count() == 0 and pg.locator(".sc-tabs button").count() == 4)
+        check("المعيد مغلق والمجتمع معطّل: لا تبويباهما", pg.locator(".sc-mi[data-t=teacher]").count() == 0 and pg.locator(".sc-mi[data-t=comm]").count() == 0 and pg.locator(".sc-tabs button").count() == 4)
         pg.close(); c.close()
         # 4) المعيد
         for w, h, mob in ((1366, 800, False), (390, 800, True)):

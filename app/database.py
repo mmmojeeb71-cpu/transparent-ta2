@@ -1092,6 +1092,16 @@ class PushSub(HasOwner, Base):
     created_at = Column(DateTime, default=now)
 
 
+class FcmToken(HasOwner, Base):
+    """رمز جهاز FCM (تطبيق الجوال). يُربط بالمستخدم الحالي ويُفكّ عند تسجيل الخروج."""
+    __tablename__ = "fcm_tokens"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    token = Column(String(400), unique=True, index=True)
+    platform = Column(String(16), default="")
+    created_at = Column(DateTime, default=now)
+
+
 # ───────── التواصل الاجتماعي (v10.4): صداقة • محادثات • مجموعات • مجتمع • محادثة المعيد ─────────
 class Friendship(HasOwner, Base):
     __tablename__ = "soc_friends"

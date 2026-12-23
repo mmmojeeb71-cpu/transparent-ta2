@@ -302,6 +302,7 @@ class _WebShellState extends State<WebShell> {
       },
       base: () => _root,
       onTap: (p) => _load(p),
+      onToken: () => _c?.evaluateJavascript(source: 'window.ttaFcmSync&&ttaFcmSync()'),
     );
     Downloads.i.addListener(_dlBadge);
   }
@@ -501,6 +502,7 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
                     onWebViewCreated: (c) {
                       _c = c;
                       c.addJavaScriptHandler(handlerName: 'save', callback: (a) => _save(a));
+                      c.addJavaScriptHandler(handlerName: 'fcmToken', callback: (a) => Notifier.i.fcmToken());
                       c.addJavaScriptHandler(handlerName: 'notifState', callback: (a) => Notifier.i.state());
                       c.addJavaScriptHandler(handlerName: 'enableNotifications', callback: (a) => Notifier.i.enable());
                       c.addJavaScriptHandler(handlerName: 'disableNotifications', callback: (a) => Notifier.i.disable());

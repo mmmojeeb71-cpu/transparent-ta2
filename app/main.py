@@ -130,6 +130,11 @@ def init():
 async def lifespan(app: FastAPI):
     init()
     worker.start()
+    try:
+        from . import fcm
+        fcm.install_hooks()
+    except Exception as e:                                # noqa: BLE001
+        print("[تحذير] FCM hooks:", type(e).__name__)
     yield
 
 

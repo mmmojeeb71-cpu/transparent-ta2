@@ -123,7 +123,7 @@ def run():
         ST.update(g="f", sep=False, theme=True)
         for w, h, mob in ((1366, 800, False), (390, 800, True), (320, 640, True)):
             c = mk(w, h, "student", "light", mob); pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.goto(base + "/student"); pg.wait_for_timeout(1800); LOG.clear()
-            opensc(pg, "chats"); pg.locator(".sc-row").first.click(); pg.wait_for_timeout(1000)
+            opensc(pg, "chats"); pg.locator(".sc-sec", has_text="المجموعات").click(); pg.wait_for_timeout(300); pg.locator(".sc-row").first.click(); pg.wait_for_timeout(1000)
             check(f"محادثة مجموعة البنات بلون وردي ({w})", pg.evaluate("document.querySelector('.sc-b').getAttribute('data-gk')") == "f" and pg.locator(".sc-ttl .sc-gb.sc-g-f").count() == 1)
             lk = pg.locator(".sc-m .sc-t a")
             hrefs = pg.eval_on_selector_all(".sc-m .sc-t a", "a=>a.map(x=>x.getAttribute('href'))")
@@ -142,7 +142,7 @@ def run():
             LOG.clear(); pg.locator(".sc-comp input[type=file]").set_input_files({"name": "a.txt", "mimeType": "text/plain", "buffer": b"hi"}); pg.wait_for_timeout(500)
             check(f"ملف غير صورة لا يُرسل ({w})", not [x for x in LOG if x[0] == "attach"])
             # تسجيل صوتي: إرسال
-            LOG.clear(); pg.locator(".sc-tool", has_text="🎤").click(); pg.wait_for_timeout(300)
+            LOG.clear(); pg.locator(".sc-mic").click(); pg.wait_for_timeout(300)
             check(f"شريط التسجيل يظهر ويخفي الحقل ({w})", pg.locator(".sc-rec").is_visible() and not pg.locator(".sc-comp textarea").is_visible())
             pg.wait_for_timeout(1600); txt = pg.locator(".sc-rt-t").inner_text()
             check(f"العدّاد يعمل ({w})", re.search(r"0:0[1-9]", txt) is not None and "0:05" in txt, txt)
@@ -151,14 +151,14 @@ def run():
             check(f"رفع الصوت: kind=audio ومدة ≥1 ({w})", at and b'name="kind"\r\n\r\naudio' in at[0][1] and re.search(rb'name="dur"\r\n\r\n([1-9]\d*)', at[0][1]) is not None, len(at))
             check(f"عاد الحقل بعد الإرسال ({w})", pg.locator(".sc-comp textarea").is_visible() and pg.locator(".sc-rec").count() == 0)
             # تسجيل ثم إلغاء
-            LOG.clear(); pg.locator(".sc-tool", has_text="🎤").click(); pg.wait_for_timeout(500); pg.locator(".sc-rec .sc-tool").click(); pg.wait_for_timeout(400)
+            LOG.clear(); pg.locator(".sc-mic").click(); pg.wait_for_timeout(500); pg.locator(".sc-rec .sc-tool").click(); pg.wait_for_timeout(400)
             check(f"إلغاء التسجيل لا يرسل ويعيد الحقل ({w})", not [x for x in LOG if x[0] == "attach"] and pg.locator(".sc-comp textarea").is_visible() and pg.locator(".sc-rec").count() == 0)
             # الحد الأقصى 5 ثوانٍ: يتوقف ويُرسل تلقائياً
-            LOG.clear(); pg.locator(".sc-tool", has_text="🎤").click(); pg.wait_for_timeout(6200)
+            LOG.clear(); pg.locator(".sc-mic").click(); pg.wait_for_timeout(6200)
             check(f"الحد الأقصى للتسجيل يوقفه ويرسله ({w})", [x for x in LOG if x[0] == "attach"] and pg.locator(".sc-rec").count() == 0)
             # رفض الميكروفون
             pg.evaluate("() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('x'), {name:'NotAllowedError'})); }")
-            pg.locator(".sc-tool", has_text="🎤").click(); pg.wait_for_timeout(500)
+            pg.locator(".sc-mic").click(); pg.wait_for_timeout(500)
             check(f"رفض الإذن: رسالة واضحة ولا شريط ({w})", pg.locator(".sc-rec").count() == 0 and "الميكروفون" in pg.locator("body").inner_text())
             check(f"لا تمرير أفقي ({w})", pg.evaluate("document.documentElement.scrollWidth") <= w)
             if w in (390, 1366): pg.screenshot(path=f"{OUT}/chat-girls-{w}.png")

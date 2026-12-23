@@ -34,6 +34,20 @@ void main() {
     s = s.replaceFirst(RegExp(r'compileOptions\s*\{'), 'compileOptions {\n        coreLibraryDesugaringEnabled true');
     return '$s\ndependencies {\n    coreLibraryDesugaring \'com.android.tools:desugar_jdk_libs:2.0.4\'\n}\n';
   });
+  // Android: Firebase (FCM). يُفعَّل فقط إن وُجد android/app/google-services.json؛ بدونه يعمل التطبيق بالاستطلاع الاحتياطي.
+  if (File('android/app/google-services.json').existsSync()) {
+    const ver = '4.4.2';
+    edit('android/settings.gradle.kts', (s) => s.contains('com.google.gms.google-services') ? s
+        : s.replaceFirst(RegExp(r'plugins\s*\{'), 'plugins {\n    id("com.google.gms.google-services") version "$ver" apply false'));
+    edit('android/app/build.gradle.kts', (s) => s.contains('com.google.gms.google-services') ? s
+        : s.replaceFirst(RegExp(r'plugins\s*\{'), 'plugins {\n    id("com.google.gms.google-services")'));
+    edit('android/settings.gradle', (s) => s.contains('com.google.gms.google-services') ? s
+        : s.replaceFirst(RegExp(r'plugins\s*\{'), 'plugins {\n    id "com.google.gms.google-services" version "$ver" apply false'));
+    edit('android/app/build.gradle', (s) => s.contains('com.google.gms.google-services') ? s
+        : s.replaceFirst(RegExp(r'plugins\s*\{'), 'plugins {\n    id "com.google.gms.google-services"'));
+  } else {
+    stdout.writeln('FCM: لا يوجد android/app/google-services.json — سيعمل الاستطلاع الاحتياطي (انظر docs/FCM.md)');
+  }
   // iOS
   edit('ios/Runner/Info.plist', (s) {
     s = s.replaceAllMapped(RegExp(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)'), (m) => '${m[1]}Transparent TA${m[2]}');

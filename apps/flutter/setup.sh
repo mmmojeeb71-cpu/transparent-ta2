@@ -3,6 +3,10 @@
 set -e
 cd "$(dirname "$0")"
 flutter create --org com.mujeeb --project-name transparent_ta --platforms=android,ios,windows,macos,linux .
+# ملفات Firebase (اختيارية): ضعها في apps/flutter/firebase/ قبل التشغيل لتفعيل إشعارات FCM
+mkdir -p firebase
+[ -f firebase/google-services.json ] && cp firebase/google-services.json android/app/google-services.json
+[ -f firebase/GoogleService-Info.plist ] && cp firebase/GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
 dart run tool/patch.dart
 flutter pub get
 # توافق مع AGP 9 (إن استُخدم): استبدال proguard-android.txt في مكوّنات الحزم

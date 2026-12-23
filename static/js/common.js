@@ -63,9 +63,20 @@ function toast(msg, err) {
   box.appendChild(t); setTimeout(() => t.remove(), err ? 6000 : 3200);
 }
 
+const _tmo = (ms) => new Promise(r => setTimeout(() => r(null), ms));
+async function fcmDrop(tok) {                              // فك ربط جهاز التطبيق قبل الخروج كي لا تصله إشعارات هذا الحساب
+  try {
+    if (!inApp() || !tok) return;
+    const ft = await Promise.race([window.flutter_inappwebview.callHandler('fcmToken'), _tmo(2000)]);
+    if (ft) await Promise.race([fetch('/api/fcm/unregister', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ft }) }), _tmo(2500)]);
+  } catch (e) { }
+}
 function logout(skipCall) {
-  if (!skipCall) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } }).catch(() => {});
-  localStorage.removeItem('tta_token'); try { localStorage.removeItem('tta_g'); } catch (e) { } location.href = '/';
+  const tok = localStorage.getItem('tta_token');
+  const fin = () => { localStorage.removeItem('tta_token'); try { localStorage.removeItem('tta_g'); } catch (e) { } location.href = '/'; };
+  const call = () => { if (!skipCall) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {}); };
+  if (inApp() && !skipCall) { fcmDrop(tok).then(() => { call(); fin(); }, () => { call(); fin(); }); return; }
+  call(); fin();
 }
 
 const NETERR = 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة (قد يكون الخادم يعيد التشغيل أو الملف كبيراً).';
@@ -349,6 +360,7 @@ function buildTopbar(items, who) {
   poll(); setInterval(poll, 90000);
   initBell(h, poll);
   setTimeout(notifPrompt, 2500);
+  setTimeout(() => window.ttaFcmSync && window.ttaFcmSync(), 1500);
 }
 function syncTopbar(id) {
   const t = (window.__tbTitles || {})[id]; if (!t) return;
@@ -520,7 +532,7 @@ async function notifPrompt() {
     m.querySelector('#npgo').onclick = async () => {
       const msg = m.querySelector('#npmsg'); mark();
       try {
-        if (app) { const r = await window.flutter_inappwebview.callHandler('enableNotifications'); if (r !== 'granted') throw new Error('لم تُمنح صلاحية الإشعارات. يمكنك السماح بها من إعدادات الجهاز ← التطبيقات ← الإشعارات'); }
+        if (app) { const r = await window.flutter_inappwebview.callHandler('enableNotifications'); if (r !== 'granted') throw new Error('لم تُمنح صلاحية الإشعارات. يمكنك السماح بها من إعدادات الجهاز ← التطبيقات ← الإشعارات'); if (window.ttaFcmSync) window.ttaFcmSync(); }
         else await pushToggle(true);
         m.close(); toast('تم تفعيل الإشعارات ✅');
       } catch (e) { msg.textContent = e.message || 'تعذّر التفعيل'; }
@@ -545,7 +557,7 @@ function initBell(h, refresh) {
   bell.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const o = nd.hidden; if (!o) return close(); const mn = h.querySelector('#tb-menu'); if (mn) mn.hidden = true; nd.hidden = false; bell.setAttribute('aria-expanded', 'true'); draw(); });
   nd.addEventListener('click', async e => {
     e.stopPropagation(); const t = e.target.closest('[data-nd],#nd-p'); if (!t) return;
-    if (t.id === 'nd-p') { t.disabled = true; try { if (inApp() && !('PushManager' in window)) { const r = await window.flutter_inappwebview.callHandler(t.dataset.on === '1' ? 'disableNotifications' : 'enableNotifications'); if (t.dataset.on !== '1' && r !== 'granted') throw new Error('لم تُمنح صلاحية الإشعارات من إعدادات الجهاز'); } else await pushToggle(t.dataset.on !== '1'); } catch (er) { toast(er.message || 'تعذّر', true); } return draw(); }
+    if (t.id === 'nd-p') { t.disabled = true; try { if (inApp() && !('PushManager' in window)) { const r = await window.flutter_inappwebview.callHandler(t.dataset.on === '1' ? 'disableNotifications' : 'enableNotifications'); if (t.dataset.on !== '1' && r !== 'granted') throw new Error('لم تُمنح صلاحية الإشعارات من إعدادات الجهاز'); if (t.dataset.on === '1') await fcmDrop(localStorage.getItem('tta_token')); else if (window.ttaFcmSync) await window.ttaFcmSync(); } else await pushToggle(t.dataset.on !== '1'); } catch (er) { toast(er.message || 'تعذّر', true); } return draw(); }
     if (t.dataset.nd === 'all') { await api('/api/notifications/read', { method: 'POST', body: { ids: [] } }).catch(() => {}); refresh(); return draw(); }
     if (t.dataset.nd === 'open') { await api('/api/notifications/read', { method: 'POST', body: { ids: [+t.dataset.id] } }).catch(() => {}); refresh(); const u = t.dataset.u; close(); if (u && u.startsWith('/') && !u.startsWith('//')) { if (location.pathname === u.split('#')[0] && u.includes('#')) { location.hash = u.split('#')[1]; } else location.href = u; } else draw(); }
   });
@@ -556,6 +568,13 @@ function initBell(h, refresh) {
 
 /* زر «تنزيل التطبيق»: إن كان جاهزاً يفتح الرابط، وإلا يعرض «تحت الصيانة» مع تسجيل البريد للإشعار */
 ACT.dls = dlOpen;
+window.ttaFcmSync = async () => {                          // يربط رمز جهاز FCM بالحساب الحالي (تطبيق الجوال فقط)
+  try {
+    if (!inApp() || !localStorage.getItem('tta_token')) return;
+    const t = await Promise.race([window.flutter_inappwebview.callHandler('fcmToken'), _tmo(4000)]);
+    if (t) await api('/api/fcm/register', { method: 'POST', body: { token: t, platform: /iPhone|iPad|iOS/.test(navigator.userAgent) ? 'ios' : 'android' } });
+  } catch (e) { }
+};
 window.ttaDlBadge = n => { DLLOG.run = Math.max(0, n | 0); dlBadge(); };      // يستدعيها التطبيق الأصلي لعدد التنزيلات الجارية
 ACT.lang = () => {
   const I = window.TTAI18n; if (!I || !I.LANGS) { toast('تبديل اللغة غير متاح'); return; }

@@ -1,13 +1,21 @@
-// إشعارات التطبيق الأصلية: إذن النظام + استطلاع دوري لإشعارات المنصة غير المقروءة وعرضها كإشعار محلي.
-// صدق: بلا Firebase/FCM لا يوجد «دفع» حقيقي والتطبيق مغلق تماماً؛ الإشعارات تصل ما دام التطبيق مفتوحاً أو في الخلفية القريبة
-// (يحدّد نظام أندرويد/iOS متى يُجمّد التطبيق). للدفع الكامل يلزم ربط FCM لاحقاً.
+// إشعارات التطبيق الأصلية:
+//  • FCM (Firebase Cloud Messaging): دفع حقيقي يصل والتطبيق مغلق تماماً. يتطلب ملفات Firebase (انظر docs/FCM.md).
+//  • احتياطي: إن لم يتوفر Firebase (لا google-services.json) نعود لاستطلاع دوري كل 45ث وعرضه كإشعار محلي (يعمل والتطبيق مفتوح/قريب الخلفية فقط).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// معالج الخلفية/الإغلاق (يجب أن يكون دالة عليا). رسائل «notification» يعرضها النظام نفسه، فلا عمل إضافي هنا.
+@pragma('vm:entry-point')
+Future<void> ttaFcmBackground(RemoteMessage m) async {
+  try { await Firebase.initializeApp(); } catch (_) {}
+}
 
 class Notifier {
   Notifier._();
@@ -19,6 +27,8 @@ class Notifier {
   Future<String?> Function()? _token;
   String Function()? _base;
   void Function(String url)? _onTap;
+  void Function()? _onToken;
+  bool fcmOk = false, _fcmTried = false;
 
   bool get supported => Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux;
 
@@ -38,7 +48,57 @@ class Notifier {
           if (p != null && p.startsWith('/')) _onTap?.call(p);
         },
       );
+      await _fln.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
+        const AndroidNotificationChannel('tta_main', 'إشعارات المنصة', importance: Importance.high),
+      );
     } catch (_) {}
+  }
+
+  static bool _safeUrl(Object? u) => u is String && u.startsWith('/') && !u.startsWith('//');
+
+  void _open(RemoteMessage m) {
+    final u = m.data['url'];
+    if (_safeUrl(u)) _onTap?.call(u as String);
+  }
+
+  /// يهيّئ Firebase إن توفرت ملفاته. يعيد true عند النجاح؛ وإلا يبقى الاستطلاع الاحتياطي.
+  Future<bool> _fcmInit() async {
+    if (fcmOk) return true;
+    if (_fcmTried || !(Platform.isAndroid || Platform.isIOS)) return false;
+    _fcmTried = true;
+    try {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(ttaFcmBackground);
+      final fm = FirebaseMessaging.instance;
+      await fm.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+      FirebaseMessaging.onMessage.listen((m) async {
+        // أندرويد لا يعرض إشعار FCM والتطبيق في الواجهة؛ نعرضه محلياً (iOS يعرضه النظام)
+        final n = m.notification;
+        if (Platform.isAndroid && n != null) {
+          await _fln.show(m.hashCode & 0x7fffffff, n.title, n.body,
+              const NotificationDetails(android: AndroidNotificationDetails('tta_main', 'إشعارات المنصة', importance: Importance.high, priority: Priority.high)),
+              payload: _safeUrl(m.data['url']) ? m.data['url'] as String : '/student');
+        }
+      });
+      FirebaseMessaging.onMessageOpenedApp.listen(_open);
+      fm.onTokenRefresh.listen((_) => _onToken?.call());
+      final first = await fm.getInitialMessage();
+      if (first != null) Future.delayed(const Duration(milliseconds: 1800), () => _open(first));
+      fcmOk = true;
+    } catch (_) {
+      fcmOk = false; // لا ملفات Firebase أو فشل التهيئة: نستمر بالاستطلاع الاحتياطي
+    }
+    return fcmOk;
+  }
+
+  /// رمز جهاز FCM (للربط بالحساب عبر الموقع)، أو null إن لم يتوفر.
+  Future<String?> fcmToken() async {
+    try {
+      if (await state() != 'on' || !await _fcmInit()) return null;
+      return await FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<bool> _perm() async {
@@ -75,6 +135,7 @@ class Notifier {
     if (!await _perm()) return 'denied';
     final p = await SharedPreferences.getInstance();
     await p.setBool(_kOn, true);
+    if (await _fcmInit()) return 'granted';
     await _prime();
     _loop();
     return 'granted';
@@ -88,11 +149,11 @@ class Notifier {
   }
 
   /// يُستدعى من الغلاف: يزوّد مصدر الرمز والرابط الأساسي وفتح الرابط عند النقر، ويستأنف الاستطلاع إن كان مفعّلاً.
-  Future<void> start({required Future<String?> Function() token, required String Function() base, required void Function(String) onTap}) async {
-    _token = token; _base = base; _onTap = onTap;
+  Future<void> start({required Future<String?> Function() token, required String Function() base, required void Function(String) onTap, void Function()? onToken}) async {
+    _token = token; _base = base; _onTap = onTap; _onToken = onToken;
     if (!supported) return;
     await _setup();
-    if (await state() == 'on') _loop();
+    if (await state() == 'on' && !await _fcmInit()) _loop();
   }
 
   void _loop() {

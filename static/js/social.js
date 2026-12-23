@@ -85,31 +85,77 @@
     api('/api/social/unread').then(function (r) { dot((r.n || 0) + (r.requests || 0)); }).catch(function () {});
   }
 
-  /* ───── الإطار */
-  function close() { stopPoll(); recCancel(); TH = null; if (MD) { MD.remove(); MD = null; document.removeEventListener('keydown', onKey); } tick(); }
-  function onKey(e) { if (e.key === 'Escape') { if (TH) { back(); } else close(); } }
+  /* ───── الإطار (طالب: واجهة دردشة بتبويبات سفلية • معيد/إدارة: تبويبات علوية كما كانت) */
+  var DLG = null, HD = null, NAV = null, KM = null;
+  var VIEW_T = { hub: 'التواصل', friends: 'الأصدقاء', groups: 'المجموعات', comm: 'المجتمع', teacher: 'المعيد' };
+  var IC = {
+    dm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3v4l5-4h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>',
+    group: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.6.2 4.5 2 4.5 5.4"/></svg>',
+    community: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9z"/></svg>',
+    teacher: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4.2-7.3z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.5 17a1.6 1.6 0 0 1-2.3-2.3L14.5 7.5"/></svg>'
+  };
+  function icBtn(cls, svg, label, fn) { var b = el('button', cls, svg); b.type = 'button'; b.setAttribute('aria-label', label); if (fn) b.onclick = fn; return b; }
+  function close() { stopPoll(); recCancel(); TH = null; DLG = HD = NAV = KM = null; if (MD) { MD.remove(); MD = null; document.removeEventListener('keydown', onKey); } tick(); }
+  function onKey(e) { if (e.key === 'Escape') { if (KM && !KM.hidden) { KM.hidden = true; return; } if (TH) { back(); } else if (!STAFFM && TAB !== 'hub') show('hub'); else close(); } }
+  function menuItems() {
+    var it = [['friends', 'الأصدقاء وطلبات الصداقة'], ['groups', 'المجموعات (إنشاء/انضمام)']];
+    if (CFG.community) it.push(['comm', 'المجتمع']);
+    if (CFG.teacher && CFG.teacher.mode !== 'closed') it.push(['teacher', 'مراسلة المعيد']);
+    it.push(['saved', 'الرسائل المحفوظة']); return it;
+  }
   function open(tab, deep) {
-    close(); MD = el('div', 'pf-ov sc-full'); MD.onclick = function (e) { if (e.target === MD) close(); };
-    var d = el('div', 'pf-d sc-d'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'التواصل');
-    var hd = el('div', 'pf-h', '<b>التواصل</b>'), x = el('button', 'pf-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = close; hd.appendChild(x);
+    close(); var stu = !STAFFM;
+    MD = el('div', 'pf-ov sc-full'); MD.onclick = function (e) { if (e.target === MD) close(); };
+    var d = DLG = el('div', 'pf-d sc-d' + (stu ? ' sc-wa' : '')); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'التواصل');
+    var hd = el('div', 'pf-h' + (stu ? ' sc-hd' : ''), '<b>التواصل</b>'), x = el('button', 'pf-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = close;
+    if (stu) {
+      var bk = icBtn('sc-hb sc-hback', IC.back, 'رجوع إلى المحادثات', function () { show('hub'); }); bk.hidden = true; hd.insertBefore(bk, hd.firstChild);
+      var km = icBtn('sc-hb sc-kebab', IC.more, 'المزيد', function (e) { e.stopPropagation(); KM.hidden = !KM.hidden; }); km.setAttribute('aria-haspopup', 'menu');
+      KM = el('div', 'sc-kmenu'); KM.setAttribute('role', 'menu'); KM.hidden = true;
+      menuItems().forEach(function (m) { var b = el('button', 'sc-mi', esc(m[1])); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.t = m[0]; b.onclick = function () { KM.hidden = true; if (m[0] === 'saved') { HUB.f = 'saved'; show('hub'); } else show(m[0]); }; KM.appendChild(b); });
+      hd.appendChild(km); hd.appendChild(x); d.onclick = function () { if (KM) KM.hidden = true; };
+      HD = { root: hd, t: hd.querySelector('b'), bk: bk };
+    } else hd.appendChild(x);
     TABS = el('div', 'pf-tabs sc-tabs'); TABS.setAttribute('role', 'tablist');
     (STAFFM ? STAFF_TABS : TAB_LIST).forEach(function (t) {
       if (!STAFFM && t[0] === 'comm' && !CFG.community) return; if (!STAFFM && t[0] === 'teacher' && CFG.teacher.mode === 'closed') return;
       var b = el('button', '', t[1]); b.type = 'button'; b.dataset.t = t[0]; b.setAttribute('role', 'tab'); b.onclick = function () { stopPoll(); TH = null; show(t[0]); }; TABS.appendChild(b);
     });
-    BODY = el('div', 'pf-b sc-b'); d.appendChild(hd); d.appendChild(TABS); d.appendChild(BODY); MD.appendChild(d); document.body.appendChild(MD); document.addEventListener('keydown', onKey); x.focus();
+    TABS.hidden = stu;
+    BODY = el('div', 'pf-b sc-b'); d.appendChild(hd); if (stu) d.appendChild(KM); d.appendChild(TABS); d.appendChild(BODY);
+    if (stu) {
+      NAV = el('nav', 'sc-nav'); NAV.setAttribute('role', 'tablist'); NAV.setAttribute('aria-label', 'أقسام التواصل');
+      HUB_SECS.forEach(function (k) {
+        var b = el('button', 'sc-sec', '<span class="sc-ni">' + IC[k[0]] + '</span><span class="sc-nl">' + esc(k[1]) + '</span><i class="sc-nb" hidden></i>'); b.type = 'button'; b.dataset.s = k[0]; b.setAttribute('role', 'tab');
+        b.onclick = function () { HUB.sec = k[0]; hubGo(); }; NAV.appendChild(b);
+      }); d.appendChild(NAV);
+    }
+    MD.appendChild(d); document.body.appendChild(MD); document.addEventListener('keydown', onKey); d.tabIndex = -1; try { d.focus({ preventScroll: true }); } catch (e) { x.focus(); }
     if (deep && /^\d+$/.test(String(deep))) openChat(+deep); else show(deep === 'friends' ? 'friends' : (tab || 'chats'));
   }
+  function head(t) {
+    if (!HD) return; HD.root.hidden = false; HD.t.textContent = VIEW_T[t] || 'التواصل'; HD.bk.hidden = t === 'hub'; NAV.hidden = t !== 'hub'; DLG.dataset.v = t;
+    var f = DLG.querySelector('.sc-fab'); if (f && t !== 'hub') f.remove();
+  }
   function show(t) {
-    TAB = t; TABS.hidden = false; [].forEach.call(TABS.children, function (b) { var on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    BODY.innerHTML = ''; BODY.classList.remove('sc-thread-b'); BODY.appendChild(empty('جارٍ التحميل…'));
+    if (!STAFFM && t === 'chats') t = 'hub';
+    TAB = t; if (KM) KM.hidden = true; TABS.hidden = !STAFFM; head(t);
+    [].forEach.call(TABS.children, function (b) { var on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    BODY.classList.remove('sc-thread-b'); BODY.removeAttribute('data-gk');
+    if (!(t === 'hub' && CH.items && HUB.f !== 'mention' && HUB.f !== 'saved')) { BODY.innerHTML = ''; BODY.appendChild(empty('جارٍ التحميل…')); }
     ({ hub: vHub, chats: vChats, friends: vFriends, groups: STAFFM ? vStaffGroups : vGroups, comm: vComm, teacher: vTeacher }[t] || vChats)().then(gnote).catch(function (e) { BODY.innerHTML = ''; BODY.appendChild(el('p', 'note warn', esc(e.message || 'تعذّر التحميل'))); });
   }
   function gnote() {                                                  // في وضع الفصل: تنبيه الطالب الذي لم يُحدَّد جنسه
     if (STAFFM || !CFG.sep || CFG.gender || !BODY || TAB === 'chats' || TAB === 'teacher') return;
     BODY.insertBefore(el('p', 'note warn', 'لم يحدد المعيد جنسك بعد، لذلك لا تظهر لك أسماء الزملاء ولا المجموعات الآن. سيظهر كل شيء بعد تحديده.'), BODY.firstChild);
   }
-  function back() { stopPoll(); recCancel(); TH = null; BODY.removeAttribute('data-gk'); show(TAB === 'comm' || TAB === 'teacher' ? 'chats' : TAB); }
+  function back() { stopPoll(); recCancel(); TH = null; BODY.removeAttribute('data-gk'); show(STAFFM ? (TAB === 'comm' || TAB === 'teacher' ? 'chats' : TAB) : (TAB === 'friends' || TAB === 'groups' ? TAB : 'hub')); }
 
   /* ───── المحادثات */
   function vChats() {
@@ -127,8 +173,9 @@
     });
   }
 
-  /* ───── مركز التواصل: أربعة أقسام × ثمانية مرشّحات (v10.6) */
-  var HUB = { sec: 'dm', f: 'all' };
+  /* ───── مركز التواصل: أقسام سفلية × شرائح تصفية × بحث (v10.9.12). القائمة تُعرض فوراً من الذاكرة ثم تُحدَّث بصمت */
+  var HUB = { sec: 'dm', f: 'all', q: '', x: null };
+  var CH = { items: null, sig: '' };
   var HUB_SECS = [['dm', 'الخاص'], ['group', 'المجموعات'], ['community', 'المجتمعات'], ['teacher', 'المحادثة العامة']];
   var HUB_FILTERS = [['all', 'الكل'], ['unread', 'غير المقروء'], ['read', 'المقروء'], ['new', 'الجديدة'], ['old', 'القديمة'], ['friends', 'الأصدقاء'], ['mention', 'المنشن'], ['saved', 'المحفوظات']];
   var HUB_NEW_DAYS = 3;
@@ -142,72 +189,112 @@
   function hubChip(label, on, fn, cnt) {
     var b = el('button', 'sc-chip', esc(label) + (cnt ? ' <i>' + cnt + '</i>' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(!!on)); b.onclick = fn; return b;
   }
-  function hubOpenRow(c) {
-    var row = el('button', 'pf-row sc-row'); row.type = 'button'; row.appendChild(c.peer ? av(c.peer) : av({ name: c.kind === 'teacher' ? 'م' : c.title }));
-    row.appendChild(el('div', 'pf-rt', '<b>' + esc(c.title) + (c.kind === 'group' ? ' ' + gbadge(c.gender) : '') + '</b><span>' + esc(c.last ? c.last.body : 'لا رسائل') + '</span>'));
-    if (c.unread) row.appendChild(el('span', 'sc-badge', c.unread > 99 ? '99+' : c.unread));
-    row.onclick = function () { openChat(c.id); }; return row;
+  function wtime(iso) {                                              // وقت مختصر: اليوم ← الساعة، أمس، يوم الأسبوع، ثم التاريخ
+    var d = new Date(iso), n = new Date(); if (isNaN(d)) return '';
+    var days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    if (days <= 0) return d.toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' });
+    if (days === 1) return 'أمس'; if (days < 7) return d.toLocaleDateString('ar', { weekday: 'long' });
+    return d.toLocaleDateString('ar', { day: 'numeric', month: 'numeric', year: '2-digit' });
   }
+  function hubOpenRow(c) {
+    var row = el('button', 'pf-row sc-row' + (c.unread ? ' unr' : '')); row.type = 'button'; row.appendChild(c.peer ? av(c.peer) : av({ name: c.kind === 'teacher' ? 'م' : c.title }));
+    var rt = el('div', 'pf-rt'), r1 = el('div', 'sc-r1'), r2 = el('div', 'sc-r2'), pv = el('span', 'sc-pv');
+    r1.appendChild(el('b', '', esc(c.title))); if (c.kind === 'group') r1.insertAdjacentHTML('beforeend', gbadge(c.gender));
+    r1.appendChild(el('time', 'sc-tm', esc(c.at ? wtime(c.at) : '')));
+    pv.textContent = c.last ? (c.last.mine ? 'أنت: ' : '') + c.last.body : 'لا رسائل'; r2.appendChild(pv);
+    if (c.unread) r2.appendChild(el('span', 'sc-badge', c.unread > 99 ? '99+' : c.unread));
+    rt.appendChild(r1); rt.appendChild(r2); row.appendChild(rt);
+    row.onclick = function () { openChat(c.id, c.kind === 'group' ? {} : { title: c.title, peer: c.peer }); }; return row;
+  }
+  function fetchChats() { return api('/api/social/chats').then(function (r) { var s = JSON.stringify(r.items); CH.items = r.items; var ch = s !== CH.sig; CH.sig = s; return ch; }); }
   function vHub() {
-    return Promise.all([api('/api/social/chats'), HUB.f === 'mention' && !STAFFM ? api('/api/social/mentions') : (HUB.f === 'saved' ? api('/api/social/saved') : Promise.resolve(null))]).then(function (x) {
-      var all = x[0].items, extra = x[1];
-      BODY.innerHTML = ''; BODY.removeAttribute('data-gk');
-      var secs = el('div', 'sc-secs'); secs.setAttribute('role', 'tablist'); secs.setAttribute('aria-label', 'أقسام التواصل');
-      HUB_SECS.forEach(function (k) {
-        var n = all.filter(function (c) { return c.kind === k[0]; }).reduce(function (a, c) { return a + (c.unread || 0); }, 0);
-        var b = hubChip(k[1], HUB.sec === k[0], function () { HUB.sec = k[0]; show('hub'); }, n); b.setAttribute('role', 'tab'); b.classList.add('sc-sec'); secs.appendChild(b);
-      }); BODY.appendChild(secs);
-      var fl = el('div', 'sc-fil'); fl.setAttribute('aria-label', 'تصفية');
-      HUB_FILTERS.forEach(function (k) { fl.appendChild(hubChip(k[1], HUB.f === k[0], function () { HUB.f = k[0]; show('hub'); })); }); BODY.appendChild(fl);
-      var box = el('div', 'sc-hl'); BODY.appendChild(box);
-      if (extra) {
-        var list = extra.items.filter(function (m) { return m.kind === HUB.sec; });
-        if (!list.length) box.appendChild(empty(HUB.f === 'saved' ? 'لا رسائل محفوظة في هذا القسم. اضغط «حفظ» أسفل أي رسالة لتجدها هنا.' : 'لا أحد ذكرك (@' + 'اسم_المستخدم) في هذا القسم خلال آخر 30 يوماً.'));
-        list.forEach(function (m) {
-          var row = el('button', 'pf-row sc-row sc-hit'); row.type = 'button'; row.appendChild(av({ name: m.title }));
-          row.appendChild(el('div', 'pf-rt', '<b>' + esc(m.title) + '</b><span>' + esc(m.name) + ': ' + esc(m.body) + '</span>')); row.onclick = function () { openChat(m.chat_id); }; box.appendChild(row);
-        }); return;
-      }
-      var items = hubFilter(all.filter(function (c) { return c.kind === HUB.sec; }), HUB.f);
-      if (HUB.f === 'friends' && HUB.sec !== 'dm') { box.appendChild(el('p', 'sc-bio', 'مرشّح «الأصدقاء» يخص المحادثات الخاصة فقط.')); return; }
-      if (HUB.f === 'mention' && STAFFM) { box.appendChild(empty('المنشن متاح للطلاب فقط')); return; }
-      items.forEach(function (c) { box.appendChild(hubOpenRow(c)); });
-      if (!items.length) {
-        var msg = { dm: 'لا محادثات خاصة هنا. ابدأ من «الأصدقاء».', group: 'لا مجموعات مطابقة.', community: 'لا مجتمعات مطابقة.', teacher: 'لا محادثة عامة مطابقة.' }[HUB.sec];
-        box.appendChild(empty(HUB.f === 'all' ? msg : 'لا نتائج لهذا المرشّح'));
-      }
-      if (HUB.f === 'all' && HUB.sec === 'community' && CFG.community && !items.length) box.appendChild(btn('الدخول إلى المجتمع', 'pri', function () { return vComm(); }));
-      if (HUB.f === 'all' && HUB.sec === 'teacher' && CFG.teacher && CFG.teacher.mode !== 'closed' && !items.length) box.appendChild(btn('مراسلة المعيد', 'pri', function () { return vTeacher(); }));
+    var had = !!CH.items, plain = HUB.f !== 'mention' && HUB.f !== 'saved', s0 = CH.sig;
+    if (had && plain) hubPaint(CH.items, null);
+    return fetchChats().then(function (ch) {
+      if (!MD || TAB !== 'hub' || TH) return;
+      if (had && plain && !ch) return;
+      return hubGo();
     });
+  }
+  function hubGo() {                                                  // يعيد الرسم من الذاكرة؛ المنشن/المحفوظات تحتاج طلباً خفيفاً
+    if (!MD || TH) return Promise.resolve();
+    var f = HUB.f; HUB.x = null;
+    if ((f === 'mention' && !STAFFM) || f === 'saved') return api(f === 'saved' ? '/api/social/saved' : '/api/social/mentions').then(function (x) { HUB.x = x; hubPaint(CH.items || [], x); });
+    hubPaint(CH.items || [], null); return Promise.resolve();
+  }
+  function hubPaint(all, extra) {
+    var fr = BODY.querySelector('.sc-hubf'), si, fl, box;
+    if (!fr) {
+      BODY.innerHTML = ''; BODY.classList.remove('sc-thread-b'); BODY.removeAttribute('data-gk');
+      fr = el('div', 'sc-hubf'); var sw = el('div', 'sc-hsearch'); si = document.createElement('input'); si.type = 'search'; si.placeholder = 'ابحث في المحادثات'; si.setAttribute('aria-label', 'بحث في المحادثات'); si.autocomplete = 'off'; si.value = HUB.q || '';
+      si.oninput = function () { HUB.q = si.value.trim(); hubPaint(CH.items || [], HUB.x); }; sw.appendChild(si); fr.appendChild(sw);
+      fl = el('div', 'sc-fil'); fl.setAttribute('aria-label', 'تصفية'); fr.appendChild(fl); box = el('div', 'sc-hl'); fr.appendChild(box); BODY.appendChild(fr);
+    }
+    fl = fr.querySelector('.sc-fil'); box = fr.querySelector('.sc-hl'); fl.innerHTML = ''; box.innerHTML = '';
+    var q = (HUB.q || '').toLowerCase(), sect = all.filter(function (c) { return c.kind === HUB.sec; });
+    var nUnr = sect.filter(function (c) { return c.unread > 0; }).length;
+    HUB_FILTERS.forEach(function (k) { fl.appendChild(hubChip(k[1], HUB.f === k[0], function () { HUB.f = k[0]; hubGo(); }, k[0] === 'unread' ? nUnr : 0)); });
+    if (NAV) [].forEach.call(NAV.children, function (b) {
+      var on = b.dataset.s === HUB.sec, n = all.filter(function (c) { return c.kind === b.dataset.s; }).reduce(function (a, c) { return a + (c.unread || 0); }, 0), nb = b.querySelector('.sc-nb');
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', on); nb.textContent = n > 99 ? '99+' : n; nb.hidden = !n;
+    });
+    hubFab();
+    if (extra) {
+      var list = extra.items.filter(function (m) { return m.kind === HUB.sec && (!q || (m.title + ' ' + m.name + ' ' + m.body).toLowerCase().indexOf(q) >= 0); });
+      if (!list.length) box.appendChild(empty(HUB.f === 'saved' ? 'لا رسائل محفوظة في هذا القسم. اضغط «حفظ» أسفل أي رسالة لتجدها هنا.' : 'لا أحد ذكرك (@' + 'اسم_المستخدم) في هذا القسم خلال آخر 30 يوماً.'));
+      list.forEach(function (m) {
+        var row = el('button', 'pf-row sc-row sc-hit'); row.type = 'button'; row.appendChild(av({ name: m.title }));
+        row.appendChild(el('div', 'pf-rt', '<div class="sc-r1"><b>' + esc(m.title) + '</b></div><div class="sc-r2"><span class="sc-pv">' + esc(m.name) + ': ' + esc(m.body) + '</span></div>')); row.onclick = function () { openChat(m.chat_id); }; box.appendChild(row);
+      }); return;
+    }
+    var items = hubFilter(sect, HUB.f).filter(function (c) { return !q || ((c.title || '') + ' ' + (c.last ? c.last.body : '')).toLowerCase().indexOf(q) >= 0; });
+    if (HUB.f === 'friends' && HUB.sec !== 'dm') { box.appendChild(el('p', 'sc-bio', 'مرشّح «الأصدقاء» يخص المحادثات الخاصة فقط.')); return; }
+    if (HUB.f === 'mention' && STAFFM) { box.appendChild(empty('المنشن متاح للطلاب فقط')); return; }
+    var frag = document.createDocumentFragment(); items.forEach(function (c) { frag.appendChild(hubOpenRow(c)); }); box.appendChild(frag);
+    if (!items.length) {
+      var msg = { dm: 'لا محادثات خاصة هنا. ابدأ من «الأصدقاء».', group: 'لا مجموعات مطابقة.', community: 'لا مجتمعات مطابقة.', teacher: 'لا محادثة عامة مطابقة.' }[HUB.sec];
+      box.appendChild(empty(q ? 'لا نتائج للبحث' : (HUB.f === 'all' ? msg : 'لا نتائج لهذا المرشّح')));
+    }
+    if (HUB.f === 'all' && !q && HUB.sec === 'community' && CFG.community && !items.length) box.appendChild(btn('الدخول إلى المجتمع', 'pri', function () { return vComm(); }));
+    if (HUB.f === 'all' && !q && HUB.sec === 'teacher' && CFG.teacher && CFG.teacher.mode !== 'closed' && !items.length) box.appendChild(btn('مراسلة المعيد', 'pri', function () { return vTeacher(); }));
+  }
+  function hubFab() {                                                 // زر عائم: يبدأ الإجراء المناسب للقسم (محادثة جديدة/مجموعة/…)
+    if (!DLG) return; var f = DLG.querySelector('.sc-fab'), tgt = { dm: 'friends', group: 'groups', community: 'comm', teacher: 'teacher' }[HUB.sec];
+    var ok = !(HUB.sec === 'community' && !CFG.community) && !(HUB.sec === 'teacher' && (!CFG.teacher || CFG.teacher.mode === 'closed'));
+    if (!ok) { if (f) f.remove(); return; }
+    if (!f) { f = icBtn('sc-fab', IC.plus, '', null); DLG.appendChild(f); }
+    f.setAttribute('aria-label', { dm: 'محادثة جديدة', group: 'مجموعة جديدة', community: 'فتح المجتمع', teacher: 'مراسلة المعيد' }[HUB.sec]); f.onclick = function () { show(tgt); };
   }
 
   /* ───── شاشة المحادثة */
   function stopPoll() { if (POLL) { clearInterval(POLL); POLL = null; } }
   function openChat(id, opts) {
     stopPoll(); TH = { id: id, last: 0, role: '', kind: '', mine: {}, peerRead: 0, canSend: true, opts: opts || {} };
-    TABS.hidden = true; BODY.innerHTML = ''; BODY.classList.add('sc-thread-b');
-    var top = el('div', 'sc-top'), bk = btn('→', 'sc-back', function () { back(); }); bk.setAttribute('aria-label', 'رجوع');
-    var ttl = el('b', 'sc-ttl', '…'), act = el('div', 'sc-act'); top.appendChild(bk); top.appendChild(ttl); top.appendChild(act);
+    TABS.hidden = true; if (HD) HD.root.hidden = true; if (NAV) NAV.hidden = true; if (DLG) { var fb = DLG.querySelector('.sc-fab'); if (fb) fb.remove(); DLG.dataset.v = 'thread'; } BODY.innerHTML = ''; BODY.classList.add('sc-thread-b');
+    var top = el('div', 'sc-top'), bk = el('button', 'sc-back', IC.back); bk.type = 'button'; bk.onclick = function () { back(); }; bk.setAttribute('aria-label', 'رجوع');
+    var ttl = el('b', 'sc-ttl', '…'), act = el('div', 'sc-act'), avw = el('span', 'sc-avw'), tcol = el('div', 'sc-tcol'); tcol.appendChild(ttl); top.appendChild(bk); top.appendChild(avw); top.appendChild(tcol); top.appendChild(act);
     var list = el('div', 'sc-msgs'); list.setAttribute('role', 'log'); list.setAttribute('aria-live', 'polite');
     var more = btn('رسائل أقدم', 'sc-more', function () { return load(true); }); more.hidden = true;
     var pin = el('div', 'sc-pin'); pin.hidden = true;
-    var comp = el('form', 'sc-comp'), ta = el('textarea'); ta.rows = 1; ta.maxLength = CFG.max_msg; ta.placeholder = 'اكتب رسالة…'; ta.setAttribute('aria-label', 'نص الرسالة');
-    var sb = el('button', 'btn pri sc-send', 'إرسال'); sb.type = 'submit';
+    var mc = null, comp = el('form', 'sc-comp'), pill = el('div', 'sc-pill'), ta = el('textarea'); ta.rows = 1; ta.maxLength = CFG.max_msg; ta.placeholder = 'مراسلة'; ta.setAttribute('aria-label', 'نص الرسالة');
+    var sb = el('button', 'btn pri sc-send', IC.send); sb.type = 'submit'; sb.setAttribute('aria-label', 'إرسال');
+    pill.appendChild(ta);
     if (CFG.images) {
-      var pk = el('button', 'sc-tool', '📎'); pk.type = 'button'; pk.setAttribute('aria-label', 'إرفاق صورة'); var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/jpeg,image/png,image/webp'; fi.hidden = true;
-      pk.onclick = function () { fi.click(); }; fi.onchange = function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) pickImage(f, ta); }; comp.appendChild(pk); comp.appendChild(fi);
+      var pk = el('button', 'sc-tool', IC.clip); pk.type = 'button'; pk.setAttribute('aria-label', 'إرفاق صورة'); var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/jpeg,image/png,image/webp'; fi.hidden = true;
+      pk.onclick = function () { fi.click(); }; fi.onchange = function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) pickImage(f, ta); }; pill.appendChild(pk); pill.appendChild(fi);
     }
     if (CFG.voice && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      var mc = el('button', 'sc-tool', '🎤'); mc.type = 'button'; mc.setAttribute('aria-label', 'تسجيل رسالة صوتية'); mc.onclick = function () { recStart(comp); }; comp.appendChild(mc);
+      mc = el('button', 'sc-tool sc-mic', IC.mic); mc.type = 'button'; mc.setAttribute('aria-label', 'تسجيل رسالة صوتية'); mc.onclick = function () { recStart(comp); }; comp.classList.add('vm');
     }
-    comp.appendChild(ta); comp.appendChild(sb);
+    comp.appendChild(pill); if (mc) comp.appendChild(mc); comp.appendChild(sb);
     var note = el('div', 'sc-note'); note.hidden = true;
     BODY.appendChild(top); BODY.appendChild(pin); BODY.appendChild(more); BODY.appendChild(list); BODY.appendChild(note); BODY.appendChild(comp);
-    TH.ui = { top: top, list: list, ttl: ttl, act: act, more: more, ta: ta, sb: sb, note: note, comp: comp, pin: pin };
+    TH.ui = { avw: avw, top: top, list: list, ttl: ttl, act: act, more: more, ta: ta, sb: sb, note: note, comp: comp, pin: pin };
     ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); comp.requestSubmit(); } };
-    ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
-    comp.onsubmit = function (e) { e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; ta.style.height = 'auto'; sendMsg(t); };
-    return load(false).then(function () { POLL = setInterval(function () { if (!document.hidden && TH && TH.id === id) load(false, true); }, 4000); ta.focus(); });
+    ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; comp.classList.toggle('has', !!ta.value.trim()); };
+    comp.onsubmit = function (e) { e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; ta.style.height = 'auto'; comp.classList.remove('has'); sendMsg(t); };
+    if (MC[id]) { TH.fromCache = true; onMsgs(MC[id], id, false, false, true); }
+    return load(false).then(function () { POLL = setInterval(function () { if (!document.hidden && TH && TH.id === id) load(false, true); }, 4000); if (window.matchMedia && matchMedia('(pointer:fine)').matches) ta.focus(); });
   }
   function matCard(id) {
     var c = el('div', 'sc-mat'); c.style.cssText = 'border:1px solid var(--line,#ccd);border-radius:12px;padding:10px;margin-bottom:6px;background:rgba(127,127,127,.08)';
@@ -224,14 +311,14 @@
     return c;
   }
   function bubble(m) {
-    var b = el('div', 'sc-m' + (m.mine ? ' mine' : '') + (m.deleted ? ' del' : '')); b.dataset.id = m.id;
+    var b = el('div', 'sc-m' + (m.mine ? ' mine' : '') + (m.deleted ? ' del' : '')); b.dataset.id = m.id; b.dataset.t = m.at || ''; b.dataset.d = dayKey(m.at);
     if (!m.mine && (TH.kind === 'group' || TH.kind === 'community')) b.appendChild(el('small', 'sc-from', esc(m.name)));
     if (m.att && !m.deleted) b.appendChild(m.att.local ? el('div', 'sc-up', m.att.local) : attNode(m.att));
     var fw = !m.deleted && /^\u27e6mat:(\d{1,9})\u27e7\n?([\s\S]*)$/.exec(m.body || '');
     if (fw) { b.appendChild(matCard(+fw[1])); m = Object.assign({}, m, { body: fw[2] || '' }); }
     var t = el('div', 'sc-t'); if (m.deleted) t.textContent = 'تم حذف هذه الرسالة'; else linkify(t, m.body || ''); if (!m.deleted && !m.body && m.att) t.hidden = true; b.appendChild(t);
     var f = el('div', 'sc-f'), tm = el('span', '', esc(ago(m.at))); f.appendChild(tm);
-    if (m.mine && (TH.kind === 'dm' || TH.kind === 'teacher')) f.appendChild(el('span', 'sc-tk', m.id <= TH.peerRead ? '✓✓' : '✓'));
+    if (m.mine && (TH.kind === 'dm' || TH.kind === 'teacher')) f.appendChild(el('span', 'sc-tk' + (m.id && m.id <= TH.peerRead ? ' rd' : ''), m.id <= TH.peerRead ? '✓✓' : '✓'));
     if (!m.deleted && m.id) {
       var canDel = m.mine || (TH.kind === 'group' && (TH.role === 'owner' || TH.role === 'mod'));
       if (canDel) f.appendChild(btn('حذف', 'sc-lnk', function () { return confirmBox('حذف هذه الرسالة؟', true).then(function (y) { if (!y) return; return post(`/api/social/messages/${m.id}`, null, 'DELETE').then(function () { m.deleted = true; m.body = ''; b.replaceWith(bubble(m)); }); }); }));
@@ -241,32 +328,47 @@
     }
     b.appendChild(f); return b;
   }
+  function dayKey(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dayLabel(iso) {
+    var d = new Date(iso), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    return days <= 0 ? 'اليوم' : days === 1 ? 'أمس' : days < 7 ? d.toLocaleDateString('ar', { weekday: 'long' }) : d.toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function seps() {
+    if (!TH) return; var list = TH.ui.list, last = '';
+    [].forEach.call(list.querySelectorAll('.sc-day'), function (x) { x.remove(); });
+    [].forEach.call(list.querySelectorAll('.sc-m'), function (n) { var k = n.dataset.d; if (k && k !== last) { list.insertBefore(el('div', 'sc-day', esc(dayLabel(n.dataset.t))), n); last = k; } });
+  }
   function paintAll(items, prepend) {
     var u = TH.ui, nearBottom = u.list.scrollHeight - u.list.scrollTop - u.list.clientHeight < 80, h0 = u.list.scrollHeight;
     var frag = document.createDocumentFragment(); items.forEach(function (m) { if (u.list.querySelector('[data-id="' + m.id + '"]')) return; frag.appendChild(bubble(m)); TH.last = Math.max(TH.last, m.id); if (!TH.first || m.id < TH.first) TH.first = m.id; });
     if (prepend) { u.list.insertBefore(frag, u.list.firstChild); u.list.scrollTop += u.list.scrollHeight - h0; } else { u.list.appendChild(frag); if (nearBottom || !TH.shown) u.list.scrollTop = u.list.scrollHeight; }
-    TH.shown = true;
+    TH.shown = true; seps();
+  }
+  var MC = {};                                                        // آخر صفحة رسائل لكل محادثة: تُعرض فوراً عند الفتح ثم تُحدَّث
+  function onMsgs(r, id, older, poll, cached) {
+    if (!TH || TH.id !== id) return;
+    if (!poll && !older) { TH.kind = r.chat.kind; TH.role = r.role; TH.disabled = r.chat.disabled; header(r); if (!cached && TH.fromCache) { TH.ui.list.innerHTML = ''; TH.first = 0; TH.last = 0; TH.shown = false; TH.fromCache = false; } }
+    TH.peerRead = r.peer_read || 0;
+    if (!poll && !older && !r.items.length) TH.ui.list.appendChild(el('p', 'sc-empty', 'ابدأ المحادثة بأول رسالة'));
+    if (r.items.length) { var e = TH.ui.list.querySelector('.sc-empty'); if (e) e.remove(); }
+    paintAll(r.items, !!older); if (!poll) TH.ui.more.hidden = !r.more;
+    if (poll) refreshTicks();
+    var theirs = r.items.some(function (m) { return !m.mine; });
+    if (!cached && TH.last && (theirs || (!poll && !older))) post(`/api/social/chats/${id}/read`, { upto: TH.last }).catch(function () {});
   }
   function load(older, poll) {
     var id = TH.id, q = poll ? '?after=' + TH.last : (older ? '?before=' + (TH.first || 0) : '');
     return api(`/api/social/chats/${id}/messages` + q).then(function (r) {
-      if (!TH || TH.id !== id) return;
-      if (!poll && !older) { TH.kind = r.chat.kind; TH.role = r.role; TH.disabled = r.chat.disabled; header(r); }
-      TH.peerRead = r.peer_read || 0;
-      if (!poll && !older && !r.items.length) TH.ui.list.appendChild(el('p', 'sc-empty', 'ابدأ المحادثة بأول رسالة'));
-      if (r.items.length) { var e = TH.ui.list.querySelector('.sc-empty'); if (e) e.remove(); }
-      paintAll(r.items, !!older); if (!poll) TH.ui.more.hidden = !r.more;
-      if (poll && r.items.length) refreshTicks();
-      if (poll) refreshTicks();
-      var theirs = r.items.some(function (m) { return !m.mine; });
-      if (TH.last && (theirs || (!poll && !older))) post(`/api/social/chats/${id}/read`, { upto: TH.last }).catch(function () {});
+      if (!poll && !older) { MC[id] = r; if (MC_KEYS.indexOf(id) < 0) { MC_KEYS.push(id); if (MC_KEYS.length > 12) delete MC[MC_KEYS.shift()]; } }
+      onMsgs(r, id, older, poll, false);
     });
   }
-  function refreshTicks() { if (!TH) return; [].forEach.call(TH.ui.list.querySelectorAll('.sc-m.mine .sc-tk'), function (t) { var id = +t.closest('.sc-m').dataset.id; t.textContent = id && id <= TH.peerRead ? '✓✓' : '✓'; }); }
+  var MC_KEYS = [];
+  function refreshTicks() { if (!TH) return; [].forEach.call(TH.ui.list.querySelectorAll('.sc-m.mine .sc-tk'), function (t) { var id = +t.closest('.sc-m').dataset.id; var rd = id && id <= TH.peerRead; t.textContent = rd ? '✓✓' : '✓'; t.classList.toggle('rd', !!rd); }); }
   function header(r) {
     var u = TH.ui, c = r.chat; u.ttl.textContent = c.kind === 'dm' ? (TH.opts.title || 'محادثة خاصة') : (c.title || (c.kind === 'teacher' ? 'المعيد' : 'محادثة'));
     if (TH.opts.title) u.ttl.textContent = TH.opts.title;
-    u.act.innerHTML = '';
+    u.act.innerHTML = ''; var nm = u.ttl.textContent; u.avw.innerHTML = ''; u.avw.appendChild(av(TH.opts.peer || { name: nm }));
     if (c.bg) u.list.setAttribute('data-bg', c.bg); else u.list.removeAttribute('data-bg');
     if (c.kind === 'group' && c.descr) { var ds = u.top.querySelector('.sc-sub'); if (!ds) { ds = el('small', 'sc-sub'); u.ttl.insertAdjacentElement('afterend', ds); } ds.textContent = c.descr; }
     if (c.kind === 'group') u.act.appendChild(btn('المجموعة', '', function () { return groupInfo(TH.id); }));
@@ -288,7 +390,7 @@
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function sendMsg(text, cid, node) {
     var id = TH.id, client = cid || uid(), tmp = node || bubble({ id: 0, mine: true, body: text, at: new Date().toISOString(), name: '', deleted: false });
-    if (!node) { TH.ui.list.appendChild(tmp); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; }
+    if (!node) { TH.ui.list.appendChild(tmp); seps(); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; }
     tmp.classList.add('pending'); tmp.classList.remove('fail');
     return api(`/api/social/chats/${id}/messages`, { method: 'POST', body: { body: text, client_id: client } }).then(function (r) {
       if (!TH || TH.id !== id) return; var real = bubble(r.message); tmp.replaceWith(real); TH.last = Math.max(TH.last, r.message.id); TH.ui.list.scrollTop = TH.ui.list.scrollHeight;
@@ -301,7 +403,7 @@
   function sendAttach(blob, kind, dur, caption, cid, node) {
     var id = TH.id, client = cid || uid(), name = kind === 'audio' ? 'voice' : 'image';
     var tmp = node || bubble({ id: 0, mine: true, body: caption || '', at: new Date().toISOString(), name: '', deleted: false, att: { local: kind === 'audio' ? '🎤 جارٍ رفع الرسالة الصوتية…' : '🖼 جارٍ رفع الصورة…' } });
-    if (!node) { TH.ui.list.appendChild(tmp); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; }
+    if (!node) { TH.ui.list.appendChild(tmp); seps(); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; }
     tmp.classList.add('pending'); tmp.classList.remove('fail');
     var fd = new FormData(); fd.append('file', blob, name + (blob.type.indexOf('png') >= 0 ? '.png' : blob.type.indexOf('webp') >= 0 ? '.webp' : kind === 'audio' ? '.webm' : '.jpg')); fd.append('kind', kind); fd.append('dur', String(dur || 0)); fd.append('caption', caption || ''); fd.append('client_id', client);
     return api(`/api/social/chats/${id}/attach`, { method: 'POST', form: fd }).then(function (r) {
@@ -585,10 +687,11 @@
     var tu = document.querySelector('.tb-user');
     if (tu && !document.getElementById('tb-sc') && !STAFFM) {
       var pb = el('button', 'tb-btn', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg><span class="sc-n sc-pn" hidden></span>');
-      pb.id = 'tb-sc'; pb.type = 'button'; pb.setAttribute('aria-label', 'التواصل'); pb.setAttribute('data-tip', 'التواصل'); pb.onclick = function () { open('hub'); }; tu.parentNode.insertBefore(pb, tu);
+      pb.id = 'tb-sc'; pb.type = 'button'; pb.setAttribute('aria-label', 'التواصل'); pb.setAttribute('data-tip', 'التواصل'); pb.onclick = function () { open('hub'); }; pb.addEventListener('pointerenter', warm); pb.addEventListener('touchstart', warm, { passive: true }); tu.parentNode.insertBefore(pb, tu);
     }
     dot(LASTN); return true;
   }
+  function warm() { if (!STAFFM && CFG && !CH.items && !CH.busy) { CH.busy = true; fetchChats().catch(function () {}).then(function () { CH.busy = false; }); } }
   function init() {
     api('/api/social/config').then(function (c) {
       if (!c || !c.role || (c.role === 'student' && !c.enabled)) return; CFG = c;
