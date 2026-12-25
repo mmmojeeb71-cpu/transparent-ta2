@@ -18,6 +18,10 @@ void main() {
       s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application');
       s = s.replaceFirst('<application', '<application android:requestLegacyExternalStorage="true"');
     }
+    if (!s.contains('RECORD_AUDIO')) {
+      // الميكروفون: يُطلب وقت التسجيل لأول مرة فقط (لا عند فتح التطبيق)، مع شرح مسبق من الواجهة
+      s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <uses-feature android:name="android.hardware.microphone" android:required="false"/>\n    <application');
+    }
     if (!s.contains('POST_NOTIFICATIONS')) {
       s = s.replaceFirst('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application');
     }

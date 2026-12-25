@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -307,6 +308,8 @@ class _WebShellState extends State<WebShell> {
     Downloads.i.addListener(_dlBadge);
   }
 
+  static String _micState(PermissionStatus st) => st.isGranted ? 'granted' : (st.isPermanentlyDenied || st.isRestricted) ? 'permanent' : 'denied';
+
   void _dlBadge() {
     _c?.evaluateJavascript(source: 'window.ttaDlBadge&&ttaDlBadge(${Downloads.i.active})');
   }
@@ -502,6 +505,10 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
                     onWebViewCreated: (c) {
                       _c = c;
                       c.addJavaScriptHandler(handlerName: 'save', callback: (a) => _save(a));
+                      // حالة الميكروفون: granted | denied (لم يُطلب أو رُفض مرة) | permanent (رفض دائم → الإعدادات)
+                      c.addJavaScriptHandler(handlerName: 'micStatus', callback: (a) async => _micState(await Permission.microphone.status));
+                      c.addJavaScriptHandler(handlerName: 'micRequest', callback: (a) async => _micState(await Permission.microphone.request()));
+                      c.addJavaScriptHandler(handlerName: 'openSettings', callback: (a) async => await openAppSettings());
                       c.addJavaScriptHandler(handlerName: 'fcmToken', callback: (a) => Notifier.i.fcmToken());
                       c.addJavaScriptHandler(handlerName: 'notifState', callback: (a) => Notifier.i.state());
                       c.addJavaScriptHandler(handlerName: 'enableNotifications', callback: (a) => Notifier.i.enable());
@@ -527,7 +534,16 @@ fr.onloadend=()=>window.flutter_inappwebview.callHandler('save',String(fr.result
                       return true;
                     },
                     onDownloadStartRequest: (c, r) => _download(r),
-                    onPermissionRequest: (c, r) async => PermissionResponse(resources: r.resources, action: PermissionResponseAction.GRANT),
+                    onPermissionRequest: (c, r) async {
+                      // نمنح الميكروفون فقط (لتسجيل الرسائل الصوتية) وبعد موافقة النظام؛ كل مورد آخر (كاميرا/موقع...) مرفوض
+                      final only = r.resources.isNotEmpty && r.resources.every((x) => x == PermissionResourceType.MICROPHONE);
+                      if (only) {
+                        var st = await Permission.microphone.status;
+                        if (!st.isGranted) st = await Permission.microphone.request();
+                        if (st.isGranted) return PermissionResponse(resources: r.resources, action: PermissionResponseAction.GRANT);
+                      }
+                      return PermissionResponse(resources: r.resources, action: PermissionResponseAction.DENY);
+                    },
                     onLoadStart: (c, u) => setState(() => _failed = false),
                     onProgressChanged: (c, p) => setState(() => _progress = p / 100),
                     onUpdateVisitedHistory: (c, u, r) => _syncChrome(),

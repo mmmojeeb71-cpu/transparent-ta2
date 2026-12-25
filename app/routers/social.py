@@ -233,7 +233,7 @@ def config(db: Session = Depends(get_db), me: User = Depends(current)):
                         "hours": setting(db, "social_teacher_hours")},
             "gender": gender_of(db, me.id) if me.role == "student" else "", "sep": sep_on(db),
             "images": setting(db, "social_images") == "1", "voice": setting(db, "social_voice") == "1",
-            "voice_sec": _int(db, "social_voice_sec", 10, 600, 120), "media_kb": _int(db, "social_media_kb", 200, 10000, 2500),
+            "voice_sec": _int(db, "social_voice_sec", 10, 600, 120), "media_kb": _int(db, "social_media_kb", 200, 10000, 2500), "img_batch": _int(db, "social_img_batch", 1, 30, 10),
             "max_msg": _int(db, "social_msg_max", 100, 4000, 1000), "max_members": _int(db, "social_group_members", 2, 500, 40),
             "prefs": {"req_from": pr.req_from if pr else "all", "msg_from": pr.msg_from if pr else "friends"}}
 

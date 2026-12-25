@@ -96,13 +96,13 @@ async function socSettings() {
   <section class="card"><h2>المجموعات والمجتمع</h2>${sel('social_group_create', 'من يستطيع إنشاء مجموعة', [['none', 'المعيد فقط (الطلاب لا ينشئون)'], ['teachers', 'المعيد فقط'], ['students', 'الطلاب أيضاً']])}${nm('social_max_groups', 'أقصى عدد مجموعات ينشئها الطالب', 1, 50)}${nm('social_group_members', 'أقصى عدد أعضاء للمجموعة', 2, 500)}
     ${ck('social_community', 'تفعيل «المجتمع» المفتوح لكل طلابي')}${ck('social_community_post', 'السماح للطلاب بالنشر في المجتمع (إن أُلغي: القراءة فقط)')}</section>
   <section class="card"><h2>الجنس والفصل</h2>${sel('social_gender_mode', 'من يرى من؟', [['all', 'الجميع يرون بعضهم (بلا فصل)'], ['separate', 'فصل تام: الطالبات مع الطالبات والطلاب مع الطلاب']])}${ck('gender_theme', 'لون حساب الطالبات وردي (الطلاب بنفسجي)')}<p class="muted">في الفصل التام لا يظهر الجنس الآخر في البحث ولا الأصدقاء ولا المحادثات ولا الملفات ولا المجتمع، ومن لم يُحدَّد جنسه يُعزل حتى تحدده.</p></section>
-  <section class="card"><h2>الصور والتسجيل الصوتي</h2>${ck('social_images', 'السماح بإرسال الصور')}${ck('social_voice', 'السماح بالتسجيل الصوتي')}${nm('social_voice_sec', 'أقصى مدة للتسجيل (ثانية)', 10, 600)}${nm('social_media_kb', 'أقصى حجم للملف (ك.ب)', 200, 10000)}</section>
+  <section class="card"><h2>الصور والتسجيل الصوتي</h2>${ck('social_images', 'السماح بإرسال الصور')}${ck('social_voice', 'السماح بالتسجيل الصوتي')}${nm('social_voice_sec', 'أقصى مدة للتسجيل (ثانية)', 10, 600)}${nm('social_media_kb', 'أقصى حجم للملف (ك.ب)', 200, 10000)}${nm('social_img_batch', 'أقصى عدد صور في الإرسال الواحد', 1, 30)}</section>
   <section class="card"><h2>التواصل الخاص معي</h2>${sel('social_teacher_chat', 'مراسلة الطلاب لي', [['closed', 'مغلقة'], ['open', 'مفتوحة دائماً'], ['hours', 'في أوقات محددة']])}
     <label for="s_social_teacher_hours">الأوقات (مثال: 09:00-12:00,16:00-20:00)</label><input id="s_social_teacher_hours" dir="ltr" value="${esc(s.social_teacher_hours)}" placeholder="09:00-17:00"><p class="muted">التوقيت حسب فرق التوقيت في «الإعدادات».</p></section></div>
   <button class="btn pri mt-3" data-a="socsave">حفظ الإعدادات</button>`;
 }
 ACT.socsave = async () => {
   const b = {}; ['social_enabled', 'social_dm', 'social_forward', 'social_community', 'social_community_post', 'gender_theme', 'social_images', 'social_voice'].forEach(k => { b[k] = $('#s_' + k).checked ? '1' : '0'; });
-  ['social_req_per_hour', 'social_msg_per_min', 'social_msg_max', 'social_group_create', 'social_max_groups', 'social_group_members', 'social_teacher_chat', 'social_teacher_hours', 'social_gender_mode', 'social_voice_sec', 'social_media_kb'].forEach(k => { b[k] = $('#s_' + k).value; });
+  ['social_req_per_hour', 'social_msg_per_min', 'social_msg_max', 'social_group_create', 'social_max_groups', 'social_group_members', 'social_teacher_chat', 'social_teacher_hours', 'social_gender_mode', 'social_voice_sec', 'social_media_kb', 'social_img_batch'].forEach(k => { b[k] = $('#s_' + k).value; });
   await act(() => api('/api/admin/settings', { method: 'PUT', body: b }), 'تم حفظ الإعدادات');
 };

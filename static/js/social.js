@@ -281,7 +281,7 @@
     pill.appendChild(ta);
     if (CFG.images) {
       var pk = el('button', 'sc-tool', IC.clip); pk.type = 'button'; pk.setAttribute('aria-label', 'إرفاق صورة'); var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/jpeg,image/png,image/webp'; fi.hidden = true;
-      pk.onclick = function () { fi.click(); }; fi.onchange = function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) pickImage(f, ta); }; pill.appendChild(pk); pill.appendChild(fi);
+      pk.onclick = function () { fi.click(); }; fi.multiple = true; fi.onchange = function () { var l = fi.files ? [].slice.call(fi.files) : []; fi.value = ''; if (l.length) pickImage(l, ta); }; pill.appendChild(pk); pill.appendChild(fi);
     }
     if (CFG.voice && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       mc = el('button', 'sc-tool sc-mic', IC.mic); mc.type = 'button'; mc.setAttribute('aria-label', 'تسجيل رسالة صوتية'); mc.onclick = function () { recStart(comp); }; comp.classList.add('vm');
@@ -291,8 +291,9 @@
     BODY.appendChild(top); BODY.appendChild(pin); BODY.appendChild(more); BODY.appendChild(list); BODY.appendChild(note); BODY.appendChild(comp);
     TH.ui = { avw: avw, top: top, list: list, ttl: ttl, act: act, more: more, ta: ta, sb: sb, note: note, comp: comp, pin: pin };
     ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); comp.requestSubmit(); } };
-    ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; comp.classList.toggle('has', !!ta.value.trim()); };
-    comp.onsubmit = function (e) { e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; ta.style.height = 'auto'; comp.classList.remove('has'); sendMsg(t); };
+    ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; comp.classList.toggle('has', !!ta.value.trim()); try { var k = 'tta_dr_' + id, v = ta.value; if (v.trim()) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* التخزين غير متاح */ } };
+    try { var dr = localStorage.getItem('tta_dr_' + id); if (dr) { ta.value = dr; comp.classList.add('has'); } } catch (e) { /* لا يهم */ }
+    comp.onsubmit = function (e) { e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; ta.style.height = 'auto'; comp.classList.remove('has'); try { localStorage.removeItem('tta_dr_' + id); } catch (e) { /* لا يهم */ } sendMsg(t); };
     if (MC[id]) { TH.fromCache = true; onMsgs(MC[id], id, false, false, true); }
     return load(false).then(function () { POLL = setInterval(function () { if (!document.hidden && TH && TH.id === id) load(false, true); }, 4000); if (window.matchMedia && matchMedia('(pointer:fine)').matches) ta.focus(); });
   }
@@ -399,17 +400,28 @@
       toast(e.message || 'تعذّر الإرسال', true);
     });
   }
-  /* ───── إرسال صورة/صوت: رفع multipart، تحقق النوع والحجم في الخادم، وإعادة محاولة عند الفشل */
+  /* ───── إرسال صورة/صوت: رفع multipart مع تقدّم ونسبة، تحقق النوع والحجم في الخادم، وإعادة محاولة بنفس المعرّف (لا تكرار) */
+  function sz(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' ك.ب' : (n / 1048576).toFixed(1) + ' م.ب'; }
+  function upAtt(blob, kind, dur, caption, client, onp, id) {
+    var fd = new FormData(), name = kind === 'audio' ? 'voice' : 'image';
+    fd.append('file', blob, name + (blob.type.indexOf('png') >= 0 ? '.png' : blob.type.indexOf('webp') >= 0 ? '.webp' : kind === 'audio' ? '.webm' : '.jpg')); fd.append('kind', kind); fd.append('dur', String(dur || 0)); fd.append('caption', caption || ''); fd.append('client_id', client);
+    return api(`/api/social/chats/${id}/attach`, { method: 'POST', form: fd, onProgress: onp });
+  }
+  function landed(r, id) {                                            // يضيف الرسالة المؤكدة من الخادم مرة واحدة فقط (لا تكرار مع الاستطلاع)
+    if (!TH || TH.id !== id) return null; var ex = TH.ui.list.querySelector('[data-id="' + r.message.id + '"]'); if (ex) return ex;
+    var real = bubble(r.message); TH.ui.list.appendChild(real); seps(); TH.last = Math.max(TH.last, r.message.id); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; return real;
+  }
   function sendAttach(blob, kind, dur, caption, cid, node) {
-    var id = TH.id, client = cid || uid(), name = kind === 'audio' ? 'voice' : 'image';
-    var tmp = node || bubble({ id: 0, mine: true, body: caption || '', at: new Date().toISOString(), name: '', deleted: false, att: { local: kind === 'audio' ? '🎤 جارٍ رفع الرسالة الصوتية…' : '🖼 جارٍ رفع الصورة…' } });
+    var id = TH.id, client = cid || uid(), label = kind === 'audio' ? '🎤 الرسالة الصوتية' : '🖼 الصورة', meta = (dur ? fmtT(dur) + ' • ' : '') + sz(blob.size);
+    var tmp = node || bubble({ id: 0, mine: true, body: caption || '', at: new Date().toISOString(), name: '', deleted: false, att: { local: label + ' • ' + meta + ' — جارٍ الرفع… 0%' } });
     if (!node) { TH.ui.list.appendChild(tmp); seps(); TH.ui.list.scrollTop = TH.ui.list.scrollHeight; }
-    tmp.classList.add('pending'); tmp.classList.remove('fail');
-    var fd = new FormData(); fd.append('file', blob, name + (blob.type.indexOf('png') >= 0 ? '.png' : blob.type.indexOf('webp') >= 0 ? '.webp' : kind === 'audio' ? '.webm' : '.jpg')); fd.append('kind', kind); fd.append('dur', String(dur || 0)); fd.append('caption', caption || ''); fd.append('client_id', client);
-    return api(`/api/social/chats/${id}/attach`, { method: 'POST', form: fd }).then(function (r) {
-      if (!TH || TH.id !== id) return; var real = bubble(r.message); tmp.replaceWith(real); TH.last = Math.max(TH.last, r.message.id); TH.ui.list.scrollTop = TH.ui.list.scrollHeight;
+    tmp.classList.add('pending'); tmp.classList.remove('fail'); var up = tmp.querySelector('.sc-up'); if (up) up.textContent = label + ' • ' + meta + ' — جارٍ الرفع… 0%';
+    return upAtt(blob, kind, dur, caption, client, function (f) { if (up) up.textContent = label + ' • ' + meta + ' — جارٍ الرفع… ' + Math.round(f * 100) + '%' + (f >= 1 ? ' (جارٍ الحفظ)' : ''); }, id).then(function (r) {
+      if (!TH || TH.id !== id) return; var ex = TH.ui.list.querySelector('[data-id="' + r.message.id + '"]'); if (ex) { tmp.remove(); return; }
+      var real = bubble(r.message); tmp.replaceWith(real); TH.last = Math.max(TH.last, r.message.id); TH.ui.list.scrollTop = TH.ui.list.scrollHeight;
     }).catch(function (e) {
-      tmp.classList.remove('pending'); tmp.classList.add('fail'); var f = tmp.querySelector('.sc-f'); if (f && !f.querySelector('.sc-rt')) { f.appendChild(btn('فشل — إعادة', 'sc-lnk sc-rt', function () { return sendAttach(blob, kind, dur, caption, client, tmp); })); }
+      tmp.classList.remove('pending'); tmp.classList.add('fail'); if (up) up.textContent = label + ' • ' + meta + ' — ⚠ لم يُرسَل: ' + (e.message || 'تعذّر الإرسال');
+      var f = tmp.querySelector('.sc-f'); if (f && !f.querySelector('.sc-rt')) { f.appendChild(btn('فشل — إعادة', 'sc-lnk sc-rt', function () { return sendAttach(blob, kind, dur, caption, client, tmp); })); }
       toast(e.message || 'تعذّر الإرسال', true);
     });
   }
@@ -426,38 +438,168 @@
       im.src = u;
     });
   }
-  function pickImage(file, ta) {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('الصور المسموحة: jpg أو png أو webp', true); return; }
-    shrink(file, CFG.media_kb).then(function (b) { var cap = ta.value.trim(); ta.value = ''; ta.style.height = 'auto'; return sendAttach(b, 'image', 0, cap); }).catch(function (e) { toast(e.message || 'تعذّر إرسال الصورة', true); });
+  /* ───── تجهيز الصور قبل الإرسال: معاينة، حذف، إضافة، ترتيب، تعليق عام/لكل صورة، جودة أصلية أو مضغوطة، تقدّم لكل صورة وإعادة محاولة الفاشلة فقط */
+  function pickImage(files, ta) { prepImages(files, ta); }
+  function prepImages(files, ta) {
+    if (!TH || !files || !files.length) return;
+    var tid = TH.id, max = CFG.img_batch || 10, cap = (CFG.media_kb || 2500) * 1024, items = [], busy = false, gid = uid(), gsent = false;
+    var ov = el('div', 'sc-ov sc-prep'), bx = el('div', 'sc-pp'); bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true'); bx.setAttribute('aria-label', 'تجهيز الصور للإرسال');
+    var hd = el('div', 'sc-pph'), ttl = el('b', '', 'تجهيز الصور'), cnt = el('span', 'sc-ppc'), x = icBtn('sc-hb', '✕', 'إلغاء وإغلاق', function () { closeP(); });
+    hd.appendChild(ttl); hd.appendChild(cnt); hd.appendChild(x);
+    var grid = el('div', 'sc-ppg'), gen = document.createElement('textarea'); gen.rows = 2; gen.maxLength = CFG.max_msg; gen.placeholder = 'تعليق عام (اختياري) — يُرسل مع أول صورة'; gen.setAttribute('aria-label', 'تعليق عام'); gen.value = ta ? ta.value.trim() : ''; gen.className = 'sc-ppt';
+    var qa = el('fieldset', 'sc-ppq'); qa.innerHTML = '<legend>الجودة</legend><label><input type="radio" name="pq" value="cmp" checked> مضغوطة <small data-e="cmp"></small></label><label><input type="radio" name="pq" value="orig"> الأصلية بلا ضغط <small data-e="orig"></small></label>';
+    var info = el('p', 'sc-ppi'), bar = document.createElement('progress'); bar.max = 100; bar.value = 0; bar.hidden = true; bar.setAttribute('aria-label', 'تقدم الرفع');
+    var ft = el('div', 'sc-ppf'), add = el('button', 'btn', '＋ إضافة صور'), go = el('button', 'btn pri', 'إرسال'), no = el('button', 'btn', 'إلغاء'); add.type = go.type = no.type = 'button';
+    var fi = document.createElement('input'); fi.type = 'file'; fi.multiple = true; fi.accept = 'image/jpeg,image/png,image/webp'; fi.hidden = true;
+    ft.appendChild(add); ft.appendChild(go); ft.appendChild(no); bx.appendChild(hd); bx.appendChild(grid); bx.appendChild(gen); bx.appendChild(qa); bx.appendChild(info); bx.appendChild(bar); bx.appendChild(ft); bx.appendChild(fi); ov.appendChild(bx); (MD || document.body).appendChild(ov);
+    function mode() { return bx.querySelector('input[name=pq]:checked').value; }
+    function closeP() { if (busy) return; items.forEach(function (i) { URL.revokeObjectURL(i.url); }); ov.remove(); }
+    function addFiles(list) {
+      var bad = '';
+      [].forEach.call(list, function (f) {
+        if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { bad = bad || 'صيغة غير مدعومة (المسموح jpg وpng وwebp): ' + f.name; return; }
+        if (items.length >= max) { bad = bad || 'الحد الأقصى ' + max + ' صور في الإرسال الواحد'; return; }
+        var it = { id: uid(), file: f, url: URL.createObjectURL(f), cap: '', st: 'ready', pr: 0, err: '', blob: null };
+        it.p = shrink(f, CFG.media_kb).then(function (b) { it.blob = b; est(); return b; }, function (e) { it.cerr = e.message; est(); return null; }); items.push(it);
+      });
+      if (bad) toast(bad, true); paint();
+    }
+    function est() {
+      var o = items.reduce(function (a, i) { return a + i.file.size; }, 0), c = items.reduce(function (a, i) { return a + (i.blob ? i.blob.size : i.file.size); }, 0), done = items.every(function (i) { return i.blob || i.cerr; });
+      bx.querySelector('[data-e=orig]').textContent = items.length ? '(' + sz(o) + ')' : ''; bx.querySelector('[data-e=cmp]').textContent = items.length ? (done ? '(≈ ' + sz(c) + ')' : '(جارٍ الحساب…)') : '';
+    }
+    function paint() {
+      grid.innerHTML = ''; cnt.textContent = items.length + ' / ' + max;
+      items.forEach(function (it, ix) {
+        var c = el('div', 'sc-ppx' + (it.st === 'fail' ? ' fail' : it.st === 'ok' ? ' ok' : '')), im = document.createElement('img'); im.src = it.url; im.alt = 'صورة ' + (ix + 1) + ' من ' + items.length; im.loading = 'lazy';
+        var tools = el('div', 'sc-ppt2');
+        var up = icBtn('sc-hb', '▲', 'تقديم الصورة', function () { if (ix > 0) { var t = items[ix - 1]; items[ix - 1] = it; items[ix] = t; paint(); } }), dn = icBtn('sc-hb', '▼', 'تأخير الصورة', function () { if (ix < items.length - 1) { var t = items[ix + 1]; items[ix + 1] = it; items[ix] = t; paint(); } }), rm = icBtn('sc-hb', '🗑', 'حذف الصورة', function () { URL.revokeObjectURL(it.url); items.splice(ix, 1); paint(); });
+        up.disabled = busy || ix === 0; dn.disabled = busy || ix === items.length - 1; rm.disabled = busy || it.st === 'ok'; tools.appendChild(up); tools.appendChild(dn); tools.appendChild(rm);
+        var ci = document.createElement('input'); ci.type = 'text'; ci.maxLength = 300; ci.placeholder = 'وصف هذه الصورة (اختياري)'; ci.value = it.cap; ci.disabled = busy || it.st === 'ok'; ci.setAttribute('aria-label', 'وصف الصورة ' + (ix + 1)); ci.oninput = function () { it.cap = ci.value; };
+        var stt = el('small', 'sc-pps', it.st === 'ok' ? '✓ أُرسلت' : it.st === 'up' ? 'جارٍ الرفع… ' + Math.round(it.pr * 100) + '%' : it.st === 'fail' ? '⚠ ' + it.err : sz(it.file.size));
+        c.appendChild(im); c.appendChild(tools); c.appendChild(ci); c.appendChild(stt); grid.appendChild(c);
+      });
+      var left = items.filter(function (i) { return i.st !== 'ok'; }).length, fails = items.filter(function (i) { return i.st === 'fail'; }).length;
+      go.disabled = busy || !left; add.disabled = busy || items.length >= max; no.disabled = busy; x.disabled = busy; go.textContent = busy ? 'جارٍ الإرسال…' : fails ? 'إعادة محاولة الفاشلة (' + fails + ')' : 'إرسال' + (left ? ' (' + left + ')' : ''); est();
+      if (!items.length) closeP();
+    }
+    function captionOf(it, first) { return it.cap.trim() || (first && !gsent ? gen.value.trim() : ''); }
+    async function sendAll() {
+      busy = true; bar.hidden = false; info.textContent = ''; var total = items.filter(function (i) { return i.st !== 'ok'; }).length, done = 0; paint();
+      var g = gen.value.trim(), firstPending = items.filter(function (i) { return i.st !== 'ok'; })[0];
+      if (g && !gsent && firstPending && firstPending.cap.trim()) {       // الصورة الأولى لها وصف خاص: التعليق العام يُرسل كنص قبلها
+        try { var rg = await api(`/api/social/chats/${tid}/messages`, { method: 'POST', body: { body: g, client_id: gid } }); landed(rg, tid); gsent = true; } catch (e) { info.textContent = 'تعذّر إرسال التعليق العام: ' + e.message; busy = false; bar.hidden = true; paint(); return; }
+      }
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k]; if (it.st === 'ok') continue; it.st = 'up'; it.pr = 0; it.err = ''; paint();
+        try {
+          var blob;
+          if (mode() === 'orig') { blob = it.file; if (blob.size > cap) throw new Error('أكبر من الحد المسموح (' + sz(cap) + ') — اختر الضغط'); }
+          else { blob = it.blob || await it.p; if (!blob) throw new Error(it.cerr || 'تعذّر تجهيز الصورة'); }
+          var cp = captionOf(it, firstPending === it);
+          var r = await upAtt(blob, 'image', 0, cp, it.id, function (f) { it.pr = f; var pe = grid.children[k] && grid.children[k].querySelector('.sc-pps'); if (pe) pe.textContent = 'جارٍ الرفع… ' + Math.round(f * 100) + '%'; bar.value = Math.round((done + f) * 100 / total); }, tid);
+          if (firstPending === it && !it.cap.trim()) gsent = true; it.st = 'ok'; done++; bar.value = Math.round(done * 100 / total); landed(r, tid);
+        } catch (e) { it.st = 'fail'; it.err = e.message || 'تعذّر الرفع'; }
+        paint();
+      }
+      busy = false; var bad = items.filter(function (i) { return i.st === 'fail'; }).length;
+      if (!bad) { if (ta && gen.value.trim() && ta.value.trim() === gen.value.trim()) { ta.value = ''; ta.dispatchEvent(new Event('input')); } toast('تم إرسال ' + total + (total === 1 ? ' صورة' : ' صور')); closeP(); }
+      else { bar.hidden = true; info.textContent = 'فشلت ' + bad + ' من ' + total + '. يمكنك إعادة محاولة الفاشلة وحدها.'; paint(); }
+    }
+    add.onclick = function () { fi.click(); }; fi.onchange = function () { var l = fi.files; fi.value = ''; if (l && l.length) addFiles(l); };
+    go.onclick = function () { if (!busy) sendAll(); }; no.onclick = closeP; ov.onclick = function (e) { if (e.target === ov) closeP(); };
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeP(); } });
+    bx.querySelectorAll('input[name=pq]').forEach(function (r) { r.onchange = function () { info.textContent = r.value === 'orig' ? 'الجودة الأصلية: تُرسل الصور كما هي دون أي ضغط (قد تتجاوز الحد المسموح للصورة الواحدة).' : ''; }; });
+    addFiles(files); (items.length ? go : x).focus();
   }
-  function recCancel() { if (!REC) return; var r = REC; REC = null; r.dead = true; clearInterval(r.tm); try { if (r.mr && r.mr.state !== 'inactive') r.mr.stop(); } catch (e) { /* لا يهم */ } try { r.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* لا يهم */ } if (r.bar) r.bar.remove(); if (r.comp) [].forEach.call(r.comp.children, function (c) { c.hidden = c.dataset.keep === 'h'; }); }
+  /* ───── الميكروفون: شرح قبل الطلب، طلب وقت الاستخدام فقط، ومسار واضح للرفض الدائم (داخل التطبيق) */
+  function inApp2() { return /TTAApp/.test(navigator.userAgent) && !!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler); }
+  function hnd(n) { return Promise.resolve(window.flutter_inappwebview.callHandler(n)); }
+  function infoDlg(title, text, okLabel, noLabel) {
+    return new Promise(function (done) {
+      var ov = el('div', 'sc-ov sc-perm'), bx = el('div', 'sc-bx'); bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true'); bx.setAttribute('aria-label', title);
+      bx.innerHTML = '<b>' + esc(title) + '</b><p class="pf-note">' + esc(text) + '</p>';
+      var ok = el('button', 'btn pri', esc(okLabel)); ok.type = 'button'; ok.onclick = function () { ov.remove(); done(true); }; bx.appendChild(ok);
+      if (noLabel) { var no = el('button', 'btn', esc(noLabel)); no.type = 'button'; no.onclick = function () { ov.remove(); done(false); }; bx.appendChild(no); }
+      ov.appendChild(bx); (MD || document.body).appendChild(ov); ov.onclick = function (e) { if (e.target === ov) { ov.remove(); done(false); } }; ok.focus();
+    });
+  }
+  var MIC_WHY = 'الميكروفون مطلوب لتسجيل الرسائل الصوتية (ولإجراء المكالمات إذا أُتيحت). لا يبدأ أي تسجيل إلا عندما تضغط زر التسجيل، ولا يُرفع شيء قبل أن تراجعه وتضغط إرسال.';
+  var MIC_SET = 'رفضتَ إذن الميكروفون بشكل دائم، لذلك لا يستطيع التطبيق التسجيل. لتفعيله: إعدادات التطبيق ← الأذونات ← الميكروفون ← السماح. بقية التطبيق (الرسائل والصور والملفات) تعمل بدونه.';
+  function micSettings() { return infoDlg('الميكروفون معطّل', MIC_SET, 'فتح إعدادات التطبيق', 'إلغاء').then(function (go) { if (go) hnd('openSettings'); return false; }); }
+  function ensureMic() {
+    if (!inApp2()) return Promise.resolve(true);                         // المتصفح يعرض نافذة الإذن بنفسه عند أول تسجيل
+    return hnd('micStatus').then(function (st) {
+      if (st === 'granted') return true;
+      if (st === 'permanent') return micSettings();
+      return infoDlg('السماح باستخدام الميكروفون', MIC_WHY, 'متابعة', 'ليس الآن').then(function (go) {
+        if (!go) return false;
+        return hnd('micRequest').then(function (r) {
+          if (r === 'granted') return true;
+          if (r === 'permanent') return micSettings();
+          return infoDlg('لم يُمنح الإذن', 'لن نسجّل شيئاً دون إذنك. يمكنك المحاولة لاحقاً بالضغط على زر الميكروفون، وبقية التطبيق تعمل كالمعتاد.', 'حسناً', '').then(function () { return false; });
+        });
+      });
+    }).catch(function () { return true; });
+  }
+  function recCancel() {
+    if (!REC) return; var r = REC; REC = null; r.dead = true; clearInterval(r.tm);
+    try { if (r.mr && r.mr.state !== 'inactive') r.mr.stop(); } catch (e) { /* لا يهم */ }
+    try { r.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* لا يهم */ }
+    if (r.url) { try { URL.revokeObjectURL(r.url); } catch (e) { /* لا يهم */ } }
+    r.blob = null; r.chunks = [];                                        // لا يبقى ملف مؤقت بعد الإلغاء/الإرسال
+    if (r.bar) r.bar.remove(); if (r.comp) [].forEach.call(r.comp.children, function (c) { c.hidden = c.dataset.keep === 'h'; });
+  }
   function recStart(comp) {
     if (REC || !TH) return;
+    ensureMic().then(function (ok) { if (ok && TH && !REC) recGo(comp); });
+  }
+  function recGo(comp) {
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (stream) {
-      if (!TH) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      if (!TH || REC) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       var type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
-      var mr; try { mr = type ? new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 48000 }) : new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); toast('هذا المتصفح لا يدعم التسجيل الصوتي', true); return; }
-      var r = REC = { mr: mr, stream: stream, chunks: [], t0: Date.now(), comp: comp, limit: CFG.voice_sec || 120 };
+      var mr; try { mr = type ? new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 48000 }) : new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); toast('هذا الجهاز لا يدعم التسجيل الصوتي', true); return; }
+      var r = REC = { mr: mr, stream: stream, chunks: [], t0: Date.now(), comp: comp, limit: CFG.voice_sec || 120, state: 'rec', dur: 0 };
       mr.ondataavailable = function (e) { if (e.data && e.data.size) r.chunks.push(e.data); };
-      var bar = r.bar = el('div', 'sc-rec'), tm = el('span', 'sc-rt-t', '● 0:00'), cx = btn('🗑', 'sc-tool', function () { recCancel(); }), go = el('button', 'btn pri sc-send', 'إرسال'); go.type = 'button'; cx.setAttribute('aria-label', 'إلغاء التسجيل'); cx.classList.add('sc-tool');
-      bar.appendChild(cx); bar.appendChild(tm); bar.appendChild(go); [].forEach.call(comp.children, function (c) { c.dataset.keep = c.hidden ? 'h' : ''; c.hidden = true; }); comp.appendChild(bar);
-      var fin = function (send) {
-        if (REC !== r) return; var dur = Math.round((Date.now() - r.t0) / 1000);
+      mr.onerror = function () { if (REC === r) { recCancel(); toast('تعذّر التسجيل. حاول مرة أخرى', true); } };
+      stream.getTracks().forEach(function (t) { t.onended = function () { if (REC === r && r.state === 'rec') { toast('انقطع الميكروفون', true); r.stopRec(); } }; });   // فقدان الإذن/الجهاز
+      var bar = r.bar = el('div', 'sc-rec'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'تسجيل رسالة صوتية');
+      [].forEach.call(comp.children, function (c) { c.dataset.keep = c.hidden ? 'h' : ''; c.hidden = true; }); comp.appendChild(bar);
+      r.stopRec = function () {                                          // إيقاف → معاينة (الميكروفون يُحرَّر فوراً)
+        if (REC !== r || r.state !== 'rec') return; r.dur = Math.round((Date.now() - r.t0) / 1000); clearInterval(r.tm); r.state = 'stopping';
         mr.onstop = function () {
-          var chunks = r.chunks, mime = mr.mimeType || type || 'audio/webm'; stream.getTracks().forEach(function (t) { t.stop(); });
-          if (r.dead) return; REC = null; clearInterval(r.tm); bar.remove(); [].forEach.call(comp.children, function (c) { c.hidden = c.dataset.keep === 'h'; });
-          if (!send) return; if (dur < 1 || !chunks.length) { toast('التسجيل قصير جداً', true); return; }
-          sendAttach(new Blob(chunks, { type: mime }), 'audio', dur, '');
+          stream.getTracks().forEach(function (t) { t.stop(); }); if (r.dead || REC !== r) return;
+          var mime = mr.mimeType || type || 'audio/webm'; r.blob = new Blob(r.chunks, { type: mime });
+          if (r.dur < 1 || !r.blob.size) { toast('التسجيل قصير جداً', true); recCancel(); return; }
+          r.url = URL.createObjectURL(r.blob); r.state = 'preview'; paint();
         };
         try { mr.stop(); } catch (e) { recCancel(); }
       };
-      go.onclick = function () { fin(true); };
-      r.tm = setInterval(function () { var s = Math.floor((Date.now() - r.t0) / 1000); tm.textContent = '● ' + fmtT(s) + ' / ' + fmtT(r.limit); if (s >= r.limit) { toast('وصلت للحد الأقصى للتسجيل'); fin(true); } }, 250);
-      mr.start(); go.focus();
+      function paint() {
+        bar.innerHTML = '';
+        var del = icBtn('sc-tool sc-rx', '🗑', r.state === 'rec' ? 'إلغاء التسجيل' : 'حذف التسجيل', function () { recCancel(); });
+        bar.appendChild(del);
+        if (r.state === 'rec') {
+          var tm = el('span', 'sc-rt-t', '● ' + fmtT(0) + ' / ' + fmtT(r.limit)), dot = el('span', 'sc-rdot'); dot.setAttribute('aria-hidden', 'true'); tm.setAttribute('aria-live', 'off');
+          var stp = el('button', 'btn pri sc-rstop', '⏹ إيقاف'); stp.type = 'button'; stp.setAttribute('aria-label', 'إيقاف التسجيل'); stp.onclick = function () { r.stopRec(); };
+          bar.appendChild(dot); bar.appendChild(tm); bar.appendChild(stp); stp.focus();
+          r.tm = setInterval(function () { var sec = Math.floor((Date.now() - r.t0) / 1000); tm.textContent = '● ' + fmtT(sec) + ' / ' + fmtT(r.limit); if (sec >= r.limit) { toast('وصلت للحد الأقصى للتسجيل'); r.stopRec(); } }, 250);
+        } else {
+          var au = document.createElement('audio'); au.controls = true; au.preload = 'metadata'; au.src = r.url; au.className = 'sc-rau'; au.setAttribute('aria-label', 'معاينة التسجيل');
+          var inf = el('span', 'sc-rinf', fmtT(r.dur) + ' • ' + (r.blob.size < 1048576 ? Math.max(1, Math.round(r.blob.size / 1024)) + ' ك.ب' : (r.blob.size / 1048576).toFixed(1) + ' م.ب'));
+          var again = icBtn('sc-tool sc-ragain', '↻', 'إعادة التسجيل', function () { var c = r.comp; recCancel(); recStart(c); });
+          var go = el('button', 'btn pri sc-rsend', 'إرسال'); go.type = 'button'; go.onclick = function () { var b = r.blob, d = r.dur; recCancel(); sendAttach(b, 'audio', d, ''); };
+          bar.appendChild(au); bar.appendChild(inf); bar.appendChild(again); bar.appendChild(go); go.focus();
+        }
+      }
+      paint(); mr.start(1000);
     }).catch(function (e) {
-      var n = e && e.name; toast(n === 'NotAllowedError' || n === 'SecurityError' ? 'لم تسمح للمتصفح باستخدام الميكروفون. فعّل الإذن من إعدادات الموقع.' : n === 'NotFoundError' ? 'لا يوجد ميكروفون في هذا الجهاز' : 'تعذّر بدء التسجيل', true);
+      var n = e && e.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError') { if (inApp2()) { micSettings(); } else toast('لم تسمح للمتصفح باستخدام الميكروفون. فعّل الإذن من إعدادات الموقع (رمز القفل بجانب العنوان).', true); }
+      else toast(n === 'NotFoundError' ? 'لا يوجد ميكروفون في هذا الجهاز' : n === 'NotReadableError' ? 'الميكروفون مستخدم من تطبيق آخر' : 'تعذّر بدء التسجيل', true);
     });
   }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && REC && REC.state === 'rec') { toast('أُوقف التسجيل لأنك غادرت الشاشة. راجعه ثم أرسله'); REC.stopRec(); } });
   function reportDlg(kind, ref) {
     return new Promise(function (done) {
       var ov = el('div', 'sc-ov'), bx = el('form', 'sc-bx'); bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-label', 'إبلاغ');

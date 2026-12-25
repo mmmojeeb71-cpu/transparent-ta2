@@ -195,3 +195,24 @@ html[data-g="f"] .sc-full { --sc-acc: #9d174d; --sc-fab: #be185d; --sc-mine: #fd
 .sc-wa .sc-row { max-width: 100%; }
 .sc-wa .sc-hsearch input { border: 0 !important; border-radius: 26px !important; background: var(--sc-field) !important; box-shadow: none !important; }
 .sc-wa .sc-chip i { background: none !important; color: inherit !important; min-width: 0 !important; padding: 0 !important; height: auto !important; font-weight: 700; }
+
+/* ═════ v10.9.13: تسجيل صوتي بمعاينة + تجهيز الصور + حوار الأذونات ═════ */
+.sc-rec { flex-wrap: wrap; row-gap: 6px; } .sc-rdot { width: 12px; height: 12px; border-radius: 50%; background: #d4183d; animation: sc-pulse 1.1s ease-in-out infinite; flex: none; }
+@keyframes sc-pulse { 50% { opacity: .25; transform: scale(.8); } } @media (prefers-reduced-motion: reduce) { .sc-rdot { animation: none; } }
+.sc-rstop, .sc-rsend { min-height: 44px; border-radius: 22px; padding: 0 18px; } .sc-rau { flex: 1; min-width: 150px; height: 40px; max-width: 100%; } .sc-rinf { font-size: .8rem; color: var(--sc-sub, #667); white-space: nowrap; }
+.sc-rx, .sc-ragain { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; border: 0; background: transparent; font-size: 1.2rem; cursor: pointer; color: inherit; }
+.sc-perm, .sc-prep { position: fixed; top:0;right:0;bottom:0;left:0;inset:0; z-index: 60; background: rgba(0, 0, 0, .55); display: grid; place-items: center; padding: 12px; }
+.sc-perm .sc-bx { background: var(--surface, #fff); color: var(--sc-ink, #111); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%; display: grid; gap: 12px; }
+.sc-perm .sc-bx b { font-size: 1.1rem; } .sc-perm .pf-note { line-height: 1.8; margin: 0; }
+.sc-pp { background: var(--surface, #fff); color: var(--sc-ink, #111); width: min(720px, 100%); max-height: 100%; overflow: auto; border-radius: 18px; padding: 14px; display: grid; gap: 10px; box-sizing: border-box; }
+.sc-pph { display: flex; align-items: center; gap: 8px; } .sc-pph b { flex: 1; font-size: 1.15rem; } .sc-ppc { color: var(--sc-sub, #667); font-size: .85rem; }
+.sc-ppg { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.sc-ppx { border: 1px solid var(--line, #ccd); border-radius: 12px; padding: 6px; display: grid; gap: 6px; align-content: start; min-width: 0; } .sc-ppx.fail { border-color: #d4183d; } .sc-ppx.ok { border-color: #1a9d57; opacity: .8; }
+.sc-ppx img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #8883; }
+.sc-ppt2 { display: flex; justify-content: space-between; } .sc-ppt2 .sc-hb { width: 40px; height: 40px; min-width: 40px; font-size: .95rem; } .sc-ppt2 .sc-hb:disabled { opacity: .35; }
+.sc-ppx input[type=text], .sc-ppt { width: 100%; box-sizing: border-box; min-height: 40px; border-radius: 10px; border: 1px solid var(--line, #ccd); background: transparent; color: inherit; padding: 6px 10px; font: inherit; }
+.sc-pps { color: var(--sc-sub, #667); overflow-wrap: anywhere; } .sc-ppx.fail .sc-pps { color: #b3122f; }
+.sc-ppq { border: 1px solid var(--line, #ccd); border-radius: 12px; display: grid; gap: 6px; padding: 8px 12px; } .sc-ppq label { min-height: 40px; display: flex; align-items: center; gap: 8px; }
+.sc-ppi { margin: 0; color: var(--sc-sub, #667); font-size: .88rem; min-height: 1.2em; } .sc-pp progress { width: 100%; }
+.sc-ppf { display: flex; gap: 8px; flex-wrap: wrap; } .sc-ppf .btn { min-height: 46px; flex: 1; }
+@media (max-width: 600px) { .sc-prep { padding: 0; place-items: stretch; } .sc-pp { border-radius: 0; width: 100%; } .sc-ppg { grid-template-columns: repeat(2, 1fr); } }

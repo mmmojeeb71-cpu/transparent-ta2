@@ -88,19 +88,19 @@ function uplShow(msg, cls) {
   UPL.className = 'toast upl ' + (cls || ''); UPL.textContent = msg; return UPL;
 }
 function uplEnd(el, msg, cls, ms) { uplShow(msg, cls); const t = UPL; UPL = null; setTimeout(() => t.remove(), ms); }
-function xhrUpload(path, method, headers, form) {
+function xhrUpload(path, method, headers, form, onp) {
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest(); x.open(method, path); x.responseType = 'text'; x.timeout = 10 * 60 * 1000;
     Object.keys(headers).forEach(k => x.setRequestHeader(k, headers[k]));
     let size = 0; try { form.forEach(v => { if (v && v.size) size += v.size; }); } catch (e) {}
     const mb = size > 1048576 ? ' (' + (size / 1048576).toFixed(1) + ' MB)' : '';
-    uplShow('⏳ جارٍ الرفع' + mb + '… 0%', 'busy');
-    x.upload.onprogress = e => { if (e.lengthComputable) uplShow('⏳ جارٍ الرفع' + mb + '… ' + Math.round(e.loaded * 100 / e.total) + '%' + (e.loaded >= e.total ? ' — جارٍ الحفظ' : ''), 'busy'); };
+    if (!onp) uplShow('⏳ جارٍ الرفع' + mb + '… 0%', 'busy');
+    x.upload.onprogress = e => { if (e.lengthComputable && onp) onp(e.loaded / e.total); else if (e.lengthComputable) uplShow('⏳ جارٍ الرفع' + mb + '… ' + Math.round(e.loaded * 100 / e.total) + '%' + (e.loaded >= e.total ? ' — جارٍ الحفظ' : ''), 'busy'); };
     x.onload = () => { let d = null; try { d = JSON.parse(x.responseText); } catch (e) {}
-      if (x.status >= 200 && x.status < 300) { uplEnd(null, '✓ تمّ الرفع بنجاح', 'ok', 2500); UPL_OK = Date.now(); res({ status: x.status, d }); }
+      if (x.status >= 200 && x.status < 300) { (onp ? () => {} : uplEnd)(null, '✓ تمّ الرفع بنجاح', 'ok', 2500); UPL_OK = Date.now(); res({ status: x.status, d }); }
       else { const why = x.status === 413 ? 'الملف أكبر من الحد المسموح' : (d && typeof d.detail === 'string' ? d.detail : 'خطأ من الخادم (' + x.status + ')');
-        UPL_ERR = { m: why, t: Date.now() }; uplEnd(null, '✗ فشل الرفع: ' + why, 'err', 7000); res({ status: x.status, d, failed: true }); } };
-    x.onerror = x.ontimeout = () => { UPL_ERR = { m: NETERR, t: Date.now() }; uplEnd(null, '✗ فشل الرفع: ' + NETERR, 'err', 8000); rej(new Error(NETERR)); };
+        UPL_ERR = { m: why, t: Date.now() }; (onp ? () => {} : uplEnd)(null, '✗ فشل الرفع: ' + why, 'err', 7000); res({ status: x.status, d, failed: true }); } };
+    x.onerror = x.ontimeout = () => { UPL_ERR = { m: NETERR, t: Date.now() }; (onp ? () => {} : uplEnd)(null, '✗ فشل الرفع: ' + NETERR, 'err', 8000); rej(new Error(NETERR)); };
     x.send(form);
   });
 }
@@ -113,13 +113,13 @@ function applyGender(g) {
   try { if (g) localStorage.setItem('tta_g', g); else localStorage.removeItem('tta_g'); } catch (e) { }
   if (g) document.documentElement.setAttribute('data-g', g); else document.documentElement.removeAttribute('data-g');
 }
-async function api(path, { method = 'GET', body, form, signal } = {}) {
+async function api(path, { method = 'GET', body, form, signal, onProgress } = {}) {
   const h = {}, t = localStorage.getItem('tta_token');
   if (t) h.Authorization = 'Bearer ' + t;
   if (body) h['Content-Type'] = 'application/json';
   let status, d = null, ok;
   if (form) {
-    const r = await xhrUpload(path, method, h, form); status = r.status; d = r.d; ok = status >= 200 && status < 300;
+    const r = await xhrUpload(path, method, h, form, onProgress); status = r.status; d = r.d; ok = status >= 200 && status < 300;
     if (status === 401 && !path.includes('/login')) { logout(true); return new Promise(() => {}); }
     if (!ok) { const e = new Error(status === 413 ? 'الملف أكبر من الحد المسموح' : typeof d?.detail === 'string' ? d.detail : 'حدث خطأ غير متوقع'); e.shown = true; e.status = status; reportProblem(path, status, e.message, method); throw e; }
     return d;
