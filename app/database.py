@@ -1246,6 +1246,40 @@ class SocAttach(HasOwner, Base):
     dur = Column(Integer, default=0)                          # ثوانٍ للصوت
 
 
+class SocUpload(HasOwner, Base):
+    """جلسة رفع مجزأ (فيديو/مستند): تُستكمل بعد الانقطاع. الأجزاء في التخزين، وتُجمَّع وتُفحص عند الإنهاء فقط."""
+    __tablename__ = "soc_uploads"
+    id = Column(Integer, primary_key=True)
+    token = Column(String(40), unique=True, index=True)
+    user_id = Column(Integer, index=True)
+    chat_id = Column(Integer, index=True)
+    kind = Column(String(6))                                  # video | file
+    name = Column(String(200), default="")
+    size = Column(Integer, default=0)
+    total = Column(Integer, default=0)
+    chunk = Column(Integer, default=0)
+    parts = Column(Text, default="")                          # أرقام الأجزاء المستلمة (للمعلومية؛ الإنهاء يتحقق من التخزين نفسه)
+    dur = Column(Integer, default=0)
+    caption = Column(Text, default="")
+    client_id = Column(String(40), default="", index=True)
+    thumb = Column(String(120), default="")
+    status = Column(String(10), default="uploading")          # uploading | done
+    msg_id = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now)
+
+
+class SocAttachMeta(HasOwner, Base):
+    """بيانات إضافية للمرفقات (اسم الملف الأصلي، الامتداد، الغلاف). جدول مستقل كي لا نعدّل soc_attach."""
+    __tablename__ = "soc_attach_meta"
+    id = Column(Integer, primary_key=True)
+    attach_id = Column(Integer, unique=True, index=True)
+    orig_name = Column(String(200), default="")
+    ext = Column(String(8), default="")
+    thumb_name = Column(String(120), default="")
+    quality = Column(String(8), default="orig")
+    status = Column(String(10), default="ready")
+
+
 class UserSeen(HasOwner, Base):                               # آخر ظهور للمستخدم (يُحدَّث كل ≥5 دقائق لتخفيف الكتابة)
     __tablename__ = "user_seen"
     id = Column(Integer, primary_key=True)

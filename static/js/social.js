@@ -46,10 +46,11 @@
   }
   /* الوسائط: تُجلب بالتوكن كـ blob (لا رابط عام) وتُخزَّن مؤقتاً في الصفحة */
   var MEDIA = {};
-  function mediaUrl(id) {
-    if (MEDIA[id]) return MEDIA[id];
-    return (MEDIA[id] = fetch(`/api/social/media/${id}`, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } })
-      .then(function (r) { if (!r.ok) throw new Error('media'); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete MEDIA[id]; throw e; }));
+  function mediaUrl(id, q) {
+    var key = q ? id + '?' + q : id;
+    if (MEDIA[key]) return MEDIA[key];
+    return (MEDIA[key] = fetch('/api/social/media/' + id + (q ? '?' + q : ''), { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } })
+      .then(function (r) { if (!r.ok) throw new Error('media'); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete MEDIA[key]; throw e; }));
   }
   function fmtT(n) { n = Math.max(0, n | 0); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
   function attNode(a) {
@@ -66,6 +67,8 @@
       };
       w.appendChild(b); w.appendChild(el('span', 'sc-wave', '▁▃▅▇▅▃▁▃▅▃▁')); w.appendChild(t); return w;
     }
+    if (a.kind === 'file') return docNode(a);
+    if (a.kind === 'video') return vidNode(a);
     var bt = el('button', 'sc-img', ''); bt.type = 'button'; bt.setAttribute('aria-label', 'عرض الصورة'); var im = document.createElement('img'); im.alt = 'صورة مرسلة'; im.loading = 'lazy'; bt.appendChild(im);
     mediaUrl(a.id).then(function (u) { im.src = u; }).catch(function () { bt.textContent = '🖼 تعذّر تحميل الصورة'; });
     bt.onclick = function () { if (!im.src) return; var ov = el('div', 'sc-ov sc-view'), x = document.createElement('img'); x.alt = 'صورة مكبّرة'; x.src = im.src; ov.appendChild(x); ov.onclick = function () { ov.remove(); }; (MD || document.body).appendChild(ov); };
@@ -279,9 +282,9 @@
     var mc = null, comp = el('form', 'sc-comp'), pill = el('div', 'sc-pill'), ta = el('textarea'); ta.rows = 1; ta.maxLength = CFG.max_msg; ta.placeholder = 'مراسلة'; ta.setAttribute('aria-label', 'نص الرسالة');
     var sb = el('button', 'btn pri sc-send', IC.send); sb.type = 'submit'; sb.setAttribute('aria-label', 'إرسال');
     pill.appendChild(ta);
-    if (CFG.images) {
+    if (CFG.images || CFG.files || CFG.video) {
       var pk = el('button', 'sc-tool', IC.clip); pk.type = 'button'; pk.setAttribute('aria-label', 'إرفاق صورة'); var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/jpeg,image/png,image/webp'; fi.hidden = true;
-      pk.onclick = function () { fi.click(); }; fi.multiple = true; fi.onchange = function () { var l = fi.files ? [].slice.call(fi.files) : []; fi.value = ''; if (l.length) pickImage(l, ta); }; pill.appendChild(pk); pill.appendChild(fi);
+      pk.onclick = function () { if (CFG.files || CFG.video) attachMenu(pk, fi, ta); else fi.click(); }; fi.multiple = true; fi.onchange = function () { var l = fi.files ? [].slice.call(fi.files) : []; fi.value = ''; if (l.length) pickImage(l, ta); }; pill.appendChild(pk); pill.appendChild(fi);
     }
     if (CFG.voice && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       mc = el('button', 'sc-tool sc-mic', IC.mic); mc.type = 'button'; mc.setAttribute('aria-label', 'تسجيل رسالة صوتية'); mc.onclick = function () { recStart(comp); }; comp.classList.add('vm');
@@ -511,6 +514,157 @@
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeP(); } });
     bx.querySelectorAll('input[name=pq]').forEach(function (r) { r.onchange = function () { info.textContent = r.value === 'orig' ? 'الجودة الأصلية: تُرسل الصور كما هي دون أي ضغط (قد تتجاوز الحد المسموح للصورة الواحدة).' : ''; }; });
     addFiles(files); (items.length ? go : x).focus();
+  }
+
+  /* ───── الفيديو والمستندات (v10.9.14): قائمة الإرفاق، شاشة تجهيز، رفع مجزّأ قابل للاستئناف، وبطاقات العرض */
+  var DOC_BAD = /\.(exe|msi|bat|cmd|com|scr|apk|aab|jar|js|mjs|vbs|ps1|sh|html?|svg|php|dll|so|dmg|iso|lnk)$/i;
+  function extOf(n) { var m = /\.([A-Za-z0-9]{1,8})$/.exec(n || ''); return m ? m[1].toLowerCase() : ''; }
+  function attachMenu(pk, fi, ta) {
+    var old = document.querySelector('.sc-am'); if (old) { old.remove(); return; }
+    var m = el('div', 'sc-am'); m.setAttribute('role', 'menu');
+    function item(label, cls, fn) { var b = el('button', 'sc-ami', label); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.t = cls; b.onclick = function () { m.remove(); fn(); }; m.appendChild(b); }
+    function picker(accept, fn) { var i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.hidden = true; i.onchange = function () { var f = i.files && i.files[0]; i.remove(); if (f) fn(f); }; document.body.appendChild(i); i.click(); }
+    if (CFG.images) item('🖼 صورة', 'img', function () { fi.click(); });
+    if (CFG.video) item('🎬 فيديو', 'vid', function () { picker('video/mp4,video/quicktime,video/webm', function (f) { prepFile(f, 'video', ta); }); });
+    if (CFG.files) item('📄 مستند', 'doc', function () { picker((CFG.file_types || []).map(function (e) { return '.' + e; }).join(','), function (f) { prepFile(f, 'file', ta); }); });
+    pk.parentNode.appendChild(m);
+    setTimeout(function () { document.addEventListener('click', function h(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', h); } }); }, 0);
+    var f1 = m.querySelector('button'); if (f1) f1.focus();
+    m.addEventListener('keydown', function (e) { if (e.key === 'Escape') { m.remove(); pk.focus(); } });
+  }
+  function videoInfo(file) {                                          // المدة والغلاف من المتصفح نفسه (لا ضغط ولا تحويل)
+    return new Promise(function (ok) {
+      var u = URL.createObjectURL(file), v = document.createElement('video'), done = false;
+      function fin(r) { if (done) return; done = true; clearTimeout(tm); URL.revokeObjectURL(u); v.removeAttribute('src'); ok(r); }
+      var tm = setTimeout(function () { fin({ dur: 0, cover: null, url: null }); }, 6000);
+      v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+      v.onerror = function () { fin({ dur: 0, cover: null, bad: true }); };
+      v.onloadedmetadata = function () {
+        var d = isFinite(v.duration) ? Math.round(v.duration) : 0; v.dataset.d = d;
+        try { v.currentTime = Math.min(1, Math.max(0, (v.duration || 2) / 2)); } catch (e) { fin({ dur: d, cover: null }); }
+      };
+      v.onseeked = function () {
+        var d = +v.dataset.d || 0;
+        try {
+          var k = Math.min(1, 480 / (v.videoWidth || 480)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(v.videoWidth * k)); cv.height = Math.max(1, Math.round(v.videoHeight * k));
+          cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); cv.toBlob(function (b) { fin({ dur: d, cover: b && b.size <= 300 * 1024 ? b : null }); }, 'image/jpeg', 0.7);
+        } catch (e) { fin({ dur: d, cover: null }); }
+      };
+      v.src = u;
+    });
+  }
+  function putChunk(token, i, blob, onp, hold) {
+    return new Promise(function (ok, no) {
+      var x = new XMLHttpRequest(); hold.x = x; x.open('PUT', '/api/social/uploads/' + token + '/' + i); x.timeout = 120000;
+      x.setRequestHeader('Authorization', 'Bearer ' + localStorage.getItem('tta_token')); x.setRequestHeader('Content-Type', 'application/octet-stream');
+      x.upload.onprogress = function (e) { if (e.lengthComputable && onp) onp(e.loaded); };
+      x.onload = function () { if (x.status >= 200 && x.status < 300) return ok(); var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} var er = new Error(d && typeof d.detail === 'string' ? d.detail : 'خطأ من الخادم (' + x.status + ')'); er.status = x.status; no(er); };
+      x.onerror = x.ontimeout = function () { var er = new Error('انقطع الاتصال'); er.status = 0; no(er); };
+      x.onabort = function () { var er = new Error('أُوقف مؤقتاً'); er.aborted = true; no(er); };
+      x.send(blob);
+    });
+  }
+  function prepFile(file, kind, ta) {
+    if (!TH || !file) return;
+    var tid = TH.id, MB = 1048576, isV = kind === 'video', cap = (isV ? CFG.video_mb : CFG.file_mb) * MB, cid = uid(), chunk = CFG.chunk || MB;
+    var ext = extOf(file.name), name = file.name, info = { dur: 0, cover: null }, token = null, got = {}, st = 'ready', hold = {}, paused = false, sentBytes = 0, thumbDone = false;
+    var allowed = CFG.file_types || [];
+    var bad = '';
+    if (isV) { if (['mp4', 'mov', 'webm'].indexOf(ext) < 0) bad = 'صيغة الفيديو غير مدعومة (المسموح mp4 وmov وwebm)'; }
+    else if (DOC_BAD.test(name) || allowed.indexOf(ext) < 0) bad = 'نوع الملف غير مسموح' + (ext ? ' (.' + ext + ')' : '') + ' — المسموح: ' + allowed.join('، ');
+    if (!bad && file.size > cap) bad = 'الحجم ' + sz(file.size) + ' يتجاوز الحد المسموح (' + sz(cap) + ')';
+    if (!bad && !file.size) bad = 'الملف فارغ';
+    if (bad) { toast(bad, true); return; }
+    var ov = el('div', 'sc-ov sc-prep'), bx = el('div', 'sc-pp sc-pf'); bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true'); bx.setAttribute('aria-label', isV ? 'تجهيز الفيديو للإرسال' : 'تجهيز المستند للإرسال');
+    var hd = el('div', 'sc-pph'), ttl = el('b', '', isV ? 'تجهيز الفيديو' : 'تجهيز المستند'), x = icBtn('sc-hb', '✕', 'إلغاء وإغلاق', function () { cancel(); }); hd.appendChild(ttl); hd.appendChild(el('span', 'sc-ppc')); hd.appendChild(x);
+    var card = el('div', 'sc-pfc'), cov = el('div', isV ? 'sc-pfv' : 'sc-pfe', isV ? '🎬' : esc((ext || 'FILE').toUpperCase())), meta = el('div', 'sc-pfm');
+    meta.appendChild(el('b', 'sc-pfn', esc(name))); var sub = el('small', 'sc-pfs', sz(file.size)); meta.appendChild(sub); card.appendChild(cov); card.appendChild(meta);
+    var cap2 = document.createElement('textarea'); cap2.rows = 2; cap2.maxLength = CFG.max_msg; cap2.className = 'sc-ppt'; cap2.placeholder = 'تعليق (اختياري)'; cap2.setAttribute('aria-label', 'تعليق'); cap2.value = ta ? ta.value.trim() : '';
+    var q = null;
+    if (isV) {
+      q = el('fieldset', 'sc-ppq'); q.innerHTML = '<legend>الجودة</legend><label><input type="radio" name="vq" value="orig" checked> الأصلية (بلا تحويل)</label>'
+        + '<label class="off"><input type="radio" name="vq" value="hd" disabled> عالية (720p)</label><label class="off"><input type="radio" name="vq" value="md" disabled> متوسطة (480p)</label><label class="off"><input type="radio" name="vq" value="lo" disabled> منخفضة (360p)</label>'
+        + '<small class="sc-pfx">خيارات الضغط غير متاحة: ضغط الفيديو يحتاج ffmpeg على الخادم وغير مفعّل. يُرسل الفيديو بجودته الأصلية.</small>';
+    }
+    var msg = el('p', 'sc-ppi'), bar = document.createElement('progress'); bar.max = 100; bar.value = 0; bar.hidden = true; bar.setAttribute('aria-label', 'تقدم الرفع');
+    var ft = el('div', 'sc-ppf'), go = el('button', 'btn pri', 'إرسال'), pz = el('button', 'btn', 'إيقاف مؤقت'), no = el('button', 'btn', 'إلغاء'); go.type = pz.type = no.type = 'button'; pz.hidden = true;
+    ft.appendChild(go); ft.appendChild(pz); ft.appendChild(no); bx.appendChild(hd); bx.appendChild(card); bx.appendChild(cap2); if (q) bx.appendChild(q); bx.appendChild(msg); bx.appendChild(bar); bx.appendChild(ft); ov.appendChild(bx); (MD || document.body).appendChild(ov);
+    if (isV) {
+      go.disabled = true; msg.textContent = 'جارٍ قراءة الفيديو…';
+      videoInfo(file).then(function (r) {
+        info = r; go.disabled = false; msg.textContent = '';
+        if (r.bad) { msg.textContent = '⚠ تعذّر قراءة الفيديو في هذا الجهاز؛ سيفحصه الخادم عند الرفع.'; }
+        if (r.dur && r.dur > CFG.video_sec) { go.disabled = true; msg.textContent = 'مدة الفيديو ' + fmtT(r.dur) + ' تتجاوز الحد المسموح (' + fmtT(CFG.video_sec) + ')'; }
+        if (r.dur) sub.textContent = fmtT(r.dur) + ' • ' + sz(file.size);
+        if (r.cover) { var im = document.createElement('img'); im.alt = 'غلاف الفيديو'; im.src = URL.createObjectURL(r.cover); cov.textContent = ''; cov.appendChild(im); }
+      });
+    }
+    function lock(b) { st = b ? 'up' : st; cap2.disabled = b; x.disabled = false; }
+    function close() { ov.remove(); }
+    async function cancel() {
+      if (st === 'up' && !paused) { if (!(await confirmBox('إلغاء الرفع الجاري؟', true))) return; }
+      paused = true; if (hold.x) hold.x.abort(); if (token) { try { await api('/api/social/uploads/' + token, { method: 'DELETE' }); } catch (e) {} } close();
+    }
+    function show(f) { bar.hidden = false; bar.value = Math.round(f * 100); msg.textContent = (paused ? 'متوقف مؤقتاً — ' : 'جارٍ الرفع… ') + Math.round(f * 100) + '%  (' + sz(Math.min(file.size, sentBytes)) + ' من ' + sz(file.size) + ')'; }
+    function sizeOf(i) { return Math.min(chunk, file.size - i * chunk); }
+    async function run() {
+      st = 'up'; paused = false; go.hidden = true; pz.hidden = false; pz.textContent = 'إيقاف مؤقت'; lock(true); msg.textContent = 'جارٍ التحضير…'; bar.hidden = false;
+      try {
+        for (var round = 0; round < 3; round++) {
+          var s = await api('/api/social/uploads', { method: 'POST', body: { chat_id: tid, kind: kind, name: name, size: file.size, chunk: chunk, dur: info.dur || 0, caption: cap2.value.trim(), client_id: cid } });
+          if (s.done && s.message) { landed({ message: s.message }, tid); return finish(); }
+          token = s.token; got = {}; (s.received || []).forEach(function (i) { got[i] = 1; });
+          var total = s.total;
+          for (var i = 0; i < total; i++) {
+            if (got[i]) continue; if (paused) return pausedUi();
+            sentBytes = Object.keys(got).reduce(function (a, k) { return a + sizeOf(+k); }, 0); show(sentBytes / file.size);
+            var blob = file.slice(i * chunk, i * chunk + sizeOf(i)), tries = 0;
+            while (true) {
+              try { await putChunk(token, i, blob, function (l) { show((sentBytes + l) / file.size); }, hold); break; }
+              catch (e) { if (e.aborted || paused) return pausedUi(); if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw e; if (++tries >= 3) throw e; await new Promise(function (r) { setTimeout(r, 800 * tries); }); }
+            }
+            got[i] = 1;
+          }
+          sentBytes = file.size; show(1);
+          if (isV && info.cover && !thumbDone) { try { var fd = new FormData(); fd.append('file', info.cover, 'cover.jpg'); await api('/api/social/uploads/' + token + '/thumb', { method: 'POST', form: fd, onProgress: function () {} }); thumbDone = true; } catch (e) { /* الغلاف اختياري */ } }
+          msg.textContent = 'جارٍ الفحص والحفظ…'; pz.hidden = true;
+          try { var r = await api('/api/social/uploads/' + token + '/finish', { method: 'POST' }); landed(r, tid); return finish(); }
+          catch (e) { if (e.status === 409 && round < 2) { pz.hidden = false; continue; } throw e; }       // أجزاء ناقصة: نستكمل الناقص فقط
+        }
+      } catch (e) {
+        st = 'fail'; lock(false); pz.hidden = true; go.hidden = false; go.disabled = false; go.textContent = e.status === 422 || e.status === 403 || e.status === 413 ? 'إعادة المحاولة' : 'استئناف الرفع';
+        msg.textContent = '⚠ ' + (e.message || 'تعذّر الرفع') + (token && e.status !== 422 && e.status !== 403 ? ' — تم حفظ ما رُفع ويمكنك الاستئناف.' : '');
+        if (e.status === 422 || e.status === 403 || e.status === 413) { token = null; cid = uid(); got = {}; thumbDone = false; }
+      }
+    }
+    function pausedUi() { st = 'pause'; lock(false); pz.textContent = 'استئناف'; msg.textContent = 'متوقف مؤقتاً — ما رُفع محفوظ ويمكنك الاستئناف.'; }
+    function finish() { if (ta && cap2.value.trim() && ta.value.trim() === cap2.value.trim()) { ta.value = ''; ta.dispatchEvent(new Event('input')); } toast(isV ? 'تم إرسال الفيديو' : 'تم إرسال المستند'); close(); }
+    go.onclick = function () { if (st !== 'up') run(); };
+    pz.onclick = function () { if (paused || st === 'pause') { run(); } else { paused = true; if (hold.x) hold.x.abort(); } };
+    no.onclick = function () { cancel(); }; ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); cancel(); } });
+    (go.disabled ? x : go).focus();
+  }
+  function docNode(a) {
+    var b = el('button', 'sc-doc'); b.type = 'button'; var ex = (a.ext || 'file').toUpperCase().slice(0, 5), fn = a.fn || 'ملف';
+    b.setAttribute('aria-label', 'تنزيل الملف ' + fn); b.innerHTML = '<span class="sc-dx">' + esc(ex) + '</span><span class="sc-dm"><b>' + esc(fn) + '</b><small>' + esc(ex) + ' • ' + sz(a.size || 0) + ' • اضغط للتنزيل</small></span>';
+    b.onclick = function () {
+      if (b.disabled) return; b.disabled = true; var sm = b.querySelector('small'), keep = sm.textContent; sm.textContent = 'جارٍ التنزيل…';
+      mediaUrl(a.id).then(function (u) { var l = document.createElement('a'); l.href = u; l.download = fn; document.body.appendChild(l); l.click(); l.remove(); sm.textContent = keep; b.disabled = false; })
+        .catch(function () { sm.textContent = 'تعذّر التنزيل — اضغط للمحاولة'; b.disabled = false; });
+    };
+    return b;
+  }
+  function vidNode(a) {
+    var w = el('div', 'sc-vid'), b = el('button', 'sc-vp'); b.type = 'button'; b.setAttribute('aria-label', 'تشغيل الفيديو' + (a.dur ? ' (' + fmtT(a.dur) + ')' : ''));
+    var im = document.createElement('img'); im.alt = 'غلاف الفيديو'; if (a.thumb) { mediaUrl(a.id, 'thumb=1').then(function (u) { im.src = u; }).catch(function () {}); } else im.hidden = true;
+    b.appendChild(im); b.appendChild(el('span', 'sc-vpl', '▶')); b.appendChild(el('span', 'sc-vd', (a.dur ? fmtT(a.dur) + ' • ' : '') + sz(a.size || 0)));
+    b.onclick = function () {
+      if (b.disabled) return; b.disabled = true; var d = b.querySelector('.sc-vd'), keep = d.textContent; d.textContent = 'جارٍ التحميل…';
+      mediaUrl(a.id).then(function (u) {
+        var v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'auto'; v.src = u; v.setAttribute('aria-label', 'مشغّل الفيديو'); w.replaceChild(v, b); v.play().catch(function () {});
+      }).catch(function () { d.textContent = 'تعذّر التحميل — اضغط للمحاولة'; b.disabled = false; setTimeout(function () { d.textContent = keep; }, 3000); });
+    };
+    w.appendChild(b); return w;
   }
   /* ───── الميكروفون: شرح قبل الطلب، طلب وقت الاستخدام فقط، ومسار واضح للرفض الدائم (داخل التطبيق) */
   function inApp2() { return /TTAApp/.test(navigator.userAgent) && !!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler); }

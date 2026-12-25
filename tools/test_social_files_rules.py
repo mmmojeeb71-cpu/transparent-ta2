@@ -1,0 +1,45 @@
+"""منطق صرف: قواعد المستندات والفيديو والرفع المجزأ (بلا خادم/قاعدة بيانات)."""
+import io, os, sys, zipfile
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from app import social_rules as R, filetype as F
+res = []
+def ck(n, ok): res.append(bool(ok)); print(("PASS " if ok else "FAIL ") + n)
+def z(files):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as w:
+        for k, v in files.items(): w.writestr(k, v)
+    return b.getvalue()
+ALL = R.parse_doc_types("")
+DOCX = z({"[Content_Types].xml": "<x/>", "word/document.xml": "<w/>"}); XLSX = z({"xl/workbook.xml": "<x/>"}); PPTX = z({"ppt/presentation.xml": "<x/>"})
+PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"; OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 600
+def cl(name, data, allowed=ALL): return R.classify_doc(name, data, allowed, F.sniff(data))
+ck("pdf صحيح", cl("a.pdf", PDF)[0]); ck("docx صحيح", cl("a.docx", DOCX)[0]); ck("xlsx صحيح", cl("a.xlsx", XLSX)[0]); ck("pptx صحيح", cl("a.pptx", PPTX)[0])
+ck("doc قديم (OLE) صحيح", cl("a.doc", OLE)[0]); ck("csv نصي", cl("a.csv", "اسم,درجة\nأحمد,90\n".encode())[0]); ck("txt عربي", cl("n.txt", "مرحبا".encode())[0]); ck("rtf", cl("a.rtf", b"{\\rtf1\\ansi hi}")[0])
+ck("zip عادي", cl("a.zip", z({"a.txt": "hi"}))[0])
+ck("png مسمّاة pdf تُرفض (المحتوى لا يطابق)", not cl("a.pdf", b"\x89PNG\r\n\x1a\n" + b"0" * 50)[0])
+ck("exe مسمّى pdf يُرفض", not cl("a.pdf", b"MZ\x90\x00" + b"0" * 100)[0])
+ck("امتداد exe ممنوع حتى لو المحتوى pdf", not cl("a.exe", PDF)[0] and "تنفيذي" in cl("a.exe", PDF)[2])
+ck("apk/js/html/svg/sh ممنوعة", all(not cl("a." + e, PDF)[0] for e in ("apk", "js", "html", "svg", "sh", "bat", "ps1", "jar")))
+ck("zip يحوي exe يُرفض", not cl("a.zip", z({"setup.exe": "MZ"}))[0])
+ck("zip يحوي apk/dex يُرفض", not cl("a.zip", z({"classes.dex": "x"}))[0])
+ck("zip بمسار هروب يُرفض", not cl("a.zip", z({"../evil.txt": "x"}))[0])
+ck("قنبلة ضغط تُرفض", not cl("a.zip", z({"big.txt": "0" * (60 * 1024 * 1024)}))[0])
+ck("ثنائي مسمّى txt يُرفض", not cl("a.txt", bytes(range(256)) * 40)[0])
+ck("ملف فارغ يُرفض", not cl("a.pdf", b"")[0])
+ck("نوع خارج القائمة المسموحة (المعيد حدّها)", not cl("a.docx", DOCX, ["pdf"])[0])
+ck("parse_doc_types لا يقبل exe/apk مهما كان الإعداد", R.parse_doc_types("exe, apk ,pdf,js,.DOCX") == ["pdf", "docx"])
+ck("parse_doc_types الفارغ ← الافتراضي", R.parse_doc_types("") == R.DEFAULT_DOC_EXTS.split(","))
+ck("اسم الملف: بلا مسار", R.clean_filename("../../etc/passwd") == ".._.._etc_passwd".strip(" .") or "/" not in R.clean_filename("../../etc/passwd"))
+ck("اسم الملف: قلب الاتجاه (RLO) يُزال", "\u202e" not in R.clean_filename("report\u202efdp.exe"))
+ck("اسم الملف: الطول محدود ويحفظ الامتداد", len(R.clean_filename("ا" * 300 + ".pdf")) <= 120 and R.clean_filename("ا" * 300 + ".pdf").endswith(".pdf"))
+ck("اسم فارغ ← file", R.clean_filename("") == "file")
+ck("ext_of", R.ext_of("a.b.PDF") == "pdf" and R.ext_of("noext") == "" and R.ext_of("a.") == "")
+MP4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" + b"0" * 40; MOV = b"\x00\x00\x00\x14ftypqt  \x00\x00\x00\x00qt  "; WEBM = b"\x1a\x45\xdf\xa3" + b"0" * 40
+ck("sniff_video mp4/mov/webm", (R.sniff_video(MP4), R.sniff_video(MOV), R.sniff_video(WEBM)) == ("mp4", "mov", "webm"))
+ck("sniff_video يرفض غير الفيديو", R.sniff_video(PDF) == "" and R.sniff_video(b"MZ" + b"0" * 30) == "")
+ck("Range عادي", R.parse_range("bytes=0-99", 1000) == (0, 99)); ck("Range مفتوح", R.parse_range("bytes=900-", 1000) == (900, 999)); ck("Range لاحقة", R.parse_range("bytes=-100", 1000) == (900, 999))
+ck("Range يقصّ النهاية", R.parse_range("bytes=0-5000", 1000) == (0, 999)); ck("Range خارج النطاق/تالف ← None", R.parse_range("bytes=2000-", 1000) is None and R.parse_range("x", 10) is None and R.parse_range("bytes=5-2", 10) is None and R.parse_range("bytes=-", 10) is None)
+ck("chunk_expected: الأخير أصغر", [R.chunk_expected(2500, 1000, 3, i) for i in range(3)] == [1000, 1000, 500])
+ck("chunk_expected: قسمة تامة", [R.chunk_expected(2000, 1000, 2, i) for i in range(2)] == [1000, 1000])
+ck("كل MIME للأنواع الآمنة معرّف", all(e in R.MIME_BY_EXT for e in R.SAFE_DOC_EXTS + R.VIDEO_EXTS))
+print(f"{sum(res)}/{len(res)}"); sys.exit(0 if all(res) else 1)

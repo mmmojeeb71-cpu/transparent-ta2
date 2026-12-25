@@ -244,3 +244,134 @@ def attach_kind(sniffed_ext: str, claimed: str):
 
 def clamp_dur(v, max_sec: int) -> int:
     return clamp(v, 0, max(1, max_sec), 0)
+
+
+# ───────────────────────── v10.9.14: المستندات والفيديو في المحادثة (قواعد صرفة قابلة للاختبار)
+import re as _re
+import zipfile as _zip
+import io as _io
+
+SAFE_DOC_EXTS = ("pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "txt", "rtf", "zip", "odt", "ods", "odp")
+DEFAULT_DOC_EXTS = "pdf,doc,docx,xls,xlsx,csv,ppt,pptx,txt,rtf,zip"
+VIDEO_EXTS = ("mp4", "mov", "webm")
+DANGEROUS_EXTS = frozenset("exe msi bat cmd com scr pif sh bash zsh ps1 psm1 vbs vbe js jse mjs wsf wsh jar apk aab xapk ipa dll so dylib sys html htm xhtml svg php phtml asp aspx jsp py rb pl lnk reg hta iso dmg app deb rpm cpl swf".split())
+MIME_BY_EXT = {
+    "pdf": "application/pdf", "doc": "application/msword", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xls": "application/vnd.ms-excel", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "csv": "text/csv",
+    "ppt": "application/vnd.ms-powerpoint", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "txt": "text/plain", "rtf": "application/rtf", "zip": "application/zip", "odt": "application/vnd.oasis.opendocument.text",
+    "ods": "application/vnd.oasis.opendocument.spreadsheet", "odp": "application/vnd.oasis.opendocument.presentation",
+    "mp4": "video/mp4", "mov": "video/quicktime", "webm": "video/webm",
+}
+_BAD_CHARS = _re.compile(r"[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\u200e\u200f/\\:*?\"<>|]")
+
+
+def clean_filename(name, limit: int = 120) -> str:
+    """اسم ملف آمن للعرض والتنزيل: بلا مسارات ولا محارف تحكم ولا محارف قلب الاتجاه (تُستعمل لتزييف الامتداد)."""
+    n = _BAD_CHARS.sub("_", str(name or "")).strip(" .")
+    n = _re.sub(r"\s+", " ", n)
+    if len(n) > limit:
+        base, dot, ext = n.rpartition(".")
+        n = (base[: max(1, limit - len(ext) - 1)] + "." + ext) if dot and len(ext) <= 8 else n[:limit]
+    return n or "file"
+
+
+def ext_of(name) -> str:
+    m = _re.search(r"\.([A-Za-z0-9]{1,8})$", str(name or ""))
+    return m.group(1).lower() if m else ""
+
+
+def parse_doc_types(csv) -> list:
+    """قائمة الامتدادات المسموحة من إعداد الإدارة، مقطوعة بقائمة آمنة ثابتة (لا يمكن إدراج exe/apk/js... مهما كان الإعداد)."""
+    want = [x.strip().lower().lstrip(".") for x in str(csv or "").split(",") if x.strip()]
+    out = [x for x in dict.fromkeys(want) if x in SAFE_DOC_EXTS]
+    return out or DEFAULT_DOC_EXTS.split(",")
+
+
+def is_executable_head(data: bytes) -> bool:
+    h = data[:4]
+    return h[:2] == b"MZ" or h == b"\x7fELF" or data[:2] == b"#!" or h in (b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe") or data[:4] == b"dex\n"
+
+
+def looks_text(data: bytes) -> bool:
+    head = data[:8192]
+    if head.startswith((b"\xff\xfe", b"\xfe\xff")):          # UTF-16 بعلامة BOM
+        return True
+    if b"\x00" in head:
+        return False
+    bad = sum(1 for b in head if b < 9 or (13 < b < 32 and b != 27))
+    return bad <= max(1, len(head) // 100)
+
+
+def zip_check(data: bytes):
+    """فحص الأرشيف: لا ملفات تنفيذية بداخله، ولا قنبلة ضغط. يعيد (ok، سبب)."""
+    try:
+        zf = _zip.ZipFile(_io.BytesIO(data))
+        infos = zf.infolist()
+    except Exception:                                       # noqa: BLE001
+        return False, "أرشيف تالف"
+    total = 0
+    for i in infos:
+        total += i.file_size
+        if ext_of(i.filename) in DANGEROUS_EXTS or i.filename.endswith(("classes.dex", "AndroidManifest.xml")):
+            return False, "الأرشيف يحتوي ملفات غير مسموحة (تنفيذية/نصوص برمجية)"
+        if i.filename.startswith(("/", "..")) or "/../" in i.filename:
+            return False, "مسارات غير آمنة داخل الأرشيف"
+    if total > 300 * 1024 * 1024 or (len(data) and total / len(data) > 300):
+        return False, "الأرشيف مشبوه (نسبة ضغط مبالغ فيها)"
+    return True, ""
+
+
+def sniff_video(data: bytes) -> str:
+    """نوع الفيديو من المحتوى الفعلي: mp4/mov (حاوية ftyp) أو webm (EBML). '' = غير مدعوم."""
+    if data[4:8] == b"ftyp":
+        return "mov" if data[8:12] == b"qt  " else "mp4"
+    if data[:4] == b"\x1a\x45\xdf\xa3":
+        return "webm"
+    return ""
+
+
+def classify_doc(name: str, data: bytes, allowed, sniffed: str):
+    """يقرر قبول مستند: (ok، امتداد، سبب_الرفض). الامتداد يجب أن يكون ضمن المسموح ومطابقاً للمحتوى الفعلي، ولا ملفات تنفيذية."""
+    ext = ext_of(name)
+    if ext in DANGEROUS_EXTS or is_executable_head(data):
+        return False, ext, "ملف تنفيذي أو برمجي ممنوع لأسباب أمنية"
+    if ext not in allowed:
+        return False, ext, "نوع الملف غير مسموح (المسموح: " + "، ".join(allowed) + ")"
+    if not data:
+        return False, ext, "الملف فارغ"
+    ok = False
+    if ext in ("txt", "csv"):
+        ok = looks_text(data)
+    elif ext == "rtf":
+        ok = data[:5] == b"{\\rtf"
+    elif ext in ("doc", "xls", "ppt"):
+        ok = sniffed == "ole"
+    elif ext == "zip":
+        ok = sniffed == "zip"
+    else:
+        ok = sniffed == ext
+    if not ok:
+        return False, ext, "محتوى الملف لا يطابق امتداده (." + ext + ")"
+    if ext in ("zip",) or sniffed in ("zip", "docx", "xlsx", "pptx", "odt", "ods", "odp"):
+        zok, why = zip_check(data)
+        if not zok:
+            return False, ext, why
+    return True, ext, ""
+
+
+def parse_range(header, size: int):
+    """ترويسة Range (bytes=a-b | a- | -n) ← (بداية، نهاية) شاملة، أو None إن لم تكن صالحة/وحيدة."""
+    m = _re.fullmatch(r"\s*bytes=(\d*)-(\d*)\s*", str(header or ""))
+    if not m or (not m.group(1) and not m.group(2)) or size <= 0:
+        return None
+    if not m.group(1):
+        n = int(m.group(2))
+        return (max(0, size - n), size - 1) if n > 0 else None
+    a = int(m.group(1)); b = int(m.group(2)) if m.group(2) else size - 1
+    b = min(b, size - 1)
+    return (a, b) if a <= b and a < size else None
+
+
+def chunk_expected(size: int, chunk: int, total: int, i: int) -> int:
+    return chunk if i < total - 1 else size - (total - 1) * chunk

@@ -11,7 +11,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..core import STAFF, current, get_db, log, rate, setting
-from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocChat, SocChatMeta, SocChatStyle, SocLog, SocMember, SocMsg, SocPref, SocReport, SocSaved, User, UserBlock, now)
+from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocAttachMeta, SocChat, SocChatMeta, SocChatStyle, SocLog, SocMember, SocMsg, SocPref, SocReport, SocSaved, User, UserBlock, now)
 from ..notify import notify_many
 from .. import filetype, push, storage
 from ..gender import gender_of, gmap, sep_on
@@ -207,12 +207,21 @@ def _msg(m, users, me_id, att=None):
          "at": _iso(m.created_at), "mine": m.sender_id == me_id}
     if att and not m.deleted:
         d["att"] = {"id": att.id, "kind": att.kind, "dur": att.dur, "size": att.size}
+        mt = getattr(att, "_meta", None)
+        if att.kind in ("file", "video"):
+            d["att"].update(fn=(mt.orig_name if mt else "") or "ملف", ext=(mt.ext if mt else att.mime) or "", thumb=bool(mt and mt.thumb_name))
     return d
 
 
 def _atts(db, msgs) -> dict:
     ids = [m.id for m in msgs if m]
-    return {a.msg_id: a for a in db.query(SocAttach).filter(SocAttach.msg_id.in_(ids)).all()} if ids else {}
+    rows = db.query(SocAttach).filter(SocAttach.msg_id.in_(ids)).all() if ids else []
+    ext_ids = [a.id for a in rows if a.kind in ("file", "video")]
+    if ext_ids:                                                 # بيانات الملف/الفيديو (الاسم الأصلي، الامتداد، الغلاف)
+        mm = {x.attach_id: x for x in db.query(SocAttachMeta).filter(SocAttachMeta.attach_id.in_(ext_ids)).all()}
+        for a in rows:
+            a._meta = mm.get(a.id)
+    return {a.msg_id: a for a in rows}
 
 
 # ───────────────────────── الإعداد والعدّادات
@@ -234,6 +243,9 @@ def config(db: Session = Depends(get_db), me: User = Depends(current)):
             "gender": gender_of(db, me.id) if me.role == "student" else "", "sep": sep_on(db),
             "images": setting(db, "social_images") == "1", "voice": setting(db, "social_voice") == "1",
             "voice_sec": _int(db, "social_voice_sec", 10, 600, 120), "media_kb": _int(db, "social_media_kb", 200, 10000, 2500), "img_batch": _int(db, "social_img_batch", 1, 30, 10),
+            "files": setting(db, "social_files") == "1", "video": setting(db, "social_video") == "1", "file_mb": _int(db, "social_file_mb", 1, 100, 10),
+            "video_mb": _int(db, "social_video_mb", 1, 100, 25), "video_sec": _int(db, "social_video_sec", 10, 3600, 300), "file_types": R.parse_doc_types(setting(db, "social_file_types")),
+            "video_transcode": False, "chunk": 1048576,
             "max_msg": _int(db, "social_msg_max", 100, 4000, 1000), "max_members": _int(db, "social_group_members", 2, 500, 40),
             "prefs": {"req_from": pr.req_from if pr else "all", "msg_from": pr.msg_from if pr else "friends"}}
 
@@ -609,7 +621,7 @@ def _post_message(db, me, c, m, body: str, cl: str, att=None):
         c.staff_read_id = max(c.staff_read_id or 0, msg.id)
     db.commit()
     bucket = int(time.time() // 300)
-    prev = "📎 مادة محوّلة إليك" if body.startswith("⟦mat:") else R.preview(body, 80) if body else ("🎤 رسالة صوتية" if att is not None and att.kind == "audio" else "🖼 صورة")
+    prev = "📎 مادة محوّلة إليك" if body.startswith("⟦mat:") else R.preview(body, 80) if body else ({"audio": "🎤 رسالة صوتية", "video": "🎬 فيديو", "file": "📄 ملف"}.get(att.kind if att is not None else "", "🖼 صورة"))
     if c.kind == "dm":
         peer = db.query(SocMember).filter(SocMember.chat_id == c.id, SocMember.user_id != me.id).first()
         if peer and not peer.muted:
@@ -693,7 +705,7 @@ async def attach(cid: int, request: Request, file: UploadFile = File(...), kind:
 
 
 @router.get("/api/social/media/{aid}")
-def media(aid: int, db: Session = Depends(get_db), me: User = Depends(current)):
+def media(aid: int, request: Request, db: Session = Depends(get_db), me: User = Depends(current)):
     _gate(db, me)
     a = db.get(SocAttach, aid)
     msg = db.get(SocMsg, a.msg_id) if a else None
@@ -708,6 +720,8 @@ def media(aid: int, db: Session = Depends(get_db), me: User = Depends(current)):
             raise HTTPException(404, "الملف غير موجود")
     else:
         _chat_for(db, me, a.chat_id)                            # عضوية + الفصل بالجنس + الحظر، وإلا 404
+    if a.kind in ("file", "video"):
+        return _media_ext(request, a, db)
     r = storage.response(a.name, a.name, a.mime, inline=True)
     try:
         r.headers["X-Content-Type-Options"] = "nosniff"
@@ -715,6 +729,35 @@ def media(aid: int, db: Session = Depends(get_db), me: User = Depends(current)):
     except Exception:                                           # noqa: BLE001
         pass
     return r
+
+
+def _media_ext(request: Request, a, db):
+    """تقديم ملف/فيديو: المستند دائماً تنزيل (attachment) بنوع ثابت من القائمة الآمنة، والفيديو يُبثّ مع دعم Range. الغلاف عبر ?thumb=1."""
+    from fastapi.responses import Response
+    mt = db.query(SocAttachMeta).filter(SocAttachMeta.attach_id == a.id).first()
+    hdr = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600", "Content-Security-Policy": "default-src 'none'; sandbox"}
+    if request.query_params.get("thumb") == "1":
+        if not mt or not mt.thumb_name:
+            raise HTTPException(404, "لا غلاف")
+        r = storage.response(mt.thumb_name, "thumb.jpg", "image/jpeg", inline=True)
+        r.headers.update(hdr)
+        return r
+    mime = R.MIME_BY_EXT.get(a.mime, "application/octet-stream")
+    if a.kind == "file":
+        r = storage.response(a.name, (mt.orig_name if mt else "") or ("file." + a.mime), mime, inline=False)
+        try:
+            r.headers.update({"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox"})
+        except Exception:                                       # noqa: BLE001
+            pass
+        return r
+    data = storage.read(a.name)
+    if data is None:
+        raise HTTPException(404, "الملف غير موجود في التخزين")
+    rg = R.parse_range(request.headers.get("range"), len(data))
+    if rg:
+        part = data[rg[0]: rg[1] + 1]
+        return Response(part, status_code=206, media_type=mime, headers={**hdr, "Content-Range": f"bytes {rg[0]}-{rg[1]}/{len(data)}", "Accept-Ranges": "bytes"})
+    return Response(data, media_type=mime, headers={**hdr, "Accept-Ranges": "bytes"})
 
 
 class ReadIn(BaseModel):
@@ -754,6 +797,14 @@ def del_msg(mid: int, request: Request, db: Session = Depends(get_db), me: User 
                 storage.delete(at.name)
             except Exception:                                   # noqa: BLE001
                 pass
+            mt = db.query(SocAttachMeta).filter(SocAttachMeta.attach_id == at.id).first()
+            if mt:
+                if mt.thumb_name:
+                    try:
+                        storage.delete(mt.thumb_name)
+                    except Exception:                           # noqa: BLE001
+                        pass
+                db.delete(mt)
             db.delete(at)
     if c.pinned_id == msg.id:
         c.pinned_id = 0

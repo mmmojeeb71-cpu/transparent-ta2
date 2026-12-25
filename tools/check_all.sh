@@ -28,3 +28,5 @@ python3 tools/test_lang_menu_ui.py
 python3 tools/compat_fallbacks.py --check
 python3 tools/test_resume_dl_ui.py
 python3 tools/test_devices.py
+python3 tools/test_social_files_rules.py
+python3 tools/test_files_ui.py
