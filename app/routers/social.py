@@ -11,11 +11,12 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..core import STAFF, current, get_db, log, rate, setting
-from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocAttachMeta, SocChat, SocChatMeta, SocChatStyle, SocLog, SocMember, SocMsg, SocPref, SocReport, SocSaved, User, UserBlock, now)
+from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocAttachMeta, SocChat, SocChatMeta, SocChatStyle, SocLog, SocChatPref, SocMember, SocMsg, SocMsgExt, SocPref, SocReport, SocSaved, User, UserBlock, now)
 from ..notify import notify_many
 from .. import filetype, push, storage
 from ..gender import gender_of, gmap, sep_on
 from .. import social_rules as R
+from ..social_ext import decorate
 
 router = APIRouter()
 
@@ -245,7 +246,7 @@ def config(db: Session = Depends(get_db), me: User = Depends(current)):
             "voice_sec": _int(db, "social_voice_sec", 10, 600, 120), "media_kb": _int(db, "social_media_kb", 200, 10000, 2500), "img_batch": _int(db, "social_img_batch", 1, 30, 10),
             "files": setting(db, "social_files") == "1", "video": setting(db, "social_video") == "1", "file_mb": _int(db, "social_file_mb", 1, 100, 10),
             "video_mb": _int(db, "social_video_mb", 1, 100, 25), "video_sec": _int(db, "social_video_sec", 10, 3600, 300), "file_types": R.parse_doc_types(setting(db, "social_file_types")),
-            "video_transcode": False, "chunk": 1048576,
+            "video_transcode": False, "chunk": 1048576, "edit_min": _int(db, "social_edit_min", 0, 1440, 15), "pin_max": _int(db, "social_pin_max", 1, 10, 3),
             "max_msg": _int(db, "social_msg_max", 100, 4000, 1000), "max_members": _int(db, "social_group_members", 2, 500, 40),
             "prefs": {"req_from": pr.req_from if pr else "all", "msg_from": pr.msg_from if pr else "friends"}}
 
@@ -495,6 +496,7 @@ def chats(db: Session = Depends(get_db), me: User = Depends(current)):
             peers[m.chat_id] = m.user_id
     users, ps = _users(db, list(peers.values()) + [c.created_by for c in cs if c.kind == "teacher"])
     metas = _metas(db, [c.id for c in cs if c.kind in ("group", "community")])
+    prefs = {p.chat_id: p for p in db.query(SocChatPref).filter(SocChatPref.user_id == me.id, SocChatPref.chat_id.in_(ids or [0])).all()}
     out = []
     for c in cs:
         l = last.get(c.id)
@@ -507,8 +509,12 @@ def chats(db: Session = Depends(get_db), me: User = Depends(current)):
             d.update(title="المعيد")
         else:
             d.update(title=c.title, privacy=c.privacy, gender=metas.get(c.id, "x"))
+        pf = prefs.get(c.id)
+        d["pinned"] = bool(pf and pf.pinned)
+        d["archived"] = bool(pf and pf.archived)
         out.append(d)
     out.sort(key=lambda x: x["at"], reverse=True)
+    out.sort(key=lambda x: 0 if x["pinned"] else 1)                # المثبّتة أولاً (الترتيب الزمني ثابت داخل كل مجموعة)
     return {"items": out}
 
 
@@ -564,6 +570,7 @@ def _can_post(db, me, c, m):
 class MsgIn(BaseModel):
     body: str = Field(default="", max_length=6000)
     client_id: str = Field(default="", max_length=40)
+    reply_to: int = Field(default=0, ge=0)
 
 
 @router.get("/api/social/chats/{cid}/messages")
@@ -590,7 +597,8 @@ def messages(cid: int, after: int = 0, before: int = 0, limit: int = 40, db: Ses
         peer_read = c.staff_read_id if me.role == "student" else (db.query(SocMember.last_read_id).filter(SocMember.chat_id == c.id).scalar() or 0)
     info = {"id": c.id, "kind": c.kind, "status": c.status if c.kind == "teacher" else "", "disabled": bool(c.disabled), "title": c.title,
             "gender": _meta_g(db, c.id) if c.kind in ("group", "community") else "",
-            "descr": c.descr if c.kind == "group" else "", "bg": _bg(db, c.id) if c.kind == "group" else ""}
+            "descr": c.descr if c.kind == "group" else "", "bg": _bg(db, c.id) if c.kind == "group" else "",
+            "my_bg": _my_bg(db, me.id, c.id)}
     if c.kind == "community":
         info["title"] = "المجتمع"
     at = _atts(db, rows)
@@ -598,6 +606,7 @@ def messages(cid: int, after: int = 0, before: int = 0, limit: int = 40, db: Ses
     sv = {x for (x,) in db.query(SocSaved.msg_id).filter(SocSaved.user_id == me.id, SocSaved.msg_id.in_([r.id for r in rows] or [0])).all()}
     for it in items:
         it["saved"] = it["id"] in sv
+    decorate(db, items, me.id)
     return {"items": items, "more": more, "peer_read": peer_read, "chat": info, "role": m.role if m else ""}
 
 
@@ -652,9 +661,18 @@ def send(cid: int, b: MsgIn, request: Request, db: Session = Depends(get_db), me
     if cl:
         dup = db.query(SocMsg).filter(SocMsg.chat_id == c.id, SocMsg.sender_id == me.id, SocMsg.client_id == cl).first()
         if dup:                                                 # إعادة إرسال نفس الرسالة: نرجع الأصلية ولا نكرر
-            return {"ok": True, "message": _msg(dup, {me.id: me}, me.id, _atts(db, [dup]).get(dup.id)), "dup": True}
+            return {"ok": True, "message": decorate(db, [_msg(dup, {me.id: me}, me.id, _atts(db, [dup]).get(dup.id))], me.id)[0], "dup": True}
+    rt = 0
+    if b.reply_to:
+        tgt = db.get(SocMsg, b.reply_to)
+        if not tgt or tgt.chat_id != c.id or tgt.deleted:
+            raise HTTPException(422, "الرسالة المردود عليها غير متاحة")
+        rt = tgt.id
     msg = _post_message(db, me, c, m, body, cl)
-    return {"ok": True, "message": _msg(msg, {me.id: me}, me.id)}
+    if rt:
+        db.add(SocMsgExt(msg_id=msg.id, chat_id=c.id, reply_to=rt))
+        db.commit()
+    return {"ok": True, "message": decorate(db, [_msg(msg, {me.id: me}, me.id)], me.id)[0]}
 
 
 @router.post("/api/social/chats/{cid}/attach")
@@ -1437,6 +1455,11 @@ def group_bulk_add(gid: int, b: BulkIn, request: Request, db: Session = Depends(
 
 # ───────── خلفية المجموعة + قائمة المرشّحين للإضافة (v10.6) ─────────
 BG_OK = ("", "mint", "sky", "sand", "rose", "dusk", "night", "dots", "waves")
+
+
+def _my_bg(db, uid: int, chat_id: int) -> str:
+    r = db.query(SocChatPref.bg).filter(SocChatPref.user_id == uid, SocChatPref.chat_id == chat_id).first()
+    return r[0] if r and r[0] in BG_OK else ""
 
 
 def _bg(db, chat_id: int) -> str:

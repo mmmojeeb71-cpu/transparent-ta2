@@ -1280,6 +1280,40 @@ class SocAttachMeta(HasOwner, Base):
     status = Column(String(10), default="ready")
 
 
+class SocMsgExt(HasOwner, Base):
+    """امتداد الرسالة (رد/تعديل) — جدول مستقل كي لا نعدّل soc_msgs."""
+    __tablename__ = "soc_msg_ext"
+    id = Column(Integer, primary_key=True)
+    msg_id = Column(Integer, unique=True, index=True)
+    chat_id = Column(Integer, index=True)
+    reply_to = Column(Integer, default=0)
+    edited_at = Column(DateTime, nullable=True)
+
+
+class SocReact(HasOwner, Base):
+    """تفاعل واحد لكل مستخدم على الرسالة (إيموجي من قائمة ثابتة)."""
+    __tablename__ = "soc_reacts"
+    __table_args__ = (UniqueConstraint("msg_id", "user_id", name="uq_soc_react"),)
+    id = Column(Integer, primary_key=True)
+    msg_id = Column(Integer, index=True)
+    chat_id = Column(Integer, index=True)
+    user_id = Column(Integer, index=True)
+    emoji = Column(String(8))
+
+
+class SocChatPref(HasOwner, Base):
+    """تفضيلات المستخدم الخاصة بمحادثة: تثبيت/أرشفة/خلفية شخصية (لا تؤثر على الآخرين)."""
+    __tablename__ = "soc_chat_pref"
+    __table_args__ = (UniqueConstraint("user_id", "chat_id", name="uq_soc_chat_pref"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    chat_id = Column(Integer, index=True)
+    pinned = Column(Integer, default=0)
+    pinned_at = Column(DateTime, nullable=True)
+    archived = Column(Integer, default=0)
+    bg = Column(String(16), default="")
+
+
 class UserSeen(HasOwner, Base):                               # آخر ظهور للمستخدم (يُحدَّث كل ≥5 دقائق لتخفيف الكتابة)
     __tablename__ = "user_seen"
     id = Column(Integer, primary_key=True)

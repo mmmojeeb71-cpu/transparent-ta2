@@ -124,7 +124,7 @@ def run():
             secs = pg.eval_on_selector_all(".sc-sec", "e=>e.map(x=>x.textContent.replace(/\\d+$/,'').trim())")
             check(f"أربعة أقسام ({w})", secs == ["الخاص", "المجموعات", "المجتمعات", "المحادثة العامة"], secs)
             fl = pg.eval_on_selector_all(".sc-fil .sc-chip", "e=>e.map(x=>x.textContent.trim())")
-            fl = [re.sub(r"\s*\d+$", "", x) for x in fl]; check(f"ثمانية مرشّحات ({w})", fl == ["الكل", "غير المقروء", "المقروء", "الجديدة", "القديمة", "الأصدقاء", "المنشن", "المحفوظات"], fl)
+            fl = [re.sub(r"\s*\d+$", "", x) for x in fl]; check(f"تسعة مرشّحات (مع المؤرشفة) ({w})", fl == ["الكل", "غير المقروء", "المقروء", "الجديدة", "القديمة", "الأصدقاء", "المنشن", "المحفوظات", "المؤرشفة"], fl)
             def names(): return pg.eval_on_selector_all(".sc-hl .sc-row .pf-rt b", "e=>e.map(x=>x.textContent.trim())")
             check(f"الخاص/الكل: محادثتان ({w})", names() == ["منى", "هدى"], names())
             pg.locator(".sc-fil .sc-chip", has_text="غير المقروء").click(); pg.wait_for_timeout(500); check(f"غير المقروء ({w})", names() == ["منى"], names())
