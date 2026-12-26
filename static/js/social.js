@@ -110,7 +110,7 @@
     var it = [['friends', 'الأصدقاء وطلبات الصداقة'], ['groups', 'المجموعات (إنشاء/انضمام)']];
     if (CFG.community) it.push(['comm', 'المجتمع']);
     if (CFG.teacher && CFG.teacher.mode !== 'closed') it.push(['teacher', 'مراسلة المعيد']);
-    it.push(['saved', 'الرسائل المحفوظة']); it.push(['notif', 'تحكّم بالإشعارات']); return it;
+    it.push(['saved', 'الرسائل المحفوظة']); it.push(['notif', 'تحكّم بالإشعارات']); it.push(['priv', 'الخصوصية والأجهزة']); return it;
   }
   function open(tab, deep) {
     close(); var stu = !STAFFM;
@@ -121,7 +121,7 @@
       var bk = icBtn('sc-hb sc-hback', IC.back, 'رجوع إلى المحادثات', function () { show('hub'); }); bk.hidden = true; hd.insertBefore(bk, hd.firstChild);
       var km = icBtn('sc-hb sc-kebab', IC.more, 'المزيد', function (e) { e.stopPropagation(); KM.hidden = !KM.hidden; }); km.setAttribute('aria-haspopup', 'menu');
       KM = el('div', 'sc-kmenu'); KM.setAttribute('role', 'menu'); KM.hidden = true;
-      menuItems().forEach(function (m) { var b = el('button', 'sc-mi', esc(m[1])); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.t = m[0]; b.onclick = function () { KM.hidden = true; if (m[0] === 'saved') { HUB.f = 'saved'; show('hub'); } else if (m[0] === 'notif') notifDlg(); else show(m[0]); }; KM.appendChild(b); });
+      menuItems().forEach(function (m) { var b = el('button', 'sc-mi', esc(m[1])); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.t = m[0]; b.onclick = function () { KM.hidden = true; if (m[0] === 'saved') { HUB.f = 'saved'; show('hub'); } else if (m[0] === 'notif') notifDlg(); else if (m[0] === 'priv') privDlg(); else show(m[0]); }; KM.appendChild(b); });
       hd.appendChild(km); hd.appendChild(x); d.onclick = function () { if (KM) KM.hidden = true; };
       HD = { root: hd, t: hd.querySelector('b'), bk: bk };
     } else hd.appendChild(x);
@@ -390,6 +390,8 @@
     TH.groupBg = c.bg || ''; var bgx = c.my_bg || c.bg; if (bgx) u.list.setAttribute('data-bg', bgx); else u.list.removeAttribute('data-bg');
     u.tcol.onclick = function () { chatInfo(); }; u.tcol.style.cursor = 'pointer'; u.tcol.setAttribute('role', 'button'); u.tcol.setAttribute('aria-label', 'معلومات المحادثة'); u.avw.onclick = function () { chatInfo(); };
     u.act.appendChild(icBtn('sc-hb sc-hs', '🔍', 'بحث في المحادثة', function () { toggleSearch(); }));
+    if (r.presence) TH.presence = r.presence;
+    if (c.kind === 'dm') { var pr = TH.presence, tx = ''; if (pr && !pr.hidden) tx = pr.online ? 'متصل الآن' : (pr.at ? 'آخر ظهور ' + wtime(pr.at) : ''); var ps = u.top.querySelector('.sc-sub'); if (tx) { if (!ps) { ps = el('small', 'sc-sub'); u.ttl.insertAdjacentElement('afterend', ps); } ps.textContent = tx; ps.classList.toggle('on', !!(pr && pr.online)); } else if (ps) ps.remove(); }
     if (c.kind === 'group' && c.descr) { var ds = u.top.querySelector('.sc-sub'); if (!ds) { ds = el('small', 'sc-sub'); u.ttl.insertAdjacentElement('afterend', ds); } ds.textContent = c.descr; }
     if (c.kind === 'group') u.act.appendChild(btn('المجموعة', '', function () { return groupInfo(TH.id); }));
     if (c.kind === 'group') { var gk = (r.chat.gender || 'x'); BODY.setAttribute('data-gk', gk); u.ttl.insertAdjacentHTML('beforeend', ' ' + gbadge(gk)); } else BODY.removeAttribute('data-gk');
@@ -981,6 +983,27 @@
       api(`/api/social/stories/${it.id}/viewers`).then(function (r) { l.innerHTML = ''; if (!r.items.length) l.appendChild(el('p', 'sc-empty', 'لا مشاهدات بعد')); r.items.forEach(function (v) { var rw = el('div', 'sc-ifr'); rw.appendChild(av(v)); var n = el('span', '', ''); n.textContent = v.name + ' • ' + wtime(v.at); rw.appendChild(n); l.appendChild(rw); }); }).catch(function (e) { l.innerHTML = ''; l.appendChild(el('p', 'sc-empty', esc(e.message || 'تعذّر التحميل'))); });
     }
   }
+
+  /* ───── المرحلة 5: الأجهزة وجلسات الدخول (نفس واجهة الحساب الموجودة، من داخل التواصل) */
+  function privDlg() { var d = modal2('الخصوصية والأجهزة', 'sc-pp sc-inv'), b = prefsBox(); b.open = true; b.classList.add('sc-prvd'); d.bx.appendChild(b); closeBtn(d); }
+  function devicesDlg() {
+    var d = modal2('الأجهزة وجلسات الدخول', 'sc-pp sc-inv'), box = el('div', 'sc-ivl'); d.bx.appendChild(box); var all = el('button', 'btn', 'تسجيل الخروج من الأجهزة المتذكَّرة كلها'); all.type = 'button'; all.hidden = true; d.bx.appendChild(all); closeBtn(d);
+    box.appendChild(el('p', 'sc-empty', 'جارٍ التحميل…'));
+    function load() {
+      api('/api/account/devices').then(function (r) {
+        box.innerHTML = ''; if (!r.allowed) box.appendChild(el('p', 'note', 'تعدد الأجهزة غير مفعّل من المعيد؛ جلسة واحدة فقط لحسابك.'));
+        if (!r.items.length) { box.appendChild(el('p', 'sc-empty', 'لا أجهزة متذكَّرة')); all.hidden = true; return; }
+        all.hidden = false;
+        r.items.forEach(function (x) {
+          var row = el('div', 'sc-ivr'), t = el('b', '', ''); t.textContent = x.label + (x.current ? ' (هذا الجهاز)' : ''); var m = el('small', '', ''); m.textContent = 'آخر استخدام: ' + (x.last_used || '—') + ' • أُضيف: ' + x.created;
+          var rv = el('button', 'btn sm', 'إزالة'); rv.type = 'button'; rv.onclick = function () { rv.disabled = true; api(`/api/account/devices/${x.id}`, { method: 'DELETE' }).then(function () { toast('أُزيل الجهاز'); load(); }).catch(function (e) { rv.disabled = false; toast(e.message || 'تعذّر', true); }); };
+          row.appendChild(t); row.appendChild(m); row.appendChild(rv); box.appendChild(row);
+        });
+      }).catch(function (e) { box.innerHTML = ''; box.appendChild(el('p', 'sc-empty', esc(e.message || 'تعذّر التحميل'))); });
+    }
+    all.onclick = function () { confirmBox('إزالة كل الأجهزة المتذكَّرة؟ ستحتاج لتسجيل الدخول من جديد عليها.', true).then(function (y) { if (y) api('/api/account/devices', { method: 'DELETE' }).then(function () { toast('أُزيلت الأجهزة'); load(); }).catch(function (e) { toast(e.message || 'تعذّر', true); }); }); };
+    load();
+  }
   /* ───── الميكروفون: شرح قبل الطلب، طلب وقت الاستخدام فقط، ومسار واضح للرفض الدائم (داخل التطبيق) */
   function inApp2() { return /TTAApp/.test(navigator.userAgent) && !!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler); }
   function hnd(n) { return Promise.resolve(window.flutter_inappwebview.callHandler(n)); }
@@ -1117,7 +1140,14 @@
     var d = el('details', 'sc-prefs', '<summary>الخصوصية</summary>'), p = CFG.prefs;
     var mk = function (lbl, key, opts) { var l = el('label', 'pf-ck', esc(lbl) + ' '), s = el('select'); opts.forEach(function (o) { var op = el('option', '', esc(o[1])); op.value = o[0]; s.appendChild(op); }); s.value = p[key]; s.onchange = function () { var b = { req_from: p.req_from, msg_from: p.msg_from }; b[key] = s.value; post('/api/social/prefs', b, 'PUT').then(function (r) { p.req_from = r.req_from; p.msg_from = r.msg_from; toast('تم الحفظ'); }).catch(function (e) { toast(e.message, true); s.value = p[key]; }); }; l.appendChild(s); return l; };
     d.appendChild(mk('من يستطيع إرسال طلب صداقة لي', 'req_from', [['all', 'كل زملائي'], ['none', 'لا أحد']]));
-    d.appendChild(mk('من يستطيع مراسلتي', 'msg_from', [['friends', 'أصدقائي فقط'], ['none', 'لا أحد']])); return d;
+    d.appendChild(mk('من يستطيع مراسلتي', 'msg_from', [['friends', 'أصدقائي فقط'], ['none', 'لا أحد']]));
+    var pv = CFG.privacy || { last_seen: 'peers', receipts: 1 };
+    var mk2 = function (lbl, key, opts) { var l = el('label', 'pf-ck', esc(lbl) + ' '), sl = el('select'); sl.dataset.k = key; opts.forEach(function (o) { var op = el('option', '', esc(o[1])); op.value = o[0]; sl.appendChild(op); }); sl.value = String(pv[key]); sl.onchange = function () { var b = { last_seen: pv.last_seen, receipts: pv.receipts }; b[key] = key === 'receipts' ? +sl.value : sl.value; api('/api/social/privacy', { method: 'PUT', body: b }).then(function (r) { pv.last_seen = r.last_seen; pv.receipts = r.receipts; CFG.privacy = pv; toast('تم الحفظ'); }).catch(function (e) { toast(e.message || 'تعذّر الحفظ', true); sl.value = String(pv[key]); }); }; l.appendChild(sl); return l; };
+    d.appendChild(mk2('آخر ظهور ومتصل الآن', 'last_seen', [['peers', 'يراه من أراسلهم'], ['none', 'لا أحد']]));
+    d.appendChild(mk2('إيصالات القراءة (✓✓ الزرقاء)', 'receipts', [['1', 'مفعّلة'], ['0', 'موقوفة']]));
+    d.appendChild(el('small', 'pf-n', 'الإخفاء تبادلي: إن أخفيت آخر ظهورك أو أوقفت الإيصالات فلن ترى ذلك عند الآخرين أيضاً.'));
+    if (!STAFFM) d.appendChild(btn('الأجهزة وجلسات الدخول', 'sc-devb', function () { return devicesDlg(); }));
+    return d;
   }
 
   /* ───── المجموعات */

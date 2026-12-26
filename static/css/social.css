@@ -292,3 +292,7 @@ html[data-g="f"] .sc-full { --sc-acc: #9d174d; --sc-fab: #be185d; --sc-mine: #fd
 
 .sc-ov { z-index: 100; }
 .sc-newch { min-height: 44px; }
+
+/* v10.9.18 — الخصوصية/الحضور */
+.sc-sub.on { color: #16a34a; font-weight: 600; } .sc-devb { min-height: 44px; margin-top: 8px; }
+.sc-prvd { display: grid; gap: 10px; } .sc-prvd summary { font-weight: 700; } .sc-prvd label { display: grid; gap: 4px; } .sc-prvd select { min-height: 44px; border-radius: 10px; }

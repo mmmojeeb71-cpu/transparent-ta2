@@ -1389,6 +1389,15 @@ class SocStoryView(HasOwner, Base):
     at = Column(DateTime, default=now)
 
 
+class SocPrivacy(HasOwner, Base):
+    """خصوصية التواصل: من يرى «آخر ظهور/متصل الآن»، وإيصالات القراءة (تبادلية: من أوقفها لا يرى إيصالات غيره)."""
+    __tablename__ = "soc_privacy"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    last_seen = Column(String(6), default="peers")             # peers (من أراسلهم في الخاص) | none
+    receipts = Column(Integer, default=1)
+
+
 class UserSeen(HasOwner, Base):                               # آخر ظهور للمستخدم (يُحدَّث كل ≥5 دقائق لتخفيف الكتابة)
     __tablename__ = "user_seen"
     id = Column(Integer, primary_key=True)

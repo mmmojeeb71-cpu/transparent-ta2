@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from .. import social_rules as R
 from ..core import STAFF, current, get_db, log, rate
-from ..database import SocChat, SocGroupPerm, SocInvite, SocMember, SocMsg, SocMuteUntil, SocNotifPref, User, now
+from ..database import SocPrivacy, SocChat, SocGroupPerm, SocInvite, SocMember, SocMsg, SocMuteUntil, SocNotifPref, User, now
 from ..gender import gender_of, sep_on
-from ..social_ext import group_perm
+from ..social_ext import group_perm, privacy_of
 from .social import _chat_for, _gate, _glog, _group, _hidden_chats, _int, _iso, _member, _meta_g, _student_only, _users
 
 router = APIRouter()
@@ -250,3 +250,29 @@ def gsearch(q: str = "", db: Session = Depends(get_db), me: User = Depends(curre
         u = us.get(r.sender_id)
         out.append({"id": r.id, "chat_id": c.id, "kind": c.kind, "title": title, "who": "أنت" if r.sender_id == me.id else ((u.name or u.username) if u else ""), "body": (r.body or "")[:160], "at": _iso(r.created_at)})
     return {"q": q, "items": out}
+
+
+# ───────────── خصوصية التواصل (آخر ظهور / إيصالات القراءة)
+class PrivIn(BaseModel):
+    last_seen: str = Field(default="peers", max_length=6)
+    receipts: int = 1
+
+
+@router.get("/api/social/privacy")
+def privacy_get(db: Session = Depends(get_db), me: User = Depends(current)):
+    _gate(db, me)
+    return privacy_of(db, me.id)
+
+
+@router.put("/api/social/privacy")
+def privacy_put(b: PrivIn, db: Session = Depends(get_db), me: User = Depends(current)):
+    _gate(db, me)
+    if b.last_seen not in ("peers", "none"):
+        raise HTTPException(422, "قيمة غير صحيحة")
+    r = db.query(SocPrivacy).filter(SocPrivacy.user_id == me.id).first()
+    if not r:
+        r = SocPrivacy(user_id=me.id)
+        db.add(r)
+    r.last_seen, r.receipts = b.last_seen, 1 if b.receipts else 0
+    db.commit()
+    return {"ok": True, "last_seen": r.last_seen, "receipts": r.receipts}

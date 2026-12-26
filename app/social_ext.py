@@ -1,5 +1,5 @@
 """إضافات الرسائل (ردّ/تعديل/تفاعلات) كطبقة تزيين فوق _msg دون تعديل جداول قائمة. وحدة صغيرة بلا استيراد من routers (تفادي الدوران)."""
-from .database import SocChannel, SocGroupPerm, SocMember, SocMsg, SocMsgExt, SocMuteUntil, SocNotifPref, SocReact, User, now
+from .database import SocPrivacy, UserSeen, SocChannel, SocGroupPerm, SocMember, SocMsg, SocMsgExt, SocMuteUntil, SocNotifPref, SocReact, User, now
 
 EMOJIS = ("👍", "❤️", "😂", "😮", "😢", "🙏")
 
@@ -87,3 +87,26 @@ def channel_ids(db, ids):
     if not ids:
         return set()
     return {c for (c,) in db.query(SocChannel.chat_id).filter(SocChannel.chat_id.in_(ids)).all()}
+
+
+ONLINE_SECS = 6 * 60          # touch_seen يحدّث كل ≥5 دقائق، فنعدّ «متصل» ضمن ست دقائق
+
+
+def privacy_of(db, uid):
+    r = db.query(SocPrivacy).filter(SocPrivacy.user_id == uid).first()
+    return {"last_seen": r.last_seen if r and r.last_seen in ("peers", "none") else "peers", "receipts": 0 if (r and r.receipts == 0) else 1}
+
+
+def receipts_on(db, a, b):
+    """إيصالات القراءة تبادلية: إن أوقفها أحد الطرفين لا يرى أيٌّ منهما علامة القراءة."""
+    return privacy_of(db, a)["receipts"] == 1 and privacy_of(db, b)["receipts"] == 1
+
+
+def presence_for(db, me_id, peer_id):
+    """حالة الظهور للطرف الآخر في محادثة خاصة؛ مخفية إن أخفاها أحدنا (تبادلياً)."""
+    if privacy_of(db, me_id)["last_seen"] == "none" or privacy_of(db, peer_id)["last_seen"] == "none":
+        return {"hidden": True}
+    r = db.query(UserSeen).filter(UserSeen.user_id == peer_id).first()
+    if not r or not r.at:
+        return {"hidden": False, "at": "", "online": False}
+    return {"hidden": False, "at": r.at.strftime("%Y-%m-%dT%H:%M:%SZ"), "online": (now() - r.at).total_seconds() < ONLINE_SECS}

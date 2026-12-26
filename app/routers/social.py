@@ -16,7 +16,7 @@ from ..notify import notify_many
 from .. import filetype, push, storage
 from ..gender import gender_of, gmap, sep_on
 from .. import social_rules as R
-from ..social_ext import channel_ids, decorate, expire_mutes, media_ok, notif_ok
+from ..social_ext import channel_ids, decorate, expire_mutes, media_ok, notif_ok, presence_for, privacy_of, receipts_on
 
 router = APIRouter()
 
@@ -248,7 +248,7 @@ def config(db: Session = Depends(get_db), me: User = Depends(current)):
             "video_mb": _int(db, "social_video_mb", 1, 100, 25), "video_sec": _int(db, "social_video_sec", 10, 3600, 300), "file_types": R.parse_doc_types(setting(db, "social_file_types")),
             "video_transcode": False, "chunk": 1048576, "edit_min": _int(db, "social_edit_min", 0, 1440, 15), "stories": setting(db, "social_stories") == "1", "story_hours": _int(db, "social_story_hours", 1, 72, 24), "pin_max": _int(db, "social_pin_max", 1, 10, 3),
             "max_msg": _int(db, "social_msg_max", 100, 4000, 1000), "max_members": _int(db, "social_group_members", 2, 500, 40),
-            "prefs": {"req_from": pr.req_from if pr else "all", "msg_from": pr.msg_from if pr else "friends"}}
+            "prefs": {"req_from": pr.req_from if pr else "all", "msg_from": pr.msg_from if pr else "friends"}, "privacy": privacy_of(db, me.id)}
 
 
 class PrefIn(BaseModel):
@@ -594,9 +594,14 @@ def messages(cid: int, after: int = 0, before: int = 0, limit: int = 40, db: Ses
         rows = list(reversed(rows[:limit]))
     users, _ = _users(db, [r.sender_id for r in rows])
     peer_read = 0
+    presence = None
     if c.kind in ("dm",):
         p = db.query(SocMember).filter(SocMember.chat_id == c.id, SocMember.user_id != me.id).first()
         peer_read = p.last_read_id if p else 0
+        if p and not receipts_on(db, me.id, p.user_id):
+            peer_read = 0                                       # إيصالات القراءة موقوفة عند أحد الطرفين
+        if p and not after and not before:
+            presence = presence_for(db, me.id, p.user_id)
     elif c.kind == "teacher":
         peer_read = c.staff_read_id if me.role == "student" else (db.query(SocMember.last_read_id).filter(SocMember.chat_id == c.id).scalar() or 0)
     info = {"id": c.id, "kind": c.kind, "status": c.status if c.kind == "teacher" else "", "disabled": bool(c.disabled), "title": c.title,
@@ -611,7 +616,10 @@ def messages(cid: int, after: int = 0, before: int = 0, limit: int = 40, db: Ses
     for it in items:
         it["saved"] = it["id"] in sv
     decorate(db, items, me.id)
-    return {"items": items, "more": more, "peer_read": peer_read, "chat": info, "role": m.role if m else ""}
+    out = {"items": items, "more": more, "peer_read": peer_read, "chat": info, "role": m.role if m else ""}
+    if presence is not None:
+        out["presence"] = presence
+    return out
 
 
 def _post_message(db, me, c, m, body: str, cl: str, att=None):
