@@ -16,7 +16,7 @@ from ..notify import notify_many
 from .. import filetype, push, storage
 from ..gender import gender_of, gmap, sep_on
 from .. import social_rules as R
-from ..social_ext import decorate, expire_mutes, media_ok, notif_ok
+from ..social_ext import channel_ids, decorate, expire_mutes, media_ok, notif_ok
 
 router = APIRouter()
 
@@ -246,7 +246,7 @@ def config(db: Session = Depends(get_db), me: User = Depends(current)):
             "voice_sec": _int(db, "social_voice_sec", 10, 600, 120), "media_kb": _int(db, "social_media_kb", 200, 10000, 2500), "img_batch": _int(db, "social_img_batch", 1, 30, 10),
             "files": setting(db, "social_files") == "1", "video": setting(db, "social_video") == "1", "file_mb": _int(db, "social_file_mb", 1, 100, 10),
             "video_mb": _int(db, "social_video_mb", 1, 100, 25), "video_sec": _int(db, "social_video_sec", 10, 3600, 300), "file_types": R.parse_doc_types(setting(db, "social_file_types")),
-            "video_transcode": False, "chunk": 1048576, "edit_min": _int(db, "social_edit_min", 0, 1440, 15), "pin_max": _int(db, "social_pin_max", 1, 10, 3),
+            "video_transcode": False, "chunk": 1048576, "edit_min": _int(db, "social_edit_min", 0, 1440, 15), "stories": setting(db, "social_stories") == "1", "story_hours": _int(db, "social_story_hours", 1, 72, 24), "pin_max": _int(db, "social_pin_max", 1, 10, 3),
             "max_msg": _int(db, "social_msg_max", 100, 4000, 1000), "max_members": _int(db, "social_group_members", 2, 500, 40),
             "prefs": {"req_from": pr.req_from if pr else "all", "msg_from": pr.msg_from if pr else "friends"}}
 
@@ -498,6 +498,7 @@ def chats(db: Session = Depends(get_db), me: User = Depends(current)):
             peers[m.chat_id] = m.user_id
     users, ps = _users(db, list(peers.values()) + [c.created_by for c in cs if c.kind == "teacher"])
     metas = _metas(db, [c.id for c in cs if c.kind in ("group", "community")])
+    chset = channel_ids(db, ids)
     prefs = {p.chat_id: p for p in db.query(SocChatPref).filter(SocChatPref.user_id == me.id, SocChatPref.chat_id.in_(ids or [0])).all()}
     out = []
     for c in cs:
@@ -511,6 +512,7 @@ def chats(db: Session = Depends(get_db), me: User = Depends(current)):
             d.update(title="المعيد")
         else:
             d.update(title=c.title, privacy=c.privacy, gender=metas.get(c.id, "x"))
+        d["channel"] = c.id in chset
         pf = prefs.get(c.id)
         d["pinned"] = bool(pf and pf.pinned)
         d["archived"] = bool(pf and pf.archived)
@@ -948,6 +950,7 @@ def group_discover(q: str = "", db: Session = Depends(get_db), me: User = Depend
     metas = _metas(db, ids)
     sep, mg = sep_on(db), gender_of(db, me.id)
     staffers = {u for (u,) in db.query(User.id).filter(User.id.in_([c.created_by for c in cs] or [0]), User.role.in_(STAFF)).all()}
+    chs = channel_ids(db, ids)
     out = []
     for c in cs:
         m = mine.get(c.id)
@@ -956,7 +959,7 @@ def group_discover(q: str = "", db: Session = Depends(get_db), me: User = Depend
             continue
         if sep and not mg:                                      # في وضع الفصل: جنس غير محدد = لا مجموعات
             continue
-        out.append({"id": c.id, "title": c.title, "descr": c.descr, "privacy": c.privacy, "gender": gg, "members": int(cnt.get(c.id, 0)),
+        out.append({"id": c.id, "title": c.title, "descr": c.descr, "privacy": c.privacy, "gender": gg, "members": int(cnt.get(c.id, 0)), "channel": c.id in chs,
                     "state": "pending" if m and m.role == "pending" else ("member" if m else "none")})
     return {"items": out}
 
@@ -1019,10 +1022,11 @@ def group_info(gid: int, db: Session = Depends(get_db), me: User = Depends(curre
     ms = db.query(SocMember).filter(SocMember.chat_id == c.id, SocMember.banned == 0).all()
     users, ps = _users(db, [x.user_id for x in ms])
     mgr = R.can_manage(m.role)
+    is_ch = bool(channel_ids(db, [c.id]))
     members = sorted([_card(users[x.user_id], ps.get(x.user_id), {"role": x.role}) for x in ms if x.role != "pending" and x.user_id in users], key=lambda d: ({"owner": 0, "mod": 1}.get(d["role"], 2), d["name"]))
     pin = db.get(SocMsg, c.pinned_id) if c.pinned_id else None
     return {"id": c.id, "gender": _meta_g(db, c.id), "title": c.title, "descr": c.descr, "bg": _bg(db, c.id), "privacy": c.privacy, "send_perm": c.send_perm, "allow_links": bool(c.allow_links), "role": m.role, "muted": bool(m.muted),
-            "members": members, "pending": [_card(users[x.user_id], ps.get(x.user_id)) for x in ms if x.role == "pending" and x.user_id in users] if mgr else [],
+            "channel": is_ch, "subscribers": len(members), "members": members if (mgr or not is_ch) else [], "pending": [_card(users[x.user_id], ps.get(x.user_id)) for x in ms if x.role == "pending" and x.user_id in users] if mgr else [],
             "pinned": ({"id": pin.id, "body": pin.body} if pin and not pin.deleted else None), "max_members": _int(db, "social_group_members", 2, 500, 40)}
 
 
@@ -1035,6 +1039,8 @@ def group_edit(gid: int, b: GroupIn, request: Request, db: Session = Depends(get
         raise HTTPException(422, err)
     c.title, c.descr, c.privacy = name, R.clean_text(b.descr, 300), R.choice(b.privacy, R.GROUP_PRIVACY, c.privacy)
     c.send_perm, c.allow_links = R.choice(b.send_perm, ("all", "mods"), c.send_perm), 1 if b.allow_links else 0
+    if channel_ids(db, [c.id]):
+        c.send_perm = "mods"                                    # القناة: النشر للمشرفين دائماً
     _glog(db, c, me, "edit")
     db.commit()
     return {"ok": True}

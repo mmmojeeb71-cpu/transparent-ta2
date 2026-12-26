@@ -203,7 +203,7 @@
   function hubOpenRow(c) {
     var row = el('button', 'pf-row sc-row' + (c.unread ? ' unr' : '')); row.type = 'button'; row.appendChild(c.peer ? av(c.peer) : av({ name: c.kind === 'teacher' ? 'م' : c.title }));
     var rt = el('div', 'pf-rt'), r1 = el('div', 'sc-r1'), r2 = el('div', 'sc-r2'), pv = el('span', 'sc-pv');
-    r1.appendChild(el('b', '', esc(c.title))); if (c.pinned) r1.appendChild(el('span', 'sc-pn', '📌')); if (c.kind === 'group') r1.insertAdjacentHTML('beforeend', gbadge(c.gender));
+    r1.appendChild(el('b', '', esc(c.title))); if (c.channel) r1.appendChild(el('span', 'sc-ch', '📢')); if (c.pinned) r1.appendChild(el('span', 'sc-pn', '📌')); if (c.kind === 'group') r1.insertAdjacentHTML('beforeend', gbadge(c.gender));
     r1.appendChild(el('time', 'sc-tm', esc(c.at ? wtime(c.at) : '')));
     pv.textContent = c.last ? (c.last.mine ? 'أنت: ' : '') + c.last.body : 'لا رسائل'; r2.appendChild(pv);
     if (c.unread) r2.appendChild(el('span', 'sc-badge', c.unread > 99 ? '99+' : c.unread));
@@ -236,7 +236,7 @@
     var fr = BODY.querySelector('.sc-hubf'), si, fl, box;
     if (!fr) {
       BODY.innerHTML = ''; BODY.classList.remove('sc-thread-b'); BODY.removeAttribute('data-gk');
-      fr = el('div', 'sc-hubf'); var sw = el('div', 'sc-hsearch'); si = document.createElement('input'); si.type = 'search'; si.placeholder = 'ابحث في المحادثات'; si.setAttribute('aria-label', 'بحث في المحادثات'); si.autocomplete = 'off'; si.value = HUB.q || '';
+      fr = el('div', 'sc-hubf'); if (CFG.stories) { fr.appendChild(el('div', 'sc-stb')); storiesLoad(); } var sw = el('div', 'sc-hsearch'); si = document.createElement('input'); si.type = 'search'; si.placeholder = 'ابحث في المحادثات'; si.setAttribute('aria-label', 'بحث في المحادثات'); si.autocomplete = 'off'; si.value = HUB.q || '';
       si.oninput = function () { HUB.q = si.value.trim(); hubPaint(CH.items || [], HUB.x); gsDebounce(); }; sw.appendChild(si); fr.appendChild(sw);
       fl = el('div', 'sc-fil'); fl.setAttribute('aria-label', 'تصفية'); fr.appendChild(fl); box = el('div', 'sc-hl'); fr.appendChild(box); BODY.appendChild(fr);
     }
@@ -899,6 +899,88 @@
     var pv = el('span', 'sc-pv', ''); pv.textContent = x.who + ': ' + x.body; r2.appendChild(pv); rt.appendChild(r1); rt.appendChild(r2); row.appendChild(rt);
     row.onclick = function () { openChat(x.chat_id, c && c.kind !== 'group' ? { title: c.title, peer: c.peer, jump: x.id } : { jump: x.id }); }; return row;
   }
+
+  /* ───── المرحلة 4ب: القنوات والقصص */
+  function channelDlg() {
+    var d = modal2('إنشاء قناة بث', 'sc-pp sc-inv'), f = el('div', 'sc-ivf');
+    f.innerHTML = '<label>اسم القناة<input class="ch-n" maxlength="40"></label><label>الوصف<textarea class="ch-d" rows="2" maxlength="300"></textarea></label><label>الجمهور<select class="ch-g"><option value="x">الجميع</option><option value="f">البنات فقط</option><option value="m">الشباب فقط</option></select></label><label>الانضمام<select class="ch-p"><option value="public">مفتوح</option><option value="invite">بطلب موافقة</option></select></label><small>النشر لك وللمشرفين فقط؛ المشتركون يقرؤون ويتفاعلون ولا يرون قائمة بعضهم.</small>';
+    var sv = el('button', 'btn pri', 'إنشاء'); sv.type = 'button'; d.bx.appendChild(f); d.bx.appendChild(sv); closeBtn(d);
+    sv.onclick = function () { sv.disabled = true; api('/api/social/channels', { method: 'POST', body: { name: f.querySelector('.ch-n').value.trim(), descr: f.querySelector('.ch-d').value.trim(), gender: f.querySelector('.ch-g').value, privacy: f.querySelector('.ch-p').value } }).then(function (r) { d.close(); toast('تم إنشاء القناة'); openChat(r.id); }).catch(function (e) { sv.disabled = false; toast(e.message || 'تعذّر الإنشاء', true); }); };
+  }
+  var ST = { items: [], hours: 24 }, SIMG = {};
+  function storiesLoad() {
+    if (!CFG.stories) return Promise.resolve();
+    return api('/api/social/stories').then(function (r) { ST.items = r.items; ST.hours = r.hours; stPaint(); }).catch(function () {});
+  }
+  function stPaint() {
+    var sb = BODY && BODY.querySelector('.sc-stb'); if (!sb) return; sb.innerHTML = ''; sb.setAttribute('role', 'list'); sb.setAttribute('aria-label', 'القصص');
+    ST.items.forEach(function (g, gi) {
+      var w = el('div', 'sc-sto'); w.setAttribute('role', 'listitem');
+      var b = el('button', 'sc-sti' + (g.unseen ? ' un' : '') + (g.mine && !g.items.length ? ' empty' : '')); b.type = 'button';
+      var nm = g.mine ? 'قصتي' : g.user.name; b.setAttribute('aria-label', g.mine && !g.items.length ? 'إضافة قصة' : 'قصة ' + nm + (g.unseen ? ' (جديدة)' : ''));
+      var ring = el('span', 'sc-str'); ring.appendChild(av(g.user)); b.appendChild(ring); var l = el('small', '', ''); l.textContent = nm; b.appendChild(l);
+      b.onclick = function () { if (g.mine && !g.items.length) stAdd(); else stView(gi); }; w.appendChild(b);
+      if (g.mine && g.items.length) { var a = el('button', 'sc-stadd', '+'); a.type = 'button'; a.setAttribute('aria-label', 'إضافة قصة'); a.onclick = stAdd; w.appendChild(a); }
+      sb.appendChild(w);
+    });
+  }
+  function stAdd() {
+    var d = modal2('قصة جديدة', 'sc-pp sc-inv'), mode = 'text', bg = 'p1', file = null;
+    var tabs = el('div', 'sc-ift'); var tt = el('button', 'sc-itb', 'نص'), ti = el('button', 'sc-itb', 'صورة'); tt.type = ti.type = 'button'; tabs.appendChild(tt); tabs.appendChild(ti);
+    var pn = el('div', 'sc-ivf'), pv = el('div', 'sc-stp sc-sbg-p1'), ta = document.createElement('textarea'); ta.maxLength = 400; ta.rows = 3; ta.placeholder = 'اكتب قصتك…'; ta.setAttribute('aria-label', 'نص القصة');
+    var sw = el('div', 'sc-ifg'); ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].forEach(function (k) { var x = el('button', 'sc-sw sc-sbg-' + k + (k === bg ? ' on' : '')); x.type = 'button'; x.dataset.k = k; x.setAttribute('aria-label', 'لون ' + k); x.setAttribute('aria-pressed', String(k === bg)); x.onclick = function () { bg = k; [].forEach.call(sw.children, function (z) { z.classList.toggle('on', z === x); z.setAttribute('aria-pressed', String(z === x)); }); pv.className = 'sc-stp sc-sbg-' + k; }; sw.appendChild(x); });
+    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/jpeg,image/png,image/webp'; fi.setAttribute('aria-label', 'اختيار صورة'); var im = document.createElement('img'); im.alt = 'معاينة'; im.hidden = true; im.className = 'sc-stim';
+    var cp = document.createElement('input'); cp.maxLength = 200; cp.placeholder = 'تعليق (اختياري)'; cp.setAttribute('aria-label', 'تعليق');
+    var note = el('small', '', 'تختفي القصة بعد ' + ST.hours + ' ساعة. يراها أصدقاؤك فقط' + (STAFFM ? ' وطلابك' : '') + '.');
+    var sv = el('button', 'btn pri', 'نشر'); sv.type = 'button';
+    function setMode(m) { mode = m; tt.setAttribute('aria-selected', String(m === 'text')); ti.setAttribute('aria-selected', String(m === 'image')); pv.hidden = sw.hidden = ta.hidden = m !== 'text'; fi.hidden = cp.hidden = m !== 'image'; im.hidden = m !== 'image' || !file; }
+    tt.onclick = function () { setMode('text'); }; ti.onclick = function () { setMode('image'); };
+    fi.onchange = function () { file = fi.files && fi.files[0]; if (file) { if (im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(file); im.hidden = false; } };
+    pv.appendChild(ta); pn.appendChild(pv); pn.appendChild(sw); pn.appendChild(fi); pn.appendChild(im); pn.appendChild(cp); pn.appendChild(note); d.bx.appendChild(tabs); d.bx.appendChild(pn); d.bx.appendChild(sv); closeBtn(d); setMode('text');
+    sv.onclick = function () {
+      var p;
+      if (mode === 'text') { if (!ta.value.trim()) { toast('اكتب نص القصة', true); return; } p = api('/api/social/stories/text', { method: 'POST', body: { body: ta.value.trim(), bg: bg } }); }
+      else { if (!file) { toast('اختر صورة', true); return; } var fd = new FormData(); fd.append('file', file, file.name); p = api('/api/social/stories/image' + (cp.value.trim() ? '?caption=' + encodeURIComponent(cp.value.trim()) : ''), { method: 'POST', form: fd, onProgress: function () {} }); }
+      sv.disabled = true; p.then(function () { if (im.src) URL.revokeObjectURL(im.src); d.close(); toast('تم نشر القصة'); storiesLoad(); }).catch(function (e) { sv.disabled = false; toast(e.message || 'تعذّر النشر', true); });
+    };
+  }
+  function stImg(id) {
+    if (SIMG[id]) return SIMG[id];
+    return (SIMG[id] = fetch(`/api/social/stories/${id}/media`, { headers: { Authorization: 'Bearer ' + localStorage.getItem('tta_token') } }).then(function (r) { if (!r.ok) throw new Error('media'); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete SIMG[id]; throw e; }));
+  }
+  function stView(gi) {
+    var g = ST.items[gi]; if (!g || !g.items.length) return; var idx = Math.max(0, g.items.findIndex(function (i) { return !i.viewed; })), tm = null, paused = false;
+    var ov = el('div', 'sc-sv'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'قصة ' + (g.mine ? 'قصتي' : g.user.name)); (MD || document.body).appendChild(ov); ov.tabIndex = -1;
+    function done() { clearTimeout(tm); ov.remove(); storiesLoad(); }
+    function go(n) { if (n < 0) n = 0; if (n >= g.items.length) { var nx = gi + 1; while (ST.items[nx] && !ST.items[nx].items.length) nx++; if (ST.items[nx] && !g.mine) { clearTimeout(tm); ov.remove(); stView(nx); } else done(); return; } idx = n; draw(); }
+    function draw() {
+      clearTimeout(tm); var it = g.items[idx]; ov.innerHTML = '';
+      var pr = el('div', 'sc-spr'); g.items.forEach(function (_, k) { pr.appendChild(el('i', k < idx ? 'dn' : k === idx ? 'cur' : '')); }); ov.appendChild(pr);
+      var hd = el('div', 'sc-svh'); hd.appendChild(av(g.user)); var nm = el('b', '', ''); nm.textContent = g.mine ? 'قصتي' : g.user.name; hd.appendChild(nm); hd.appendChild(el('small', '', esc(wtime(it.at))));
+      hd.appendChild(el('span', 'sc-ppc'));
+      var pz = icBtn('sc-hb', paused ? '▶' : '⏸', paused ? 'متابعة' : 'إيقاف مؤقت', function () { paused = !paused; if (paused) clearTimeout(tm); else arm(); pz.textContent = paused ? '▶' : '⏸'; pz.setAttribute('aria-label', paused ? 'متابعة' : 'إيقاف مؤقت'); }); hd.appendChild(pz);
+      if (g.mine) {
+        hd.appendChild(icBtn('sc-hb', '👁 ' + (it.views || 0), 'من شاهد قصتي (' + (it.views || 0) + ')', function () { paused = true; clearTimeout(tm); viewersDlg(it); }));
+        hd.appendChild(icBtn('sc-hb', '🗑', 'حذف القصة', function () { return confirmBox('حذف هذه القصة؟', true).then(function (y) { if (!y) return; return api(`/api/social/stories/${it.id}`, { method: 'DELETE' }).then(function () { g.items.splice(idx, 1); toast('حُذفت القصة'); if (!g.items.length) done(); else go(Math.min(idx, g.items.length - 1)); }); }); }));
+      } else hd.appendChild(icBtn('sc-hb', '⚑', 'إبلاغ عن القصة', function () { paused = true; clearTimeout(tm); return reportDlg('user', g.user.id); }));
+      hd.appendChild(icBtn('sc-hb', '✕', 'إغلاق', done)); ov.appendChild(hd);
+      var bd = el('div', 'sc-svb' + (it.kind === 'text' ? ' sc-sbg-' + (it.bg || 'p1') : ''));
+      if (it.kind === 'text') { var tx = el('p', '', ''); tx.textContent = it.body; bd.appendChild(tx); }
+      else { var im = document.createElement('img'); im.alt = it.body || 'صورة القصة'; bd.appendChild(im); stImg(it.id).then(function (u) { im.src = u; }).catch(function () { bd.appendChild(el('p', 'sc-empty', 'تعذّر تحميل الصورة')); }); if (it.body) { var c = el('p', 'sc-svc', ''); c.textContent = it.body; bd.appendChild(c); } }
+      ov.appendChild(bd);
+      var pv = el('button', 'sc-snav sc-sprev'); pv.type = 'button'; pv.setAttribute('aria-label', 'القصة السابقة'); pv.onclick = function () { go(idx - 1); };
+      var nx = el('button', 'sc-snav sc-snext'); nx.type = 'button'; nx.setAttribute('aria-label', 'القصة التالية'); nx.onclick = function () { go(idx + 1); }; ov.appendChild(pv); ov.appendChild(nx);
+      if (!g.mine && !it.viewed) { it.viewed = true; api(`/api/social/stories/${it.id}/view`, { method: 'POST' }).catch(function () {}); }
+      if (!paused) arm();
+    }
+    function arm() { clearTimeout(tm); var it = g.items[idx]; tm = setTimeout(function () { go(idx + 1); }, it.kind === 'text' ? 6000 : 8000); }
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); done(); } else if (e.key === 'ArrowLeft') go(idx + 1); else if (e.key === 'ArrowRight') go(idx - 1); });
+    draw(); ov.focus();
+    function viewersDlg(it) {
+      var d = modal2('من شاهد القصة', 'sc-pp sc-inv'), l = el('div', 'sc-ifm'); d.bx.appendChild(l); closeBtn(d); l.appendChild(el('p', 'sc-empty', 'جارٍ التحميل…'));
+      api(`/api/social/stories/${it.id}/viewers`).then(function (r) { l.innerHTML = ''; if (!r.items.length) l.appendChild(el('p', 'sc-empty', 'لا مشاهدات بعد')); r.items.forEach(function (v) { var rw = el('div', 'sc-ifr'); rw.appendChild(av(v)); var n = el('span', '', ''); n.textContent = v.name + ' • ' + wtime(v.at); rw.appendChild(n); l.appendChild(rw); }); }).catch(function (e) { l.innerHTML = ''; l.appendChild(el('p', 'sc-empty', esc(e.message || 'تعذّر التحميل'))); });
+    }
+  }
   /* ───── الميكروفون: شرح قبل الطلب، طلب وقت الاستخدام فقط، ومسار واضح للرفض الدائم (داخل التطبيق) */
   function inApp2() { return /TTAApp/.test(navigator.userAgent) && !!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler); }
   function hnd(n) { return Promise.resolve(window.flutter_inappwebview.callHandler(n)); }
@@ -1048,7 +1130,7 @@
       function paint(items) {
         box.innerHTML = ''; if (!items.length) { box.appendChild(empty('لا مجموعات متاحة للانضمام الآن')); return; }
         items.forEach(function (g) {
-          var row = el('div', 'sc-pr ' + (GI[g.gender] || GI.x).c); row.appendChild(av({ name: g.title })); row.appendChild(el('div', 'pf-rt', '<b>' + esc(g.title) + '</b> ' + gbadge(g.gender) + '<span>' + g.members + ' عضو • ' + (g.privacy === 'invite' ? 'بطلب انضمام' : 'عامة') + '</span>' + (g.descr ? '<span class="sc-bio">' + esc(g.descr) + '</span>' : '')));
+          var row = el('div', 'sc-pr ' + (GI[g.gender] || GI.x).c); row.appendChild(av({ name: g.title })); row.appendChild(el('div', 'pf-rt', '<b>' + (g.channel ? '📢 ' : '') + esc(g.title) + '</b> ' + gbadge(g.gender) + '<span>' + g.members + (g.channel ? ' مشترك • ' : ' عضو • ') + (g.privacy === 'invite' ? 'بطلب انضمام' : 'عامة') + '</span>' + (g.descr ? '<span class="sc-bio">' + esc(g.descr) + '</span>' : '')));
           var a = el('div', 'sc-pa');
           a.appendChild(g.state === 'member' ? btn('فتح', 'pri', function () { return openChat(g.id); }) : g.state === 'pending' ? (function () { var b = btn('بانتظار الموافقة', ''); b.disabled = true; return b; })() :
             btn(g.privacy === 'invite' ? 'طلب انضمام' : 'انضمام', 'pri', function () { return post(`/api/social/groups/${g.id}/join`).then(function (x) { toast(x.state === 'pending' ? 'أُرسل طلب الانضمام' : 'انضممت للمجموعة'); show('groups'); }); }));
@@ -1095,7 +1177,8 @@
       else if (!STAFFM) api(`/api/social/groups/${gid}/perms`).then(function (pp) { if (pp.invite === 'all') bar.insertBefore(btn('رابط دعوة', 'sc-gi', function () { return invitesDlg(g, false); }), bar.firstChild); }).catch(function () {});
       bar.appendChild(btn('إبلاغ', '', function () { return reportDlg('group', gid); })); BODY.appendChild(bar);
       if (g.pending.length) { BODY.appendChild(el('h3', 'sc-h', 'طلبات الانضمام')); g.pending.forEach(function (p) { BODY.appendChild(pRow(p, [btn('قبول', 'pri', function () { return post(`/api/social/groups/${gid}/members/` + p.id + '/approve', { ok: true }).then(function () { return groupInfo(gid); }); }), btn('رفض', '', function () { return post(`/api/social/groups/${gid}/members/` + p.id + '/approve', { ok: false }).then(function () { return groupInfo(gid); }); })])); }); }
-      BODY.appendChild(el('h3', 'sc-h', 'الأعضاء <small>(' + g.members.length + '/' + g.max_members + ')</small>'));
+      if (g.channel && !mgr) { BODY.appendChild(el('h3', 'sc-h', '📢 قناة بث <small>(' + g.subscribers + ' مشترك)</small>')); BODY.appendChild(el('p', 'pf-n', 'النشر للمعيد والمشرفين فقط. قائمة المشتركين مخفية.')); return; }
+      BODY.appendChild(el('h3', 'sc-h', (g.channel ? '📢 المشتركون' : 'الأعضاء') + ' <small>(' + g.members.length + '/' + g.max_members + ')</small>'));
       g.members.forEach(function (p) {
         var acts = []; if (mgr && p.role !== 'owner' && (g.role === 'owner' || p.role === 'member')) {
           if (g.role === 'owner') acts.push(btn(p.role === 'mod' ? 'إلغاء الإشراف' : 'ترقية لمشرف', '', function () { return post(`/api/social/groups/${gid}/members/` + p.id + '/role', { role: p.role === 'mod' ? 'member' : 'mod' }).then(function () { return groupInfo(gid); }); }));
@@ -1163,12 +1246,12 @@
       BODY.innerHTML = ''; BODY.removeAttribute('data-gk');
       var bar = el('div', 'sc-gtypes');
       [['f', '🩷 مجموعة بنات'], ['m', '💜 مجموعة شباب'], ['x', '💬 مجموعة مختلطة']].forEach(function (k) { bar.appendChild(btn(k[1], 'pri sc-gt ' + GI[k[0]].c, function () { return groupForm(null, k[0]); })); });
-      BODY.appendChild(bar);
+      bar.appendChild(btn('📢 قناة بث', 'sc-newch', function () { return channelDlg(); })); BODY.appendChild(bar);
       var gs = r.items.filter(function (c) { return c.kind === 'group'; });
       if (!gs.length) { BODY.appendChild(empty('لم تُنشئ مجموعات بعد. اختر نوع المجموعة من الأزرار أعلاه.')); return; }
       gs.forEach(function (c) {
         var row = el('button', 'pf-row sc-row ' + (GI[c.gender] || GI.x).c); row.type = 'button'; row.appendChild(av({ name: c.title }));
-        row.appendChild(el('div', 'pf-rt', '<b>' + esc(c.title) + '</b> ' + gbadge(c.gender) + '<span>' + esc(c.last ? c.last.body : 'لا رسائل') + '</span>')); row.onclick = function () { openChat(c.id); }; BODY.appendChild(row);
+        row.appendChild(el('div', 'pf-rt', '<b>' + (c.channel ? '📢 ' : '') + esc(c.title) + '</b> ' + gbadge(c.gender) + '<span>' + esc(c.last ? c.last.body : 'لا رسائل') + '</span>')); row.onclick = function () { openChat(c.id); }; BODY.appendChild(row);
       });
     });
   }

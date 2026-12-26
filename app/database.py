@@ -1359,6 +1359,36 @@ class SocNotifPref(HasOwner, Base):
     req = Column(Integer, default=1)
 
 
+class SocChannel(HasOwner, Base):
+    """قناة بث: مجموعة (SocChat kind=group) مُعلَّمة هنا. المعيد/المشرفون ينشرون والمشتركون يقرؤون ويتفاعلون فقط، وقائمة المشتركين مخفية عن المشتركين."""
+    __tablename__ = "soc_channels"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, unique=True, index=True)
+
+
+class SocStory(HasOwner, Base):
+    """قصة تنتهي تلقائياً (افتراضي 24 ساعة). نص بخلفية لونية أو صورة (مفتاح التخزين لا يُكشف للعميل)."""
+    __tablename__ = "soc_stories"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    kind = Column(String(5))                                  # text | image
+    body = Column(String(400), default="")
+    bg = Column(String(8), default="")
+    name = Column(String(120), default="")
+    size = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now, index=True)
+    expires_at = Column(DateTime, index=True)
+
+
+class SocStoryView(HasOwner, Base):
+    __tablename__ = "soc_story_views"
+    __table_args__ = (UniqueConstraint("story_id", "viewer_id", name="uq_soc_story_view"),)
+    id = Column(Integer, primary_key=True)
+    story_id = Column(Integer, index=True)
+    viewer_id = Column(Integer, index=True)
+    at = Column(DateTime, default=now)
+
+
 class UserSeen(HasOwner, Base):                               # آخر ظهور للمستخدم (يُحدَّث كل ≥5 دقائق لتخفيف الكتابة)
     __tablename__ = "user_seen"
     id = Column(Integer, primary_key=True)

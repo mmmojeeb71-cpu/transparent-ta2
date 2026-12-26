@@ -273,3 +273,22 @@ html[data-g="f"] .sc-full { --sc-acc: #9d174d; --sc-fab: #be185d; --sc-mine: #fd
 .sc-ivr { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 8px; align-items: center; border: 1px solid var(--line, #ccd); border-radius: 12px; padding: 8px; }
 .sc-ivu { grid-column: 1 / -1; overflow-wrap: anywhere; direction: ltr; text-align: left; } .sc-ivr > small:nth-child(2) { grid-column: 1 / 2; } 
 .sc-ivr .btn { min-height: 40px; }
+
+/* v10.9.17 — القصص والقنوات */
+.sc-ch { margin-inline-start: 4px; font-size: 12px; } .sc-newch { margin-block: 6px; }
+.sc-stb { display: flex; gap: 12px; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; } .sc-stb:empty { display: none; }
+.sc-sto { position: relative; flex: 0 0 64px; } .sc-sti { display: grid; justify-items: center; gap: 4px; width: 64px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 2px 0; min-height: 44px; }
+.sc-str { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 3px solid rgba(127,127,160,.45); padding: 2px; box-sizing: border-box; } .sc-sti.un .sc-str { border-color: var(--sc-acc, #6d5ef0); } .sc-sti.empty .sc-str { border-style: dashed; }
+.sc-sti small { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.sc-stadd { position: absolute; inset-inline-end: 0; top: 30px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--surface, #fff); background: var(--sc-acc, #6d5ef0); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
+.sc-sbg-p1 { background: linear-gradient(135deg, #6d5ef0, #a855f7); } .sc-sbg-p2 { background: linear-gradient(135deg, #0ea5e9, #22d3ee); } .sc-sbg-p3 { background: linear-gradient(135deg, #16a34a, #84cc16); } .sc-sbg-p4 { background: linear-gradient(135deg, #f97316, #f43f5e); } .sc-sbg-p5 { background: linear-gradient(135deg, #db2777, #f472b6); } .sc-sbg-p6 { background: linear-gradient(135deg, #1e293b, #475569); }
+.sc-stp { border-radius: 14px; padding: 12px; display: grid; } .sc-stp textarea { background: transparent; color: #fff; border: 0; font: inherit; font-size: 20px; text-align: center; resize: none; } .sc-stp textarea::placeholder { color: rgba(255,255,255,.8); }
+.sc-stim { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; }
+.sc-sv { position: fixed; top:0;right:0;bottom:0;left:0;inset:0; z-index: 90; background: #000; color: #fff; display: grid; grid-template-rows: auto auto 1fr; }
+.sc-spr { display: flex; gap: 4px; padding: 8px 10px 0; } .sc-spr i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.35); } .sc-spr i.dn { background: #fff; } .sc-spr i.cur { background: rgba(255,255,255,.9); }
+.sc-svh { display: flex; align-items: center; gap: 8px; padding: 8px 10px; position: relative; z-index: 3; } .sc-svh small { opacity: .75; } .sc-svh .sc-hb { color: #fff; min-width: 44px; min-height: 44px; }
+.sc-svb { position: relative; display: grid; place-items: center; padding: 16px; text-align: center; overflow: hidden; } .sc-svb p { font-size: 24px; line-height: 1.6; overflow-wrap: anywhere; margin: 0; max-width: 90%; } .sc-svb img { max-width: 100%; max-height: 100%; object-fit: contain; } .sc-svc { position: absolute; bottom: 20px; inset-inline: 16px; background: rgba(0,0,0,.55); border-radius: 12px; padding: 8px 12px; font-size: 16px !important; max-width: none !important; }
+.sc-snav { position: absolute; top: 90px; bottom: 0; width: 30%; border: 0; background: transparent; z-index: 2; cursor: pointer; } .sc-sprev { inset-inline-start: 0; } .sc-snext { inset-inline-end: 0; }
+
+.sc-ov { z-index: 100; }
+.sc-newch { min-height: 44px; }

@@ -1,5 +1,5 @@
 """إضافات الرسائل (ردّ/تعديل/تفاعلات) كطبقة تزيين فوق _msg دون تعديل جداول قائمة. وحدة صغيرة بلا استيراد من routers (تفادي الدوران)."""
-from .database import SocGroupPerm, SocMember, SocMsg, SocMsgExt, SocMuteUntil, SocNotifPref, SocReact, User, now
+from .database import SocChannel, SocGroupPerm, SocMember, SocMsg, SocMsgExt, SocMuteUntil, SocNotifPref, SocReact, User, now
 
 EMOJIS = ("👍", "❤️", "😂", "😮", "😢", "🙏")
 
@@ -79,3 +79,11 @@ def notif_ok(db, uids, kind):
         return uids
     off = {r.user_id for r in db.query(SocNotifPref).filter(SocNotifPref.user_id.in_(uids)).all() if getattr(r, kind) == 0}
     return [u for u in uids if u not in off]
+
+
+def channel_ids(db, ids):
+    """مجموعة معرّفات المحادثات التي هي قنوات ضمن ids."""
+    ids = [i for i in ids if i]
+    if not ids:
+        return set()
+    return {c for (c,) in db.query(SocChannel.chat_id).filter(SocChannel.chat_id.in_(ids)).all()}
