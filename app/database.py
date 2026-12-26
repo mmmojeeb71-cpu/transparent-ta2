@@ -1314,6 +1314,51 @@ class SocChatPref(HasOwner, Base):
     bg = Column(String(16), default="")
 
 
+class SocInvite(HasOwner, Base):
+    """رابط دعوة لمجموعة: ينتهي بوقت و/أو عدد استخدامات، ويمكن إبطاله. الانضمام عبره يمرّ بكل فحوص الجنس والعدد والحظر."""
+    __tablename__ = "soc_invites"
+    id = Column(Integer, primary_key=True)
+    token = Column(String(40), unique=True, index=True)
+    chat_id = Column(Integer, index=True)
+    created_by = Column(Integer, index=True)
+    expires_at = Column(DateTime, nullable=True)
+    max_uses = Column(Integer, default=0)                     # 0 = بلا حد
+    uses = Column(Integer, default=0)
+    revoked = Column(Integer, default=0)
+    created_at = Column(DateTime, default=now)
+
+
+class SocGroupPerm(HasOwner, Base):
+    """صلاحيات تفصيلية للمجموعة (تقييدية فقط): من يرسل الوسائط/الصوت ومن ينشئ روابط الدعوة."""
+    __tablename__ = "soc_group_perm"
+    id = Column(Integer, primary_key=True)
+    chat_id = Column(Integer, unique=True, index=True)
+    media = Column(String(5), default="all")                  # all | mods
+    voice = Column(String(5), default="all")
+    invite = Column(String(5), default="mods")
+
+
+class SocMuteUntil(HasOwner, Base):
+    """كتم بمدة: عند انتهاء الوقت يُلغى الكتم تلقائياً (until فارغ = دائم)."""
+    __tablename__ = "soc_mute_until"
+    __table_args__ = (UniqueConstraint("user_id", "chat_id", name="uq_soc_mute_until"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, index=True)
+    chat_id = Column(Integer, index=True)
+    until = Column(DateTime, nullable=True)
+
+
+class SocNotifPref(HasOwner, Base):
+    """إعدادات إشعارات التواصل لكل نوع (1 = مفعّل)."""
+    __tablename__ = "soc_notif_pref"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, unique=True, index=True)
+    dm = Column(Integer, default=1)
+    group = Column(Integer, default=1)
+    teacher = Column(Integer, default=1)
+    req = Column(Integer, default=1)
+
+
 class UserSeen(HasOwner, Base):                               # آخر ظهور للمستخدم (يُحدَّث كل ≥5 دقائق لتخفيف الكتابة)
     __tablename__ = "user_seen"
     id = Column(Integer, primary_key=True)

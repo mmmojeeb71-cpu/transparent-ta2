@@ -31,3 +31,4 @@ python3 tools/test_devices.py
 python3 tools/test_social_files_rules.py
 python3 tools/test_files_ui.py
 python3 tools/test_phase3_ui.py
+python3 tools/test_phase4a_ui.py

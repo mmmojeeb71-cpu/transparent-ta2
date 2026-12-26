@@ -110,7 +110,7 @@
     var it = [['friends', 'الأصدقاء وطلبات الصداقة'], ['groups', 'المجموعات (إنشاء/انضمام)']];
     if (CFG.community) it.push(['comm', 'المجتمع']);
     if (CFG.teacher && CFG.teacher.mode !== 'closed') it.push(['teacher', 'مراسلة المعيد']);
-    it.push(['saved', 'الرسائل المحفوظة']); return it;
+    it.push(['saved', 'الرسائل المحفوظة']); it.push(['notif', 'تحكّم بالإشعارات']); return it;
   }
   function open(tab, deep) {
     close(); var stu = !STAFFM;
@@ -121,7 +121,7 @@
       var bk = icBtn('sc-hb sc-hback', IC.back, 'رجوع إلى المحادثات', function () { show('hub'); }); bk.hidden = true; hd.insertBefore(bk, hd.firstChild);
       var km = icBtn('sc-hb sc-kebab', IC.more, 'المزيد', function (e) { e.stopPropagation(); KM.hidden = !KM.hidden; }); km.setAttribute('aria-haspopup', 'menu');
       KM = el('div', 'sc-kmenu'); KM.setAttribute('role', 'menu'); KM.hidden = true;
-      menuItems().forEach(function (m) { var b = el('button', 'sc-mi', esc(m[1])); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.t = m[0]; b.onclick = function () { KM.hidden = true; if (m[0] === 'saved') { HUB.f = 'saved'; show('hub'); } else show(m[0]); }; KM.appendChild(b); });
+      menuItems().forEach(function (m) { var b = el('button', 'sc-mi', esc(m[1])); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.t = m[0]; b.onclick = function () { KM.hidden = true; if (m[0] === 'saved') { HUB.f = 'saved'; show('hub'); } else if (m[0] === 'notif') notifDlg(); else show(m[0]); }; KM.appendChild(b); });
       hd.appendChild(km); hd.appendChild(x); d.onclick = function () { if (KM) KM.hidden = true; };
       HD = { root: hd, t: hd.querySelector('b'), bk: bk };
     } else hd.appendChild(x);
@@ -237,7 +237,7 @@
     if (!fr) {
       BODY.innerHTML = ''; BODY.classList.remove('sc-thread-b'); BODY.removeAttribute('data-gk');
       fr = el('div', 'sc-hubf'); var sw = el('div', 'sc-hsearch'); si = document.createElement('input'); si.type = 'search'; si.placeholder = 'ابحث في المحادثات'; si.setAttribute('aria-label', 'بحث في المحادثات'); si.autocomplete = 'off'; si.value = HUB.q || '';
-      si.oninput = function () { HUB.q = si.value.trim(); hubPaint(CH.items || [], HUB.x); }; sw.appendChild(si); fr.appendChild(sw);
+      si.oninput = function () { HUB.q = si.value.trim(); hubPaint(CH.items || [], HUB.x); gsDebounce(); }; sw.appendChild(si); fr.appendChild(sw);
       fl = el('div', 'sc-fil'); fl.setAttribute('aria-label', 'تصفية'); fr.appendChild(fl); box = el('div', 'sc-hl'); fr.appendChild(box); BODY.appendChild(fr);
     }
     fl = fr.querySelector('.sc-fil'); box = fr.querySelector('.sc-hl'); fl.innerHTML = ''; box.innerHTML = '';
@@ -263,8 +263,10 @@
     var frag = document.createDocumentFragment(); items.forEach(function (c) { frag.appendChild(hubOpenRow(c)); }); box.appendChild(frag);
     if (!items.length) {
       var msg = { dm: 'لا محادثات خاصة هنا. ابدأ من «الأصدقاء».', group: 'لا مجموعات مطابقة.', community: 'لا مجتمعات مطابقة.', teacher: 'لا محادثة عامة مطابقة.' }[HUB.sec];
-      box.appendChild(empty(q ? 'لا نتائج للبحث' : (HUB.f === 'all' ? msg : 'لا نتائج لهذا المرشّح')));
+      if (!(HUB.gres && HUB.gres.q === (HUB.q || '') && HUB.gres.items.length)) box.appendChild(empty(q ? 'لا نتائج للبحث' : (HUB.f === 'all' ? msg : 'لا نتائج لهذا المرشّح')));
     }
+    var gr = HUB.gres && HUB.gres.q === (HUB.q || '') ? HUB.gres.items : null;
+    if (gr && gr.length) { var gh = el('h3', 'sc-h', 'نتائج في الرسائل'); box.appendChild(gh); gr.forEach(function (x) { box.appendChild(gsRow(x)); }); var em = box.querySelector('.sc-empty'); if (em) em.remove(); }
     if (HUB.f === 'all' && !q && HUB.sec === 'community' && CFG.community && !items.length) box.appendChild(btn('الدخول إلى المجتمع', 'pri', function () { return vComm(); }));
     if (HUB.f === 'all' && !q && HUB.sec === 'teacher' && CFG.teacher && CFG.teacher.mode !== 'closed' && !items.length) box.appendChild(btn('مراسلة المعيد', 'pri', function () { return vTeacher(); }));
   }
@@ -305,7 +307,7 @@
     try { var dr = localStorage.getItem('tta_dr_' + id); if (dr) { ta.value = dr; comp.classList.add('has'); } } catch (e) { /* لا يهم */ }
     comp.onsubmit = function (e) { e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; ta.style.height = 'auto'; comp.classList.remove('has'); try { localStorage.removeItem('tta_dr_' + id); } catch (e) { /* لا يهم */ } if (TH.edit) return doEdit(t); sendMsg(t); };
     if (MC[id]) { TH.fromCache = true; onMsgs(MC[id], id, false, false, true); }
-    return load(false).then(function () { POLL = setInterval(function () { if (!document.hidden && TH && TH.id === id) load(false, true); }, 4000); if (window.matchMedia && matchMedia('(pointer:fine)').matches) ta.focus(); });
+    return load(false).then(function () { if (TH && TH.opts.jump) jumpTo(TH.opts.jump); POLL = setInterval(function () { if (!document.hidden && TH && TH.id === id) load(false, true); }, 4000); if (window.matchMedia && matchMedia('(pointer:fine)').matches) ta.focus(); });
   }
   function matCard(id) {
     var c = el('div', 'sc-mat'); c.style.cssText = 'border:1px solid var(--line,#ccd);border-radius:12px;padding:10px;margin-bottom:6px;background:rgba(127,127,127,.08)';
@@ -391,7 +393,7 @@
     if (c.kind === 'group' && c.descr) { var ds = u.top.querySelector('.sc-sub'); if (!ds) { ds = el('small', 'sc-sub'); u.ttl.insertAdjacentElement('afterend', ds); } ds.textContent = c.descr; }
     if (c.kind === 'group') u.act.appendChild(btn('المجموعة', '', function () { return groupInfo(TH.id); }));
     if (c.kind === 'group') { var gk = (r.chat.gender || 'x'); BODY.setAttribute('data-gk', gk); u.ttl.insertAdjacentHTML('beforeend', ' ' + gbadge(gk)); } else BODY.removeAttribute('data-gk');
-    if (!(STAFFM && c.kind !== 'group')) u.act.appendChild(btn('كتم', '', function (b) { var m = !TH.muted; return post(`/api/social/chats/${TH.id}/mute`, { muted: m }).then(function () { TH.muted = m; b.textContent = m ? 'إلغاء الكتم' : 'كتم'; toast(m ? 'تم الكتم' : 'أُلغي الكتم'); }); }));
+    if (!(STAFFM && c.kind !== 'group')) { var mb = btn(TH.muted ? 'إلغاء الكتم' : 'كتم', 'sc-mute', function () { return muteDlg(mb); }); u.act.appendChild(mb); }
     if (c.kind === 'teacher' && c.status) u.act.appendChild(el('span', 'sc-st', esc({ new: 'جديدة', replying: 'قيد الرد', answered: 'تم الرد', closed: 'مغلقة' }[c.status] || '')));
     var dis = c.disabled || (c.kind === 'community' && !CFG.community_post && !STAFFM);
     if (dis) { u.comp.hidden = true; u.note.hidden = false; u.note.textContent = c.disabled ? 'هذه المحادثة معطّلة من الإدارة' : 'النشر في المجتمع للمعيد فقط حالياً'; }
@@ -820,6 +822,83 @@
     var x = el('button', 'btn', 'إغلاق'); x.type = 'button'; x.onclick = function () { ov.remove(); }; bx.appendChild(x); ov.appendChild(bx); (MD || document.body).appendChild(ov); ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); ov.remove(); } }); bx.querySelector('button').focus();
   }
+
+  /* ───── المرحلة 4أ: دعوات المجموعات، صلاحيات، كتم بمدة، إعدادات الإشعارات، بحث شامل */
+  function modal2(label, cls) {
+    var ov = el('div', 'sc-ov sc-perm'), bx = el('div', 'sc-pp ' + (cls || 'sc-rm')); bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true'); bx.setAttribute('aria-label', label);
+    var h = el('b', '', ''); h.textContent = label; bx.appendChild(h); ov.appendChild(bx); (MD || document.body).appendChild(ov);
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); }; ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); ov.remove(); } });
+    return { ov: ov, bx: bx, close: function () { ov.remove(); } };
+  }
+  function closeBtn(d) { var x = el('button', 'btn', 'إغلاق'); x.type = 'button'; x.onclick = d.close; d.bx.appendChild(x); return x; }
+  function inviteLanding(token) {
+    if (!CFG || !CFG.enabled) return;
+    api('/api/social/invites/' + encodeURIComponent(token)).then(function (v) {
+      var d = modal2('دعوة للانضمام إلى مجموعة'); var t = el('p', 'sc-ifn', ''); t.textContent = v.title; d.bx.appendChild(t);
+      if (v.descr) { var ds = el('p', 'sc-bio', ''); ds.textContent = v.descr; d.bx.appendChild(ds); }
+      d.bx.appendChild(el('small', '', 'عدد الأعضاء: ' + v.members));
+      if (v.state === 'member') { var o = el('button', 'btn pri', 'أنت عضو — فتح المجموعة'); o.type = 'button'; o.onclick = function () { d.close(); openChat(v.chat_id); }; d.bx.appendChild(o); }
+      else if (v.state === 'full') d.bx.appendChild(el('p', 'note warn', 'المجموعة مكتملة العدد'));
+      else { var j = el('button', 'btn pri', 'انضمام إلى المجموعة'); j.type = 'button'; j.onclick = function () { j.disabled = true; api('/api/social/invites/' + encodeURIComponent(token) + '/join', { method: 'POST' }).then(function (r) { d.close(); toast('تم الانضمام إلى المجموعة'); if (!MD) open('chats', String(r.chat_id)); else openChat(r.chat_id); }).catch(function (e) { j.disabled = false; toast(e.message || 'تعذّر الانضمام', true); }); }; d.bx.appendChild(j); }
+      closeBtn(d);
+      if (!MD) { /* يُفتح التواصل خلف النافذة عند الانضمام فقط */ }
+    }).catch(function (e) { toast(e.message || 'الرابط غير صالح أو منتهٍ', true); });
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { toast('تم نسخ الرابط'); }).catch(function () { window.prompt('انسخ الرابط:', t); });
+    window.prompt('انسخ الرابط:', t); return Promise.resolve();
+  }
+  function invitesDlg(g, mgr) {
+    var d = modal2('روابط دعوة: ' + g.title, 'sc-pp sc-inv'), box = el('div', 'sc-ivl'), gid = g.id;
+    var f = el('div', 'sc-ivf'); f.innerHTML = '<label>المدة <select class="iv-h"><option value="24">يوم</option><option value="168" selected>أسبوع</option><option value="720">30 يوماً</option><option value="0">بلا انتهاء</option></select></label><label>أقصى عدد استخدامات (0 = بلا حد) <input class="iv-n" type="number" min="0" max="500" value="0"></label>';
+    var mk = el('button', 'btn pri', 'إنشاء رابط جديد'); mk.type = 'button'; f.appendChild(mk); d.bx.appendChild(f); d.bx.appendChild(box); closeBtn(d);
+    function row(i) {
+      var r = el('div', 'sc-ivr'), u = location.origin + i.path, t = el('small', 'sc-ivu', ''); t.textContent = u; t.dir = 'ltr';
+      var meta = el('small', '', (i.live ? '' : 'منتهٍ • ') + 'الاستخدامات: ' + i.uses + (i.max_uses ? '/' + i.max_uses : '') + (i.expires ? ' • ينتهي ' + wtime(i.expires) : ' • بلا انتهاء'));
+      var cp = el('button', 'btn sm', 'نسخ'); cp.type = 'button'; cp.onclick = function () { copyText(u); };
+      var rv = el('button', 'btn sm', 'إبطال'); rv.type = 'button'; rv.onclick = function () { rv.disabled = true; api('/api/social/groups/' + gid + '/invites/' + i.id, { method: 'DELETE' }).then(function () { r.remove(); toast('أُبطل الرابط'); }).catch(function (e) { rv.disabled = false; toast(e.message || 'تعذّر الإبطال', true); }); };
+      r.appendChild(t); r.appendChild(meta); r.appendChild(cp); r.appendChild(rv); return r;
+    }
+    function list() { if (!mgr) return; api('/api/social/groups/' + gid + '/invites').then(function (r) { box.innerHTML = ''; if (!r.items.length) box.appendChild(el('p', 'sc-empty', 'لا روابط فعّالة')); r.items.forEach(function (i) { box.appendChild(row(i)); }); }).catch(function () {}); }
+    mk.onclick = function () { mk.disabled = true; api('/api/social/groups/' + gid + '/invites', { method: 'POST', body: { hours: +f.querySelector('.iv-h').value, max_uses: +f.querySelector('.iv-n').value || 0 } }).then(function (r) { mk.disabled = false; var e = box.querySelector('.sc-empty'); if (e) e.remove(); box.insertBefore(row(r.invite), box.firstChild); toast('تم إنشاء الرابط'); }).catch(function (e) { mk.disabled = false; toast(e.message || 'تعذّر الإنشاء', true); }); };
+    list();
+  }
+  function permsDlg(g) {
+    var d = modal2('صلاحيات المجموعة', 'sc-pp sc-inv'), f = el('div', 'sc-ivf');
+    f.innerHTML = '<label>إرسال الصور والفيديو والملفات <select class="pm-m"><option value="all">كل الأعضاء</option><option value="mods">المشرفون فقط</option></select></label><label>إرسال الرسائل الصوتية <select class="pm-v"><option value="all">كل الأعضاء</option><option value="mods">المشرفون فقط</option></select></label><label>إنشاء روابط الدعوة <select class="pm-i"><option value="mods">المشرفون فقط</option><option value="all">كل الأعضاء</option></select></label><small>المشرفون والمعيد غير مقيّدين دائماً. هذه الخيارات تقييدية؛ الكتابة النصية تُضبط من «إعدادات» المجموعة.</small>';
+    var sv = el('button', 'btn pri', 'حفظ'); sv.type = 'button'; d.bx.appendChild(f); d.bx.appendChild(sv); closeBtn(d); sv.disabled = true;
+    api('/api/social/groups/' + g.id + '/perms').then(function (p) { f.querySelector('.pm-m').value = p.media; f.querySelector('.pm-v').value = p.voice; f.querySelector('.pm-i').value = p.invite; sv.disabled = false; }).catch(function (e) { toast(e.message || 'تعذّر التحميل', true); });
+    sv.onclick = function () { sv.disabled = true; api('/api/social/groups/' + g.id + '/perms', { method: 'PUT', body: { media: f.querySelector('.pm-m').value, voice: f.querySelector('.pm-v').value, invite: f.querySelector('.pm-i').value } }).then(function () { toast('تم حفظ الصلاحيات'); d.close(); }).catch(function (e) { sv.disabled = false; toast(e.message || 'تعذّر الحفظ', true); }); };
+  }
+  function muteDlg(mb) {
+    var d = modal2('كتم الإشعارات'), tid = TH.id;
+    [['1 ساعة', 1], ['8 ساعات', 8], ['يوم', 24], ['أسبوع', 168], ['دائماً', 0]].forEach(function (o) { var b = el('button', 'btn', o[0]); b.type = 'button'; b.onclick = function () { setMute(o[1], b); }; d.bx.appendChild(b); });
+    if (TH.muted) { var u = el('button', 'btn pri', 'إلغاء الكتم'); u.type = 'button'; u.onclick = function () { setMute(-1, u); }; d.bx.appendChild(u); }
+    closeBtn(d); d.bx.querySelector('button').focus();
+    function setMute(h, b) { b.disabled = true; api(`/api/social/chats/${tid}/mute_for`, { method: 'POST', body: { hours: h } }).then(function (r) { if (TH && TH.id === tid) { TH.muted = r.muted; mb.textContent = r.muted ? 'إلغاء الكتم' : 'كتم'; } toast(r.muted ? (r.until ? 'تم الكتم حتى ' + wtime(r.until) : 'تم الكتم') : 'أُلغي الكتم'); d.close(); }).catch(function (e) { b.disabled = false; toast(e.message || 'تعذّر الكتم', true); }); }
+  }
+  function notifDlg() {
+    var d = modal2('إعدادات إشعارات التواصل', 'sc-pp sc-inv'), f = el('div', 'sc-ivf'); var K = [['dm', 'رسائل المحادثات الخاصة'], ['group', 'المجموعات (الإضافة والقبول)'], ['teacher', 'محادثة المعيد'], ['req', 'طلبات الصداقة']];
+    K.forEach(function (k) { var l = el('label', 'sc-nl2'), c = document.createElement('input'); c.type = 'checkbox'; c.dataset.k = k[0]; c.checked = true; c.disabled = true; l.appendChild(c); l.appendChild(document.createTextNode(' ' + k[1])); f.appendChild(l); });
+    f.appendChild(el('small', '', 'لإيقاف إشعار محادثة واحدة استعمل «كتم» من داخلها. الإيقاف هنا يشمل الإشعارات داخل المنصة وعلى الجوال.'));
+    var sv = el('button', 'btn pri', 'حفظ'); sv.type = 'button'; sv.disabled = true; d.bx.appendChild(f); d.bx.appendChild(sv); closeBtn(d);
+    api('/api/social/notif-prefs').then(function (p) { K.forEach(function (k) { var c = f.querySelector('[data-k=' + k[0] + ']'); c.checked = !!p[k[0]]; c.disabled = false; }); sv.disabled = false; }).catch(function (e) { toast(e.message || 'تعذّر التحميل', true); });
+    sv.onclick = function () { var b = {}; K.forEach(function (k) { b[k[0]] = f.querySelector('[data-k=' + k[0] + ']').checked ? 1 : 0; }); sv.disabled = true; api('/api/social/notif-prefs', { method: 'PUT', body: b }).then(function () { toast('تم الحفظ'); d.close(); }).catch(function (e) { sv.disabled = false; toast(e.message || 'تعذّر الحفظ', true); }); };
+  }
+  var GS_T = null;
+  function gsDebounce() {
+    clearTimeout(GS_T); var q = HUB.q || ''; if (q.length < 2 || HUB.f === 'mention' || HUB.f === 'saved') { HUB.gres = null; return; }
+    GS_T = setTimeout(function () {
+      api('/api/social/gsearch?q=' + encodeURIComponent(q)).then(function (r) { if ((HUB.q || '') !== q || !MD || TH) return; HUB.gres = { q: q, items: r.items }; hubPaint(CH.items || [], HUB.x); }).catch(function () {});
+    }, 400);
+  }
+  function gsRow(x) {
+    var row = el('button', 'pf-row sc-row sc-hit'); row.type = 'button'; var c = (CH.items || []).filter(function (z) { return z.id === x.chat_id; })[0];
+    row.appendChild(c && c.peer ? av(c.peer) : av({ name: x.title }));
+    var rt = el('div', 'pf-rt'), r1 = el('div', 'sc-r1'), r2 = el('div', 'sc-r2'), b = el('b', '', ''); b.textContent = x.title; r1.appendChild(b); r1.appendChild(el('time', 'sc-tm', esc(wtime(x.at))));
+    var pv = el('span', 'sc-pv', ''); pv.textContent = x.who + ': ' + x.body; r2.appendChild(pv); rt.appendChild(r1); rt.appendChild(r2); row.appendChild(rt);
+    row.onclick = function () { openChat(x.chat_id, c && c.kind !== 'group' ? { title: c.title, peer: c.peer, jump: x.id } : { jump: x.id }); }; return row;
+  }
   /* ───── الميكروفون: شرح قبل الطلب، طلب وقت الاستخدام فقط، ومسار واضح للرفض الدائم (داخل التطبيق) */
   function inApp2() { return /TTAApp/.test(navigator.userAgent) && !!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler); }
   function hnd(n) { return Promise.resolve(window.flutter_inappwebview.callHandler(n)); }
@@ -1012,6 +1091,8 @@
       var mgr = g.role === 'owner' || g.role === 'mod', bar = el('div', 'sc-act');
       if (mgr) { bar.appendChild(btn('إعدادات', '', function () { return groupForm(g); })); bar.appendChild(btn('سجل الإشراف', '', function () { return groupLog(g); })); }
       bar.appendChild(btn('مغادرة', '', function () { return confirmBox('مغادرة المجموعة؟', true).then(function (y) { if (y) return post(`/api/social/groups/${gid}/leave`).then(function () { toast('غادرت المجموعة'); show('chats'); }); }); }));
+      if (mgr) { bar.appendChild(btn('صلاحيات', 'sc-gp', function () { return permsDlg(g); })); bar.appendChild(btn('روابط الدعوة', 'sc-gi', function () { return invitesDlg(g, true); })); }
+      else if (!STAFFM) api(`/api/social/groups/${gid}/perms`).then(function (pp) { if (pp.invite === 'all') bar.insertBefore(btn('رابط دعوة', 'sc-gi', function () { return invitesDlg(g, false); }), bar.firstChild); }).catch(function () {});
       bar.appendChild(btn('إبلاغ', '', function () { return reportDlg('group', gid); })); BODY.appendChild(bar);
       if (g.pending.length) { BODY.appendChild(el('h3', 'sc-h', 'طلبات الانضمام')); g.pending.forEach(function (p) { BODY.appendChild(pRow(p, [btn('قبول', 'pri', function () { return post(`/api/social/groups/${gid}/members/` + p.id + '/approve', { ok: true }).then(function () { return groupInfo(gid); }); }), btn('رفض', '', function () { return post(`/api/social/groups/${gid}/members/` + p.id + '/approve', { ok: false }).then(function () { return groupInfo(gid); }); })])); }); }
       BODY.appendChild(el('h3', 'sc-h', 'الأعضاء <small>(' + g.members.length + '/' + g.max_members + ')</small>'));
@@ -1150,7 +1231,9 @@
       tick(); setInterval(tick, 30000); document.addEventListener('visibilitychange', tick);
       var q = new URLSearchParams(location.search).get('soc');
       if (q) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* لا يهم */ } setTimeout(function () { open('chats', q); }, 600); }
-      window.TTA_SOCIAL = { open: open };
+      var iv = new URLSearchParams(location.search).get('invite');
+      if (iv && !STAFFM) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* لا يهم */ } setTimeout(function () { inviteLanding(iv); }, 700); }
+      window.TTA_SOCIAL = { open: open, invite: inviteLanding };
     }).catch(function () {});
   }
   window.TTA_SC = { linkify: linkify, attNode: attNode };           // يستعملها تبويب المعيد لعرض الروابط والمرفقات بنفس الأمان

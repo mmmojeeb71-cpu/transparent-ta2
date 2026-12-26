@@ -15,8 +15,9 @@ from sqlalchemy.orm import Session
 
 from .. import filetype, storage
 from .. import social_rules as R
-from ..core import current, get_db, rate, setting
+from ..core import STAFF, current, get_db, rate, setting
 from ..database import SocAttach, SocAttachMeta, SocMsg, SocUpload, User, now
+from ..social_ext import media_ok
 from .social import _atts, _can_post, _chat_for, _gate, _int, _msg, _post_message
 
 router = APIRouter()
@@ -71,6 +72,8 @@ def up_create(b: UpIn, db: Session = Depends(get_db), me: User = Depends(current
     kind = b.kind if b.kind in ("video", "file") else ""
     if not kind:
         raise HTTPException(422, "نوع غير مدعوم")
+    if not media_ok(db, c, m.role if m else "", me.role in STAFF, "media"):
+        raise HTTPException(403, "إرسال الوسائط والملفات في هذه المجموعة للمشرفين فقط")
     if setting(db, "social_video" if kind == "video" else "social_files") != "1":
         raise HTTPException(403, "رفع الفيديو معطّل" if kind == "video" else "إرسال الملفات معطّل")
     name = R.clean_filename(b.name)

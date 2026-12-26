@@ -1,5 +1,5 @@
 """إضافات الرسائل (ردّ/تعديل/تفاعلات) كطبقة تزيين فوق _msg دون تعديل جداول قائمة. وحدة صغيرة بلا استيراد من routers (تفادي الدوران)."""
-from .database import SocMsg, SocMsgExt, SocReact, User
+from .database import SocGroupPerm, SocMember, SocMsg, SocMsgExt, SocMuteUntil, SocNotifPref, SocReact, User, now
 
 EMOJIS = ("👍", "❤️", "😂", "😮", "😢", "🙏")
 
@@ -42,3 +42,40 @@ def decorate(db, items, me_id):
             if it["id"] in mine:
                 it["my_react"] = mine[it["id"]]
     return items
+
+
+def group_perm(db, chat_id):
+    r = db.query(SocGroupPerm).filter(SocGroupPerm.chat_id == chat_id).first()
+    return {"media": r.media if r else "all", "voice": r.voice if r else "all", "invite": r.invite if r else "mods"}
+
+
+def media_ok(db, c, role, staff, kind):
+    """قيد تقييدي فقط: في المجموعة يمنع العضو العادي من إرسال الوسائط/الصوت إن قيّدها المشرف. المشرفون والمعيد غير مقيّدين."""
+    if c.kind != "group" or staff or role in ("owner", "mod"):
+        return True
+    p = group_perm(db, c.id)
+    return p["voice" if kind == "audio" else "media"] == "all"
+
+
+def expire_mutes(db, uids):
+    """يلغي الكتم المنتهي لهؤلاء المستخدمين (استعلام واحد)."""
+    uids = [u for u in set(uids) if u]
+    if not uids:
+        return
+    rows = db.query(SocMuteUntil).filter(SocMuteUntil.user_id.in_(uids), SocMuteUntil.until != None, SocMuteUntil.until < now()).all()  # noqa: E711
+    if not rows:
+        return
+    for r in rows:
+        for m in db.query(SocMember).filter(SocMember.chat_id == r.chat_id, SocMember.user_id == r.user_id).all():
+            m.muted = 0
+        db.delete(r)
+    db.commit()
+
+
+def notif_ok(db, uids, kind):
+    """يصفّي المستخدمين الذين عطّلوا هذا النوع من إشعارات التواصل (kind: dm|group|teacher|req)."""
+    uids = [u for u in uids if u]
+    if not uids or kind not in ("dm", "group", "teacher", "req"):
+        return uids
+    off = {r.user_id for r in db.query(SocNotifPref).filter(SocNotifPref.user_id.in_(uids)).all() if getattr(r, kind) == 0}
+    return [u for u in uids if u not in off]

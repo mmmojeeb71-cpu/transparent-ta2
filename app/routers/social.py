@@ -11,12 +11,12 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..core import STAFF, current, get_db, log, rate, setting
-from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocAttachMeta, SocChat, SocChatMeta, SocChatStyle, SocLog, SocChatPref, SocMember, SocMsg, SocMsgExt, SocPref, SocReport, SocSaved, User, UserBlock, now)
+from ..database import (Batch, Friendship, GenderRec, Profile, SocAttach, SocAttachMeta, SocChat, SocChatMeta, SocChatStyle, SocLog, SocChatPref, SocMember, SocMsg, SocMsgExt, SocMuteUntil, SocPref, SocReport, SocSaved, User, UserBlock, now)
 from ..notify import notify_many
 from .. import filetype, push, storage
 from ..gender import gender_of, gmap, sep_on
 from .. import social_rules as R
-from ..social_ext import decorate
+from ..social_ext import decorate, expire_mutes, media_ok, notif_ok
 
 router = APIRouter()
 
@@ -122,10 +122,10 @@ def _hidden_chats(db, me: User) -> set:
     return out
 
 
-def _ping(db, me, uids, title, body, url, dedupe="", push_it=True):
-    """إشعار داخل المنصة + دفع للجوال (يفشل بصمت ولا يعطّل العملية)."""
+def _ping(db, me, uids, title, body, url, dedupe="", push_it=True, kind=""):
+    """إشعار داخل المنصة + دفع للجوال (يفشل بصمت ولا يعطّل العملية). kind يحترم إعدادات الإشعارات لكل نوع."""
     try:
-        ids = notify_many(db, _tenant(db, me), [u for u in uids if u and u != me.id], title, body, "social", url, dedupe)
+        ids = notify_many(db, _tenant(db, me), notif_ok(db, [u for u in uids if u and u != me.id], kind), title, body, "social", url, dedupe)
         db.commit()
         if push_it and ids:
             push.push_users(ids, title, body, url, "soc")
@@ -282,6 +282,7 @@ def unread(db: Session = Depends(get_db), me: User = Depends(current)):
              .filter(SocChat.kind == "teacher", SocChat.archived == 0, SocMsg.sender_id == SocChat.created_by, SocMsg.deleted == 0, SocMsg.id > SocChat.staff_read_id).scalar() or 0)
         rep = db.query(func.count(SocReport.id)).filter(SocReport.status == "open").scalar() or 0
         return {"n": int(n), "requests": 0, "reports": int(rep)}
+    expire_mutes(db, [me.id])
     hid = _hidden_chats(db, me)
     n = (db.query(func.count(SocMsg.id)).join(SocMember, (SocMember.chat_id == SocMsg.chat_id) & (SocMember.user_id == me.id))
          .filter(SocMember.banned == 0, SocMember.muted == 0, SocMember.role != "pending", SocMsg.sender_id != me.id, SocMsg.deleted == 0, SocMsg.id > SocMember.last_read_id,
@@ -364,9 +365,9 @@ def friend_request(b: UidIn, request: Request, db: Session = Depends(get_db), me
     db.commit()
     log(db, "social_friend_" + ("accept" if d == "accept" else "request"), "info", me, target=t.username, request=request)
     if d == "accept":
-        _ping(db, me, [t.id], "قبل طلب صداقتك", f"{_nm(me)} أصبح صديقك", "/student?soc=friends", f"fa{f.pair}:{int(time.time() // 3600)}")
+        _ping(db, me, [t.id], "قبل طلب صداقتك", f"{_nm(me)} أصبح صديقك", "/student?soc=friends", f"fa{f.pair}:{int(time.time() // 3600)}", kind="req")
         return {"ok": True, "status": "accepted"}
-    _ping(db, me, [t.id], "طلب صداقة جديد", f"{_nm(me)} يريد أن يصبح صديقك", "/student?soc=friends", f"fr{f.pair}:{int(time.time() // 3600)}")
+    _ping(db, me, [t.id], "طلب صداقة جديد", f"{_nm(me)} يريد أن يصبح صديقك", "/student?soc=friends", f"fr{f.pair}:{int(time.time() // 3600)}", kind="req")
     return {"ok": True, "status": "pending"}
 
 
@@ -406,7 +407,7 @@ def _friend_act(db, me, other_id: int, action: str, request):
     db.commit()
     log(db, "social_friend_" + action, "info", me, target=str(other_id), request=request)
     if action == "accept":
-        _ping(db, me, [other_id], "قبل طلب صداقتك", f"{_nm(me)} أصبح صديقك", "/student?soc=friends", f"fa{f.pair}:{int(time.time() // 3600)}")
+        _ping(db, me, [other_id], "قبل طلب صداقتك", f"{_nm(me)} أصبح صديقك", "/student?soc=friends", f"fa{f.pair}:{int(time.time() // 3600)}", kind="req")
     return {"ok": True, "status": f.status}
 
 
@@ -476,6 +477,7 @@ def unblock(uid: int, request: Request, db: Session = Depends(get_db), me: User 
 @router.get("/api/social/chats")
 def chats(db: Session = Depends(get_db), me: User = Depends(current)):
     _gate(db, me)
+    expire_mutes(db, [me.id])
     ms = db.query(SocMember).filter(SocMember.user_id == me.id, SocMember.banned == 0, SocMember.role != "pending").all()
     hid = _hidden_chats(db, me)
     mm = {m.chat_id: m for m in ms if m.chat_id not in hid}
@@ -633,15 +635,19 @@ def _post_message(db, me, c, m, body: str, cl: str, att=None):
     prev = "📎 مادة محوّلة إليك" if body.startswith("⟦mat:") else R.preview(body, 80) if body else ({"audio": "🎤 رسالة صوتية", "video": "🎬 فيديو", "file": "📄 ملف"}.get(att.kind if att is not None else "", "🖼 صورة"))
     if c.kind == "dm":
         peer = db.query(SocMember).filter(SocMember.chat_id == c.id, SocMember.user_id != me.id).first()
+        if peer:
+            expire_mutes(db, [peer.user_id])
         if peer and not peer.muted:
-            _ping(db, me, [peer.user_id], f"رسالة من {_nm(me)}", prev, f"/student?soc={c.id}", f"sc{c.id}:{bucket}")
+            _ping(db, me, [peer.user_id], f"رسالة من {_nm(me)}", prev, f"/student?soc={c.id}", f"sc{c.id}:{bucket}", kind="dm")
     elif c.kind == "teacher":
         if staff:
             sm = db.query(SocMember).filter(SocMember.chat_id == c.id).first()
+            if sm:
+                expire_mutes(db, [sm.user_id])
             if sm and not sm.muted:
-                _ping(db, me, [sm.user_id], "ردّ المعيد على رسالتك", prev, f"/student?soc={c.id}", f"sc{c.id}:{bucket}")
+                _ping(db, me, [sm.user_id], "ردّ المعيد على رسالتك", prev, f"/student?soc={c.id}", f"sc{c.id}:{bucket}", kind="teacher")
         else:
-            _ping(db, me, [c.owner_id], f"رسالة من الطالب {_nm(me)}", prev, "/admin#soc", f"sc{c.id}:{bucket}")
+            _ping(db, me, [c.owner_id], f"رسالة من الطالب {_nm(me)}", prev, "/admin#soc", f"sc{c.id}:{bucket}", kind="teacher")
     return msg
 
 
@@ -684,6 +690,8 @@ async def attach(cid: int, request: Request, file: UploadFile = File(...), kind:
     staff = me.role in STAFF
     _can_post(db, me, c, m)
     kind = "audio" if kind == "audio" else "image"
+    if not media_ok(db, c, m.role if m else "", staff, kind):
+        raise HTTPException(403, "إرسال الصوت في هذه المجموعة للمشرفين فقط" if kind == "audio" else "إرسال الوسائط في هذه المجموعة للمشرفين فقط")
     if setting(db, "social_voice" if kind == "audio" else "social_images") != "1":
         raise HTTPException(403, "إرسال الصوت معطّل" if kind == "audio" else "إرسال الصور معطّل")
     rate(f"sat:{me.id}", 6, 60, "ترسل ملفات بسرعة كبيرة؛ انتظر قليلاً")
@@ -1064,7 +1072,7 @@ def group_add(gid: int, b: UidIn, request: Request, db: Session = Depends(get_db
     _glog(db, c, me, "add", t.id)
     db.commit()
     log(db, "social_group_add", "info", me, target=t.username, detail=c.title, request=request)
-    _ping(db, me, [t.id], "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{t.id}")
+    _ping(db, me, [t.id], "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{t.id}", kind="group")
     return {"ok": True}
 
 
@@ -1086,7 +1094,7 @@ def group_approve(gid: int, uid: int, b: MemberIn, request: Request, db: Session
         _glog(db, c, me, "reject", uid)
     db.commit()
     if b.ok:
-        _ping(db, me, [uid], "قُبل طلب انضمامك", c.title, f"/student?soc={c.id}", f"gj{c.id}:{uid}")
+        _ping(db, me, [uid], "قُبل طلب انضمامك", c.title, f"/student?soc={c.id}", f"gj{c.id}:{uid}", kind="group")
     return {"ok": True}
 
 
@@ -1149,6 +1157,8 @@ def chat_mute(cid: int, b: MuteIn, db: Session = Depends(get_db), me: User = Dep
     if not m:
         raise HTTPException(404, "المحادثة غير موجودة")
     m.muted = 1 if b.muted else 0
+    for r in db.query(SocMuteUntil).filter(SocMuteUntil.user_id == me.id, SocMuteUntil.chat_id == c.id).all():
+        db.delete(r)                                            # أي تبديل يدوي يلغي المدة المجدولة
     db.commit()
     return {"ok": True, "muted": bool(m.muted)}
 
@@ -1448,7 +1458,7 @@ def group_bulk_add(gid: int, b: BulkIn, request: Request, db: Session = Depends(
     db.commit()
     log(db, "social_group_bulk_add", "info", me, target=c.title, detail=f"أُضيف {len(added)} وتُخطّي {skipped}", request=request)
     if added:
-        _ping(db, me, added, "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{int(time.time() // 3600)}")
+        _ping(db, me, added, "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{int(time.time() // 3600)}", kind="group")
     return {"ok": True, "added": len(added), "skipped": skipped, "full": n >= cap}
 
 
@@ -1576,7 +1586,7 @@ def group_add_many(gid: int, b: ManyIn, request: Request, db: Session = Depends(
     db.commit()
     log(db, "social_group_bulk_add", "info", me, target=c.title, detail=f"أُضيف {len(added)} وتُخطّي {sum(skipped.values())}", request=request)
     if added:
-        _ping(db, me, added, "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{int(time.time() // 3600)}")
+        _ping(db, me, added, "أُضفت إلى مجموعة", c.title, f"/student?soc={c.id}", f"ga{c.id}:{int(time.time() // 3600)}", kind="group")
     return {"ok": True, "added": len(added), "skipped": skipped}
 
 
